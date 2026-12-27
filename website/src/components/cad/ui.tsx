@@ -6,10 +6,10 @@ import { CadIcon, type CadIconName } from "./cad-icons";
 
 export { WinRow as Row, WinPanel as FloatPanel, WinDialog as Modal } from "./w27okna/win"; // společný základ oken (vlna 27)
 
-export function Btn({ children, onClick, primary, danger, disabled, title, className }: { children: React.ReactNode; onClick?: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; title?: string; className?: string }) {
+export function Btn({ children, onClick, primary, submit, danger, disabled, title, className }: { children: React.ReactNode; onClick?: () => void; primary?: boolean; submit?: boolean; danger?: boolean; disabled?: boolean; title?: string; className?: string }) {
   return (
     <button
-      type="button"
+      type={submit ? "submit" : "button"}
       onClick={onClick}
       disabled={disabled}
       title={title}

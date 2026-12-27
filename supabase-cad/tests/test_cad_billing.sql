@@ -3,8 +3,10 @@ begin;
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-00000000000a', 'spravce@example.test', now()),
   ('00000000-0000-4000-8000-000000000001', 'Sef@example.test', now()),
-  ('00000000-0000-4000-8000-000000000002', 'neovereny@example.test', null),
-  ('00000000-0000-4000-8000-000000000003', 'cizi@example.test', now());
+  ('00000000-0000-4000-8000-000000000002', 'kolega@example.test', null),
+  ('00000000-0000-4000-8000-000000000003', 'cizi@example.test', now()),
+  ('00000000-0000-4000-8000-000000000004', 'd@example.test', null), ('00000000-0000-4000-8000-000000000005', 'e@example.test', null),
+  ('00000000-0000-4000-8000-000000000006', 'f@example.test', null), ('00000000-0000-4000-8000-000000000007', 'g@example.test', null);
 insert into cad_billing_private.admins values ('00000000-0000-4000-8000-00000000000a');
 create function pg_temp.jako(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub', case when n = '' then '' else '00000000-0000-4000-8000-00000000000' || n end, true) $$;
 create function pg_temp.ma(co text, a anyelement, b anyelement) returns void language plpgsql as $$ begin if a is distinct from b then raise exception '%: je %, má být %', co, a, b; end if; end $$;
@@ -13,7 +15,7 @@ begin
   begin execute q; exception when others then if sqlstate <> kod then raise exception '%: % %', co, sqlstate, sqlerrm; end if; return; end;
   raise exception '%: prošlo, nemělo', co;
 end $$;
-create temp table t (firma uuid, sym bigint); grant all on t to authenticated; insert into t values (null, null);
+create temp table t (firma uuid, sym bigint, klic text); grant all on t to authenticated; insert into t values (null, null, null);
 
 -- 1) po nasazení je vše vypnuté a nikdo nesmí na tabulky ani na správu
 set local role anon;
@@ -23,6 +25,8 @@ select pg_temp.spadne('anon správa', 'select public.cad_billing_admin_overview(
 set local role authenticated; select pg_temp.jako('3');
 select pg_temp.spadne('cizí správa', 'select public.cad_billing_admin_overview()', '42501');
 select pg_temp.spadne('cizí zapnutí', 'select public.cad_billing_admin_enable(true)', '42501');
+select pg_temp.spadne('cizí klíč', 'select public.cad_billing_admin_key(gen_random_uuid())', '42501');
+select pg_temp.spadne('cizí přesun', 'select public.cad_billing_admin_member(gen_random_uuid(), null)', '42501');
 select pg_temp.spadne('cizí platby', $q$select public.cad_billing_admin_payments('[]')$q$, '42501');
 select pg_temp.spadne('vnitřní funkce', 'select cad_billing_private.settle(1, current_date)', '42501');
 
@@ -34,10 +38,15 @@ select pg_temp.ma('vypnuto i pro přihlášeného', public.cad_billing_me(), '{"
 select pg_temp.jako('a');
 select pg_temp.ma('správce vypnuté tarify vidí', public.cad_billing_me(), '{"enabled": false, "admin": true}'::jsonb);
 select public.cad_billing_admin_enable(true);
-update t set firma = public.cad_billing_admin_firm('Zkušební s.r.o.', 'sef@example.test', '12345678', 'firma', 0);
+update t set (firma, klic) = (select (x ->> 'id')::uuid, x ->> 'key' from public.cad_billing_admin_firm('Zkušební s.r.o.', 'sef@example.test', '12345678', 'firma', 0) x);
+select pg_temp.ma('podoba klíče', klic ~ '^MN(-[2-9A-HJ-NP-Z]{4}){6}$', true) from t;
 select pg_temp.spadne('bez ceny', format('select public.cad_billing_admin_request(%L, %L, 1, 21)', firma, 'firma'), '22023') from t;
 select public.cad_billing_admin_plan('firma', 100000);
-select pg_temp.jako('1'); select pg_temp.ma('bez výzvy účet nevidí', public.cad_billing_me() ->> 'account', null::text); select pg_temp.jako('a');
+-- stejný e-mail jako u firmy nikoho nepřipojí; jen klíč. Smí být s mezerami, malými písmeny, bez MN a s 1 místo L
+select pg_temp.jako('1'); select pg_temp.ma('e-mail nestačí', public.cad_billing_me() ->> 'state', 'free');
+select pg_temp.ma('klíč opsaný po svém', public.cad_billing_join(lower(replace(replace(substr(klic, 3), '-', '  '), 'L', '1'))), '{"ok": true}'::jsonb) from t;
+select pg_temp.ma('podruhé', public.cad_billing_join(klic) ->> 'reason', 'member') from t;
+select pg_temp.ma('bez výzvy účet nevidí', public.cad_billing_me() ->> 'account', null::text); select pg_temp.jako('a');
 update t set sym = public.cad_billing_admin_request(firma, 'firma', 1, 21);
 select pg_temp.spadne('překlep v účtu', $q$select public.cad_billing_admin_account('CZ6508000000192000145398')$q$, '22023');
 select pg_temp.spadne('účet null', 'select public.cad_billing_admin_account(null)', '22023');
@@ -74,17 +83,30 @@ select pg_temp.ma('přes', public.cad_billing_take_compute(101), false);
 select pg_temp.ma('přesně', public.cad_billing_take_compute(100), true);
 select pg_temp.ma('spotřeba', (public.cad_billing_me() ->> 'compute_used')::int, 600);
 
--- 6) lidé: nejvýš 5, neověřený e-mail se nepřipojí, cizí nic nevidí
-select public.cad_billing_members('neovereny@example.test');
-select public.cad_billing_members('c@example.test'); select public.cad_billing_members('d@example.test'); select public.cad_billing_members('e@example.test');
-select pg_temp.spadne('šestý', $q$select public.cad_billing_members('f@example.test')$q$, '53400');
-select pg_temp.spadne('sebe', $q$select public.cad_billing_members(null, 'sef@example.test')$q$, '22023');
-select pg_temp.jako('2'); select pg_temp.ma('neověřený', public.cad_billing_me() ->> 'state', 'free');
+-- 6) lidé: první je správce firmy, dál členové, nejvýš 5; cizí nic nevidí; po výměně klíče starý neplatí a lidé zůstávají
+select pg_temp.jako('2'); select pg_temp.ma('kolega', public.cad_billing_join(klic) ->> 'ok', 'true') from t;
+select pg_temp.ma('kolega má tarif', public.cad_billing_me() ->> 'state', 'active'); select pg_temp.ma('ale není správce', public.cad_billing_me() ->> 'firm_admin', 'false');
+select pg_temp.spadne('člen lidi nevidí', 'select public.cad_billing_members()', '42501'); select pg_temp.spadne('člen klíč nevydá', 'select public.cad_billing_new_key()', '42501');
 select pg_temp.jako('3'); select pg_temp.ma('cizí', public.cad_billing_me() ->> 'firm', null::text);
 select pg_temp.spadne('cizí lidé', 'select public.cad_billing_members()', '42501');
-reset role; update auth.users set email_confirmed_at = now() where email like 'neov%';
-set local role authenticated; select pg_temp.jako('2'); select pg_temp.ma('po ověření', public.cad_billing_me() ->> 'state', 'active');
-select pg_temp.spadne('člen není správce', $q$select public.cad_billing_members('g@example.test')$q$, '42501');
+select pg_temp.jako('1'); select pg_temp.ma('dva lidé', jsonb_array_length(public.cad_billing_members()), 2);
+select pg_temp.spadne('sebe', $q$select public.cad_billing_members('00000000-0000-4000-8000-000000000001')$q$, '22023');
+create temp table stary as select klic from t; grant all on stary to authenticated;
+update t set klic = public.cad_billing_new_key();
+select pg_temp.jako('4'); select pg_temp.ma('starý klíč', public.cad_billing_join(klic) ->> 'reason', 'key') from stary;
+select pg_temp.ma('nový klíč', public.cad_billing_join(klic) ->> 'ok', 'true') from t;
+select pg_temp.jako('2'); select pg_temp.ma('připojený zůstal', public.cad_billing_me() ->> 'state', 'active');
+select pg_temp.jako('5'); select pg_temp.ma('čtvrtý', public.cad_billing_join(klic) ->> 'ok', 'true') from t;
+select pg_temp.jako('6'); select pg_temp.ma('pátý', public.cad_billing_join(klic) ->> 'ok', 'true') from t;
+select pg_temp.jako('7'); select pg_temp.ma('šestý', public.cad_billing_join(klic) ->> 'reason', 'full') from t;
+select pg_temp.jako('1'); select pg_temp.ma('po odebrání', jsonb_array_length(public.cad_billing_members('00000000-0000-4000-8000-000000000006')), 4);
+select pg_temp.jako('6'); select pg_temp.ma('odebraný', public.cad_billing_me() ->> 'state', 'free');
+-- hádání: nejvýš 10 pokusů na účet a den, potom ani správný klíč
+select pg_temp.jako('7'); select public.cad_billing_join('MN-' || i) from generate_series(1, 9) i;
+select pg_temp.ma('po deseti pokusech', public.cad_billing_join(klic) ->> 'reason', 'tries') from t;
+reset role; select pg_temp.ma('klíč v databázi není', (select count(*) from cad_billing_private.firms f, t where f::text like '%' || right(t.klic, 9) || '%'), 0::bigint);
+select pg_temp.ma('ani v záznamu', (select count(*) from cad_billing_private.log l, t where l.data::text like '%' || right(t.klic, 9) || '%'), 0::bigint);
+set local role authenticated;
 
 -- 7) čas: po konci období 14 dní běží s upozorněním, potom se vypne samo; platba ho hned vrátí
 reset role; update cad_billing_private.firms set paid_until = cad_billing_private.today() - 14;
@@ -112,10 +134,20 @@ select pg_temp.jako('1'); select pg_temp.ma('odblokováno', public.cad_billing_m
 select pg_temp.jako('a');
 select pg_temp.spadne('zkouška zaplacené', format('select public.cad_billing_admin_trial(%L, %L, 10)', firma, 'vykon'), '22023') from t;
 select pg_temp.spadne('zkouška zdarma', format('select public.cad_billing_admin_trial(%L, %L, 10)', firma, 'zdarma'), '22023') from t;
-select public.cad_billing_admin_trial(public.cad_billing_admin_firm('Zkouší a.s.', 'cizi@example.test', null, 'zdarma', 0), 'vykon', 10);
-select pg_temp.jako('3'); select pg_temp.ma('zkouška', public.cad_billing_me() ->> 'state', 'trial'); select pg_temp.ma('zkouší výkon', public.cad_billing_me() #>> '{plan,code}', 'vykon');
+create temp table t2 as select public.cad_billing_admin_firm('Zkouší a.s.', 'cizi@example.test', null, 'zdarma', 0) x; grant all on t2 to authenticated;
+select public.cad_billing_admin_trial((x ->> 'id')::uuid, 'vykon', 10) from t2;
+select pg_temp.jako('3'); select public.cad_billing_join(x ->> 'key') from t2; select pg_temp.ma('zkouška', public.cad_billing_me() ->> 'state', 'trial'); select pg_temp.ma('zkouší výkon', public.cad_billing_me() #>> '{plan,code}', 'vykon');
 reset role; update cad_billing_private.firms set trial_until = cad_billing_private.today() - 1 where email = 'cizi@example.test';
 set local role authenticated; select pg_temp.ma('po zkoušce', public.cad_billing_me() ->> 'state', 'unpaid');
+-- 10) majitel vidí lidi všech firem, mění role, přesouvá (jen kam se vejdou) a odebírá
+select pg_temp.jako('a');
+select pg_temp.ma('lidé v přehledu', public.cad_billing_admin_overview() #>> '{firms,0,people,0,email}', 'cizi@example.test');
+select public.cad_billing_admin_member('00000000-0000-4000-8000-000000000002', (x ->> 'id')::uuid, 'admin') from t2;
+select pg_temp.jako('2'); select pg_temp.ma('přesunutý je správce', public.cad_billing_me() ->> 'firm_admin', 'true'); select pg_temp.ma('jiné firmy', public.cad_billing_me() ->> 'firm', 'Zkouší a.s.');
+reset role; update cad_billing_private.firms set plan = 'zdarma' where email = 'cizi@example.test'; set local role authenticated; select pg_temp.jako('a');
+select pg_temp.spadne('přesun do plné', format('select public.cad_billing_admin_member(%L, %L)', '00000000-0000-4000-8000-000000000005', x ->> 'id'), '53400') from t2;
+select public.cad_billing_admin_member('00000000-0000-4000-8000-000000000002', null);
+select pg_temp.spadne('kdo v žádné firmě není', $q$select public.cad_billing_admin_member('00000000-0000-4000-8000-000000000002', null)$q$, '22023');
 select pg_temp.jako('a'); select pg_temp.ma('přehled', public.cad_billing_admin_overview() #>> '{firms,1,state}', 'active');
 reset role;
 select pg_temp.ma('záznamy', (select count(*) > 10 from cad_billing_private.log), true);

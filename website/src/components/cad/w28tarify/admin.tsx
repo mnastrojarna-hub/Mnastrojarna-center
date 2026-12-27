@@ -2,7 +2,7 @@
 /** Správa tarifů pro majitele (vlna 28, TA28-04): kdo platí a kdo ne, firmy, výzvy, blokování, ceny a zapnutí. */
 import { useCallback, useEffect, useState } from "react";
 import { tr } from "@/cad/i18n";
-import { loadMe, rpc, type BillingState, type Firm, type Overview, type PayRequest } from "@/cad/w28tarify/api";
+import { loadMe, rpc, type BillingState, type Firm, type Member, type Overview, type PayRequest } from "@/cad/w28tarify/api";
 import { accountText, toIban } from "@/cad/w28tarify/spayd";
 import { dayText, moneyText, stateLabel, STATES } from "@/cad/w28tarify/state";
 import { cn } from "@/lib/cn";
@@ -10,10 +10,10 @@ import { askConfirm, askNotice, askText } from "../ask-dialog";
 import { CadIcon } from "../cad-icons";
 import { Btn, Field, Modal, Segmented, Toggle } from "../ui";
 import { NumField } from "../w25gui18/num-field";
-import { Err, poleCls, StateBadge, TONE, useAct } from "./parts";
+import { Err, NewKey, poleCls, StateBadge, TONE, useAct } from "./parts";
 import { Payments } from "./payments";
 
-export type AdminCtx = { data: Overview; busy: boolean; /** zápis na server a nové načtení přehledu */ run: (fn: string, args: Record<string, unknown>) => Promise<boolean> };
+export type AdminCtx = { data: Overview; busy: boolean; /** zápis na server a nové načtení přehledu */ run: (fn: string, args: Record<string, unknown>, onResult?: (r: never) => void) => Promise<boolean> };
 type View = "firms" | "payments" | "setup";
 
 export function BillingAdmin({ onClose }: { onClose: () => void }) {
@@ -22,9 +22,10 @@ export function BillingAdmin({ onClose }: { onClose: () => void }) {
   const { busy, err, act } = useAct();
   const load = useCallback(async () => setData(await rpc<Overview>("cad_billing_admin_overview")), []);
   useEffect(() => void act(load), [act, load]);
-  const run = (fn: string, args: Record<string, unknown>) =>
+  const run: AdminCtx["run"] = (fn, args, onResult) =>
     act(async () => {
-      await rpc(fn, args);
+      const r = await rpc<never>(fn, args);
+      onResult?.(r);
       await load();
       void loadMe(); // štítek a pruh v aplikaci
     });
@@ -59,6 +60,7 @@ export function BillingAdmin({ onClose }: { onClose: () => void }) {
 function Firms(c: AdminCtx) {
   const [only, setOnly] = useState<BillingState | null>(null);
   const [add, setAdd] = useState(false);
+  const [key, setKey] = useState<{ firm: string; k: string } | null>(null);
   const { firms } = c.data;
   const owed = firms.reduce((s, f) => s + f.overdue, 0);
   const list = firms.filter((f) => !only || f.state === only).sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || b.overdue - a.overdue || a.name.localeCompare(b.name, "cs"));
@@ -83,11 +85,12 @@ function Firms(c: AdminCtx) {
           {add ? tr("Zavřít novou firmu") : tr("Nová firma")}
         </Btn>
       </div>
-      {add && <NewFirm {...c} onDone={() => setAdd(false)} />}
+      {add && <NewFirm {...c} onDone={() => setAdd(false)} onKey={(firm, k) => setKey({ firm, k })} />}
+      {key && <NewKey key={key.k} firm={key.firm} k={key.k} onClose={() => setKey(null)} />}
       {!firms.length && !add && <p>{tr("Zatím tu není žádná firma.")}</p>}
       <ul className="space-y-2">
         {list.map((f) => (
-          <FirmRow key={f.id} f={f} {...c} />
+          <FirmRow key={f.id} f={f} onKey={(k) => setKey({ firm: f.name, k })} {...c} />
         ))}
       </ul>
     </>
@@ -97,7 +100,7 @@ function Firms(c: AdminCtx) {
 const planOptions = (c: AdminCtx, paid: boolean) => c.data.plans.filter((p) => !paid || p.code !== "zdarma").map((p) => <option key={p.code} value={p.code}>{tr(p.name)}</option>);
 const days = (iso: string | null) => (iso ? dayText(iso) : "");
 
-function NewFirm({ onDone, ...c }: AdminCtx & { onDone: () => void }) {
+function NewFirm({ onDone, onKey, ...c }: AdminCtx & { onDone: () => void; onKey: (firm: string, k: string) => void }) {
   const [v, setV] = useState({ name: "", email: "", ico: "", plan: "firma", trial: 14 });
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
   const ok = v.name.trim().length > 1 && v.email.includes("@") && (!v.ico.trim() || /^\d{8}$/.test(v.ico.trim()));
@@ -107,7 +110,7 @@ function NewFirm({ onDone, ...c }: AdminCtx & { onDone: () => void }) {
         <Field label={tr("Název firmy")}>
           <input value={v.name} onChange={(e) => set({ name: e.target.value })} className={poleCls} data-f="name" />
         </Field>
-        <Field label={tr("E-mail správce firmy")} hint={tr("tímto se přihlásí")}>
+        <Field label={tr("E-mail firmy")} hint={tr("kam psát kvůli platbám")}>
           <input type="email" value={v.email} onChange={(e) => set({ email: e.target.value })} className={poleCls} data-f="email" />
         </Field>
         <Field label={tr("IČO")} hint={tr("8 číslic, nepovinné")}>
@@ -123,7 +126,7 @@ function NewFirm({ onDone, ...c }: AdminCtx & { onDone: () => void }) {
         </Field>
       </div>
       <div className="mt-2">
-        <Btn primary disabled={c.busy || !ok} onClick={() => void c.run("cad_billing_admin_firm", { p_name: v.name, p_email: v.email, p_ico: v.ico, p_plan: v.plan, p_trial_days: v.trial }).then((done) => done && onDone())}>
+        <Btn primary disabled={c.busy || !ok} onClick={() => void c.run("cad_billing_admin_firm", { p_name: v.name, p_email: v.email, p_ico: v.ico, p_plan: v.plan, p_trial_days: v.trial }, (r: { key: string }) => onKey(v.name.trim(), r.key)).then((done) => done && onDone())}>
           {tr("Založit firmu")}
         </Btn>
       </div>
@@ -149,7 +152,7 @@ const requestText = (r: PayRequest, account: string | null) =>
     tr("QR kód k platbě najdete po přihlášení: {0}", "https://www.mnastrojarna.cz/cad?tarif=1"),
   ].join("\n");
 
-function FirmRow({ f, ...c }: AdminCtx & { f: Firm }) {
+function FirmRow({ f, onKey, ...c }: AdminCtx & { f: Firm; onKey: (k: string) => void }) {
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState(f.plan === "zdarma" ? "firma" : f.plan);
   const [months, setMonths] = useState(1);
@@ -165,6 +168,9 @@ function FirmRow({ f, ...c }: AdminCtx & { f: Firm }) {
   };
   const unblock = async () => {
     if (await askConfirm(tr("Odblokovat firmu {0}?", f.name), { body: tr("Bude jí zase platit to, co má zaplacené."), ok: tr("Odblokovat") })) await c.run("cad_billing_admin_block", { p_firm: f.id, p_reason: null });
+  };
+  const renew = async () => {
+    if (await askConfirm(tr("Vydat nový firemní klíč?"), { body: tr("Dosavadní klíč hned přestane platit. Kdo už je připojený, zůstává."), ok: tr("Vydat klíč") })) await c.run("cad_billing_admin_key", { p_firm: f.id }, onKey);
   };
   const cancel = async (r: PayRequest) => {
     if (await askConfirm(tr("Zrušit výzvu {0} na {1}?", r.symbol, moneyText(r.total)), { body: tr("Firma ji přestane vidět. Když na ni přesto zaplatí, platba se nespáruje sama."), ok: tr("Zrušit výzvu"), danger: true })) await c.run("cad_billing_admin_void", { p_symbol: r.symbol });
@@ -182,7 +188,7 @@ function FirmRow({ f, ...c }: AdminCtx & { f: Firm }) {
       </button>
       {open && (
         <div className="space-y-4 border-t border-[#e3e8ee] p-3">
-          <p className="break-words text-[#4a5664]">{[f.email, f.ico && `${tr("IČO")} ${f.ico}`, tr("lidí: {0}", f.members)].filter(Boolean).join(" · ")}</p>
+          <p className="break-words text-[#4a5664]">{[f.email, f.ico && `${tr("IČO")} ${f.ico}`, tr("lidí: {0}", f.people.length)].filter(Boolean).join(" · ")}</p>
           {f.to_pay.map((r) => (
             <div key={r.symbol} data-billing-request={r.symbol} className="flex flex-wrap items-center gap-2 rounded border border-[#e3e8ee] px-2.5 py-1.5">
               <p className="min-w-[14rem] flex-1">
@@ -219,6 +225,17 @@ function FirmRow({ f, ...c }: AdminCtx & { f: Firm }) {
               <p>{price ? tr("K úhradě {0} včetně DPH", moneyText(total)) : tr("Tarif ještě nemá cenu. Zadejte ji v části Ceny a zapnutí.")}</p>
             </div>
           </section>
+          <section className="border-t border-[#e3e8ee] pt-3">
+            {f.people.map((m) => (
+              <PersonRow key={m.id} m={m} f={f} {...c} />
+            ))}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Btn disabled={c.busy} onClick={() => void renew()}>
+                {tr("Vydat nový klíč…")}
+              </Btn>
+              <p className="min-w-[12rem] flex-1 text-[#6b7785]">{f.people.length ? tr("Klíč platí od {0}.", dayText(f.key_at)) : tr("Zatím se nikdo nepřipojil. Kdo zadá klíč první, bude správcem firmy.")}</p>
+            </div>
+          </section>
           <div className="flex flex-wrap items-end gap-3 border-t border-[#e3e8ee] pt-3">
             {f.state !== "active" && (
               <>
@@ -249,6 +266,37 @@ function FirmRow({ f, ...c }: AdminCtx & { f: Firm }) {
         </div>
       )}
     </li>
+  );
+}
+
+function PersonRow({ m, f, ...c }: AdminCtx & { m: Member; f: Firm }) {
+  const set = (firm: string | null, role: Member["role"]) => c.run("cad_billing_admin_member", { p_user: m.id, p_firm: firm, p_role: role });
+  const move = async (id: string) => {
+    const to = c.data.firms.find((x) => x.id === id)!;
+    if (await askConfirm(tr("Přesunout {0} do firmy {1}?", m.email, to.name), { ok: tr("Přesunout") })) await set(id, "member");
+  };
+  const remove = async () => {
+    if (await askConfirm(tr("Odebrat {0} z firmy?", m.email), { body: tr("Přijde o firemní tarif, jeho účet a práce mu zůstanou. Zná-li firemní klíč, vydejte potom nový."), ok: tr("Odebrat"), danger: true })) await set(null, m.role);
+  };
+  return (
+    <div data-billing-person={m.email} className="flex flex-wrap items-center gap-2 border-b border-[#e3e8ee] py-1.5">
+      <span className="min-w-[12rem] flex-1 break-all">
+        {m.email}
+        {m.role === "admin" && <span className="text-[#6b7785]"> · {tr("správce firmy")}</span>}
+      </span>
+      <Btn disabled={c.busy} onClick={() => void set(f.id, m.role === "admin" ? "member" : "admin")}>
+        {m.role === "admin" ? tr("Zrušit správce") : tr("Udělat správcem")}
+      </Btn>
+      {c.data.firms.length > 1 && (
+        <select value="" disabled={c.busy} onChange={(e) => void move(e.target.value)} className={cn(poleCls, "!w-36")} aria-label={tr("Přesunout {0} do jiné firmy", m.email)} data-f="move">
+          <option value="">{tr("Přesunout do…")}</option>
+          {c.data.firms.filter((x) => x.id !== f.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      )}
+      <Btn disabled={c.busy} onClick={() => void remove()}>
+        {tr("Odebrat")}
+      </Btn>
+    </div>
   );
 }
 

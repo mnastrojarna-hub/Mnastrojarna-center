@@ -7,7 +7,8 @@ import { BillingError, billingEmpty, billingSnap, billingText, loadMe, onBilling
 import { billingInvited, SESSION_KEY } from "@/cad/w28tarify/config";
 import { stateLabel } from "@/cad/w28tarify/state";
 import { reportGuiError } from "../gui-error-report";
-import { inputCls } from "../ui";
+import { askNotice } from "../ask-dialog";
+import { Btn, inputCls } from "../ui";
 
 export const useBilling = (): BillingSnap => useSyncExternalStore(onBilling, billingSnap, billingEmpty);
 /** jednou v aplikaci: načte stav přihlášeného a hlídá přihlášení v jiné kartě */
@@ -83,5 +84,29 @@ export function CopyRow({ k, v, copy }: { k: string; v: string; copy?: string })
         </button>
       )}
     </div>
+  );
+}
+
+/** Nový firemní klíč: server ho podruhé neukáže, proto zůstane na obrazovce, dokud ho člověk nezavře. */
+export function NewKey({ firm, k, onClose }: { firm: string; k: string; onClose: () => void }) {
+  const [done, setDone] = useState(false);
+  const text = [
+    tr("Přístup do programu MNCAD pro firmu {0}", firm),
+    tr("1. Otevřete {0}", "https://www.mnastrojarna.cz/cad?tarif=1"),
+    tr("2. Založte si účet a zadejte firemní klíč: {0}", k),
+    tr("Klíč zadáte jen jednou, potom se přihlašujete e-mailem a heslem. Neposílejte ho nikomu mimo firmu."),
+  ].join("\n");
+  return (
+    <section data-billing-key={k} className="space-y-2 rounded-lg border border-[#b7dfc3] bg-[#effaf2] p-3">
+      <p className="font-semibold">{tr("Firemní klíč pro {0}", firm)}</p>
+      <p className="break-words rounded border border-[#b7dfc3] bg-white px-2 py-2 text-center font-mono text-[15px] font-bold">{k}</p>
+      <p>{tr("Uložte si ho teď, znovu ho neukážeme. Dejte ho lidem z firmy; každý ho zadá jednou při zakládání účtu.")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Btn primary onClick={() => void navigator.clipboard.writeText(text).then(() => setDone(true), () => askNotice(tr("Firemní klíč pro {0}", firm), text))}>
+          {done ? tr("Zkopírováno") : tr("Kopírovat klíč s návodem")}
+        </Btn>
+        <Btn onClick={onClose}>{tr("Mám uloženo, zavřít")}</Btn>
+      </div>
+    </section>
   );
 }

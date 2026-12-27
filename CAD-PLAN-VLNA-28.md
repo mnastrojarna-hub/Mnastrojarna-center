@@ -27,10 +27,10 @@ Ceny a obchodní úvahy sem nepatří, repozitář je veřejný. Ceny zadá maji
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | TA28-01 | Databáze: firmy, lidé, tarify, výzvy k platbě, párování plateb, limity, blokování, záznam změn | `test_cad_billing.sql` projde | **hotovo**, nenasazeno |
-| TA28-02 | Přihlášení firem e-mailem (kód, bez hesla), odhlášení, pozvání kolegy | klik PC + telefon proti místní databázi | |
-| TA28-03 | Karta „Tarif“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem, lidé | všech 6 stavů vyfocených PC + telefon | |
-| TA28-04 | Správa pro majitele: kdo platí a kdo ne, nová firma, výzva, zaplaceno, blokovat, ceny, zapnutí | celý oběh klikáním | |
-| TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | |
+| TA28-02 | Přihlášení firem e-mailem (kód, bez hesla), odhlášení, pozvání kolegy | klik PC + telefon proti místní databázi | **předělává se** na heslo a firemní klíč, viz Změna zadání |
+| TA28-03 | Karta „Tarif“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem, lidé | všech 6 stavů vyfocených PC + telefon | **hotovo**, výchozí vypnuto |
+| TA28-04 | Správa pro majitele: kdo platí a kdo ne, nová firma, výzva, zaplaceno, blokovat, ceny, zapnutí | celý oběh klikáním | **hotovo**, výchozí vypnuto (`e2e/cad-w28-tarify`) |
+| TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | **hotovo**, výchozí vypnuto; skutečný výpis z banky majitele zatím nevyzkoušený |
 | TA28-06 | Upozornění e-mailem: výzva, 3 dny před koncem, odklad, vypnuto | nic se nepošle dvakrát; potřebuje poštovní účet od majitele | |
 | TA28-07 | Napojení práv: délka a velikost sdílení, firemní úložiště | odmítne server, i když se stránka upraví | |
 | TA28-08 | Veřejná stránka s tarify a obchodní podmínky | text schválí majitel (a právník) před zveřejněním | |
@@ -62,8 +62,43 @@ Nativní OpenCascade 8.0.1, jeden proces, vývojový stroj se 4 jádry a soubě�
   trojúhelníků, kolik zvládne, a zbytek podle pohledu. Slib „10 GB bez sekání“ se smí dát až po SV28-07.
 - Kdyby ani to na slabých počítačích nestačilo, zbývá kreslit na serveru s grafickou kartou a posílat obraz.
 
+## Změna zadání 27. 12. 2026 (platí místo přihlášení kódem a pozvánek e-mailem)
+Práce je pozastavená na větvi `claude/w27-tarify`, dokud se nenasadí opravy webu.
+
+**Účet a firemní klíč**
+- Účet = e-mail a heslo (registrace, přihlášení, změna a obnova hesla). Obnova hesla odkazem potřebuje vlastní SMTP.
+- Firma dostane náhodný klíč, v databázi je jen jeho otisk. Každý ho zadá jednou. Členství vzniká jen klíčem nebo rukou majitele,
+  nikdy podle e-mailu. Fakturuje se vždy jedné firmě.
+- Prvního správce zapíše majitel v SQL Editoru podle ID z `auth.users`, až když je sám zaregistrovaný.
+
+**Kdo co vidí**
+- Majitel (řádek v `admins`) má vše bez omezení bez ohledu na tarif, platbu i blokaci firmy; rozhoduje databáze. Technické stropy
+  projektu platí i pro něj. Navíc vidí správu.
+- Ostatní vidí po přihlášení jen: **Moje práce** (i historii), **Můj účet** (firma, tarif, do kdy, spotřeba, změna hesla, odhlásit,
+  odhlásit všude, stáhnout moje data, zrušit účet) a **Firemní klíč** (zadat, změnit na jiný, odebrat se z firmy). Odebrání klíče
+  nemaže práci. Žádná správa, žádné cizí firmy ani lidé.
+- Správce firmy v obrazovkách zatím není: první připojený nemá nic navíc, lidi a klíče spravuje jen majitel.
+- Platbu a QR kód vidí jen člověk, kterého majitel označí jako kontakt pro platby. Ostatní jen „firma nemá zaplaceno, obraťte se na …“.
+
+**TA28-10 Moje práce** (samostatná migrace, až po účtu a klíči): rozpracované modely a zakázky přihlášeného u účtu, na jiném zařízení
+se nabídnou (název, náhled, kdy, zařízení; otevřít, přejmenovat, smazat). Navázat na dnešní místní ukládání, nestavět druhé. Vidí jen
+vlastník. Strop na účet a soubor podle tarifu (sloupec v `plans`) a celkový strop projektu. Změna na dvou zařízeních nic nepřepíše
+potichu, nabídne obě verze. Bez sítě se pracuje místně a potom se dorovná. Stav „uloženo k účtu / jen v tomto počítači“, vypínač, po
+odhlášení nezůstane práce účtu viditelná pro dalšího. Mazání jen přes Storage API. Neplatícímu stojí nové ukládání, uložené jde otevřít
+a stáhnout. Nepřihlášený nepozná změnu.
+
+**Kde navázat**
+1. Hotovo v databázi a v SQL testu: klíč, omezení hádání (10 pokusů na účet a den), počet lidí, výměna klíče, správa lidí majitelem.
+   Předělat podle „Kdo co vidí“: zrušit `cad_billing_members`, `cad_billing_new_key`, `need_firm_admin`; roli `admin` nahradit příznakem
+   kontaktu pro platby (`cad_billing_admin_member`); `cad_billing_me` a `my_plan()` dát majiteli vše; `to_pay` a `account` jen kontaktu;
+   přidat odchod z firmy a změnu klíče.
+2. Rozepsané obrazovky (`billing-tab.tsx`, `admin.tsx`, `parts.tsx`, `api.ts`) projdou `tsc`, ale jsou bez překladů a neodzkoušené.
+   Sekci `People` z karty odstranit, rozdělit na Můj účet a Firemní klíč.
+3. `e2e/lib/fake-billing.cjs` a `e2e/cad-w28-tarify.e2e.cjs` ještě zkoušejí přihlášení kódem; přepsat na heslo a klíč. Se starým
+   přihlášením prošly na PC 72 ze 74 kontrol; dvě chyby (modelování příkazem přes `K.run`) nejsou prověřené.
+4. Doplnit zkoušku dvou zároveň na poslední místo (dvě spojení, nejde v jednom SQL souboru), `tarify.test.ts`, překlady
+   `68-w28-tarify.tsv` a `supabase-cad/TARIFY-NASAZENI.md` (kroky 2, 3 a 5 popisují ještě kód z e-mailu).
+
 ## Zapnutí (až to majitel řekne)
-1. SQL Editor projektu `qoquknfrhhahlmwznvff`: jednou spustit `supabase-cad/migrations/20261228090000_cad_billing.sql`.
-2. Přihlásit se v MNCADu svým e-mailem a v SQL Editoru se zapsat jako správce:
-   `insert into cad_billing_private.admins select id from auth.users where email = 'VÁŠ E-MAIL';`
-3. Ve správě tarifů zadat ceny, založit první firmu a teprve potom tarify zapnout.
+Krok za krokem v [supabase-cad/TARIFY-NASAZENI.md](supabase-cad/TARIFY-NASAZENI.md): databáze, pošta s kódem, zápis správce, účet a ceny,
+zkouška na sobě a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív to jde zkusit adresou `/cad?tarif=1`.

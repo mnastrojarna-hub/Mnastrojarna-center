@@ -65,20 +65,29 @@ create table cad_billing_private.firms (
   -- poslední den zaplaceného období; počítá se ze zaplacených výzev
   paid_until date,
   blocked_at timestamptz,
-  blocked_reason text
+  blocked_reason text,
+  -- otisk SHA-256 firemního klíče; samotný klíč databáze nezná a znovu ho neukáže
+  key_hash bytea unique check (length(key_hash) = 32),
+  key_at timestamptz
 );
 create unique index cad_billing_firms_ico on cad_billing_private.firms (ico) where ico is not null;
 
--- Člověk patří nejvýš do jedné firmy. Pozvaný se připojí sám při prvním přihlášení se stejným ověřeným e-mailem.
+-- Člověk patří nejvýš do jedné firmy. Členství vzniká jen firemním klíčem nebo rukou správce tarifů, nikdy podle e-mailu:
+-- e-mail účtu nemusí být ověřený a cizí člověk by si ho mohl zaregistrovat.
 create table cad_billing_private.members (
+  user_id uuid primary key references auth.users (id) on delete cascade,
   firm_id uuid not null references cad_billing_private.firms (id),
-  email text not null check (email = lower(btrim(email)) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-  user_id uuid unique references auth.users (id) on delete set null,
   role text not null default 'member' check (role in ('admin', 'member')),
-  added_at timestamptz not null default now(),
-  primary key (email)
+  added_at timestamptz not null default now()
 );
 create index cad_billing_members_firm on cad_billing_private.members (firm_id);
+-- Pokusy zadat firemní klíč, na účet a den.
+create table cad_billing_private.key_tries (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  tries integer not null,
+  primary key (user_id, day)
+);
 
 create sequence cad_billing_private.symbol start 2800001 maxvalue 9999999999;
 create table cad_billing_private.requests (
@@ -130,7 +139,7 @@ create table cad_billing_private.log (
 do $$
 declare t text;
 begin
-  foreach t in array array['settings', 'plans', 'admins', 'firms', 'members', 'requests', 'payments', 'usage', 'log'] loop
+  foreach t in array array['settings', 'plans', 'admins', 'firms', 'members', 'key_tries', 'requests', 'payments', 'usage', 'log'] loop
     execute format('alter table cad_billing_private.%I enable row level security', t);
   end loop;
 end;
@@ -173,20 +182,59 @@ begin
 end;
 $$;
 
--- Firma přihlášeného. Připojí pozvaného podle e-mailu z účtu, jen když je e-mail ověřený.
 create function cad_billing_private.my_firm() returns cad_billing_private.firms
+language sql stable set search_path = ''
+as $$ select f from cad_billing_private.firms f join cad_billing_private.members m on m.firm_id = f.id where m.user_id = auth.uid() $$;
+
+-- Klíč bez ohledu na mezery, pomlčky a velikost písmen; I a 1 v klíči nejsou, kdo je opíše, myslel L.
+create function cad_billing_private.key_hash(p text) returns bytea language sql immutable set search_path = ''
+as $$ select sha256(convert_to(translate(regexp_replace(regexp_replace(upper(p), '[^A-Z0-9]', '', 'g'), '^MN(?=.{24}$)', ''), 'I1', 'LL'), 'UTF8')) $$;
+
+-- Vydá firmě nový klíč (120 náhodných bitů) a vrátí ho; víckrát ho nikdo neuvidí. Starý přestane platit, lidé zůstávají.
+create function cad_billing_private.issue_key(p_firm uuid) returns text
 language plpgsql set search_path = ''
 as $$
-declare f cad_billing_private.firms;
+declare
+  h bytea := sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()));
+  k text;
 begin
-  if auth.uid() is null then return null; end if;
-  update cad_billing_private.members m set user_id = u.id
-    from auth.users u
-    where u.id = auth.uid() and u.email_confirmed_at is not null and m.email = lower(u.email) and m.user_id is null
-      and not exists (select 1 from cad_billing_private.members x where x.user_id = u.id);
-  select x.* into f from cad_billing_private.firms x join cad_billing_private.members m on m.firm_id = x.id where m.user_id = auth.uid();
-  return f;
+  select string_agg(substr('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', get_byte(h, i) % 32 + 1, 1) || case when i % 4 = 3 and i < 23 then '-' else '' end, '' order by i)
+    into k from generate_series(0, 23) i;
+  update cad_billing_private.firms set key_hash = cad_billing_private.key_hash(k), key_at = now() where id = p_firm;
+  if not found then raise exception 'Firma není' using errcode = '22023'; end if;
+  perform cad_billing_private.note(p_firm, 'key', null);
+  return 'MN-' || k;
 end;
+$$;
+
+create function cad_billing_private.need_firm_admin() returns uuid
+language plpgsql stable set search_path = ''
+as $$
+declare fid uuid;
+begin
+  select firm_id into fid from cad_billing_private.members where user_id = auth.uid() and role = 'admin';
+  if fid is null then raise exception 'Jen pro správce firmy' using errcode = '42501'; end if;
+  return fid;
+end;
+$$;
+
+-- Zamkne firmu a řekne, jestli má místo pro dalšího. Počítá se objednaný tarif: lidé se smějí připojit i před první platbou.
+create function cad_billing_private.has_seat(p_firm uuid) returns boolean
+language plpgsql set search_path = ''
+as $$
+begin
+  perform 1 from cad_billing_private.firms where id = p_firm for update;
+  return exists (
+    select 1 from cad_billing_private.firms f join cad_billing_private.plans p on p.code = f.plan
+     where f.id = p_firm and (p.members is null or p.members > (select count(*) from cad_billing_private.members m where m.firm_id = p_firm)));
+end;
+$$;
+
+create function cad_billing_private.people(p_firm uuid) returns jsonb
+language sql stable set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.user_id, 'email', u.email, 'role', m.role, 'added_at', m.added_at) order by m.role, m.added_at), '[]')
+    from cad_billing_private.members m join auth.users u on u.id = m.user_id where m.firm_id = p_firm
 $$;
 
 -- Nezaplacené výzvy firmy, nejstarší první.
@@ -252,41 +300,50 @@ end;
 $$;
 
 -- ── Firma si spravuje lidi sama ──
-create function public.cad_billing_members(p_add text default null, p_remove text default null) returns jsonb
+-- Připojí účet k firmě podle klíče. Neúspěch vrací slovem, ne výjimkou: ta by smazala i započtený pokus.
+create function public.cad_billing_join(p_key text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  f cad_billing_private.firms;
-  cap integer;
-  add_mail text := lower(btrim(p_add));
+  me uuid := auth.uid();
+  h bytea := cad_billing_private.key_hash(left(p_key, 100));
+  fid uuid;
+  n integer;
 begin
-  f := cad_billing_private.my_firm();
-  if f.id is null or not exists (select 1 from cad_billing_private.members where user_id = auth.uid() and role = 'admin') then
-    raise exception 'Lidi ve firmě spravuje její správce' using errcode = '42501';
-  end if;
-  perform 1 from cad_billing_private.firms where id = f.id for update; -- dvě pozvánky najednou nepřekročí počet lidí
-  if p_remove is not null then
-    if exists (select 1 from cad_billing_private.members where email = lower(btrim(p_remove)) and user_id = auth.uid()) then
-      raise exception 'Sebe odebrat nejde' using errcode = '22023';
-    end if;
-    delete from cad_billing_private.members where firm_id = f.id and email = lower(btrim(p_remove));
-    perform cad_billing_private.note(f.id, 'member.remove', jsonb_build_object('email', lower(btrim(p_remove))));
-  end if;
-  if p_add is not null then
-    select members into cap from cad_billing_private.plans where code = cad_billing_private.effective(f);
-    if cap is not null and (select count(*) from cad_billing_private.members where firm_id = f.id) >= cap then
-      raise exception 'Tarif dovoluje nejvýš % lidí', cap using errcode = '53400';
-    end if;
-    if exists (select 1 from cad_billing_private.members where email = add_mail) then
-      raise exception 'Tento e-mail už někam patří' using errcode = '23505';
-    end if;
-    insert into cad_billing_private.members (firm_id, email) values (f.id, add_mail);
-    perform cad_billing_private.note(f.id, 'member.add', jsonb_build_object('email', add_mail));
-  end if;
-  return (select jsonb_agg(jsonb_build_object('email', email, 'role', role, 'joined', user_id is not null) order by role, email)
-    from cad_billing_private.members where firm_id = f.id);
+  if me is null then raise exception 'Nejdřív se přihlaste' using errcode = '42501'; end if;
+  if exists (select 1 from cad_billing_private.members where user_id = me) then return '{"ok": false, "reason": "member"}'; end if;
+  insert into cad_billing_private.key_tries as k (user_id, day, tries) values (me, cad_billing_private.today(), 1)
+  on conflict (user_id, day) do update set tries = k.tries + 1 returning tries into n;
+  if n > 10 then return '{"ok": false, "reason": "tries"}'; end if;
+  select id into fid from cad_billing_private.firms where key_hash = h for update;
+  if fid is null then return '{"ok": false, "reason": "key"}'; end if;
+  if not cad_billing_private.has_seat(fid) then return '{"ok": false, "reason": "full"}'; end if;
+  insert into cad_billing_private.members (user_id, firm_id, role)
+  values (me, fid, case when exists (select 1 from cad_billing_private.members where firm_id = fid) then 'member' else 'admin' end)
+  on conflict (user_id) do nothing; -- tentýž účet ze dvou oken
+  perform cad_billing_private.note(fid, 'member.join', null);
+  return '{"ok": true}';
 end;
 $$;
+
+-- Lidé ve firmě; správce firmy je vidí a může odebrat.
+create function public.cad_billing_members(p_remove uuid default null) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare fid uuid := cad_billing_private.need_firm_admin();
+begin
+  if p_remove = auth.uid() then raise exception 'Sebe odebrat nejde' using errcode = '22023'; end if;
+  if p_remove is not null then
+    delete from cad_billing_private.members where firm_id = fid and user_id = p_remove;
+    if found then perform cad_billing_private.note(fid, 'member.remove', jsonb_build_object('user', p_remove)); end if;
+  end if;
+  return cad_billing_private.people(fid);
+end;
+$$;
+
+create function public.cad_billing_new_key() returns text
+language sql security definer set search_path = ''
+as $$ select cad_billing_private.issue_key(cad_billing_private.need_firm_admin()) $$;
 
 -- ── Správce tarifů (majitel) ──
 create function public.cad_billing_admin_overview() returns jsonb
@@ -301,7 +358,7 @@ begin
     'firms', coalesce((select jsonb_agg(jsonb_build_object(
         'id', f.id, 'name', f.name, 'ico', f.ico, 'email', f.email, 'plan', f.plan, 'state', cad_billing_private.state(f),
         'paid_until', f.paid_until, 'trial_until', f.trial_until, 'blocked_reason', f.blocked_reason,
-        'members', (select count(*) from cad_billing_private.members m where m.firm_id = f.id),
+        'key_at', f.key_at, 'people', cad_billing_private.people(f.id),
         'overdue', (select coalesce(sum(r.total), 0) from cad_billing_private.requests r where r.firm_id = f.id and r.paid_on is null
           and r.void_at is null and r.due_on < cad_billing_private.today()),
         'to_pay', cad_billing_private.to_pay(f.id)
@@ -310,7 +367,8 @@ begin
 end;
 $$;
 
-create function public.cad_billing_admin_firm(p_name text, p_email text, p_ico text, p_plan text, p_trial_days integer default 0) returns uuid
+-- Založí firmu a vrátí její klíč. p_email = kam firmě psát kvůli platbám, k přihlášení neslouží.
+create function public.cad_billing_admin_firm(p_name text, p_email text, p_ico text, p_plan text, p_trial_days integer default 0) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare fid uuid;
@@ -320,9 +378,36 @@ begin
   values (btrim(p_name), lower(btrim(p_email)), nullif(btrim(p_ico), ''), p_plan,
     case when p_trial_days > 0 then cad_billing_private.today() + least(p_trial_days, 90) end)
   returning id into fid;
-  insert into cad_billing_private.members (firm_id, email, role) values (fid, lower(btrim(p_email)), 'admin');
   perform cad_billing_private.note(fid, 'firm.create', jsonb_build_object('plan', p_plan, 'trial', p_trial_days));
-  return fid;
+  return jsonb_build_object('id', fid, 'key', cad_billing_private.issue_key(fid));
+end;
+$$;
+
+create function public.cad_billing_admin_key(p_firm uuid) returns text
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform cad_billing_private.need_admin();
+  return cad_billing_private.issue_key(p_firm);
+end;
+$$;
+
+-- Správce tarifů s připojeným člověkem: jiná role, jiná firma, nebo odebrat (p_firm null).
+create function public.cad_billing_admin_member(p_user uuid, p_firm uuid, p_role text default 'member') returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare old uuid;
+begin
+  perform cad_billing_private.need_admin();
+  select firm_id into old from cad_billing_private.members where user_id = p_user for update;
+  if old is null then raise exception 'Ten člověk v žádné firmě není' using errcode = '22023'; end if;
+  if p_firm is null then
+    delete from cad_billing_private.members where user_id = p_user;
+  else
+    if p_firm <> old and not cad_billing_private.has_seat(p_firm) then raise exception 'Firma má plno, její tarif víc lidí nedovoluje' using errcode = '53400'; end if;
+    update cad_billing_private.members set firm_id = p_firm, role = p_role where user_id = p_user;
+  end if;
+  perform cad_billing_private.note(coalesce(p_firm, old), 'member.admin', jsonb_build_object('user', p_user, 'from', old, 'to', p_firm, 'role', p_role));
 end;
 $$;
 

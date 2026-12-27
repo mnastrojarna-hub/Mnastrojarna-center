@@ -102,3 +102,7 @@ migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s
 ## Vzdálený MCP server (vlna 27)
 
 Funkce `functions/mncad-mcp` běží bez databáze a bez tajných klíčů. Zapnutí krok za krokem: [MCP-NASAZENI.md](MCP-NASAZENI.md).
+
+## Tarify firem (vlna 28)
+
+Firmy, výzvy k platbě, párování plateb a blokování. Zapnutí krok za krokem: [TARIFY-NASAZENI.md](TARIFY-NASAZENI.md).
