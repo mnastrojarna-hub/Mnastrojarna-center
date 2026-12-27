@@ -260,7 +260,7 @@ export default {
     when: "A list of holes, parts, materials or size variants.",
     steps: ["Fill in the cells or paste them from Excel.", "Click Place in drawing and then the place."],
     cmd: 'tabulka "Poz;Ks|1;4" 150,80',
-    note: "Double-click the table to open it again. Every program sees it in DXF and DWG.",
+    note: "At the top of the window you can also choose Technical conditions or Inspection table. Double-click the table to open it again. Every program sees it in DXF and DWG.",
   },
   "draft/balloon2d": {
     what: "A part number in a circle pointing to the part.",

@@ -96,7 +96,8 @@ střed detailu	Mitte der Einzelheit
 střed detailu {0} je mimo pohled {1} – rozsahy ukáže výkres stav	Mitte der Einzelheit {0} liegt außerhalb der Ansicht {1} – die Bereiche zeigt zeichnung status
 text se umisťuje na list: výkres značka text "…" v x y (mm listu od levého dolního rohu)	Text wird auf dem Blatt platziert: zeichnung symbol text "…" bei x y (Blatt-mm von der linken unteren Ecke)
 umístit	platzieren
-v bodě {0} je více kružnic (R {1}) – zadejte r	an {0} liegen mehrere Kreise (R {1}) – r angeben
+v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}	an {0} liegen mehrere Kreise (R {1}) – Radius angeben: {2}
+výkres kóta {0} pohled {1} střed {2} r {3}	zeichnung maß {0} ansicht {1} mitte {2} r {3}
 v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}	in der Ansicht {0} gibt es keinen Kreis mit Mitte {1}{2} – Kreise: {3}
 volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty	Blattoptionen der Zeichnung (aktives Blatt – zeichnung blatt N; sonst das erste) und Öffnen der Zeichnung; neue Zeichnungen nutzen die intelligente Bemaßung
 Volby: {0}	Optionen: {0}

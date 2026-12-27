@@ -2097,6 +2097,8 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Tolerance: ±, +/+, −/−, H7 | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 bez\` |
 | Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
 | Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
+| Technické podmínky 2D výkresu | \`2d podmínky "Vyvážit G2,5;protokol|NDT 100 % ploch;atest" 20,280\` – program je očísluje |
+| Kontrolní tabulka měr | \`2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280\` – prázdné sloupce Naměřeno a Vyhovuje |
 | Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |
 | Značka svaru ISO 2553 | \`2d svar koutový a5 60,40 90,70 kolem\` |
 | Změnit text všude | \`2d najít "M8" "M10"\` · \`2d výška-textů vše 5\` |
@@ -2898,7 +2900,9 @@ pixely v 3D okně:
   \`výkres značka středu pohled horní střed 40 -216,78 [r 250]\` (EN \`drawing mark center view top center 40 -216.78\`,
   DE \`zeichnung symbol mittelpunkt ansicht oben mitte 40 -216,78\`) – střed v mm modelu v rovině pohledu jako u
   \`výkres kóta poloměr\`; bez shody ✗ se seznamem oblouků pohledu (nic se nepřichytí jinam). Kóta smí končit ve středu
-  mimo pohled (\`výkres kóta vodorovně pohled horní 0 0 30 -40\`). \`výkres stav\` vypíše „Středy oblouků (R16): 1/2 určeno
+  mimo pohled (\`výkres kóta vodorovně pohled horní 0 0 30 -40\`). Leží-li střed mimo díl (zářez v obvodu, velký poloměr na
+  hraně), stačí poloměr a **poloha obou konců oblouku**, nebo střed na jiné okótované kružnici a jedna souřadnice; \`výkres
+  dokótovat\` konce oblouku okótuje sám. \`výkres stav\` vypíše „Středy oblouků (R16): 1/2 určeno
   – R75 [pohled horní, střed 30; −40]: chybí poloha středu vodorovně“; list agenta = ✗ \`drawing.arc-center\` a **export
   odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu. **Tečný oblouk** (G1 – na obou koncích
   z něj pokračuje hrana dopředu: zaoblení, ohyb plechu, prolis, lem díry, R2,5 tvářeného prvku) má střed určený tečností a R
@@ -4723,7 +4727,12 @@ Výkres z nich sám kreslí tabulku (číslo, podmínka, místo nebo operace, ko
 - Údaj celého dílu, který má pole v razítku (materiál, tvrdost, všeobecné tolerance, obecná drsnost), příkaz odmítne a poradí
   \`výkres razítko …\`. U jedné plochy nebo operace je dovolený.
 - Po změně modelu se plocha podmínky hledá stejně jako u popisů; nenajde-li se, výkres to nahlásí a odkaz nekreslí.
-- Čistě 2D výkres (\`2d nový\`) model nemá, podmínky se tam píší textem: \`2d text 20,40 3.5 0 "1. Bez rysek a otlaků"\`.
+- Čistě 2D výkres (\`2d nový\`) model nemá. Podmínky se zapisují do očíslované tabulky na list:
+  \`2d podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280\` (podmínky odděluje svislá čára, za středníkem je
+  kontrola, na konci levý horní roh). Změna: \`2d upravit-tabulku e5 "…"\`.
+- Kontrolní tabulka 2D výkresu: \`2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280\`. Sloupce Naměřeno a Vyhovuje
+  zůstanou prázdné k vyplnění na papíře. Nadpis nese číslo výkresu a revizi z razítka listu a po změně razítka se přepíše.
+- Buňky tabulky se do pěti řádků poznámek nepočítají. V okně 2D výkresu: **Poznámky › Tabulka**, nahoře druh tabulky.
 - V okně: **Nástroje › Analýza › Technické podmínky**, pravým tlačítkem na plochu **Technická podmínka plochy**, ve výkresu oddíl
   Technické podmínky.
 

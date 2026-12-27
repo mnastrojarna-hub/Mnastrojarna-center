@@ -260,7 +260,7 @@ export default {
     when: "Liste von Bohrungen, Teilen, Material oder Maßvarianten.",
     steps: ["Zellen ausfüllen oder aus Excel einfügen.", "In Zeichnung platzieren und dann die Stelle anklicken."],
     cmd: 'tabulka "Poz;Ks|1;4" 150,80',
-    note: "Doppelklick öffnet die Tabelle wieder. In DXF und DWG sieht sie jedes Programm.",
+    note: "Oben im Fenster gibt es auch Technische Bedingungen und Prüftabelle. Doppelklick öffnet die Tabelle wieder. In DXF und DWG sieht sie jedes Programm.",
   },
   "draft/balloon2d": {
     what: "Teilenummer im Kreis mit Hinweis auf das Teil.",

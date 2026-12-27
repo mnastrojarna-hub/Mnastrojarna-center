@@ -775,6 +775,7 @@ export const CAD_DOCS: DocSection[] = [
         ["Tolerance: ±, +/+, −/−, H7", "**Tolerance kóty**, kóta a hodnota", "`2d tolerance-kóty e5 \"-0,1 -0,3\"` · `2d tolerance-kóty e5 H7` · `2d tolerance-kóty e5 bez`"],
         ["Srovnat kóty nad sebou", "**Srovnat kóty**, první zůstane", "`2d srovnat-kóty e5 e6 e7`"],
         ["Tabulka, i z Excelu", "**Tabulka**: vyplnit nebo vložit `Ctrl+V`, umístit; poklepáním se otevře znovu", "`2d tabulka \"Poz;Název|1;Deska\" 150,80` · `2d upravit-tabulku e5 \"Poz;Název|1;Víko\"`"],
+        ["Technické podmínky, kontrolní tabulka měr", "**Tabulka**, nahoře vybrat druh; číslování, číslo výkresu a revizi doplní program", "`2d podmínky \"Vyvážit G2,5;protokol\" 20,280` · `2d kontrolní-tabulka \"Ø20 h6;mikrometr\" 230,280`"],
         ["Čísla pozic a kusovník", "**Pozice**, pak **Kusovník**", "`2d pozice 1 60,40 90,70` · `2d kusovník 150,80`"],
         ["Značka svaru ISO 2553", "**Svar**: druh, velikost, místo, značka", "`2d svar koutový a5 60,40 90,70 kolem`"],
         ["Změnit text všude", "**Najít a nahradit**, **Výška textů**", "`2d najít \"M8\" \"M10\"` · `2d výška-textů vše 5`"],

@@ -13,15 +13,12 @@ import { tr } from "../i18n";
 import type { CadDoc, FunctionalMark } from "../types";
 import type { TechCmd } from "./tech-parse";
 import { facesOf } from "./tech-faces";
+import { TECH_INSPECT, TECH_MAX, TECH_TEXT_MAX } from "./tech-limits";
 import { techLine, techMarks } from "./tech-table";
 
-export const TECH_MAX = 30;
-export const TECH_TEXT_MAX = 200;
+export { TECH_MAX, TECH_TEXT_MAX };
 export const TECH_FIELD_MAX = 80;
 export const TECH_FACES_MAX = 12;
-
-/** slova zkoušky, měření a dokladu */
-const INSPECT = /kontrol|ov[ěe][řr]|m[ěe][řr]|protokol|atest|zkou[šs]|doklad|certifik|inspect|check|verif|measur|report|test|pr[üu]f|mess|nachweis|zeugnis/i;
 
 const faceKey = (m: FunctionalMark) => facesOf(m).map((f) => f.face!.index).sort((a, b) => a - b).join(",");
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -29,7 +26,7 @@ const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
 export async function techOp(cmd: TechCmd, ctx: OpCtx, geo: { faceGeom: (i: number) => Promise<FunctionalMark["geom"]>; printOf: (i: number) => Promise<FunctionalMark["print"] | null> }): Promise<void> {
   const r = runOf(ctx);
   const d = r.doc;
-  if (d.kind === "draft") throw new Error(tr("podmínka: samostatný 2D výkres nemá model – podmínky zapište textem (2d text)"));
+  if (d.kind === "draft") throw new Error(tr("podmínka: samostatný 2D výkres nemá model – očíslovaná tabulka podmínek: 2d podmínky \"Vyvážit G2,5;protokol|NDT 100 % ploch\" 20,280"));
   const all = d.functional ?? [];
   const mine = techMarks(d);
   const commit = (next: FunctionalMark[], text: string) => {
@@ -61,7 +58,7 @@ export async function techOp(cmd: TechCmd, ctx: OpCtx, geo: { faceGeom: (i: numb
     const cls = classifyNote(cmd.text);
     const bad = cls?.parts ?? [];
     // jen čistý údaj („Kalit 58 HRC“) – věta o zkoušce nebo dokladu („Atest materiálu“, „Ověřit tvrdost po kalení“) je podmínka
-    if (bad.length && !cls!.mixed && !INSPECT.test(cmd.text) && (/\d/.test(cmd.text) || cmd.text.split(/\s+/).length <= 3)) throw scopedError("drawing.note-title-data", tr("model"), tr("„{0}“ platí pro celý díl a patří do razítka ({1}): {2}; podmínku jedné plochy zapište s plochou: podmínka F3 \"…\"", cmd.text, bad.map((p) => titleDataLabel(p.key)).join(", "), titleHint(bad)));
+    if (bad.length && !cls!.mixed && !TECH_INSPECT.test(cmd.text) && (/\d/.test(cmd.text) || cmd.text.split(/\s+/).length <= 3)) throw scopedError("drawing.note-title-data", tr("model"), tr("„{0}“ platí pro celý díl a patří do razítka ({1}): {2}; podmínku jedné plochy zapište s plochou: podmínka F3 \"…\"", cmd.text, bad.map((p) => titleDataLabel(p.key)).join(", "), titleHint(bad)));
   }
   let target: Partial<FunctionalMark> = {};
   if (cmd.face !== undefined) {
