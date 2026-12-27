@@ -1,5 +1,5 @@
 === run 1 ===
-= L3 help cheat=cs bytes=5117
+= L3 help cheat=cs bytes=5120
 # Tahák pro AI agenty – Mnástrojárna CAD
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
@@ -28,7 +28,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 ## Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → znovu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 ## 2D výkres
-`2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
+`2d nový "Profil"` · `2d čára 0,0 100,0` · `2d opravit-měřítko poměr 2` · `2d export dwg`
 ## Kontrola proti předloze
 Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `kóta a2 doplní zákazník poloha` · `zadání doplnit "…"` · `předat` (= predani.txt) · `předat blokováno "…"` · `výkres výkresy 1`
 ## Přísný režim a nápověda

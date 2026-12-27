@@ -1,0 +1,547 @@
++ sloupec	+ column
++ řádek	+ row
+2018 a novější	2018 and newer
+Barvy	Colours
+Bod, který zůstane na místě	Point that stays in place
+Body jsou na stejném místě	The points are in the same place
+Buňky tabulky (sloupce ;, řádky |)	Table cells (columns ;, rows |)
+Buňky z Excelu vložte přes Ctrl+V. První řádek je záhlaví.	Paste cells from Excel with Ctrl+V. The first row is the header.
+Celý výkres	Whole drawing
+Co opravit	What to fix
+Co z toho udělat	What to make of it
+Co z výkresu	What from the drawing
+DWG umíme zapsat pro AutoCAD 2000 až 2018 a novější. Kontroluje se zpětným čtením tady v programu. Když to příjemci nevadí, pošlete radši DXF.	DWG can be written for AutoCAD 2000 to 2018 and newer. It is checked by reading it back here in the program. If the recipient does not mind, send DXF instead.
+Do které vrstvy sloučit?	Merge into which layer?
+Do otevřeného dílu {0}	Into open part {0}
+Druh svaru	Weld type
+Dva body {0}	Two points {0}
+Délka křivky	Curve length
+Délka čáry	Line length
+Díl z normy	Standard part
+Díry a drážky	Holes and slots
+Díry v mřížce	Hole grid
+Elipsa – delší průměr	Ellipse – longer diameter
+Elipsy se narovnaly na kružnice: {0}.	Ellipses straightened back to circles: {0}.
+Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi.	The photo is under the drawing. Set the real size with Fix scale: two points and the size between them.
+Hotovo. Soubor najdete ve stažených.	Done. You will find the file in your downloads.
+Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Done: the drawing is now a 3D part. Double-click in the tree to change the thickness.
+Imbus	Socket screw
+Jako výkres	Same as drawing
+Jaká díra? Průměr 9, zahloubení 9/15, závit M8, M8-imbus	Which hole? Diameter 9, counterbore 9/15, thread M8, M8-socket
+Jaký text hledat?	Which text to find?
+Jen X	X only
+Jen Y	Y only
+Jen skicu	Sketch only
+Jen vybrané	Selected only
+Jen čísla kót	Dimension numbers only
+Jiná míra	Another size
+Kam	Where to
+Klikněte dovnitř plochy, kterou chcete změřit	Click inside the area you want to measure
+Klikněte na bod, ze kterého má kolmice vést	Click the point the perpendicular should start from
+Klikněte na druhou kružnici poblíž místa dotyku	Click the second circle near the touching point
+Klikněte na druhý bod	Click the second point
+Klikněte na druhý bod nebo na čáru (změří kolmou vzdálenost)	Click the second point or a line (measures the perpendicular distance)
+Klikněte na konec	Click the end
+Klikněte na kótu nebo čáru, u které znáte skutečnou míru, nebo na první ze dvou bodů	Click a dimension or a line whose real size you know, or the first of two points
+Klikněte na kótu, která má mít toleranci	Click the dimension that should have a tolerance
+Klikněte na místo svaru	Click the place of the weld
+Klikněte na protější roh	Click the opposite corner
+Klikněte na prvek, jehož vrstva má zaniknout	Click an object whose layer should disappear
+Klikněte na prvek, jehož vrstva má zůstat	Click an object whose layer should stay
+Klikněte na prvek, jehož vrstva se má smazat	Click an object whose layer should be deleted
+Klikněte na první kružnici poblíž místa dotyku	Click the first circle near the touching point
+Klikněte na první roh místa, které chcete zakrýt	Click the first corner of the place you want to cover
+Klikněte na skupinu	Click the group
+Klikněte na střed	Click the centre
+Klikněte na střed druhého konce	Click the centre of the other end
+Klikněte na střed první (levé dolní) díry	Click the centre of the first (lower left) hole
+Klikněte na střed prvního konce drážky	Click the centre of the first end of the slot
+Klikněte na střed roztečné kružnice	Click the centre of the bolt circle
+Klikněte na tabulku	Click the table
+Klikněte na vzor, například na jednu díru	Click the pattern, for example one hole
+Klikněte na začátek přerušení	Click the start of the break
+Klikněte na čáru, ke které má být kolmá	Click the line it should be perpendicular to
+Klikněte na čáru, kružnici nebo na první ze dvou bodů	Click a line, a circle or the first of two points
+Klikněte ve výkresu na kótu nebo čáru, u které znáte skutečnou míru. Nebo klikněte na dva body.	Click a dimension or a line in the drawing whose real size you know. Or click two points.
+Klikněte, kam díl vložit	Click where to insert the part
+Klikněte, kam patří levý horní roh kusovníku	Click where the upper left corner of the parts list belongs
+Klikněte, kam patří levý horní roh tabulky	Click where the upper left corner of the table belongs
+Klikněte, kam patří značka	Click where the symbol belongs
+Klikněte, kam patří číslo	Click where the number belongs
+Klikněte, kam vložit prvky ze schránky ({0})	Click where to paste the objects from the clipboard ({0})
+Kolik děr vedle sebe	How many holes side by side
+Kolik řad nad sebou	How many rows
+Kolikrát zvětšit (osa X)	How many times larger (X axis)
+Kolmice	Perpendicular
+Kolmá vzdálenost	Perpendicular distance
+Konec (Esc)	End (Esc)
+Kružnice a oblouky se změnily na elipsy: {0}.	Circles and arcs turned into ellipses: {0}.
+Které osy	Which axes
+Který díl?	Which part?
+Který pohled	Which view
+Kusů	Qty
+Kóta psaná ručně	Dimension typed by hand
+Kóta {0}	Dimension {0}
+Kóta – skutečná míra ve výkresu	Dimension – actual size in the drawing
+Kóty najednou	Dimensions at once
+Kóty průměrů a poloměrů na elipsách zkontrolujte ručně: {0}.	Check diameter and radius dimensions on ellipses by hand: {0}.
+Kóty s ručně napsaným číslem, které nesouhlasí: {0}.	Dimensions with a typed number that does not match: {0}.
+Křivky a bloky rozdělené na jednotlivé čáry: {0}.	Polylines and blocks split into single lines: {0}.
+Levý dolní roh	Bottom left corner
+Ložisko	Bearing
+Lupa oknem	Zoom window
+Lupa: táhněte obdélník kolem místa	Magnifier: drag a rectangle around the place
+Lupa: táhněte obdélník kolem místa, které chcete zvětšit	Magnifier: drag a rectangle around the place you want to enlarge
+M8 průchozí	M8 clearance
+M8 zapuštěný	M8 countersunk
+Míra ve skutečnosti nesouhlasí – opravit měřítko výkresu	The size does not match reality – fix the drawing scale
+Místo není uvnitř uzavřeného obrysu – klikněte dovnitř tvaru	The place is not inside a closed outline – click inside the shape
+Měřítko délek kóty (DIMLFAC), podle které se opravuje	Length factor (DIMLFAC) of the dimension used for the fix
+Měřítko na papíru	Scale on paper
+Měřítko opraveno	Scale fixed
+Měřítko se opravuje v modelu. Přepněte dole z listu na Model.	The scale is fixed in the model. Switch from the sheet to Model at the bottom.
+Na jaký soubor	To which file
+Na jinou vrstvu	To another layer
+Na kterou vrstvu? (novou napište)	To which layer? (type a new one)
+Na list se nevejde {0} objektů. Zvolte menší měřítko nebo větší papír.	{0} objects do not fit the sheet. Choose a smaller scale or a larger paper.
+Na listech zkontrolujte výřezy a kóty: osy X a Y se změnily různě.	Check viewports and dimensions on the sheets: the X and Y axes changed differently.
+Nad osou není žádný obrys	There is no outline above the axis
+Nad osou není žádný obrys. Vyberte druhou osu nebo jiný pohled.	There is no outline above the axis. Choose the other axis or another view.
+Najít a nahradit	Find and replace
+Nalezeno {0}. Čím nahradit? (Enter = jen vybrat)	Found {0}. Replace with? (Enter = only select)
+Napište hledaný text	Type the text to find
+Napište míru, například 9 nebo rozsah 8..10	Type a value, for example 9, or a range 8..10
+Napište tloušťku, například 12	Enter a thickness, for example 12
+Napište číslo, například 120 nebo 25,4	Type a number, for example 120 or 25.4
+Natočení (0 = osa vodorovně)	Rotation (0 = axis horizontal)
+Nechat jen vrstvu	Keep only this layer
+Nejdřív ve výkresu něco vyberte	Select something in the drawing first
+Nejdřív vyberte objekty, kterých se měřítko týká	First select the objects the scale applies to
+Nenačetlo se: {0}	Not loaded: {0}
+Není z čeho udělat skicu	There is nothing to make a sketch from
+Nesedí? Měřítko	Wrong? Scale
+Nešlo přepočítat, zůstalo beze změny: {0}.	Could not be rescaled, left unchanged: {0}.
+Nic tu není.	There is nothing here.
+Nová tabulka	New table
+Nová výška písma v mm	New text height in mm
+ODEBRANE	REMOVED
+Oblast nemá plochu – vyberte dva protější rohy	The area is empty – pick two opposite corners
+Oblast pro PDF: klikněte na první roh	Area for PDF: click the first corner
+Obrys není uzavřený	The outline is not closed
+Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	The outline is not closed, so it cannot be extruded. Increase the joined gap, or insert only the sketch and complete it.
+Obrátit výběr	Invert selection
+Obrázek	Image
+Obrázek „{0}“ nejde přečíst. Použijte JPG nebo PNG.	The image “{0}” cannot be read. Use JPG or PNG.
+Obě stejně	Both equally
+Okótovat vše	Dimension all
+Opravit měřítko	Fix scale
+Opravit podle čísel kót	Fix by dimension numbers
+Osa Y (Enter = stejně)	Y axis (Enter = the same)
+Osa svisle	Vertical axis
+Osa vodorovně	Horizontal axis
+Otevřeno: {0}	Opened: {0}
+Otevřít DWG / DXF…	Open DWG / DXF…
+Otočení listu	Sheet orientation
+PDF výkresu {0}	PDF of drawing {0}
+PRIDANE	ADDED
+Plný kroužek	Solid ring
+Podle {0} kót: {1}	According to {0} dimensions: {1}
+Podle čeho	By what
+Podle čeho vybrat	Select by what
+Podložit fotku	Underlay photo
+Podložit fotku…	Underlay photo…
+Poloměr R{0}	Radius R{0}
+Poloměr oblouku	Arc radius
+Pomocné	Helper shapes
+Porovnat výkresy	Compare drawings
+Porovnání {0}	Comparison {0}
+Posun pohledu	Pan view
+Posun: táhněte výkresem	Pan: drag the drawing
+Použít jako skicu do 3D…	Use as a 3D sketch…
+Použít přesně {0}×	Use exactly {0}×
+Použít výkres jako skicu do 3D	Use the drawing as a 3D sketch
+Pozice {0}: klikněte na díl	Balloon {0}: click the part
+Pro verzi programu	For program version
+Průměr roztečné kružnice	Bolt circle diameter
+Průměr Ø{0}	Diameter Ø{0}
+Předchozí pohled	Previous view
+Převod umí DWG a DXF	The conversion supports DWG and DXF
+Převádím…	Converting…
+Převést DWG / DXF	Convert DWG / DXF
+Převést na {0}	Convert to {0}
+Převést soubory DWG ↔ DXF…	Convert files DWG ↔ DXF…
+Převést výkres	Convert drawing
+Přidat další soubory DWG / DXF	Add more DWG / DXF files
+Přidat materiál	Add material
+Připravuji…	Preparing…
+R12, staré stroje a CAM	R12, old machines and CAM
+Rotace z výkresu	Revolve from drawing
+Rotovat do 3D	Revolve to 3D
+Rozestup	Spacing
+Rozměr výkresu	Drawing size
+Rozměr, například M8x30	Size, for example M8x30
+Rozměr, například {0}	Size, for example {0}
+Rozteč rovnoběžných čar	Spacing of parallel lines
+Rozteč svisle	Vertical spacing
+Rozteč vodorovně	Horizontal spacing
+Ručně psané kóty, které nesedí, přepsat na skutečnou míru	Replace typed dimensions that do not match with the real size
+Ručně přepsané kóty vrácené na skutečnou míru: {0}.	Typed dimensions returned to the real size: {0}.
+SHODNE	SAME
+Schránka	Clipboard
+Se kterým starším výkresem porovnat?	Compare with which older drawing?
+Seskupit	Group
+Skica do 3D	Sketch to 3D
+Skica z výkresu je ve stromu. Vyberte ji a dejte Vysunout nebo Rotovat.	The sketch from the drawing is in the tree. Select it and choose Extrude or Revolve.
+Skica z výkresu {0}	Sketch from drawing {0}
+Skutečná míra v mm	Real size in mm
+Sloučit vrstvu	Merge layer
+Smazat vrstvu	Delete layer
+Spojit volné konce do	Join open ends up to
+Spočítat	Count
+Srovnat kóty	Even out dimensions
+Svar	Weld
+Světlé pozadí	Light background
+Tabulky a značky	Tables and symbols
+Tahle míra je svislá, osu X podle ní opravit nejde. Vyberte vodorovnou.	This size is vertical, it cannot fix the X axis. Pick a horizontal one.
+Tahle míra je svislá. Pro osu X vyberte vodorovnou.	This size is vertical. For the X axis pick a horizontal one.
+Tahle míra je vodorovná, osu Y podle ní opravit nejde. Vyberte svislou.	This size is horizontal, it cannot fix the Y axis. Pick a vertical one.
+Tahle míra je vodorovná. Pro osu Y vyberte svislou.	This size is horizontal. For the Y axis pick a vertical one.
+Takovou délku změnou jedné osy získat nejde. Vyberte vodorovnou nebo svislou míru.	Such a length cannot be reached by changing one axis. Pick a horizontal or vertical size.
+Tenhle pohled ve výkresu není; pohledů: {0}	There is no such view in the drawing; views: {0}
+Text kóty je přepsaný ručně, neřídí se výkresem.	The dimension text is typed by hand and does not follow the drawing.
+Texty a kóty uvnitř bloků se roztáhly s blokem. Rozložte je, pokud na nich záleží.	Texts and dimensions inside blocks were stretched with the block. Explode them if they matter.
+Texty najednou	Texts at once
+Teď ve výkresu	Now in the drawing
+Tloušťka v mm	Thickness in mm
+Tmavé pozadí	Dark background
+Tohle formát neunese:	This format cannot hold:
+Tolerance kóty	Dimension tolerance
+Tolerance: ±0,1 nebo +0,2 -0,1 nebo H7	Tolerance: ±0.1 or +0.2 -0.1 or H7
+U tohoto objektu se délka určit nedá. Klikněte na kótu, čáru nebo kružnici.	The length of this object cannot be determined. Click a dimension, a line or a circle.
+Udělat kótu	Make a dimension
+Uloženo	Saved
+Uložit PDF, PNG nebo SVG…	Save PDF, PNG or SVG…
+Uložit jako DWG	Save as DWG
+Uložit jako DXF	Save as DXF
+Uložit tabulku	Save table
+Uložit výkres jako PDF s náhledem	Save the drawing as PDF with a preview
+Uložit vše ({0})	Save all ({0})
+Uložit {0}	Save {0}
+Umístit do výkresu	Place in drawing
+Upravit tabulku	Edit table
+Ve výkresu je nakreslený rámeček {0}, list se mu přizpůsobil.	The drawing contains a {0} frame, the sheet was matched to it.
+Ve výkresu není čára, ze které by šla udělat skica	There is no line in the drawing to make a sketch from
+Ve výkresu nic není	The drawing is empty
+Velikost písma a šipek kót je přizpůsobená výkresu (DIMSCALE {0}); změna: Kótovací styly	Dimension text and arrow size adapted to the drawing (DIMSCALE {0}); change: Dimension styles
+Velikost zalomení	Size of the zigzag
+Velikost, například a5, z6 nebo a4 3x50(100)	Size, for example a5, z6 or a4 3x50(100)
+Vezme se vnější obrys nad osou uprostřed pohledu. Vnitřní díry doplňte v dílu.	The outer outline above the middle axis is used. Add inner holes in the part.
+Vložit jiný výkres…	Insert another drawing…
+Vložit skicu	Insert sketch
+Vnitřní průměr (0 = plná tečka)	Inner diameter (0 = solid dot)
+Volba	Option
+Volby svaru	Weld options
+Vrstva prvku	Layer of an object
+Vrstvy	Layers
+Vrstvy zpět	Layers back
+Vyberte kóty, první zůstane na místě	Select dimensions, the first one stays in place
+Vyberte název	Choose a name
+Vyberte prvky	Select objects
+Vyberte prvky do skupiny	Select objects for the group
+Vyberte texty a kóty	Select texts and dimensions
+Vyberte, co chcete vyjmout	Select what you want to cut
+Vyberte, co chcete zkopírovat	Select what you want to copy
+Vyberte, co okótovat	Select what to dimension
+Vybrat oknem	Pick by window
+Vybrat podle míry	Select by size
+Vybrat podobné	Select similar
+Vyjmout	Cut
+Vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, osy {3}, čárkované hrany {4}.	Left out: frame and title block {0}, dimensions {1}, texts {2}, axes {3}, dashed edges {4}.
+Vysunout do 3D	Extrude to 3D
+Vysunutí z výkresu	Extrude from drawing
+Vzít i čárkované hrany	Include dashed edges
+Výkres i kóty	Drawing and dimensions
+Výkresy	Drawings
+Výška textů	Text height
+Všechno	Everything
+Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	A wrong scale cannot be recognised from the dimension numbers. Click a size you know.
+Zadejte skutečnou míru větší než nula	Enter a real size greater than zero
+Zakrýt místo	Cover a place
+Zesvětlení v %	Fade in %
+Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Checked: {0} objects, {1} layers, sizes and texts match
+Změřit	Measure
+Zrušit skupinu	Ungroup
+a dalších {0} kót	and {0} more dimensions
+bod leží přímo na čáře, kolmice by měla nulovou délku	the point lies on the line, the perpendicular would have zero length
+celý obrys	whole outline
+chybí bloky: {0}	missing blocks: {0}
+chybí délka, napište například {0}x30	the length is missing, type for example {0}x30
+chybí místo pozice	the place of the balloon is missing
+chybí střed díry	the hole centre is missing
+chybí vrstvy: {0}	missing layers: {0}
+do skupiny patří aspoň dva prvky	a group needs at least two objects
+doplní toleranci k vybraným kótám: ±0,1, +0,2 -0,1, obě úchylky plus nebo obě minus, uložení H7; „bez“ ji odebere	adds a tolerance to the selected dimensions: ±0.1, +0.2 -0.1, both deviations plus or both minus, fit H7; “none” removes it
+doplněk	supplement
+drážka 10 20,40 60,40 | drážka 10 20,40 40 (délka mezi středy vodorovně)	slot 10 20,40 60,40 | slot 10 20,40 40 (length between centres, horizontal)
+drážka se zaoblenými konci: šířka a dva středy	a slot with rounded ends: width and two centres
+délka čáry	line length
+díl „{0}“ není otevřený	part "{0}" is not open
+díra 9 15,15 105,65 | díra M8 60,40 | díra M8-imbus 20,20 | díra 9/15 20,20 bez-os	hole 9 15,15 105,65 | hole M8 60,40 | hole M8-socket 20,20 | hole 9/15 20,20 no-axes
+díra i s osami: průměr 9, zahloubení 9/15, závit M8, průchozí M8-průchozí, pro imbus M8-imbus, zapuštěná M8-zapuštěný; střed klikem, dokud nedáte Hotovo	a hole with centre lines: diameter 9, counterbore 9/15, thread M8, clearance M8-through, for a socket screw M8-socket, countersunk M8-countersink; click centres until you choose Done
+díra „{0}“: napište průměr (9), průměr a zahloubení (9/15) nebo závit (M8)	hole “{0}”: type a diameter (9), a diameter and counterbore (9/15) or a thread (M8)
+díry rovnoměrně na roztečné kružnici, s osami a roztečnou kružnicí: střed, průměr rozteče, počet, díra, úhel první díry	holes evenly on a bolt circle, with centre lines and the bolt circle: centre, circle diameter, count, hole, angle of the first hole
+díry v řadách a sloupcích: první díra, počet sloupců a řad, rozteč X a Y, díra	holes in rows and columns: first hole, number of columns and rows, spacing X and Y, hole
+díry-na-kružnici 60,40 100 6 M8 | díry-na-kružnici 60,40 100 6 9 45	holecircle 60,40 100 6 M8 | holecircle 60,40 100 6 9 45
+díry-v-mřížce 15,15 2 2 90 50 9 | díry-v-mřížce 0,0 5 1 20 0 M6	holegrid 15,15 2 2 90 50 9 | holegrid 0,0 5 1 20 0 M6
+hřídel	shaft
+i víc souborů najednou	also several files at once
+jednotek	units
+jednotky přepočteny: × {0}	units converted: × {0}
+ke středu	to the centre
+kolmice 60,40 e3	perpline 60,40 e3
+kolmice z bodu na čáru nebo kružnici	a perpendicular from a point to a line or circle
+konce drážky jsou na stejném místě	the ends of the slot are in the same place
+kopírovat-do-schránky e3 e5 | kopírovat-do-schránky vše	copyclip e3 e5 | copyclip all
+kratší průměr	shorter diameter
+kusovník 150,80	bom 150,80
+kóta ukazuje	the dimension shows
+laser, CNC, CAM	laser, CNC, CAM
+list z výkresu	sheet from the drawing
+listy: z {0} zůstane {1}	sheets: {1} of {0} remain
+milimetry se četly jako palce	millimetres were read as inches
+měřítko musí být kladné číslo	the scale must be a positive number
+měřítko už sedí	the scale is already right
+na-vrstvu e3 e5 OSY	laymove e3 e5 OSY
+najde text v popiscích, kótách, odkazech a razítku; s druhým údajem ho všude nahradí (i v listech a blocích)	finds text in labels, dimensions, leaders and the title block; with a second value it replaces it everywhere (also in sheets and blocks)
+najít "M8" | najít "M8" "M10" | najít "starý text" ""	find "M8" | find "M8" "M10" | find "old text" ""
+nakresleno zmenšené {0}	drawn reduced {0}
+nakresleno zvětšené {0}	drawn enlarged {0}
+napsaný text	typed text
+nastaví výšku více textů a kót najednou, texty zůstanou na svém místě	sets the height of several texts and dimensions at once, the texts stay in place
+navrhne papír, orientaci a normalizované měřítko, do kterého se výkres vejde	suggests the paper, orientation and standard scale the drawing fits into
+navrhni-list | navrhni-list A4	suggest-sheet | suggest-sheet A4
+nechat-vrstvu e3 | vrstvy-zpět	layiso e3 | layuniso
+nechá svítit jen vrstvy vybraných prvků a ostatní zhasne; „všechny vrstvy zpět“ je zase rozsvítí	keeps only the layers of the selected objects on and turns off the rest; “layuniso” turns them on again
+nejlíp čitelné	easiest to read
+není co okótovat	nothing to dimension
+není co vypsat – nejdřív vložte pozice nebo bloky	nothing to list – insert balloons or blocks first
+není s čím porovnat – otevřete i druhý výkres (Soubor → Otevřít) a vraťte se na tuto kartu	nothing to compare with – open the other drawing too (File → Open) and come back to this tab
+neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	unknown version {0} – R12 (DXF only), R2000, R2004, R2007, R2010, R2013, R2018
+neznámé pole „{0}“ – dostupná: {1}	unknown field “{0}” – available: {1}
+neznámý druh díry „{0}“ – závit, průchozí, imbus, zapuštěný	unknown hole type “{0}” – thread, through, socket, countersink
+neznámý druh svaru – jsou: {0}	unknown weld type – available: {0}
+neznámý díl – jsou: {0}	unknown part – available: {0}
+neznámý údaj – použijte průměr, poloměr, délka, text, vrstva nebo blok	unknown property – use diameter, radius, length, text, layer or block
+normálie šroub M8x30 bok 60,40 | normálie matice M8 shora 60,40 | normálie ložisko 6204 bok 0,0 90	stdpart bolt M8x30 side 60,40 | stdpart nut M8 top 60,40 | stdpart bearing 6204 side 0,0 90
+náhled, papír, měřítko	preview, paper, scale
+násobek {0}	factor {0}
+obdélník má nulovou velikost	the rectangle has zero size
+oblast-tisku 0,0 120,80	plot-area 0,0 120,80
+obrys rovnou vysunout nebo rotovat	extrude or revolve the outline right away
+obrácený výběr	inverted selection
+obrátit-výběr	selectinvert
+obrázek „{0}“ nejde přečíst – z textového příkazu jen JPEG v base64, tlačítkem i PNG a další	image “{0}” cannot be read – a text command takes only JPEG in base64, the button also PNG and others
+obvod	perimeter
+odečtené otvory	subtracted holes
+okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle vlevo, celkové rozměry a průměry děr s počtem	dimensions the selection or the whole drawing at once: a chain below and on the left, overall sizes and hole diameters with counts
+opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	fixscale e5 120 | fixscale 0,0 10,0 only-x 120 | fixscale ratio 25.4 | fixscale ratio 2 1 | fixscale auto
+opraví měřítko výkresu podle známé míry, i zvlášť v ose X a Y; volby Poměr, Samo (podle čísel kót), Jen-X, Jen-Y, Jen-vybrané, Jen-kóty, Opravit-texty	fixes the drawing scale by a known size, also separately in X and Y; options Ratio, Auto (from dimension numbers), Only-X, Only-Y, Selected-only, Labels-only, Fix-texts
+osa X {0}×, osa Y {1}×	X axis {0}×, Y axis {1}×
+ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	checkexport dwg | checkexport dwg R2010 | checkexport dxf R12
+papír {0} × {1} mm	paper {0} × {1} mm
+pata kolmice leží na prodloužení čáry	the foot of the perpendicular lies on the extension of the line
+plný kroužek nebo tečka: vnitřní průměr (0 = plná), vnější průměr, střed	a solid ring or dot: inner diameter (0 = solid), outer diameter, centre
+plný-kroužek 0 4 10,10 | plný-kroužek 6 10 10,10	donut 0 4 10,10 | donut 6 10 10,10
+podle míry, kterou znáte	by a size you know
+podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF	underlaid images ({0}) are not saved to DWG and DXF, they stay only in the project and in the PDF
+podložit-obrázek (GUI) | podložit-obrázek "foto.jpg" <base64 JPEG> [0,0] [šířka 210] [zesvětlit 40]	imageattach (GUI) | imageattach "photo.jpg" <base64 JPEG> [0,0] [width 210] [fade 40]
+podložit-obrázek: chybí obsah souboru (JPEG v base64)	imageattach: the file content is missing (JPEG in base64)
+podložit-obrázek: neznámá volba {0}	imageattach: unknown option {0}
+podloží fotku nebo sken výkresu pod čáry; obkreslí se a velikost se nastaví přes Opravit měřítko	puts a photo or scan of a drawing under the lines; trace it and set the size with Fix scale
+podobné	similar
+pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k, zpět (předchozí pohled)	view: extents (all), window x,y x,y, center x,y height, scale k, previous (previous view)
+pole {0} pro rozměr {1} v ISO 286 není	zone {0} does not exist in ISO 286 for the size {1}
+porovnat "deska stará"	compare "plate old"
+porovná otevřený výkres s jiným otevřeným (starším): nový výkres ukáže shodné šedě, odebrané červeně, přidané zeleně	compares the open drawing with another open (older) one: a new drawing shows the same in grey, removed in red, added in green
+použít-jako-skicu | použít-jako-skicu vysunout 12 | použít-jako-skicu pohled 2 mezera 0.2 rovina XZ | použít-jako-skicu rotovat x | použít-jako-skicu vysunout 5 do "Deska"	usesketch | usesketch extrude 12 | usesketch view 2 gap 0.2 plane XZ | usesketch revolve x | usesketch extrude 5 into "Plate"
+pozice 1 60,40 90,70 | pozice 3 e5@10,10 30,30	balloon 1 60,40 90,70 | balloon 3 e5@10,10 30,30
+prevedene-vykresy	converted-drawings
+přesune vybrané prvky na jinou vrstvu; vrstvu, která ještě není, založí	moves the selected objects to another layer; creates the layer if it does not exist
+přesune všechno z vrstvy vybraného prvku na jinou vrstvu (i v blocích a listech) a prázdnou vrstvu smaže	moves everything from the layer of the selected object to another layer (also in blocks and sheets) and deletes the empty layer
+převádím…	converting…
+přidané vrstvy: {0}	layers added: {0}
+rovina je XY, XZ nebo YZ	the plane is XY, XZ or YZ
+rozdělí skupinu zpátky na jednotlivé prvky	splits a group back into single objects
+rozměr výkresu se liší: {0} → {1}	the drawing size differs: {0} → {1}
+rozsvítí vrstvy, které zhasl příkaz „nechat jen vrstvu“	turns on the layers switched off by “layiso”
+rozteč nesmí být nula	the spacing must not be zero
+rychlé-kóty | rychlé-kóty e1 e2 e3 | rychlé-kóty vše od-základny	qdim | qdim e1 e2 e3 | qdim all baseline
+schránka je prázdná – nejdřív něco zkopírujte (Ctrl+C)	the clipboard is empty – copy something first (Ctrl+C)
+seskupit e3 e4 e5	group e3 e4 e5
+shora	from above
+sloučit-vrstvu e3 OBRYS	laymerge e3 OBRYS
+smazat-vrstvu e3	laydel e3
+smaže vrstvu vybraného prvku i se vším, co na ní je	deletes the layer of the selected object with everything on it
+spojeno mezer: {0}	gaps joined: {0}
+spojnice konců	line between the ends
+spojí vybrané prvky do skupiny, která se vybírá jedním klikem	joins the selected objects into a group that is selected with one click
+společná tečna dvou kružnic nebo oblouků; ze čtyř možných vezme tu nejblíž místům kliknutí	common tangent of two circles or arcs; of the four possible it takes the one nearest to the clicks
+spočítat | spočítat e3 e5 e8 | spočítat hladina OBRYS	count | count e3 e5 e8 | count layer OBRYS
+spočítá díry podle průměru, vložené bloky podle názvu a ostatní prvky podle druhu; bez výběru celý výkres	counts holes by diameter, inserted blocks by name and other objects by type; without a selection the whole drawing
+srovnat-kóty e5 e6 e7 | srovnat-kóty e5 e6 e7 rozestup 10	dimspace e5 e6 e7 | dimspace e5 e6 e7 spacing 10
+srovná rovnoběžné kóty do stejných rozestupů od první vybrané; rozestup 0 je dá do jedné řady	evens out parallel dimensions to equal spacing from the first selected; spacing 0 puts them in one row
+svar koutový a5 60,40 90,70 | svar koutový "a4 3x50(100)" 60,40 90,70 kolem | svar V s10 0,0 20,20	weld fillet a5 60,40 90,70 | weld fillet "a4 3x50(100)" 60,40 90,70 all-around | weld V s10 0,0 20,20
+tabulka "Poz;Název;Ks|1;Deska;2|2;Šroub M8;4" 150,80	table "Pos;Name;Qty|1;Plate;2|2;Screw M8;4" 150,80
+tabulka je prázdná	the table is empty
+tenhle objekt se změřit nedá	this object cannot be measured
+text „{0}“ ve výkresu není	the text “{0}” is not in the drawing
+texty se liší: {0}	texts differ: {0}
+tečna e1@10,10 e2@50,10	tanline e1@10,10 e2@50,10
+tisk, e-mail	print, e-mail
+tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 nebo H7	the tolerance “{0}” cannot be read – type ±0.1, +0.2 -0.1, +0.3 +0.1, -0.1 -0.3 or H7
+tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 bez	dimtol e5 ±0.1 | dimtol e5 "+0.2 -0.1" | dimtol e5 "-0.1 -0.3" | dimtol e5 H7 | dimtol e5 none
+tyhle dvě kružnice společnou tečnu nemají	these two circles have no common tangent
+udělá z výkresu skicu 3D dílu: bez rámečku, kót, textů a os; volby pohled 1…, vše, vybrané, mezera, měřítko, střed, rovina XY/XZ/YZ, vysunout N, rotovat x/y, do „Díl“	makes a 3D part sketch from the drawing, without frame, dimensions, texts and axes; options view 1…, all, selected, gap, scale, center, plane XY/XZ/YZ, extrude N, revolve x/y, into "Part"
+upravit-tabulku e5 | upravit-tabulku e5 "Poz;Název|1;Deska"	tabledit e5 | tabledit e5 "Pos;Name|1;Plate"
+uzavřených obrysů {0}	closed outlines {0}
+ve výběru není žádná kóta	there is no dimension in the selection
+ve výběru není žádný text ani kóta	there is no text or dimension in the selection
+ve výkresu je moc různých rozměrů ({0}) – vyberte jen část	the drawing has too many different sizes ({0}) – select only a part
+velikost svaru se píše a5, z6, s10 nebo a4 3x50(100)	the weld size is written a5, z6, s10 or a4 3x50(100)
+vložit-ze-schránky 200,0 | vložit-ze-schránky původní	pasteclip 200,0 | pasteclip same
+vloží kusovník podle pozic a vložených bloků (počty spočítá); názvy pak upravíte poklepáním na tabulku	inserts a parts list from the balloons and inserted blocks (counts them); edit the names by double-clicking the table
+vloží normalizovaný díl jako blok: šroub, imbus, matice, podložka, ložisko; pohled shora nebo z boku; kusovník ho spočítá	inserts a standard part as a block: bolt, socket screw, nut, washer, bearing; top or side view; the parts list counts it
+vloží prvky ze schránky na zvolené místo (levý dolní roh), i z jiného výkresu; vrstvy, styly a bloky přidá, jednotky přepočte (Ctrl+V)	pastes the objects from the clipboard at the chosen place (lower left corner), also from another drawing; adds layers, styles and blocks, converts units (Ctrl+V)
+vloží tabulku: buňky oddělené středníkem, řádky svislou čárou; první řádek je záhlaví; bod je levý horní roh	inserts a table: cells separated by a semicolon, rows by a vertical bar; the first row is the header; the point is the upper left corner
+vnější průměr musí být větší než vnitřní	the outer diameter must be larger than the inner one
+vrstva je zamčená: {0}	the layer is locked: {0}
+vrstva zůstala, používá ji ještě blok nebo list	the layer stayed, a block or a sheet still uses it
+vrstva „{0}“ ve výkresu není	the layer “{0}” is not in the drawing
+vrstvy-zpět	layuniso
+vybere dvěma rohy část výkresu pro PDF a vypíše hotový příkaz tisku; v okně otevře náhled PDF	picks a part of the drawing for PDF by two corners and prints the finished print command; in the window it opens the PDF preview
+vybere prvky podle míry nebo obsahu: průměr, poloměr, délka, text, vrstva, blok; hodnota i rozsah 8..10	selects objects by size or content: diameter, radius, length, text, layer, block; a value or a range 8..10
+vybere vše, co teď vybrané není	selects everything that is not selected now
+vybere všechny podobné prvky: díry stejného průměru, stejné bloky, texty stejné výšky, čáry na stejné vrstvě; „jen-druh“ na rozměr nehledí	selects all similar objects: holes of the same diameter, the same blocks, texts of the same height, lines on the same layer; “kind-only” ignores the size
+vyberte aspoň dvě rovné kóty	select at least two straight dimensions
+vyberte jinou cílovou vrstvu	choose a different target layer
+vybraný prvek ve skupině není	the selected object is not in a group
+vybrat-podle průměr 9 | vybrat-podle délka 100..150 | vybrat-podle text "M8" | vybrat-podle vrstva OSY	selectby diameter 9 | selectby length 100..150 | selectby text "M8" | selectby layer OSY
+vybrat-podobné e4 | vybrat-podobné e4 jen-druh	selectsimilar e4 | selectsimilar e4 kind-only
+vybráno, změnit	selected, change
+vyjme vybrané prvky do schránky (Ctrl+X)	cuts the selected objects to the clipboard (Ctrl+X)
+vyjmout e3 e5	cutclip e3 e5
+vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, šrafy {3}, osy {4}, neviditelné hrany {5}, dvojité čáry {6}	left out: frame and title block {0}, dimensions {1}, texts {2}, hatches {3}, axes {4}, hidden edges {5}, double lines {6}
+výkres je v centimetrech, nebo nakreslený 1:10	the drawing is in centimetres, or drawn 1:10
+výkres je v metrech	the drawing is in metres
+výkres je v mikrometrech	the drawing is in micrometres
+výkres je v palcích	the drawing is in inches
+výkres je ve stopách	the drawing is in feet
+výkres {0} × {1} mm	drawing {0} × {1} mm
+výkres „{0}“ otevřený není – otevřené: {1}	the drawing “{0}” is not open – open ones: {1}
+výkresy jsou stejné	the drawings are identical
+výška-textů e3 e5 3.5 | výška-textů vše 5	textheight e3 e5 3.5 | textheight all 5
+z boku	from the side
+za „rotovat“ patří osa x nebo y	axis x or y belongs after "revolve"
+za „{0}“ patří číslo	a number belongs after "{0}"
+zahloubení musí být větší než díra	the counterbore must be larger than the hole
+zakryje místo výkresu barvou papíru (obdélník ze dvou rohů); co se nakreslí potom, je vidět; v DXF a DWG je to bílá plocha	covers a place in the drawing with the paper colour (a rectangle from two corners); anything drawn later is visible; in DXF and DWG it is a white area
+zakrýt 10,10 40,25	wipeout 10,10 40,25
+zalomená čára přerušení dílu mezi dvěma body	a zigzag break line of a part between two points
+založena nová vrstva „{0}“	new layer “{0}” created
+zapuštěná hlava {0} v tabulce není	the countersunk head {0} is not in the table
+ze zdroje se nenačetlo: {0}	not read from the source: {0}
+zepředu	from the front
+zkopíruje vybrané prvky do schránky; vložit je jde i do jiného otevřeného výkresu (Ctrl+C)	copies the selected objects to the clipboard; they can be pasted into another open drawing too (Ctrl+C)
+zkusí převod do DWG nebo DXF ve zvolené verzi, přečte výsledek zpět a vypíše, co by se změnilo (soubor neuloží)	tries the conversion to DWG or DXF in the chosen version, reads the result back and lists what would change (does not save the file)
+změní buňky vložené tabulky; bez nových buněk vypíše ty současné	changes the cells of an inserted table; without new cells it prints the current ones
+změřit e3 | změřit 0,0 120,0 | změřit úhel e1 e2 | změřit plocha 50,20	measuregeom e3 | measuregeom 0,0 120,0 | measuregeom angle e1 e2 | measuregeom area 50,20
+změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč čar, úhel nebo plochu	measures a line, circle, arc, dimension, two points, perpendicular distance, line spacing, angle or area
+značka svaru podle ISO 2553: druh, velikost (a5, z6, a4 3x50(100)), místo svaru a místo značky; volby kolem, montážní, oboustranný	welding symbol to ISO 2553: type, size (a5, z6, a4 3x50(100)), place of the weld and place of the symbol; options all-around, field, both-sides
+zoom rozsah | okno x,y x,y | střed x,y výška | měřítko k | zpět	zoom extents | window x,y x,y | center x,y height | scale k | previous
+zoom rozsah | zoom okno 0,0 100,100 | zoom střed 50,50 200 | zoom zpět	zoom extents | zoom window 0,0 100,100 | zoom center 50,50 200 | zoom previous
+zrušit-skupinu e3	ungroup e3
+závit {0}: chybí stoupání, napište například {0}x1	thread {0}: the pitch is missing, type for example {0}x1
+{0} (otevřený)	{0} (open)
+{0} (vejde se na list)	{0} (fits the sheet)
+{0} imbus	{0} socket head
+{0} stran, první {1} × {2} mm, měřítko {3}	{0} pages, the first {1} × {2} mm, scale {3}
+{0} zapuštěný	{0} countersunk
+{0} × {1} {2}, objektů {3}	{0} × {1} {2}, objects {3}
+{0} – díl	{0} – part
+{0} „{1}“ v tabulce není – jsou: {2}	{0} “{1}” is not in the table – available: {2}
+{0}: jaká je skutečná míra v mm?	{0}: what is the real size in mm?
+{0}: klikněte na střed díry	{0}: click the hole centre
+{0}: z {1} zůstane {2}, zbytek je rozložený	{0}: {2} of {1} remain, the rest is broken up
+{0}: {1} ks se uloží rozložené na čáry a texty	{0}: {1} pcs are saved broken into lines and texts
+Úhel mezi čarami	Angle between lines
+Úhel první díry od vodorovné osy	Angle of the first hole from the horizontal axis
+Úhel se měří mezi dvěma různými rovnými čarami	An angle is measured between two different straight lines
+Úhel: klikněte na druhou čáru	Angle: click the second line
+Úhel: klikněte na první čáru	Angle: click the first line
+úhel k předchozí čáře	angle to the previous line
+Černě	Black
+Čára přerušení	Break line
+Čára {0}	Line {0}
+Číslo první pozice	Number of the first balloon
+čára, kružnice nebo dva body	a line, a circle or two points
+čára-přerušení 40,-5 40,85 | čára-přerušení 40,-5 40,85 4	breakline 40,-5 40,85 | breakline 40,-5 40,85 4
+čáry zůstanou	lines stay
+číslo pozice v kroužku s odkazem na díl; další pozice pokračuje sama, dokud nedáte Hotovo	a balloon with a part number pointing to the part; the next numbers continue until you choose Done
+Řádek {0}, sloupec {1}	Row {0}, column {1}
+šroub {0} v tabulce není – jsou: {1}	screw {0} is not in the table – available: {1}
+šířka musí být větší než nula	the width must be greater than zero
+žádné vrstvy takhle zhasnuté nejsou	no layers are turned off this way
+„{0}“ není číslo ani rozsah (8..10)	“{0}” is neither a number nor a range (8..10)
+− sloupec	− column
+− řádek	− row
+⚠ blok stejného jména už tu je, použil se zdejší: {0}	⚠ a block of the same name already exists here, the local one was used: {0}
+⚠ kóta {0}: napsáno {1}, ve výkresu {2}	⚠ dimension {0}: typed {1}, in the drawing {2}
+⚠ na zamčených vrstvách zůstalo beze změny: {0}	⚠ unchanged on locked layers: {0}
+⚠ výkresy mají různé jednotky ({0} a {1}), porovnávají se čísla tak, jak jsou	⚠ the drawings use different units ({0} and {1}); the numbers are compared as they are
+⚠ {0} kót není rovnoběžných s první, zůstaly beze změny	⚠ {0} dimensions are not parallel to the first one and stayed unchanged
+⚠ {0} {1}: rozdíly po zpětném načtení	⚠ {0} {1}: differences after reading back
+✓ Měřítko opraveno {0}×, objektů {1}	✓ Scale fixed {0}×, objects {1}
+✓ Měřítko opraveno: osa X {0}×, osa Y {1}×, objektů {2}	✓ Scale fixed: X axis {0}×, Y axis {1}×, objects {2}
+✓ bez tolerance, kót {0}	✓ no tolerance, dimensions {0}
+✓ celý výkres, prvků {0}:	✓ whole drawing, objects {0}:
+✓ drážka {0} × {1} mm, mezi středy {2}	✓ slot {0} × {1} mm, between centres {2}
+✓ kolmice, délka {0} mm	✓ perpendicular, length {0} mm
+✓ kroužků: {0}	✓ rings: {0}
+✓ kusovník, řádků {0}	✓ parts list, rows {0}
+✓ list {0} {1}, měřítko {2}	✓ sheet {0} {1}, scale {2}
+✓ na vrstvě „{0}“ prvků: {1}	✓ on layer “{0}” objects: {1}
+✓ nahrazeno {0}×: „{1}“ → „{2}“	✓ replaced {0}×: “{1}” → “{2}”
+✓ nalezeno a vybráno: {0}	✓ found and selected: {0}
+✓ nový díl „{0}“ ze skicy výkresu – nová záložka	✓ new part "{0}" from the drawing sketch – new tab
+✓ oblast vybrána, tisk: {0}	✓ area selected, print: {0}
+✓ obrázek „{0}“ podložen ({1}), šířka {2} mm – skutečnou velikost nastavte přes Opravit měřítko	✓ image “{0}” placed underneath ({1}), width {2} mm – set the real size with Fix scale
+✓ okótováno: vodorovně {0}, svisle {1}, průměry {2}	✓ dimensioned: horizontally {0}, vertically {1}, diameters {2}
+✓ porovnáno s „{0}“: shodných {1}, odebraných {2}, přidaných {3}	✓ compared with “{0}”: same {1}, removed {2}, added {3}
+✓ pozic: {0} – kusovník: příkaz kusovník	✓ balloons: {0} – parts list: command bom
+✓ skica přidána do dílu „{0}“	✓ sketch added to part "{0}"
+✓ skica z výkresu: {0} × {1} mm, čar {2}, uzavřených obrysů {3}, pohled {4} z {5}	✓ sketch from drawing: {0} × {1} mm, curves {2}, closed outlines {3}, view {4} of {5}
+✓ skupina z {0} prvků	✓ group of {0} objects
+✓ skupina zrušena, prvků {0}	✓ group removed, objects {0}
+✓ smazáno prvků {0} z vrstvy {1}	✓ deleted {0} objects from layer {1}
+✓ srovnáno kót {0}, rozestup {1}	✓ dimensions evened out {0}, spacing {1}
+✓ svar: {0}	✓ weld: {0}
+✓ svítí jen: {0} (zhasnuto {1}) – zpět: vrstvy-zpět	✓ only on: {0} (turned off {1}) – back: layuniso
+✓ tabulka upravena: {0} × {1}	✓ table changed: {0} × {1}
+✓ tabulka {0} × {1} (řádky × sloupce), {2}	✓ table {0} × {1} (rows × columns), {2}
+✓ tečna, délka {0} mm	✓ tangent, length {0} mm
+✓ tolerance {0}, kót {1}	✓ tolerance {0}, dimensions {1}
+✓ ve schránce prvků: {0} – vložte je Ctrl+V, i do jiného výkresu	✓ objects in the clipboard: {0} – paste them with Ctrl+V, also into another drawing
+✓ ve výběru, prvků {0}:	✓ in the selection, objects {0}:
+✓ vloženo prvků: {0}	✓ objects pasted: {0}
+✓ vloženo: {0}	✓ inserted: {0}
+✓ vyjmuto prvků: {0} – vložte je Ctrl+V	✓ objects cut: {0} – paste them with Ctrl+V
+✓ výška {0} mm, prvků {1}	✓ height {0} mm, objects {1}
+✓ zakryto {0} × {1} mm	✓ covered {0} × {1} mm
+✓ zase svítí vrstvy: {0}	✓ layers on again: {0}
+✓ {0} {1}: po zpětném načtení všechno souhlasí ({2} objektů, {3} vrstev)	✓ {0} {1}: everything matches after reading back ({2} objects, {3} layers)
+✓ {0} → „{1}“, prvků {2}	✓ {0} → “{1}”, objects {2}
+✓ {0}: děr {1}	✓ {0}: holes {1}
+✓ {0}: vybráno {1}	✓ {0}: selected {1}
+✓ {0}× {1} na rozteči Ø{2}	✓ {0}× {1} on bolt circle Ø{2}
+✓ {0}× {1}, rozteč {2} × {3}	✓ {0}× {1}, spacing {2} × {3}
+✓ čára přerušení	✓ break line
