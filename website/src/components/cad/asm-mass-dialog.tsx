@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { asmMassProps, type MassLeaf, type PartMass } from "@/cad/asm-mass";
 import { cad } from "@/cad/client";
 import type { AsmComponent } from "@/cad/types";
+import { massSource } from "@/cad/mass-model";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import type { Leaf } from "./asm-flatten";
 import { Modal, Row } from "./ui";
@@ -23,7 +24,7 @@ function leafOf(l: Leaf): MassLeafIn {
   const id = c.source.kind === "part" ? c.source.doc.material : (c.material ?? "ocel");
   const m = MATERIALS.find((x) => x.id === id);
   const label = c.source.kind === "part" && c.source.doc.materialName?.trim() ? c.source.doc.materialName.trim() : (m?.label ?? id).split(" – ")[0];
-  return { id: l.id, name: l.path.join(" / "), key: l.key, matrix: l.matrix, density: m?.density ?? 7.85, material: label, source: c.source };
+  return { id: l.id, name: l.path.join(" / "), key: l.key, matrix: l.matrix, mass: massSource(c), material: label, source: c.source };
 }
 
 /** díl změřený jádrem ve vlastních souřadnicích (přesný objem, povrch, těžiště, obálka) */
@@ -70,7 +71,8 @@ export function AsmMassDialog({ name, leaves: all, onClose, measure = measurePar
           <p className="text-[12.5px] text-[#5b6776]">{sources.size ? tr("Měřím díly sestavy… {0} / {1}", done, sources.size) : tr("Sestava nemá žádný viditelný díl.")}</p>
         ) : (
           <>
-            <Row k={tr("Hmotnost")} v={`${fmtNum(res.massKg, 4)} kg`} strong />
+            <Row k={tr("Hmotnost")} v={`${res.unknown.length ? "≥ " : ""}${fmtNum(res.massKg, 4)} kg`} strong />
+            {res.unknown.length > 0 && <p data-mass-unknown={res.unknown.length} className="my-1 rounded bg-amber-500/15 px-2 py-1 text-[11.5px] text-amber-800">{tr("Součet je neúplný: {0} dílů nemá známou hmotnost ({1}). Zadejte jim materiál, hustotu nebo hmotnost kusu.", res.unknown.length, `${[...new Set(res.unknown)].slice(0, 5).join(", ")}${new Set(res.unknown).size > 5 ? "…" : ""}`)}</p>}
             <Row k={tr("Objem")} v={`${fmtNum(res.volume, 2)} mm³ (${fmtNum(res.volume / 1000, 3)} cm³)`} />
             <Row k={tr("Povrch dílů (součet)")} v={`${fmtNum(res.area, 2)} mm²`} />
             <Row k={tr("Těžiště X ; Y ; Z")} v={res.cog ? `${v3(res.cog)} mm` : "–"} />
@@ -89,8 +91,8 @@ export function AsmMassDialog({ name, leaves: all, onClose, measure = measurePar
                 {res.rows.map((r) => (
                   <tr key={r.id} data-mass-row={r.name} className="border-t border-[#edf1f5]">
                     <td className="max-w-[220px] truncate py-0.5 pr-2">{r.name}</td>
-                    <td className="py-0.5 pr-2 text-[#5b6776]">{tr("{0} ({1} g/cm³)", r.material, r.density)}</td>
-                    <td className="py-0.5 text-right font-mono">{fmtNum(r.massKg, 4)}</td>
+                    <td className="py-0.5 pr-2 text-[#5b6776]">{r.manual ? tr("{0} (hmotnost zadaná ručně)", r.material) : r.density === null ? tr("{0} (hustota neznámá)", r.material) : tr("{0} ({1} g/cm³)", r.material, r.density)}</td>
+                    <td className="py-0.5 text-right font-mono">{r.massKg === null ? "?" : fmtNum(r.massKg, 4)}</td>
                   </tr>
                 ))}
               </tbody>

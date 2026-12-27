@@ -105,7 +105,7 @@ let b = null;
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await afterRun();
   await p.locator('[data-draft-file]').setInputFiles({ name: 'Tajny-Zakaznik-Omega.dwg', mimeType: 'application/octet-stream', buffer: junkDwg });
-  await check('2d import', '2d import', 'gui.import-failed');
+  await check('2d import dxf', '2d import dxf', 'gui.import-failed');
   await p.screenshot({ path: S + 'gui-draft-import.png' }).catch(() => {});
 
   // 6) textový běh se stejnou chybou NEhlásí přes path=gui (hlásí běh sám) – žádné gui hlášení navíc

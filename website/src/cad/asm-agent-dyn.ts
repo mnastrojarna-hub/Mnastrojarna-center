@@ -12,24 +12,27 @@ import { tr } from "./i18n";
 import type { GeoProvider } from "./mates";
 import { MATE_LABEL } from "./mates";
 import { defaultDyn, runDynamic, type DynResult } from "./motion-dynamic";
-import { massMaterialId, partMassProps, sumMass, transformMass, withMass, type CompInertia, type MassProps } from "./motion-mass";
+import { effectiveDensity, massSource } from "./mass-model";
+import { partMassProps, sumMass, transformMass, withMass, type CompInertia, type MassProps } from "./motion-mass";
 import type { MotionClashes } from "./motion";
 import type { CadDoc, MotionDynamic, MotionStudy, Vec3 } from "./types";
-import { MATERIALS } from "@/lib/mesh-metrics";
 
 /** Hmotnostní vlastnosti komponent nejvyšší úrovně (v jejich souřadnicích) z postavených dílů; ruční hmotnost `study.dyn.masses`. */
 export async function compInertias(doc: CadDoc, env: AsmEnv, masses: Record<string, number> = {}): Promise<Map<string, CompInertia>> {
   const flat = flattenAssembly(doc);
   const built = await ensureBuilt(env, flat);
   const byTop = new Map<string, MassProps[]>();
+  const unknown = new Set<string>();
   for (const l of flat) {
     const r = built.get(l.key);
     const top = doc.components?.find((c) => c.id === l.path[0]);
     if (!r?.metrics || !top) continue;
-    const matId = massMaterialId(l.comp); // jedna definice s otiskem vstupu studie (motion-cache.ts)
-    const density = (MATERIALS.find((m) => m.id === matId) ?? MATERIALS[0]).density;
-    const mp = partMassProps({ volume: r.metrics.volume, density, bbox: r.metrics.bbox, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
-    if (!mp) continue;
+    // vlastní hustota / hmotnost kusu před třídou; otisk vstupu studie nese totéž (motion-mass.ts massMaterialId)
+    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
+    if (!mp) {
+      unknown.add(top.id); // podsestava s dílem neznámé hmotnosti: raději „neznámá“ než část vydávaná za celek
+      continue;
+    }
     // list → souřadnice komponenty nejvyšší úrovně
     const rel = composePlacement(invertPlacement(top.placement), l.placement);
     byTop.set(top.id, [...(byTop.get(top.id) ?? []), transformMass(mp, rotMatrix(rel.rotation), rel.position)]);
@@ -39,7 +42,7 @@ export async function compInertias(doc: CadDoc, env: AsmEnv, masses: Record<stri
     const mp = sumMass(byTop.get(c.id) ?? []);
     const kg = masses[c.id];
     if (kg !== undefined && kg > 0) out.set(c.id, { ...withMass(mp, kg), source: "manual" });
-    else if (mp) out.set(c.id, { ...mp, source: "volume" });
+    else if (mp && !unknown.has(c.id)) out.set(c.id, { ...mp, source: "volume" });
   }
   return out;
 }

@@ -6,6 +6,8 @@ Push do výchozí větve `claude/cnc-sales-os-ai-cbR2f`, který mění `website/
 2. Action zavolá `https://www.mnastrojarna.cz/nasazeni/?krok`. Skript na hostingu (`public/nasazeni/index.php`) si vydání stáhne z tohoto repozitáře, ověří SHA-256 každého souboru a změněné soubory vymění. Stránky mění až po datech, na která odkazují.
 3. Action ověří, že `cad/cli/latest.json` na webu ukazuje novou verzi, a že stránka CADu a sdílení odpovídají. Jinak skončí chybou.
 
+**Tři pokusy z různých strojů:** hosting některé adresy GitHubu nepouští (27. 12. 2026 dvakrát po sobě). Aktivaci proto dělají úlohy `nasadit1` až `nasadit3` (`website/scripts/web-nasadit.sh`), každá na jiném stroji; další se spustí, jen když se předchozí na web nedovolala. Když se nedovolá žádná, běh skončí chybou a stačí otevřít `…/nasazeni/?krok` odjinud. Agent to má udělat sám: vydání je v tu chvíli hotové a otestované, chybí jen poslední krok.
+
 **Pojistka:** GitHub se na hosting občas nedovolá. Stránka proto po načtení sama zavolá `?krok=auto` (`src/components/web-update.tsx`), takže vydání nainstaluje i první návštěvník; nejvýš jedno hledání za 10 minut. Action v tom případě skončí chybou, ne úspěchem. Noční úloha po nasazení volá `?krok` také a výsledek ověří přes `?stav`.
 
 **První nasazení je ruční (hotovo 25. 12. 2026):** nahrát jednou celý obsah `mnastrojarna-web.zip` (i tečkové soubory), aby se na web dostala složka `nasazeni/`.

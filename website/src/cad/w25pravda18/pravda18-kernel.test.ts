@@ -72,7 +72,7 @@ describe("kolo 18 (pravda): hodnota bez zdroje = K POTVRZENÍ", async () => {
   it("SOUHRA-honest-path: hustota bez zdroje (neznámé označení materiálu) je bod předání → K POTVRZENÍ v předat i ve zprávě", async () => {
     const x = await run(['zadání "Deska 100 × 60 × 10, díra Ø12 skrz v 50; 30. Materiál QX-77. Výkres A4."', "kvádr 100 60 10", "díra 12 skrz v 50 30", "materiál QX-77", "výkres A4 měřítko 1:2 pohledy přední,horní", "výkres dokótovat", "předat"]);
     expect(x.state, x.p).toBe("K POTVRZENÍ");
-    expect(x.p).toMatch(/materiál „QX-77“ – třída z označení nepoznána/);
+    expect(x.p).toMatch(/materiál „QX-77“ – hustotu program nezná/);
     expect(x.msg).toMatch(/K POTVRZENÍ/);
   }, 300_000);
 

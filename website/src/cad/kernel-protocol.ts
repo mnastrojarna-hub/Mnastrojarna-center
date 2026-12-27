@@ -70,11 +70,11 @@ export type KernelReq =
   | { id: number; op: "mateFace"; key: string; index: number }
   | { id: number; op: "mateEnt"; key: string; index: number; ent: "edge" | "vertex" | "mesh" }
   | { id: number; op: "cylFace"; key: string; radius: number }
-  | { id: number; op: "inspect"; src: ShapeSrc; ref: EntRef; density?: number }
+  | { id: number; op: "inspect"; src: ShapeSrc; ref: EntRef; density?: number | null }
   /** filtr výběru Prvek: prvek, který vytvořil plochu dílu, a jeho plochy (face-owner.ts) */
   | { id: number; op: "faceOwner"; doc: CadDoc; index: number; point?: [number, number, number] }
   | { id: number; op: "measureEnt"; a: { src: ShapeSrc; ref: EntRef }; b: { src: ShapeSrc; ref: EntRef } | null }
-  | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number; sources?: { key: string; source: ComponentSource }[] }
+  | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] }
   | { id: number; op: "drawing"; doc: CadDoc; meta: DrawingMeta; opts?: Partial<DrawingOptions> }
   | { id: number; op: "refInfo"; doc: CadDoc; ref: Ref }
   /** odkaz vybraný v náhledu (poslední postavené těleso) převést na těleso před upravovaným prvkem (`doc` oříznutý před prvek) */

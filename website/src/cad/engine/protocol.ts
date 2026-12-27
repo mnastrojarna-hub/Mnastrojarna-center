@@ -401,11 +401,14 @@ export function docKv(d: DocSummary): string {
   const kv: string[] = [];
   if (d.kind === "assembly") {
     if (d.components !== undefined) kv.push(`comp=${d.components}`);
+    if (d.subs) kv.push(`subs=${d.subs}`);
     if (d.parts !== undefined) kv.push(`parts=${d.parts}`);
+    if (d.occurrences !== undefined) kv.push(`occ=${d.occurrences}`);
     if (d.mates) kv.push(`mates=${matesStr(d.mates)}`);
     kv.push(`V.sum=${volCm3(d.volume_mm3)}`);
     if (d.volume_union_mm3 !== undefined) kv.push(`V.union=${volCm3(d.volume_union_mm3)}`);
     if (d.mass_kg !== undefined) kv.push(`m=${fmtNum(d.mass_kg, 2)}kg`);
+    if (d.mass_unknown) kv.push(`m.unknown=${d.mass_unknown}`);
     if (d.bbox) kv.push(`bbox=${bboxSize(d.bbox)}`);
     // pružina se ztracenou dosedací plochou (vlna 22, bod 20): délka a síla nezkontrolovány – jen nenulové; PŘED `clash=`, ať je pořadí
     // polí stejné v řádku D i ve výpisu `= … status` (ten připojuje `clash=-` za souhrn dokumentu – kolo 6)
@@ -415,6 +418,7 @@ export function docKv(d: DocSummary): string {
     if (d.features) kv.push(`feat=${d.features.ok}/${d.features.warn}/${d.features.error}`);
     kv.push(`V=${volCm3(d.volume_mm3)}`);
     if (d.mass_kg !== undefined) kv.push(`m=${fmtNum(d.mass_kg, 3)}kg`);
+    else if (d.mass_unknown) kv.push("m=?");
     else if (d.solids === 0) kv.push("m=-"); // bez tělesa hmotnost není (22c)
     kv.push(`bbox=${bboxSize(d.bbox)}`);
   } else if (d.features) kv.push(`feat=${d.features.ok}/${d.features.warn}/${d.features.error}`);
