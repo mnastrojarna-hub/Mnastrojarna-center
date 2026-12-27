@@ -17,6 +17,7 @@
  *
  * Na stdout smí jen JSON-RPC: `console.*` se po dobu serveru přesměruje na stderr.
  */
+import { autoMaxMem } from "../w27limity/auto-limits";
 import { agentPathSection, pathLang } from "../agent-path";
 import fs from "node:fs";
 import path from "node:path";
@@ -262,7 +263,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.maxMem).mb, rssGuard: true }); // kolo 19 (N19-04)
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true }); // kolo 19 (N19-04)
     void t.ready.catch(() => undefined);
     return t;
   }

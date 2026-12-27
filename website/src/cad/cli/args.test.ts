@@ -39,6 +39,10 @@ describe("mncad run – volby", () => {
     expect(() => run("k.txt", "--open", "-")).toThrow(UsageError);
     expect(() => run("k.txt", "--open=")).toThrow(UsageError);
     expect(run("--timeout", "0", "skript.txt").timeout).toBe(0);
+    // W27: nezadané meze se řídí samy (čas podle postupu, paměť podle stroje), zadané jsou pevné
+    expect(run("skript.txt")).toMatchObject({ timeout: 300, maxMem: 2048, auto: { time: true, mem: true } });
+    expect(run("--timeout", "300", "skript.txt").auto).toEqual({ mem: true });
+    expect(run("--timeout", "300", "--max-mem", "2048", "skript.txt").auto).toBeUndefined();
   });
   it("chyby použití → UsageError (kód 3)", () => {
     expect(usage(["run"])).toMatch(/chybí skript/);

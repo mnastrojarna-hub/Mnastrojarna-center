@@ -29,6 +29,7 @@ import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
 import { retryMemoryHint } from "../w25vykres19/mem-budget";
 import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
 import { stallDetail } from "../w25pravda19/timeout-detail";
+import { nextDeadline } from "../w27limity/auto-limits";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
@@ -126,6 +127,8 @@ export type RunCall = {
   deadline: number | null;
   /** limit v sekundách pro text hlášky */
   timeoutSec: number;
+  /** W27: mez bez volby `--timeout` se posouvá, dokud výpočet postupuje (poslední posun < timeoutSec); nejpozdější konec (ms od epochy) */
+  extendTo?: number;
   /** jazyk hlášek hlídače */
   lang: CadLang;
 };
@@ -146,6 +149,8 @@ export type Current = {
   progress?: { op: string; index?: number; total?: number; name?: string; mesh?: boolean };
   /** kolo 19 (N19-05): čas posledního posunu průběhu – do ✗ zásahu „od posledního posunu průběhu N s“ */
   progressAt?: number;
+  /** W27: poslední známka postupu (začátek nebo konec operace, posun průběhu) – řídí prodloužení meze */
+  movedAt?: number;
   peak: number;
   t0: number;
   /** identita běhu z vlákna (id + revize vstupu) – i do protokolu přerušeného běhu */
@@ -300,6 +305,7 @@ export class JobThread {
       if (m.t === "failed") this.selftestWait.get(m.id)?.(new Error(m.error));
       return;
     }
+    if (m.t === "op-start" || m.t === "op-end" || m.t === "progress") c.movedAt = Date.now();
     switch (m.t) {
       case "op-start":
         c.inFlight = { line: m.line, op: m.op, at: Date.now() };
@@ -426,7 +432,14 @@ export class JobThread {
         this.finish({ kind: this.terminating ?? "crash", report: report!, detail: this.deadReason });
         return;
       }
-      if (call.deadline !== null) c.timer = setTimeout(() => void this.kill("timeout", `${call.timeoutSec} s`), Math.max(0, call.deadline - Date.now()));
+      const arm = (at: number) => {
+        c.timer = setTimeout(() => {
+          const next = nextDeadline(call, Math.max(c.t0, c.movedAt ?? 0), Date.now());
+          if (next !== null && this.cur === c) return arm(next);
+          void this.kill("timeout", `${call.timeoutSec} s`);
+        }, Math.max(0, at - Date.now()));
+      };
+      if (call.deadline !== null) arm(call.deadline);
       this.ready.then(
         () => {
           if (this.cur !== c) return;

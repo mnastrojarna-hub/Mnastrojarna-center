@@ -265,7 +265,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     const s = th && fmtEvent(e);
     if (s && th) io.stderr(s + (th.pct < 0 ? "" : ` · ${th.pct} %`) + (th.restSec === null ? "" : ` · ${tr("zbývá ~{0} s", th.restSec)}`));
   };
-  const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
+  const al27 = await import("../w27limity/auto-limits"); // W27: bez --timeout / --max-mem se meze řídí samy
+  const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.auto?.mem ? al27.autoMaxMem() : a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
   if (mb19.note) io.stderr(mb19.note);
   const low = (await import("../w26pohyb/mem-start")).lowMemoryNote(mb19.mb); // vlna 26 (N20-09)
   if (low) io.stderr(low);
@@ -283,7 +284,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const off = io.onSignal?.(() => void thread.interrupt());
   let outcome: Outcome;
   try {
-    outcome = await thread.run(req, { deadline: a.timeout > 0 ? thread.startedAt + a.timeout * 1000 : null, timeoutSec: a.timeout, lang: a.lang });
+    outcome = await thread.run(req, { deadline: a.timeout > 0 ? thread.startedAt + a.timeout * 1000 : null, timeoutSec: a.timeout, ...(a.auto?.time && a.timeout > 0 ? { extendTo: thread.startedAt + al27.AUTO_CAP_SEC * 1000 } : {}), lang: a.lang });
   } finally {
     off?.();
     if (ticker) clearInterval(ticker);
