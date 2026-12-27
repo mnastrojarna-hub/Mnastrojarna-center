@@ -107,8 +107,8 @@ const boss = (l, z) => [`válec ${l.D + 28} 128 v ${l.x} -64 0 osa Y`];
   vloz("Spodní díl skříně", "skrin");
 }
 {
-  const OB = [[-40, -16], [226, -16], [226, 44], [186, 84], [64, 84], [-2, 58], [-40, 24]];
-  const VN = [[-30, -16], [216, -16], [216, 40], [182, 74], [66, 74], [2, 49], [-30, 20]];
+  const OB = [[-40, -16], [226, -16], [226, 44], [192, 84], [58, 84], [-2, 58], [-40, 24]];
+  const VN = [[-30, -16], [216, -16], [216, 40], [188, 74], [60, 74], [2, 49], [-30, 20]];
   const r = [
     xz(OB, -46, 46, { r: 9 }), "zaoblit 5 hrany -Y", "zaoblit 5 hrany +Y",
     hranol(cara([[FL.x0, -FL.y], [FL.x1, -FL.y], [FL.x1, FL.y], [FL.x0, FL.y]], 16), 0, 14),
@@ -122,7 +122,7 @@ const boss = (l, z) => [`válec ${l.D + 28} 128 v ${l.x} -64 0 osa Y`];
   r.push(`díra 8 skrz ${KOL.map(([x, y]) => `v ${x} ${y} 14`).join(" ")}`);
   r.push(hranol(cara([[106, -26], [144, -26], [144, 26], [106, 26]], 6), 70, 90, "odebrat"));
   r.push(`díra závit M6 skrz ${MV().map(([x, y]) => `v ${x} ${y} 84`).join(" ")}`);
-  r.push(`díra závit M12 skrz v 75 0 84 v 175 0 84`);
+  r.push(`díra závit M12 skrz v 76 0 84 v 174 0 84`);
   dil("Horní díl skříně", r, { material: "EN-GJL-250", barva: C.viko });
   vloz("Horní díl skříně", "viko");
 }
@@ -140,7 +140,7 @@ vloz("Olejoznak M20×1,5", "skrin", [226, 0, -40], [0, 90, 0]);
 for (const [x, y] of SED) for (const s of [1, -1]) vloz("Šroub M8×55 ISO 4762", "viko", [x, s * y, 34]);
 for (const [x, y] of KRAJ) vloz("Šroub M8×25 ISO 4762", "viko", [x, y, 14]);
 for (const [x, y] of KOL) vloz("Kolík Ø8×28 ISO 8734", "skrin", [x, y, -14]);
-vloz("Šroub s okem M12", "viko", [75, 0, 84 - 14.35], [0, 0, 90]); vloz("Šroub s okem M12", "viko", [175, 0, 84 - 14.35], [0, 0, 90]);
+vloz("Šroub s okem M12", "viko", [76, 0, 84 - 14.35], [0, 0, 90]); vloz("Šroub s okem M12", "viko", [174, 0, 84 - 14.35], [0, 0, 90]);
 export { k as kniha, um as umisteni, C as BARVY };
 
 const NORM = (n) => {
