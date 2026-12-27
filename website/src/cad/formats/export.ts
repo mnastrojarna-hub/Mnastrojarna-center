@@ -6,6 +6,7 @@ import type { ExportFormat } from "../types";
 import { write3MF, writeBinarySTL, writeGLB, writeOBJ, writeWRL, type NormalMesh } from "./mesh-io";
 import { markStepRefine, refinePcurves } from "./step-pcurves";
 import { exactStepSurfaces } from "./step-surfaces";
+import { turnPoleSpheres } from "./step-poles";
 import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
@@ -121,6 +122,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   let ref: ReturnType<typeof refinePcurves> = null;
   let surf: ReturnType<typeof exactStepSurfaces> = null;
   let seam: ReturnType<typeof reseamSpheres> = null;
+  const poles = { faces: 0 };
   let cusp: ReturnType<typeof conditionCusps> = null;
   let tori: ReturnType<typeof exactFilletTori> = null;
   let trim: ReturnType<typeof trimEdgePcurves> = null;
@@ -142,7 +144,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
       ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
     }
     try {
-      seam = reseamSpheres(ref?.shape ?? base);
+      seam = reseamSpheres(ref?.shape ?? base, undefined, poles);
     } catch {
       seam = null;
     }
@@ -159,7 +161,8 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    let bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    if (poles.faces) bytes = turnPoleSpheres(bytes); // W27: okraj přes pól koule – osa koule jinam
     return ref ? markStepRefine(bytes, ref) : bytes;
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();

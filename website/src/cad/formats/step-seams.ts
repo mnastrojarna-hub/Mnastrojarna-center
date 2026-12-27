@@ -136,9 +136,9 @@ function hasSphere(o: any, shape: r.AnyShape): boolean {
 
 /**
  * Tvar, ve kterém má každá plocha koule s oběma póly a švem přerušeným jinými hranami šev na volném poledníku, nebo null
- * (není co měnit / nejde to bezpečně). Vstupní tvar se nemění; vrácený patří volajícímu (uvolnit `delete()`).
+ * (není co měnit / nejde to bezpečně). `left.faces` = plochy se smíšeným drátem, kterým šev přesunout nešlo. Vstupní tvar se nemění; vrácený patří volajícímu (uvolnit `delete()`).
  */
-export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void): SeamFix | null {
+export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left?: { faces: number }): SeamFix | null {
   const o = r.getOC() as any;
   if (!hasSphere(o, shape)) return null; // bez koule nic – bez zápisu textu BREP (u velkých dílů stovky ms)
   let text: string;
@@ -194,7 +194,10 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void): Sea
       const sTok = surfs[Number(sIdx) - 1];
       if (!sTok || sTok[0] !== "4" || sTok.length !== 14) continue;
       const wires = face.refs;
-      if (wires.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed"))) continue;
+      if (wires.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed"))) {
+        if (left) left.faces++;
+        continue;
+      }
       type Use = { o: string; ed: Rec; rep: PRep };
       const uses: Use[][] = [];
       let ok = true;
@@ -211,6 +214,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void): Sea
       const kindOf = (u: Use) => (u.rep.kind === "3" ? "seam" : isDegenerated(u.ed) ? "pole" : "other");
       const mixed = uses.some((l) => l.some((u) => kindOf(u) === "seam") && l.some((u) => kindOf(u) === "other"));
       if (!mixed) continue;
+      if (left) left.faces++;
       // póly: dvě degenerované hrany na v = ±π/2 přes celou periodu u
       const poles = uses.flat().filter((u) => kindOf(u) === "pole");
       const pole = new Map<number, { u: Use; du: number; u0: number }>();
@@ -380,6 +384,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void): Sea
         face.body[0] = `${g[0]}  ${g.slice(1).join(" ")}`;
         face.refs = [{ o: "+", to: outer, l: "0" }, ...holes.map((h) => ({ o: "+", to: h, l: "0" })), ...keepW];
         fixed++;
+        if (left) left.faces--;
         dbg?.(`plocha koule: šev přesunut o ${u0.toFixed(4)} rad, otvorů ${holes.length}`);
       } catch (e) {
         for (const [ed, body] of repsBefore) ed.body = body;
