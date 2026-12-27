@@ -35,7 +35,17 @@ jobs:
         run: echo "sady=$(bash e2e/w26vykon/mereni.sh seznam)" >> "$GITHUB_OUTPUT"
       - run: npm ci --no-audit --no-fund
       - run: npm run build:ftp
-      - run: tar czf "$RUNNER_TEMP/out.tgz" out
+      # volitelně i jiné sestavení ke srovnání na témže stroji (ZAKLAD v mereni.sh)
+      - run: |
+          z=$(bash e2e/w26vykon/mereni.sh zaklad)
+          [ -n "$z" ] || exit 0
+          git fetch --depth 1 origin "$z"
+          git worktree add "$RUNNER_TEMP/zaklad" "$z"
+          cd "$RUNNER_TEMP/zaklad/website"
+          npm ci --no-audit --no-fund
+          npm run build:ftp
+          mv out "$GITHUB_WORKSPACE/website/out-zaklad"
+      - run: tar czf "$RUNNER_TEMP/out.tgz" $(ls -d out out-zaklad 2>/dev/null)
       - uses: actions/upload-artifact@v4
         with: { name: web-mereni, path: '${{ runner.temp }}/out.tgz', retention-days: 2, compression-level: 0 }
 

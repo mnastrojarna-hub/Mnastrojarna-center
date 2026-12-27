@@ -4,6 +4,9 @@
 set -e
 # Co měřit příštím pushem. Všechny sady: odezva-a..d (první otevření na čtyřech strojích), otaceni-300|3000|6000|b30000, otevreni-3000|b30000.
 SADY="odezva-a odezva-b odezva-c odezva-d"
+# S čím srovnat odezvu na témže stroji (celý hash commitu, prázdné = s ničím)
+ZAKLAD="9733690732ce429b8eee07486011f865a6f5b080"
+[ "$1" = zaklad ] && { echo "$ZAKLAD"; exit 0; }
 [ "$1" = seznam ] && { printf '["%s"]\n' "${SADY// /\",\"}"; exit 0; }
 cd "$(dirname "$0")/../.."
 export E2E_BIG_DIR="${E2E_BIG_DIR:-${RUNNER_TEMP:-/tmp}/mereni}" E2E_BASE="${E2E_BASE:-http://127.0.0.1:4191}"
@@ -21,8 +24,11 @@ case $1 in
     for i in 1 2 3; do uptime; E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done
     for i in 1 2 3; do echo "zapnuté „Při otáčení jen velké díly“"; E2E_PERF_LIGHT=1 E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done ;;
   odezva-*) # první běh po startu stroje je nejpomalejší, proto víc strojů a pár běhů
-    for i in 1 2 3; do uptime; node e2e/cad-perf-responsive.e2e.cjs || true; done
-    for i in 1 2 3 4; do E2E_LONGEST=kolize node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
+    # 5 kol, sestavení se střídají; na strojích a, c začíná základ, na b, d tahle větev (první běh je studený)
+    [ -d out-zaklad ] && { node e2e/lib/static.mjs out-zaklad 4192 & SRV2=$!; trap 'kill $SRV $SRV2' EXIT; sleep 1; }
+    odezva() { [ "$1" = zaklad ] && { [ -d out-zaklad ] || return 0; }; echo "sestavení: $1"; if [ "$1" = zaklad ]; then E2E_BASE=http://127.0.0.1:4192 node e2e/cad-perf-responsive.e2e.cjs || true; else node e2e/cad-perf-responsive.e2e.cjs || true; fi; }
+    for i in 1 2 3 4 5; do uptime; case $1 in *-a|*-c) odezva zaklad; odezva vetev;; *) odezva vetev; odezva zaklad;; esac; done
+    for co in otevření kolize; do E2E_LONGEST=$co node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
   otevreni-*)
     p=${1#otevreni-}
     soubor $p
