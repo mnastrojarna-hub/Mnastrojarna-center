@@ -142,6 +142,17 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
     20 786 mm³, dřív 20 341) a těleso platné i po další drážce.
 27. Patní válec ozubení shodný s válcem hřídele dal po dalším řezu neplatné těleso.
 28. `svar … kolem` pokračoval i po hranách mimo obvod. Jde jen po obvodu dosedací plochy, hranu schovanou v jiném dílu vynechá s ⚠.
+29. **Drážkování DIN 5480** chybělo. `kolo drážkování W 30 × 1,25 × 30 × 22 b 36` (náboj `N …`), v průvodci Kola a ozubení skupina
+    Spojení hřídele s nábojem. Počet zubů, korekci i vůli bere z označení, tabulka nese rozměr přes zuby a přes válečky.
+    Jen úhel 30°; toleranční třídu (`8f`) do výpočtu nebere a řekne to. Hřídel ukázky ho používá místo přibližné náhrady.
+30. **Koule, jejíž pól leží na okraji plochy** (kroužky, kapsa s rohem v ose, díra s hranou v ose), se ze STEP načetla jako
+    doplněk: Ø15 s kroužkem 569 místo 2 336 mm³, se dvěma jako dvě tělesa. Vydá se s natočenou osou koule, geometrie se nemění.
+31. **List sestavy bez výkresů dílů**: opravené už dřív (MG27-12), tabulka byla zastaralá. `výkres přehled ano` (v okně Kontrola
+    kót „Přehledový list“) vydá PDF s poznámkou, že nenahrazuje výkresy dílů. Listy obou ukázkových sestav ho mají zapnutý.
+32. **Meze paměti a času v CLI.** Bez voleb: paměť polovina stroje (2 až 6 GB, nejvýš 70 % volné), čas 300 s bez známky postupu,
+    nejdéle hodina. Zadané `--max-mem` a `--timeout` platí přesně, `mncad serve` má meze jako dřív.
+
+Testy 29 až 32: `gears/spline`, `ext/gears-spline`, `formats/step-poles`, `w26vykres/asm-sheet`, `w27limity/auto-limits`, `cli/watchdog`.
 
 Testy 24 až 28: `sheetmetal-w27p1`, `gears-kernel`, `weld-groove` v `src/cad/ext/`; klikáním `e2e/cad-w26-klik-dily.e2e.cjs`.
 
@@ -150,15 +161,10 @@ P3 = zdržení:
 
 | # | Priorita | Chyba | Co se stane a co s tím do opravy |
 | --- | --- | --- | --- |
-| 1 | P2 | Drážkování podle DIN 5480 MNCAD nemá, náhradní ozubení má přibližný profil | Pro obrábění odvalem stačí údaje v tabulce, podle modelu se nesmí řezat ani tisknout |
-| 2 | P2 | Koule sjednocená se dvěma kroužky: STEP má po načtení jiný objem | Export soubor zadrží. Koule z rotace |
-| 3 | P2 | List sestavy vyžaduje výkres každého vyráběného dílu | PDF se bez nich nevydá, list je PRACOVNÍ |
-| 4 | P2 | Nástroj v CLI překročí mez paměti 2048 MB | `--max-mem 6000` |
-| 5 | P2 | Limit CLI 300 s nestačí na STEP nástroje | `--timeout 900` |
-| 6 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
-| 7 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
-| 8 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
-| 9 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
+| 1 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
+| 2 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
+| 3 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
+| 4 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
 
 ## 6. Ověření
 
@@ -176,7 +182,7 @@ Kolize nástroje byly spočítané při otevření 0, 2, 4, 12, 16, 27 a 60 mm n
 Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (26 těles) a kryt: STEP věrný.
 
 Listy sestav nemají překryvy a jejich vlastní kontrola projde. Výkresy jednotlivých vyráběných dílů (nástroj 82,
-převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje, list je PRACOVNÍ a PDF z příkazové řádky se bez nich nevydá.
+převodovka 22) v ukázkách nejsou. Oba listy jsou proto přehledové (`výkres přehled ano`): PDF se vydá, k výrobě dílů neslouží.
 
 **Otevření** (klik na úvodní stránce → první obraz, místní server, software kreslení bez grafické karty):
 

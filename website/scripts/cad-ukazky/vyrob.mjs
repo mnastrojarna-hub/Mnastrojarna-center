@@ -48,8 +48,7 @@ if (import.meta.main) {
       if (r.status === null || !fs.existsSync(out)) { console.log(`${n}: CLI skončilo ${r.signal ?? r.status}`); process.exit(1); }
       const chyby = r.stdout.split("\n").filter((l) => /^[✗⚠]/.test(l));
       console.log(`${n}: ${chyby.length ? `\n  ${chyby.map((l) => l.slice(0, 260)).join("\n  ")}` : "bez výhrad"}`);
-      // ukázková sestava nemá výkresy jednotlivých dílů, kontrola úplnosti listu to správně hlásí; všechno ostatní je chyba
-      if (chyby.some((l) => l.startsWith("✗") && !l.includes(" drawing.asm-incomplete "))) process.exit(1);
+      if (chyby.some((l) => l.startsWith("✗"))) process.exit(1);
     }
     const f = fs.readdirSync(out).find((x) => x.endsWith(".mncad"));
     const doc = JSON.parse(fs.readFileSync(path.join(out, f), "utf8"));

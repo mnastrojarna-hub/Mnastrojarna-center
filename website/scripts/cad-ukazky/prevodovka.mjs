@@ -183,6 +183,7 @@ export function sestava(kroky = 36) {
 export function vykres() {
   return [
     "výkres A1 na šířku měřítko 1:2 pohledy přední,horní,pravý,iso řez XY odsazení 0",
+    "výkres přehled ano", // celek pro prohlížení; výkresy vyráběných dílů v ukázce nejsou
     "výkres kusovník ano",
     "výkres balónky ano",
     `výkres razítko číslo="960-00-00" kreslil="MNCAD" datum="26. 12. 2026"`,

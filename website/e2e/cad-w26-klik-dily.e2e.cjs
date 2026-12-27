@@ -235,6 +235,22 @@ async function flow(b, k) {
       const v2 = await L.volume(p); const st = await L.status(p);
       ok((await L.noErrors(p)) && /Geometrie: platná/.test(st) && Math.abs(v1 - v0 - (PI * 17.5 ** 2 * 40) / 1000) < 0.01 && v2 < v1 - 0.2, `${k}: kolo na hřídeli Ø patní + drážka klikáním: ${v1} → ${v2} cm³, geometrie platná`);
     });
+    // W27-P2-1: drážkování DIN 5480 z průvodce ozubením (dřív druh v nabídce nebyl)
+    if (part === 'plech') await step(`${k}-drazkovani`, p, async () => {
+      await L.run(p, 'nový díl "Klik"');
+      await L.tab(p, 'Normy'); await L.ribbon(p, 'gear.wizard');
+      await p.locator('[data-gear-wizard] [data-gear-kind="spline"]').click();
+      const des = await p.locator('[data-gear-wizard] [data-gear-calc="des"]').innerText();
+      await p.locator('[data-gear-create] button').first().click(); await L.idle(p);
+      const f = (await L.feats(p)).filter((x) => x.ext === 'gear.spline');
+      ok((await L.noErrors(p)) && f.length === 1 && /DIN 5480/.test(des + f[0].name) && (await L.volume(p)) > 0, `${k}: Průvodce ozubením → Drážkování: ${f[0] && f[0].name}, ${await L.volume(p)} cm³`);
+    });
+    // W27-P2-2: koule se dvěma kroužky – STEP z nabídky projde kontrolou zpětným načtením (dřív se zadržel)
+    if (part === 'plech') await step(`${k}-koule`, p, async () => {
+      await L.run(p, 'nový díl "Klik"\nkoule 15\ntrubka 20 14 4 v 0 0 1 osa X\ntrubka 20 14 4 v -5 0 0 osa X');
+      const d = await L.download(p, async () => { await L.ribbon(p, 'export'); await L.menuItem(p, 'STEP AP214'); });
+      ok((await L.noErrors(p)) && /SPHERICAL_SURFACE/.test(d.bytes.toString('latin1')), `${k}: koule se dvěma kroužky → STEP (${d.name})`);
+    });
     ok(p.errs.length === 0, `${k}-${part}: žádná chyba stránky ${p.errs[0] || ''}`);
     await p.context().close();
   }
