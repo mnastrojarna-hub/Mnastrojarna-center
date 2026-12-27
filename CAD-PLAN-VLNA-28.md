@@ -136,3 +136,19 @@ použije stejný soupis.
 - Před prvním prodejem: soukromý repozitář, změna licence pro nové verze a rozhodnutí, zda má plný výpočet na npm zůstat zdarma.
   Soukromý repozitář platí minuty GitHub Actions; napřed zmenšit bránu nebo ji pouštět na vlastním stroji.
 
+
+## Strojařská kvalita toho, co nakreslí AI (KV28, zadání majitele 27. 12. 2026) – hlavní měřítko úspěchu
+Cíl: z fotek, pár rozměrů nebo zadání zákazníka vznikne napoprvé návrh asi na 95 %, který konstruktér projde, okomentuje a po
+nejvýš dvou revizích pustí do výroby. Bez chyb zápisu nestačí: model může projít všemi kontrolami a přesto být špatná konstrukce.
+
+| Bod | Co | Hotovo, když |
+| --- | --- | --- |
+| KV28-01 | Zkušební sada zadání (umělá data): svařenec, obráběný díl, plech, hřídel s uložením, přípravek, jednoúčelový stroj, postupový nástroj; vstup jen fotky + 3 rozměry nebo text zákazníka | sada je v repozitáři a běží opakovaně |
+| KV28-02 | Bodování jako u konstruktéra: vyrobitelnost, funkce, uložení a tolerance, normalizované díly místo kreslených, montáž a přístup nářadí, tuhost, sražení, materiál, výkres (pohledy, základny, kóty podle funkce, razítko) | známka po položkách, stejný výkres dostane stejnou známku; měřítko schválí majitel na ukázkách |
+| KV28-03 | Postup pro AI: napřed otázky a koncept (funkce, síly, technologie, počet kusů), potom schválený náčrt, pak model po podsestavách, až nakonec výkresy | bez vyřešeného konceptu se detailní model nezačne; chybějící údaj je otázka nebo označený předpoklad |
+| KV28-04 | Stavebnice hotových strojařských celků (vedení, uložení, upnutí, ram, pohon, svařovaný rám), které AI skládá místo kreslení z krabic | podíl katalogových a vzorových dílů v sadě roste |
+| KV28-05 | Automatická kontrola konstrukce (ne jen geometrie) s radou, jak chybu opravit; AI ji musí vyřešit před předáním | úmyslně špatné návrhy ze sady kontrola pozná |
+| KV28-06 | Připomínky přímo v modelu a výkresu → AI je zapracuje, ukáže seznam změn a nesahá na zbytek | 2. revize nemění nic mimo připomínky |
+| KV28-07 | Každá oprava od člověka se uloží jako pravidlo nebo zkouška, ať se stejná chyba neopakuje | |
+
+Měří se první návrh, počet revizí a minuty konstruktéra. Bez tohohle měření se kvalita nesmí nikomu slibovat.
