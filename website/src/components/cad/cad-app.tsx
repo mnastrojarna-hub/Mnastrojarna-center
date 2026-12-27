@@ -42,6 +42,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
+import { CadKernelOffline } from "@/cad/kernel-client";
 import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
 import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
@@ -330,6 +331,8 @@ export function CadApp() {
   /** stav prvků z poslední stavby CELÉHO dokumentu (dokument + otisk geometrie) – strom při úpravě se stavbou po prvek (feature-levels.ts treeStatus) */
   const [fullStatus, setFullStatus] = useState<{ key: string; geo: string; status: BuildResult["status"] } | null>(null);
   const [core, setCore] = useState<"loading" | "ready" | "error">("loading");
+  /** jádro se nestáhlo kvůli síti: načte se samo po obnovení připojení, nebo tlačítkem */
+  const [coreRetry, setCoreRetry] = useState<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   /** výsledek kontroly posledního objemového exportu z menu (22c: ✗ bez tělesa, ⚠ volné plochy, ✓ věrná kopie) – do změny dokumentu */
@@ -1338,11 +1341,25 @@ export function CadApp() {
     void cad.setLang(getLang()).catch(() => undefined); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
     // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
     // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
-    const startCore = (): void =>
+    let offline = false;
+    const startCore = (): void => {
+      offline = false;
       void cad.init().then(
-        () => setCore("ready"),
-        (e) => (isCancelled(e) ? startCore() : setCore("error")),
+        () => (setCore("ready"), setCoreRetry(null)),
+        (e) => {
+          if (isCancelled(e)) return startCore();
+          offline = e instanceof CadKernelOffline;
+          setCoreRetry(offline ? () => retry : null);
+          setCore("error");
+        },
       );
+    };
+    const retry = () => {
+      if (!offline) return;
+      setCore("loading");
+      startCore();
+    };
+    window.addEventListener("online", retry);
     startCore();
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
@@ -5445,7 +5462,15 @@ export function CadApp() {
             )}
             {core === "error" && (
               <div className="absolute inset-0 grid place-items-center bg-white/90">
-                <p className="max-w-sm text-center text-[14px]">{tr("CAD jádro se nepodařilo načíst. Zkuste prosím aktuální Chrome, Edge, Firefox nebo Safari.")}</p>
+                {coreRetry ? (
+                  <div data-core-offline role="status" className="max-w-sm px-4 text-center text-[14px]">
+                    <p className="font-semibold">{tr("CAD jádro se nestáhlo – chybí připojení k internetu")}</p>
+                    <p className="mt-1 text-[13px]">{tr("Jakmile připojení naskočí, načte se samo. Práce zůstala beze změny.")}</p>
+                    <button type="button" onClick={coreRetry} className="mt-3 min-h-11 rounded bg-brand px-4 font-semibold text-white hover:bg-brand-600">{tr("Zkusit znovu")}</button>
+                  </div>
+                ) : (
+                  <p className="max-w-sm text-center text-[14px]">{tr("CAD jádro se nepodařilo načíst. Zkuste prosím aktuální Chrome, Edge, Firefox nebo Safari.")}</p>
+                )}
               </div>
             )}
 

@@ -70,6 +70,25 @@ describe("rozpoznání příčiny", () => {
     const r = Array.from({ length: 120 }, (_, i) => c.push({ end: i * 80, dt: 80, draw: 1, busy: false }).map((f) => w.frame(f))).flat();
     expect(r.filter(Boolean)[0]).toBe("graphics");
   });
+  it("snímky přes sekundu a hlášení o několik snímků později (brána 52073605753): práce stránky se nepočítá jako nula", () => {
+    for (const late of [3, 5]) {
+      const c = new ScriptClock();
+      const w = new SlowWatch();
+      const out: (SlowCause | null)[] = [];
+      for (let i = 1; i < 40; i++) {
+        const end = i * 1115;
+        if (i > late) c.report(end - late * 1115, [{ startTime: end - (late + 1) * 1115 + 100, duration: 740 }]);
+        for (const f of c.push({ end, dt: 1115, draw: 40, busy: false })) out.push(w.frame(f));
+      }
+      expect([...new Set(out.filter(Boolean))]).toEqual(["compute"]);
+    }
+  });
+  it("hlášení nepřišlo, ačkoli muselo (dlouhé kreslení): nejisté, ne grafika", () => {
+    const c = new ScriptClock();
+    const w = new SlowWatch();
+    const r = Array.from({ length: 120 }, (_, i) => c.push({ end: i * 300, dt: 300, draw: 90, busy: false }).map((f) => w.frame(f))).flat();
+    expect(r.filter(Boolean)).toEqual([]);
+  });
   it("velmi pomalý stroj (snímky 0,6 až 2 s): rozhodne se, i když se do 3 s nevejde dost snímků", () => {
     for (const dt of [600, 900, 2100]) {
       expect(run(6, { dt, script: dt * 0.66 })).toBe("compute");

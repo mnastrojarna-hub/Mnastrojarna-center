@@ -42,13 +42,22 @@ export class ScriptClock {
     for (const s of scripts) this.scripts.push({ start: s.startTime, end: s.startTime + s.duration });
   }
 
-  /** nový snímek (skončil v `end`); vrací ty, o kterých už je všechno známo. Bez hlášení se čeká nejvýš `WAIT_MS`. */
+  /**
+   * Nový snímek (skončil v `end`); vrací ty, o kterých už je všechno známo. Krátká práce se nehlásí vůbec, proto se nečeká donekonečna:
+   * aspoň `WAIT_MS` a zároveň `WAIT_FRAMES` snímků (hlášení se zpožďuje o snímky, ne o sekundy – při snímku přes sekundu by samotný
+   * čas vypršel dřív a skutečná práce by se počítala jako nula). Snímek, který hlášení mít musí (samotné kreslení je dlouhé), a pořád
+   * nepřišlo, má práci neznámou, ne nulovou.
+   */
   push(f: { end: number; dt: number; draw: number; busy: boolean }): MotionFrame[] {
     this.frames.push(f);
     const out: MotionFrame[] = [];
-    while (this.frames.length && (this.known >= this.frames[0].end || f.end - this.frames[0].end > WAIT_MS)) {
+    while (this.frames.length && (this.known >= this.frames[0].end || (f.end - this.frames[0].end > WAIT_MS && this.frames.length > WAIT_FRAMES))) {
       const { end, dt, draw, busy } = this.frames.shift()!;
       const start = end - dt;
+      if (this.known < end && draw >= REPORTED_MS) {
+        out.push({ dt, draw, busy, script: null });
+        continue;
+      }
       const work = this.scripts.reduce((n, s) => n + Math.max(0, Math.min(s.end, end) - Math.max(s.start, start)), 0);
       this.scripts = this.scripts.filter((s) => s.end > end);
       out.push({ dt, draw, busy, script: Math.max(0, Math.min(dt, work - draw)) });
@@ -57,6 +66,9 @@ export class ScriptClock {
   }
 }
 const WAIT_MS = 2500;
+const WAIT_FRAMES = 6;
+/** od kdy prohlížeč práci stránky ve snímku hlásí vždy (norma: 50 ms; rezerva na nepřesné měření) */
+const REPORTED_MS = 60;
 
 export class SlowWatch {
   last: SlowWindow | null = null;

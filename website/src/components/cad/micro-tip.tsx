@@ -65,14 +65,30 @@ let timerFor: HTMLElement | null = null;
 let warmUntil = 0;
 /** tlačítko, na které se kliklo / u kterého se bublina zavřela Esc – do opuštění myší se znovu neukáže */
 let suppressed: HTMLElement | null = null;
-/** poslední vstup byl dotyk: kde. Když se pod místem klepnutí změní rozvržení (vysune se okno), prohlížeč pošle novému
- *  tlačítku událost myši nebo fokus, ačkoli na něj nikdo neukázal – bublina by pak zakryla okno a sama nezmizela. */
-let lastTouch: { x: number; y: number } | null = null;
+/** Kde naposledy byla myš a kde se naposledy klepnulo. Když se pod stojící myší (nebo pod místem klepnutí) vysune okno,
+ *  prohlížeč pošle novému tlačítku „najetí“, ačkoli se nikdo nepohnul – bublina by zakryla okno a sama nezmizela. */
+let mouseAt: { x: number; y: number } | null = null;
+let touchAt: { x: number; y: number } | null = null;
 if (typeof window !== "undefined") {
-  window.addEventListener("pointerdown", (e) => void (lastTouch = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null), true);
-  window.addEventListener("keydown", () => void (lastTouch = null), true);
+  const at = (e: PointerEvent) => {
+    const q = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === "touch") touchAt = q;
+    else {
+      if (e.type === "pointerdown") touchAt = null;
+      mouseAt = q;
+    }
+  };
+  window.addEventListener("pointerdown", at, true);
+  window.addEventListener("pointermove", at, true);
+  window.addEventListener("keydown", () => void (touchAt = null), true);
 }
-const ghostHover = (e: { clientX: number; clientY: number }) => !!lastTouch && Math.hypot(e.clientX - lastTouch.x, e.clientY - lastTouch.y) < 3;
+/** „najetí“ bez pohybu ukazatele (posunulo se rozvržení, ne myš) */
+export const ghostHover = (e: { clientX: number; clientY: number }) => {
+  const near = (q: { x: number; y: number } | null, tol: number) => !!q && Math.hypot(e.clientX - q.x, e.clientY - q.y) < tol;
+  return near(mouseAt, 0.5) || near(touchAt, 3);
+};
+/** poslední vstup byl dotyk: fokus po klepnutí není ovládání klávesnicí */
+export const lastWasTouch = () => !!touchAt;
 
 /** Zapnuté mikronávody (Nastavení → Obecné)? Čte se při vykreslení i při zobrazení. */
 export const microTipsEnabled = (): boolean => loadSettings().microTips !== false;
@@ -242,7 +258,7 @@ export function useMicroTip(spec: TipSpec, enabled = true): { on: boolean; wrap:
         if (!own(e)) return;
         elRef.current = e.currentTarget;
         const t = e.target as HTMLElement;
-        if (!lastTouch && suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
+        if (!lastWasTouch() && suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
       },
       onBlur: (e) => {
         if (active?.anchor === e.currentTarget) hideTip();

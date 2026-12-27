@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { b64ToBytes, blobId, blobOf, blobRefsIn, bytesToB64, dataBytes, docDataBytes, embedBlobs, internBlobs, isBlobRef, MissingBlob, missingBlobFiles, missingBlobs, putBlob, type SavedDoc } from "./blobs";
-import { fatalKernelText, isFatalKernelError, isOutOfMemory } from "./kernel-errors";
+import { fatalKernelText, isKernelLoadError, isFatalKernelError, isOutOfMemory } from "./kernel-errors";
 import type { CadDoc } from "./types";
 
 const bytes = (n: number, seed = 1) => {
@@ -123,6 +123,10 @@ describe("pád jádra (WASM)", () => {
     expect(isFatalKernelError(new Error("Soubor STEP je neúplný"))).toBe(false);
     expect(isOutOfMemory("Aborted(OOM)")).toBe(true);
     expect(fatalKernelText("Aborted(OOM)")).toMatch(/došla paměť/);
+    const net = "Aborted(NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'https://x/replicad_single.wasm')";
+    expect(fatalKernelText(net)).toMatch(/připojení k internetu/);
+    expect(fatalKernelText(net)).not.toMatch(/poškozený/);
+    expect(isKernelLoadError("Aborted(OOM)")).toBe(false);
     expect(fatalKernelText("memory access out of bounds")).toMatch(/spadlo .*spuštěno znovu/);
   });
 });

@@ -81,8 +81,16 @@ const brakes = () => {
     const open = async (p) => {
       const n = await p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.asm.all').length);
       const w = p.waitForEvent('filechooser', { timeout: 20000 });
-      await menu(p, 'Otevřít / importovat…');
-      await (await w).setFiles(file);
+      w.catch(() => undefined);
+      const from = Date.now();
+      try {
+        await menu(p, 'Otevřít / importovat…');
+        await (await w).setFiles(file);
+      } catch (e) {
+        await p.screenshot({ path: path.join(SHOTS || '.', `velke-${who}-zasek-otevreni.png`), timeout: 60000 }).catch(() => undefined);
+        console.log(`${who}: otevření se zaseklo po ${Date.now() - from} ms`);
+        throw e;
+      }
       await p.waitForFunction((k) => window.mncad.perf().filter((e) => e.stage === 'ui.asm.all').length > k, n, { timeout: 300000, polling: 200 });
       await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
       await p.waitForTimeout(1500);
@@ -193,7 +201,19 @@ const brakes = () => {
       ok(n > 50, `${who}: uloženo do počítače (${n} různých dílů)`);
       await shot(p, '4-ulozeno');
       await p.waitForTimeout(2000);
-      const q = await page(ctx); // druhá karta: stránka se načte, pak vypadne síť
+      // síť vypadne dřív, než se stáhne jádro: pravdivá hláška (ne „poškozený model“), po obnovení se načte samo
+      const v = await ctx.newPage();
+      let block = true;
+      await v.route('**/*.wasm', (r) => (block ? r.abort('internetdisconnected') : r.continue()));
+      await v.goto(BASE + '/cad', { waitUntil: 'domcontentloaded' });
+      const off = v.locator('[data-core-offline]');
+      ok(await off.waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false) && !/poškozený|spuštěno znovu/.test(await v.evaluate(() => document.body.innerText)), `${who}: jádro se nestáhlo → okno řekne, že chybí připojení`);
+      block = false;
+      await v.evaluate(() => window.dispatchEvent(new Event('online')));
+      ok(await off.waitFor({ state: 'detached', timeout: 60000 }).then(() => true, () => false) && (await v.evaluate(() => window.mncad.run('nový díl "Zkouška sítě"\nkvádr 10 10 10').then((r) => String(r.text ?? r)))).length > 0, `${who}: po obnovení připojení se jádro načte samo a počítá`);
+      await v.close();
+      const q = await page(ctx); // druhá karta: stránka i jádro se načtou, pak vypadne síť
+      await q.waitForFunction(() => window.mncad && !document.querySelector('[data-core-status="loading"], [data-core-status="error"]'), null, { timeout: 120000 });
       await ctx.setOffline(true);
       await open(q);
       ok((await hits(q)) >= n * 0.9, `${who}: druhá karta bez sítě otevřela sestavu z počítače (${await hits(q)} dílů)`);

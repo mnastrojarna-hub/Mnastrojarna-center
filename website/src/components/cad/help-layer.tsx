@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import { controlHelp, type ControlInfo, type ControlKind } from "@/cad/w26gui/control-help";
-import { MicroTipLayer, hideTip, hideTipOf, microTipsEnabled, showTip } from "./micro-tip";
+import { MicroTipLayer, ghostHover, hideTip, hideTipOf, lastWasTouch, microTipsEnabled, showTip } from "./micro-tip";
 
 const SEL = "button, input, select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=option]";
 const DELAY = 350;
@@ -94,7 +94,7 @@ export function HelpLayer() {
     const over = (e: PointerEvent) => {
       if (e.pointerType === "touch" || !microTipsEnabled()) return;
       const el = target(e.target);
-      if (el === cur || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
+      if (el === cur || (el && ghostHover(e)) || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
       leave();
       if (!el || e.buttons || (document.querySelector("[data-cad-menu][role=menu]") && !el.closest("[data-cad-menu]"))) return;
       cur = el;
@@ -122,7 +122,7 @@ export function HelpLayer() {
       e.stopPropagation();
     };
     const focus = (e: FocusEvent) => {
-      if (!microTipsEnabled()) return;
+      if (!microTipsEnabled() || lastWasTouch()) return;
       const el = target(e.target);
       if (!el || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || !el.matches(":focus-visible")) return; // u psaní by bublina překážela
       cur = el;
