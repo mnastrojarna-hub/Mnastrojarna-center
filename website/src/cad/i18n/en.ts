@@ -62,7 +62,7 @@ export const EN: Record<string, string> = {
  "  pohyb hned (vazby Závěs): pohyb motor rotační \"{0}\" 0..{1} kroky 12 · s kolizemi v polohách kroků: nejdřív pohyb kolize diskrétně, pak týž motor s volbou kolize (spojitá kontrola mezi polohami u těsných ložisek a zubů vyčerpá rozpočet zjemnění)": "  motion right away (Hinge mates): motion motor rotary \"{0}\" 0..{1} steps 12 · with collisions at step positions: first motion collisions discrete, then the same motor with the collisions option (the continuous check between positions exhausts the refinement budget with tight bearings and teeth)",
  "  polohy komponent beze změny – vazby nelze splnit spolu (kompromis se nezapisuje)": "  component positions unchanged – the mates cannot be satisfied together (no compromise is written)",
  "  posun: plocha F{0} cv u v posun dx dy dz · řada: plocha F{0} cv řada u|v k posun dx dy dz": "  move: face F{0} cv u v move dx dy dz · row: face F{0} cv row u|v k move dx dy dz",
- "  pozice a kusovník souhlasí: {0} řádků, {1} kusů": "  item numbers and parts list match: {0} rows, {1} pieces",
+ "  pozice a kusovník souhlasí: řádků {0}, kusů {1}": "  item numbers and parts list match: rows {0}, pieces {1}",
  "  pružina tabulka [\"Název\"|vše] – spočtené údaje poslední / pojmenované / všech pružin dílu": "  spring table [\"Name\"|all] – computed data of the last / named / all springs of the part",
  "  pružiny bez dosedací komponenty (definice odebrána, tvar ve volné délce): {0}": "  springs without a seat component (definition removed, shape at free length): {0}",
  "  první dotyk v t = {0} s": "  first contact at t = {0} s",

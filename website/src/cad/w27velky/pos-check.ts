@@ -45,7 +45,7 @@ export function posCheckLine(doc: CadDoc, o: Partial<DrawingOptions>, res: Pick<
   if (!bom?.length || !balloons?.length) return null;
   const c = posCheck(bom, balloons, (res.balloons ?? []).map((b) => b.pos), o.genEdit?.off);
   const counts = anyHidden(doc) ? [] : c.counts;
-  if (!c.missing.length && !c.extra.length && !counts.length) return { ok: true, line: tr("  pozice a kusovník souhlasí: {0} řádků, {1} kusů", c.rows, c.qty) };
+  if (!c.missing.length && !c.extra.length && !counts.length) return { ok: true, line: tr("  pozice a kusovník souhlasí: řádků {0}, kusů {1}", c.rows, c.qty) };
   const why = [
     c.missing.length ? tr("bez pozice na listu {0}", rangesText(c.missing)) : "",
     c.extra.length ? tr("bez řádku v kusovníku {0}", rangesText(c.extra)) : "",

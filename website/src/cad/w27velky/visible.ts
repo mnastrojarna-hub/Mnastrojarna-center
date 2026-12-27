@@ -33,7 +33,10 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const T = new Float64Array(n * 9);
   const own = new Int32Array(n);
   let m = 0;
+  /** trojúhelníky výskytu i: first[i] … first[i + 1] − 1 */
+  const first = new Int32Array(list.length + 1);
   list.forEach((o, i) => {
+    first[i] = m;
     for (let k = 0; k < o.t.length; k += 3) {
       const [a, b, c] = [3 * o.t[k], 3 * o.t[k + 1], 3 * o.t[k + 2]];
       const area = (o.p[b] - o.p[a]) * (o.p[c + 1] - o.p[a + 1]) - (o.p[b + 1] - o.p[a + 1]) * (o.p[c] - o.p[a]);
@@ -49,6 +52,18 @@ export function makeScene(list: readonly Occluder[]): Scene {
       own[m++] = i;
     }
   });
+  first[list.length] = m;
+  // obálka trojúhelníku v pohledu a rozsah hloubky (x0, y0, x1, y1, z0, z1) – většina dvojic se vyřadí bez počítání průsečíku
+  const B = new Float64Array(m * 6);
+  for (let k = 0; k < m; k++) {
+    const [q, b] = [9 * k, 6 * k];
+    B[b] = Math.min(T[q], T[q + 3], T[q + 6]);
+    B[b + 1] = Math.min(T[q + 1], T[q + 4], T[q + 7]);
+    B[b + 2] = Math.max(T[q], T[q + 3], T[q + 6]);
+    B[b + 3] = Math.max(T[q + 1], T[q + 4], T[q + 7]);
+    B[b + 4] = Math.min(T[q + 2], T[q + 5], T[q + 8]);
+    B[b + 5] = Math.max(T[q + 2], T[q + 5], T[q + 8]);
+  }
   const count = new Int32Array(nx * ny + 1);
   const each = (f: (cell: number, k: number) => void) => {
     for (let k = 0; k < m; k++) {
@@ -74,6 +89,8 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const bin = new Int32Array(count[nx * ny]);
   const fill = count.slice();
   each((c, k) => void (bin[fill[c]++] = k));
+  // v buňce od nejbližšího k pozorovateli – za dílem se dál nehledá
+  for (let c = 0; c < nx * ny; c++) if (count[c + 1] - count[c] > 1) bin.subarray(count[c], count[c + 1]).sort((a, b) => B[6 * b + 5] - B[6 * a + 5]);
   const seen = new Int32Array(m);
   let stamp = 0;
 
@@ -82,9 +99,13 @@ export function makeScene(list: readonly Occluder[]): Scene {
     const tol = list[i].tol * 1.5 + 0.005;
     const c = cy(y) * nx + cx(x);
     let z = -Infinity;
-    for (let s = count[c]; s < count[c + 1]; s++) {
-      const k = bin[s];
-      if (own[k] !== i) continue;
+    // jednoduchý díl má méně vlastních trojúhelníků než buňka
+    const few = first[i + 1] - first[i] < count[c + 1] - count[c];
+    const [s0, s1] = few ? [first[i], first[i + 1]] : [count[c], count[c + 1]];
+    for (let s = s0; s < s1; s++) {
+      const k = few ? s : bin[s];
+      const o = 6 * k;
+      if (own[k] !== i || B[o + 5] <= z || B[o] > x + tol || B[o + 2] < x - tol || B[o + 1] > y + tol || B[o + 3] < y - tol) continue;
       const q = 9 * k;
       let ok = true;
       const w = [0, 0, 0];
@@ -116,15 +137,18 @@ export function makeScene(list: readonly Occluder[]): Scene {
     stamp++;
     const cover: [number, number][] = [];
     const maybe: { a: number; b: number; k: number }[] = [];
-    const visit = (c: number) => {
+    const [bx0, bx1, by0, by1] = [Math.min(ax, bx) - 1e-4, Math.max(ax, bx) + 1e-4, Math.min(ay, by) - 1e-4, Math.max(ay, by) + 1e-4];
+    const back = me.lo[2] + gap;
+    /** true = jeden trojúhelník před dílem zakrývá celou úsečku */
+    const visit = (c: number): boolean => {
       for (let s = count[c]; s < count[c + 1]; s++) {
         const k = bin[s];
+        const o = 6 * k;
+        if (B[o + 5] <= back) break; // tento i všechny další leží celé za dílem
         if (seen[k] === stamp) continue;
         seen[k] = stamp;
-        if (own[k] === i) continue;
+        if (own[k] === i || B[o] > bx1 || B[o + 2] < bx0 || B[o + 1] > by1 || B[o + 3] < by0) continue;
         const q = 9 * k;
-        const zmax = Math.max(T[q + 2], T[q + 5], T[q + 8]);
-        if (zmax <= me.lo[2] + gap) continue; // celý za dílem
         let [t0, t1] = [0, 1];
         for (let e = 0; e < 3 && t0 < t1; e++) {
           const [p, r] = [q + 3 * e, q + 3 * ((e + 1) % 3)];
@@ -138,9 +162,12 @@ export function makeScene(list: readonly Occluder[]): Scene {
           else if (d1 < 0) t1 = Math.min(t1, d0 / (d0 - d1));
         }
         if ((t1 - t0) * len < 1e-6) continue;
-        if (Math.min(T[q + 2], T[q + 5], T[q + 8]) > me.hi[2] + gap) cover.push([t0, t1]);
-        else maybe.push({ a: t0, b: t1, k });
+        if (B[o + 4] > me.hi[2] + gap) {
+          if (t0 <= 0 && t1 >= 1) return true;
+          cover.push([t0, t1]);
+        } else maybe.push({ a: t0, b: t1, k });
       }
+      return false;
     };
     // buňky podél úsečky
     const [i0, i1] = ax < bx ? [cx(ax), cx(bx)] : [cx(bx), cx(ax)];
@@ -153,7 +180,7 @@ export function makeScene(list: readonly Occluder[]): Scene {
         if (gx === i1) yb = dx > 0 ? by : ay;
       }
       const [j0, j1] = ya < yb ? [cy(ya - 1e-9), cy(yb + 1e-9)] : [cy(yb - 1e-9), cy(ya + 1e-9)];
-      for (let gy = j0; gy <= j1; gy++) visit(gy * nx + gx);
+      for (let gy = j0; gy <= j1; gy++) if (visit(gy * nx + gx)) return [[0, 1]];
     }
     let u = union(cover);
     // sporné: kdo je v překryvu blíž, rozhodne hloubka uprostřed (tělesa se neprotínají, pořadí se v překryvu nemění)

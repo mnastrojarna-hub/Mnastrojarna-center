@@ -68,3 +68,5 @@ cad-w27-tvary ONLY=pc
 cad-w27-tvary ONLY=tel
 cad-w27-telesa ONLY=pc
 cad-w27-telesa ONLY=tel
+cad-w27-velky-vykres ONLY=pc
+cad-w27-velky-vykres ONLY=tel

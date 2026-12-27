@@ -1,5 +1,5 @@
   kusovník a pozice po podsestavách ({0} řádků): {1} dílů by se na jeden list čitelně nevešlo. Díly uvádějí výkresy podsestav; po dílech: výkres kusovník díly	  parts list and item numbers by subassembly ({0} rows): {1} parts would not fit legibly on one sheet. The parts are listed on the subassembly drawings; by part: drawing bom parts
-  pozice a kusovník souhlasí: {0} řádků, {1} kusů	  item numbers and parts list match: {0} rows, {1} pieces
+  pozice a kusovník souhlasí: řádků {0}, kusů {1}	  item numbers and parts list match: rows {0}, pieces {1}
   řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys	  section A–A is a separate view: without the parts in front of the cutting plane the assembly outline is smaller, the front view gives the overall dimensions
 ! pozice a kusovník nesouhlasí: {0}	! item numbers and parts list do not match: {0}
 bez pozice na listu {0}	no item number on the sheet {0}

@@ -56,8 +56,8 @@ describe("velká sestava se skutečným jádrem", () => {
     expect(x.errors.filter((e) => e.code !== "drawing.asm-incomplete").map((e) => e.text)).toEqual([]);
     // podsestavy: 10 řádků, 60 kusů; díly: 81 řádků, 1 980 kusů
     expect(x.txt).toContain(`kusovník a pozice po podsestavách (${KINDS} řádků): ${KINDS * PLATES + 1} dílů`);
-    expect(x.txt.match(new RegExp(`pozice a kusovník souhlasí: ${KINDS} řádků, ${KINDS * COPIES} kusů`, "g"))!.length).toBeGreaterThanOrEqual(2); // výkres auto i stav
-    expect(x.txt).toContain(`pozice a kusovník souhlasí: ${KINDS * PLATES + 1} řádků, ${n} kusů`);
+    expect(x.txt.match(new RegExp(`pozice a kusovník souhlasí: řádků ${KINDS}, kusů ${KINDS * COPIES}`, "g"))!.length).toBeGreaterThanOrEqual(2); // výkres auto i stav
+    expect(x.txt).toContain(`pozice a kusovník souhlasí: řádků ${KINDS * PLATES + 1}, kusů ${n}`);
     expect(x.txt).not.toContain("nesouhlasí");
     // dlouhý kusovník dílů má vlastní list, pohledy si nechaly svůj
     const s = x.doc!.drawings!.map((d) => d.options as Partial<DrawingOptions>);

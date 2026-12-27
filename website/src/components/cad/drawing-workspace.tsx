@@ -680,9 +680,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const t = setTimeout(async () => {
       const t0 = performance.now();
       try {
-        // vlna 27: první list velké sestavy hned bez 3D náhledu (jeho promítnutí trvá nejdéle), pak se doplní celý
-        if (!res && opts.views.iso && (bom0 ?? []).reduce((n, b) => n + b.qty, 0) >= BIG_SOLIDS) {
-          const d0 = await computeSheet({ ...opts, views: { ...opts.views, iso: false } });
+        // vlna 27: první list velké sestavy hned s nárysem a půdorysem, další pohledy a 3D náhled se doplní
+        if (!res && (bom0 ?? []).reduce((n, b) => n + b.qty, 0) >= BIG_SOLIDS) {
+          const d0 = await computeSheet({ ...opts, views: { front: true, top: opts.views.top, left: false, right: false, back: false, bottom: false, iso: false } });
           if (id !== seq.current) return;
           setRes(d0);
         }

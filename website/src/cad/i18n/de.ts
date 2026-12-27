@@ -62,7 +62,7 @@ export const DE: Record<string, string> = {
  "  pohyb hned (vazby Závěs): pohyb motor rotační \"{0}\" 0..{1} kroky 12 · s kolizemi v polohách kroků: nejdřív pohyb kolize diskrétně, pak týž motor s volbou kolize (spojitá kontrola mezi polohami u těsných ložisek a zubů vyčerpá rozpočet zjemnění)": "  Bewegung sofort (Verknüpfungen Scharnier): bewegung antrieb dreh \"{0}\" 0..{1} schritte 12 · mit Kollisionen in den Schrittlagen: zuerst bewegung kollision diskret, dann derselbe Antrieb mit der Option kollision (die stetige Prüfung zwischen den Lagen erschöpft bei engen Lagern und Zähnen das Verfeinerungsbudget)",
  "  polohy komponent beze změny – vazby nelze splnit spolu (kompromis se nezapisuje)": "  Komponentenpositionen unverändert – die Verknüpfungen lassen sich nicht gemeinsam erfüllen (kein Kompromiss wird geschrieben)",
  "  posun: plocha F{0} cv u v posun dx dy dz · řada: plocha F{0} cv řada u|v k posun dx dy dz": "  verschieben: fläche F{0} cv u v verschieben dx dy dz · Reihe: fläche F{0} cv reihe u|v k verschieben dx dy dz",
- "  pozice a kusovník souhlasí: {0} řádků, {1} kusů": "  Positionen und Stückliste stimmen überein: {0} Zeilen, {1} Stück",
+ "  pozice a kusovník souhlasí: řádků {0}, kusů {1}": "  Positionen und Stückliste stimmen überein: Zeilen {0}, Stück {1}",
  "  pružina tabulka [\"Název\"|vše] – spočtené údaje poslední / pojmenované / všech pružin dílu": "  feder tabelle [\"Name\"|alle] – berechnete Daten der letzten / benannten / aller Federn des Teils",
  "  pružiny bez dosedací komponenty (definice odebrána, tvar ve volné délce): {0}": "  Federn ohne Auflagekomponente (Definition entfernt, Form in freier Länge): {0}",
  "  první dotyk v t = {0} s": "  erster Kontakt bei t = {0} s",

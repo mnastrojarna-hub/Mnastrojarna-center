@@ -1,5 +1,5 @@
   kusovník a pozice po podsestavách ({0} řádků): {1} dílů by se na jeden list čitelně nevešlo. Díly uvádějí výkresy podsestav; po dílech: výkres kusovník díly	  Stückliste und Positionen nach Baugruppen ({0} Zeilen): {1} Teile wären auf einem Blatt nicht lesbar. Die Teile stehen auf den Zeichnungen der Baugruppen; nach Teilen: zeichnung stückliste teile
-  pozice a kusovník souhlasí: {0} řádků, {1} kusů	  Positionen und Stückliste stimmen überein: {0} Zeilen, {1} Stück
+  pozice a kusovník souhlasí: řádků {0}, kusů {1}	  Positionen und Stückliste stimmen überein: Zeilen {0}, Stück {1}
   řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys	  Schnitt A–A ist eine eigene Ansicht: ohne die Teile vor der Schnittebene ist der Umriss kleiner, die Gesamtmaße gibt die Vorderansicht an
 ! pozice a kusovník nesouhlasí: {0}	! Positionen und Stückliste stimmen nicht überein: {0}
 bez pozice na listu {0}	ohne Position auf dem Blatt {0}
