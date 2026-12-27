@@ -141,6 +141,7 @@ Celkem hřídel 12, držák 20, svařenec 13 kliků.
 - **Pás výkresu** je tentýž pás karet jako u modelu a u 2D výkresu: ikony 48 px, vedlejší 32 px ve dvou řadách, skupiny, posun.
 - Základna a šipka tolerance stojí na hraně v místě kliknutí, dřív se chytaly nejbližšího vrcholu nebo konce osy.
 - Po změně formátu se celý list znovu vejde na obrazovku.
+- Horní kóta sestavy stojí o 6 mm dál od rámu listu, je-li na výšku místo.
 
 ## Co ještě chybí proti běžným CAD (druhá analýza)
 
