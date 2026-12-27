@@ -2,6 +2,7 @@
 /** Okno Tabulka (DD27-11): buňky jako v Excelu, vložení ze schránky, přidat a ubrat řádek a sloupec; nová se pak umístí klikem. */
 import { useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
+import { conditionProblem } from "@/cad/draft/w27vykres2d/cmd-cond";
 import { parseTable, tableText } from "@/cad/draft/w27vykres2d/table";
 import { cn } from "@/lib/cn";
 import { Win2D, WIN_BTN, WIN_OK } from "./win2d";
@@ -25,6 +26,8 @@ export function TableWin({ rows, onApply, onClose }: { /** upravovaná tabulka; 
     setKind(k);
     setT(START[k]());
   };
+  /** údaj, který patří do razítka: důvod hned v okně, vyplněné řádky zůstanou (dřív okno zavřel a řekl to až příkazový řádek) */
+  const bad = kind === "conditions" ? t.slice(1).map((r) => r[0]?.trim() && conditionProblem(r[0].trim())).find(Boolean) : null;
   const grid = useRef<HTMLTableElement>(null);
   const cols = t[0]?.length ?? 0;
   const put = (j: number, i: number, v: string) => setT((o) => o.map((r, y) => (y === j ? r.map((c, x) => (x === i ? v : c)) : r)));
@@ -50,7 +53,7 @@ export function TableWin({ rows, onApply, onClose }: { /** upravovaná tabulka; 
           <button type="button" className={WIN_BTN} disabled={t.length < 2} onClick={() => setT(t.slice(0, -1))}>{tr("− řádek")}</button>
           <button type="button" className={WIN_BTN} onClick={() => setT(t.map((r) => [...r, ""]))} data-table-col>{tr("+ sloupec")}</button>
           <button type="button" className={WIN_BTN} disabled={cols < 2} onClick={() => setT(t.map((r) => r.slice(0, -1)))}>{tr("− sloupec")}</button>
-          <button type="button" className={WIN_OK} disabled={!t.slice(kind === "plain" ? 0 : 1).some((r) => r.some((c) => c.trim()))} onClick={() => onApply(tableText(kind === "plain" ? t : t.slice(1).filter((r) => r[0]?.trim())), kind)} data-table-ok>
+          <button type="button" className={WIN_OK} disabled={!!bad || !t.slice(kind === "plain" ? 0 : 1).some((r) => r.some((c) => c.trim()))} onClick={() => onApply(tableText(kind === "plain" ? t : t.slice(1).filter((r) => r[0]?.trim())), kind)} data-table-ok>
             {rows ? tr("Uložit tabulku") : tr("Umístit do výkresu")}
           </button>
         </>
@@ -65,6 +68,7 @@ export function TableWin({ rows, onApply, onClose }: { /** upravovaná tabulka; 
       )}
       {kind !== "plain" && <p className="mb-2 text-[13px] text-[#5a5859]">{kind === "conditions" ? tr("Pořadová čísla doplní program. Kontrola je nepovinná.") : tr("Čísla řádků, sloupce Naměřeno a Vyhovuje, číslo výkresu a revizi doplní program. Měřidlo je nepovinné.")}</p>}
       <p className="mb-2 text-[13px] text-[#5a5859]">{tr("Buňky z Excelu vložte přes Ctrl+V. První řádek je záhlaví.")}</p>
+      {bad && <p role="alert" className="mb-2 text-[13px] font-semibold text-[#a3221b]" data-table-bad>{bad}</p>}
       <table ref={grid} className="w-full border-collapse">
         <tbody>
           {t.map((r, j) => (
