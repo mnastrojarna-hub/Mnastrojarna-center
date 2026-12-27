@@ -131,6 +131,7 @@ const brakes = () => {
       await open(p);
       await cloud(p, 'ask').waitFor({ timeout: 30000 });
       ok(Number(await p.locator('[data-disk-need]').getAttribute('data-disk-need', { timeout: 10000 })) > 1000, `${who}: otázka na uložení ukazuje velikost a volné místo („${(await p.locator('[data-disk-need]').innerText()).trim()}“)`);
+      ok(await until(() => p.evaluate(() => Number(document.querySelector('main canvas')?.parentElement.dataset.asyncFrames) > 0), 10000), `${who}: bez grafické karty se sestava kreslí stranou a obraz se do okna dostal`);
       await p.evaluate(() => { window.__slowGl = 90; });
       await rotate(p, 5000);
       ok((await slow(p).count()) === 0, `${who}: dokud visí jiná otázka, druhá se neukáže`);

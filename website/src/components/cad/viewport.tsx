@@ -673,7 +673,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (!propsRef.current.loading) loadTuner.reset();
       else if (drawnAt && !moving) loadTuner.frame(batch.drawn.full + batch.drawn.lod, now - drawnAt);
       drawnAt = 0;
-      if (moved) {
+      if (moved && side && !prevMoved && !moving && !interacting) {
+        // jediný skok pohledu (přizpůsobení po otevření, volba pohledu) není otáčení – v plné kvalitě a stranou
+        if (S.current) S.current.movingAt = now;
+        applyQuality();
+        dirty = true;
+      } else if (moved) {
         const dt = now - lastFrameAt;
         lastMoveAt = now;
         if (S.current) S.current.movingAt = now;
