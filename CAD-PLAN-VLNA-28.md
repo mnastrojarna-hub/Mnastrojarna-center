@@ -103,3 +103,14 @@ a stáhnout. Nepřihlášený nepozná změnu.
 ## Zapnutí (až to majitel řekne)
 Krok za krokem v [supabase-cad/TARIFY-NASAZENI.md](supabase-cad/TARIFY-NASAZENI.md): databáze, pošta s kódem, zápis správce, účet a ceny,
 zkouška na sobě a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív to jde zkusit adresou `/cad?tarif=1`.
+
+## MCP server, pluginy a tarify (TA28-11, prověřeno 27. 12. 2026)
+- Dnešní MCP server bez přihlášení zůstává základem zdarma, adresa `https://www.mnastrojarna.cz/mcp` se nemění. Jeho zapnutí nic nezavírá.
+- Přihlášení se přidá k týmž nástrojům (`securitySchemes`: `noauth` i `oauth2`), účty dodá Supabase Auth jako server OAuth 2.1.
+  Potřebné úpravy: předání na webu (`website/public/mcp-predani/index.php`) dnes `Authorization` záměrně zahazuje – propustit ho,
+  vrátit `WWW-Authenticate` a zveřejnit `/.well-known/oauth-protected-resource`. Server ověří token a práva při každém volání.
+  Chování ChatGPT s nástrojem „obojí“ vyzkoušet naživo, vývojáři hlásí, že si přihlášení někdy vynutí hned.
+- Pravidla OpenAI (plugin-guidelines, kap. 5.1): v pluginu nesmí být prodej předplatného, výzva k přechodu na vyšší tarif ani
+  přehled tarifů. Smí se přihlásit k existujícímu placenému účtu, vysvětlit, proč funkce není dostupná, a odkázat na informační
+  stránku. Popis pluginu nesmí uvádět ceny – před podáním prověřit „free“ a „without signing in“ v `agent-kit/online/plugin.json`.
+- CLI na npm počítá u uživatele a vydané verze nejde spolehlivě stáhnout: prodává se server, úložiště a účty, ne modelování v počítači.
