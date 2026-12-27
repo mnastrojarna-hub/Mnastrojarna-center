@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
+import { placed } from "../asm-kernel";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
 import { exactCheck, exactCheckBySolid } from "../check";
@@ -58,6 +59,26 @@ describe("Q-B06: přesná kontrola po tělesech", () => {
     expect(part).toMatchObject({ valid: null, checked: 1, skipped: 1 });
     const ok = exactCheckBySolid(r.makeCompound([r.makeBox([200, 0, 0], [220, 20, 20]) as r.Shape3D, r.makeBox([0, 0, 0], [5, 5, 5]) as r.Shape3D]) as unknown as r.Shape3D, 400);
     expect(ok).toMatchObject({ valid: true, checked: 2, skipped: 0 });
+  });
+  it("opakovaný díl v jiné poloze se neprověřuje znovu, počítá se ale mezi zkontrolované", () => {
+    const pin = r.makeCylinder(5, 20) as unknown as r.Shape3D;
+    const at = (x: number) => placed(pin, { position: [x, 0, 0], rotation: [0, 0, 30] });
+    const oc = r.getOC() as unknown as { BRepCheck_Analyzer: new (...a: unknown[]) => object };
+    const Orig = oc.BRepCheck_Analyzer;
+    let runs = 0;
+    oc.BRepCheck_Analyzer = new Proxy(Orig, {
+      construct: (t, a) => {
+        runs++;
+        return Reflect.construct(t, a) as object;
+      },
+    });
+    try {
+      const x = exactCheckBySolid(r.makeCompound([at(0), at(50), at(100)]) as unknown as r.Shape3D, 400);
+      expect(x).toMatchObject({ valid: true, checked: 3, skipped: 0, faces: 9 });
+      expect(runs).toBe(1);
+    } finally {
+      oc.BRepCheck_Analyzer = Orig;
+    }
   });
   it("souhrn exportu: přesná kontrola přeskočená = ℹ „PŘESNĚ NEOVĚŘENO“, ne ✓; vadný soubor nese čísla ploch", () => {
     const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [10, 10, 10]];

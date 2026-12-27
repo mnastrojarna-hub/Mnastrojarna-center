@@ -61,6 +61,9 @@ function onEdgeEnd(vis: readonly ViewEnt[], self: ArcEnt, P: Vec2): boolean {
  */
 /** kolik stupňů kružnice pokrývají oblouky (sjednocení, krok 1°) */
 function coverDeg(arcs: readonly { a0: number; da: number }[]): number {
+  // součet oblouků (každý trefí nejvýš o jeden stupeň víc) je horní mez – pod 300° na něm rozhodnutí nezávisí
+  const most = arcs.reduce((n, x) => n + (Math.abs(x.da) * 180) / Math.PI + 2, 0);
+  if (most < 300) return most;
   let n = 0;
   for (let i = 0; i < 360; i++) if (arcs.some((x) => arcSpans(x, ((i + 0.5) * Math.PI) / 180, 1e-3))) n++;
   return n;

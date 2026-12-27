@@ -30,6 +30,8 @@ const ALIASES: Record<string, string> = Object.fromEntries(
       ["med", "copper", "kupfer"],
       ["titan", "titanium"],
       ["pom", "plastic", "plast", "kunststoff", "delrin", "acetal"],
+      ["litina", "cast iron", "gusseisen", "guss"],
+      ["pryz", "guma", "rubber", "gummi"],
     ] as const
   ).flatMap(([id, ...names]) => names.map((n) => [fold(n), id] as const)),
 );

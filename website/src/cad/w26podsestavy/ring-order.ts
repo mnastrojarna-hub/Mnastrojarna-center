@@ -65,27 +65,50 @@ export function clockwiseRing(inp: RingInput): { row: RingBalloon[]; cost: numbe
   /** přechod na jinou stranu pohledu: raději jedna řada */
   const TURN = 10;
   const total = spots.length;
+  // místa blíž než mez – spočítaná jednou, ptá se na ně každý krok každého začátku
+  const near: Record<number, Set<number>> = {};
+  for (const a of spots) near[a.t] = new Set(spots.filter((b) => dist(a.p, b.p) < gap - 1e-6).map((b) => b.t));
   const done: { row: Cand[]; cost: number }[] = [];
+  /** stav hledání: poslední kandidát a odkud se do něj přišlo (řada se vypíše až na konci) */
+  type St = { c: Cand; prev: St | null; cost: number; at: number };
+  const rowOf = (q: St): Cand[] => {
+    const row: Cand[] = [];
+    for (let x: St | null = q; x; x = x.prev) row.push(x.c);
+    return row.reverse();
+  };
+  // srážka dvou kandidátů se ptá znovu u každého začátku: 0 = neznámo, 1 = ne, 2 = ano
+  const memo = cands.map((l, i) => (i ? new Uint8Array(l.length * cands[i - 1].length) : null));
+  const nth = cands.map((l) => new Map(l.map((c, i) => [c, i])));
   for (const first of cands[0]) {
-    let st: { row: Cand[]; cost: number; at: number }[] = [{ row: [first], cost: first.cost, at: 0 }];
+    let st: St[] = [{ c: first, prev: null, cost: first.cost, at: 0 }];
     for (let i = 1; i < n && st.length; i++) {
-      const next: typeof st = [];
-      for (const c of cands[i]) {
+      const next: St[] = [];
+      const hit = memo[i]!;
+      const w = cands[i - 1].length;
+      const from = st.map((q) => nth[i - 1].get(q.c)!);
+      for (let ci = 0; ci < cands[i].length; ci++) {
+        const c = cands[i][ci];
+        if (i > 1 && near[first.t].has(c.t)) continue;
         const at = (c.t - first.t + total) % total;
-        let best: (typeof st)[number] | null = null;
+        const close = near[c.t];
+        let best: St | null = null;
         let bc = Infinity;
-        for (const q of st) {
-          const prev = q.row[i - 1];
-          const k = q.cost + (prev.side === c.side ? 0 : TURN);
-          if (q.at >= at || k >= bc || dist(prev.p, c.p) < gap - 1e-6 || (i > 1 && dist(first.p, c.p) < gap - 1e-6) || clash(prev, c)) continue;
+        for (let j = 0; j < st.length; j++) {
+          const q = st[j];
+          if (q.at >= at) continue;
+          const k = q.cost + (q.c.side === c.side ? 0 : TURN);
+          if (k >= bc) continue;
+          const m = ci * w + from[j];
+          if (!hit[m]) hit[m] = close.has(q.c.t) || clash(q.c, c) ? 2 : 1;
+          if (hit[m] === 2) continue;
           best = q;
           bc = k;
         }
-        if (best) next.push({ row: [...best.row, c], cost: bc + c.cost, at });
+        if (best) next.push({ c, prev: best, cost: bc + c.cost, at });
       }
       st = next;
     }
-    done.push(...st.sort((a, b) => a.cost - b.cost).slice(0, 3));
+    done.push(...st.sort((a, b) => a.cost - b.cost).slice(0, 3).map((q) => ({ row: rowOf(q), cost: q.cost })));
   }
   for (const d of done.sort((a, b) => a.cost - b.cost).slice(0, 400)) {
     const ok = !ringDisorder(d.row.map((x, i) => ({ n: i, c: x.p }))) && d.row.every((x, i) => d.row.every((y, j) => j <= i || (dist(x.p, y.p) >= gap - 1e-6 && !clash(x, y))));

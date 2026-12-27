@@ -57,7 +57,8 @@ export function parseStrictLine(line: string): { on: boolean; except?: string[] 
 /**
  * Třída materiálu (id z `MATERIALS` – hustota) podle normalizovaného označení; null = neznámé (hustota zůstane, ⚠
  * `material.density-assumed`). EN AW-* / Al… → hliník; 1.4xxx, X…CrNi… → nerez; 1.0xxx–1.3xxx, 1.5xxx–1.8xxx, ČSN 1x xxx,
- * S235…, C45…, 42CrMo4… → ocel; CuZn…, 2.0[2-5]xx → mosaz; Cu-ETP, 2.00xx → měď; 3.7xxx, Ti… → titan.
+ * S235…, C45…, 42CrMo4… → ocel; CuZn…, 2.0[2-5]xx → mosaz; Cu-ETP, 2.00xx → měď; 3.7xxx, Ti… → titan;
+ * EN-GJL / GJS / GJMW, GG-25, 0.6xxx / 0.7xxx, ČSN 42 24xx → litina; NBR, FKM, EPDM… → pryž.
  */
 export function materialClass(designation: string): string | null {
   // sestava s tisíci výskyty se ptá při každém překreslení na pár stejných označení (95 ms na klik)
@@ -76,11 +77,14 @@ function classOf(designation: string): string | null {
   const c = s.replace(/[\s-]/g, "");
   if (/^(enaw|aw)\d{4}/.test(c) || /^enac\d/.test(c) || /^al(mg|si|cu|zn|mn)/.test(c) || /^3\.[0-4]\d{3}$/.test(c)) return "hlinik";
   if (/^1\.4\d{3}$/.test(c) || /^x\d+cr(ni|mo)?\w*ni/.test(c) || /^x\d+crni/.test(c)) return "nerez";
-  if (/^cuzn/.test(c) || /^2\.0[2-5]\d{2}$/.test(c) || /^ms\d{2}$/.test(c)) return "mosaz";
-  if (/^(cuetp|cuofe?|cuphc|secu|ecu)/.test(c) || /^2\.00\d{2}$/.test(c)) return "med";
+  if (/^cuzn/.test(c) || /^cw[5-7]\d{2}[a-z]?$/.test(c) || /^2\.0[2-5]\d{2}$/.test(c) || /^ms\d{2}$/.test(c)) return "mosaz";
+  if (/^cw0\d{2}[a-z]?$/.test(c) || /^(cuetp|cuofe?|cuphc|secu|ecu)/.test(c) || /^2\.00\d{2}$/.test(c)) return "med";
   if (/^3\.7\d{3}$/.test(c) || /^ti(al|6al|gr|\d|$)/.test(c)) return "titan";
   // Q26-14d: rychlořezná ocel – HSS, HSS-E, HSS-E-PM, HSS-PM, HSS-Co5, HSSE, PM-HSS, HS6-5-2(-5), 1.32xx / 1.33xx (hustota 8,1)
   if (/^(pm)?hss(e|pm|g|r|co\d*|\d)*$/.test(c) || /^hs\d+(\d|c)*$/.test(c) || /^1\.3[23]\d{2}$/.test(c)) return "hss";
+  // vlna 27 (UK27-05)
+  if (/^(en)?gj[lsmvn][a-z]*\d*/.test(c) || /^ggg?\d{2}/.test(c) || /^0\.[67]\d{3}$/.test(c) || /^4224\d{2}$/.test(c)) return "litina";
+  if (/^(nbr|hnbr|fkm|fpm|epdm|vmq|cr|nr|sbr)(\d{2}(sh(ore)?a?)?)?$/.test(c)) return "pryz";
   if (/^1\.[0-35-8]\d{3}$/.test(c)) return "ocel";
   // ČSN 41 xxxx / 1x xxx (11 523, 12 050, 19 312, 14 220.3) – oceli třídy 10–19
   if (/^(41)?1\d \d{3}(\.\d+)?$/.test(s) || /^(41)?1\d{4}(\.\d+)?$/.test(c)) return "ocel";

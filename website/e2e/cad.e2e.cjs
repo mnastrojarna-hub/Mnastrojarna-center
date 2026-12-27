@@ -21,9 +21,8 @@ const dl = async (page, trigger) => { const [d] = await Promise.all([page.waitFo
   await page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
   ok(true, 'jádro OpenCascade připraveno');
 
-  // ukázka: Soubor → Příruba DN50
-  await page.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await page.getByRole('button', { name: /Příruba DN50/ }).click();
+  // ukázka Příruba DN50
+  await page.waitForFunction(() => !!window.mncad); await page.evaluate(() => window.mncad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
   await page.waitForTimeout(3000);
   ok((await page.locator('text=Díra 1').count()) > 0, 'ukázka načtena (historie obsahuje Díra 1)');
 

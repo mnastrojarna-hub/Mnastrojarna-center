@@ -100,6 +100,17 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 6. Výkres: pás Výkres → Nový výkres. Vznikne list s pohledy a izometrií; doplňte kóty a drsnosti, pak PDF (nebo DXF/DWG).
 7. Export: Soubor → Export 3D → STEP pro jiný CAD nebo CAM; Uložit projekt (.mncad) uchová celou historii prvků. Při každém uložení a exportu se program zeptá, kam a pod jakým názvem soubor uložit (v Chrome a Edge systémovým dialogem; další Ctrl+S ukládá do téhož souboru, Uložit jako… se zeptá znovu). Tlačítko Poptat výrobu připraví STEP a e-mail naší nástrojárně.
 
+### Ukázkové modely
+
+Na úvodní obrazovce a v kartě Data → Ukázky jsou hotové modely, na kterých je vidět, co program umí. Dají se rozebrat, měřit i upravovat; složité se stáhnou až po kliknutí.
+
+- Postupový nástroj, 16 kroků – střih, dva tahy, kalibrace, lemy, tvářené závity M4, ražení, ohyby, boční střih klínem a ustřižení. Karta Sestava → Pohyb přehraje celý zdvih.
+- Převodovka se šikmými zuby – dva stupně, ložiska, dělená skříň, vazby ozubení a pohyb.
+- Svařovaný ložiskový stojan – housenky svarů jako tělesa, obrábění po svaření, výkres se značkami svarů.
+- Plechový kryt s rozvinem – ohyby, lemy, žaluzie, prolisy, průchodky a rozvin s čarami ohybů.
+- Hřídel převodovky – drážkování, drážka pro pero, zápichy, závit a výkres s tolerancemi a drsností.
+- Přechodový kus a Čep M20 – šablonování a jeden díl ve více velikostech.
+
 ![Formulář vysunutí s ukončením K ploše a rozbalenou sekcí Začátek, směr, tenká stěna](https://www.mnastrojarna.cz/cad/docs/vysunuti.webp)
 
 *Formulář prvku: hodnoty lze psát, vybírat klikem v modelu nebo zvolit pravým tlačítkem z nabídky způsobů zadání.*

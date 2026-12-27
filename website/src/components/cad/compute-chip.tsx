@@ -8,6 +8,7 @@ export function progressLabel(p: CadProgress): string {
   if (p.op === "compare" && p.phase === "feature" && p.type === undefined && p.id === undefined) return tr("Porovnání {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   if (p.op === "compare" && p.phase === "start") return tr("Porovnávám s referenčním modelem…");
   if (p.op === "stepSplit" && p.type === "index") return tr("Čtu soubor STEP – {0} z {1} MB", Math.max(0, p.index + 1), p.total);
+  if (p.op === "example") return tr("Stahuji ukázku – {0} z {1} MB", ((p.index + 1) / 1048576).toFixed(1).replace(".", ","), (p.total / 1048576).toFixed(1).replace(".", ","));
   if (p.op === "stepSplit") return p.phase === "feature" ? tr("Čtu strukturu sestavy STEP – díl {0}/{1}", p.index + 1, p.total) : tr("Čtu strukturu sestavy STEP…");
   if (p.op === "asmParts" && p.phase === "feature") return tr("Načítám díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   // vlna 26 (A8): velká sestava po dílech ve více jádrech

@@ -49,7 +49,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -141,7 +141,9 @@ import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
-import { cancelOpen } from "@/cad/w26vykon/open-progress";
+import { beginOpen, cancelOpen } from "@/cad/w26vykon/open-progress";
+import { exampleBuild, loadExampleFile } from "@/cad/w27ukazky/load";
+import { preloadSheets } from "@/cad/w27ukazky/ready";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
@@ -1763,6 +1765,11 @@ export function CadApp() {
     if (pend) pend.start();
     buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
+      const pre = await exampleBuild(d); // vlna 27: díl z ukázky má hotovou síť – ukáže se hned, přesné těleso počítá jádro
+      if (pre && owner === docId.current && !queued.current) {
+        resultFor.current = { key: owner, geo: "" };
+        setResult(pre);
+      }
       const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
@@ -4089,7 +4096,25 @@ export function CadApp() {
     }
   };
   // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
-  const loadExample = (make: () => CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(make()));
+  const openExampleDoc = (doc: CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(doc));
+  /** ukázka: malá hned, velká se stáhne (průběh a Zrušit v ukazateli výpočtu) */
+  const loadExample = async (ex: Example) => {
+    if (ex.make) return openExampleDoc(ex.make());
+    const net = new AbortController();
+    const run = beginOpen("example", 1, () => net.abort());
+    try {
+      const d = await loadExampleFile(ex.file!, { signal: net.signal, onBytes: (got, total) => run.step(got, undefined, total) });
+      run.end();
+      openExampleDoc(d);
+      preloadSheets(d);
+      setExplode(ex.explode ?? 0); // obsah uvnitř (soukolí, kroky nástroje) je vidět hned; Zobrazení › Složit
+    } catch (e) {
+      run.end();
+      if (net.signal.aborted) return flash(tr("Stahování ukázky zrušeno."));
+      flash((e as Error).message);
+      reportGuiError("open.example", e);
+    }
+  };
 
   // ---------- nástroje ----------
   const toggleMeasure = () => {
@@ -4812,7 +4837,7 @@ export function CadApp() {
           },
         ],
       },
-      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })) }] },
+      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })) }] },
     ],
   };
 
@@ -5256,7 +5281,7 @@ export function CadApp() {
                     { divider: true, label: tr("Sestavy") },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
-                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),
+                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })),
                     { divider: true },
                     { id: "library", label: tr("Knihovna normálií…"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
@@ -6061,7 +6086,7 @@ export function CadApp() {
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
               { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), art: "pdf", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
             ]}
-            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, art: `ex-${ex.id}`, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
+            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}`, run: () => { setStartOpen(false); void loadExample(ex); } }))}
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {

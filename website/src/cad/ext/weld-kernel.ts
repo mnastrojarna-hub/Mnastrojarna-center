@@ -799,11 +799,10 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
   if (overhang.length) noteFeatureWarning(tr("svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu", [...new Set(overhang)].join(", ")), "weld.overhang");
   if (!shapes.length && unsupported.length) throw new Error(tr("Pod ramenem svaru není na žádné vybrané hraně plocha druhého dílu ({0}) – vyberte hranu, kde stěna stojí na druhém dílu.", unsupported.join(", ")));
   if (!shapes.length) throw new Error(tr("Housenka je prázdná – zkontrolujte délku úseku a rozteč."));
-  // svar kolem: rohy mezi rovnými housenkami vyplnit (rotace průřezu kolem rohové hrany)
-  if (b.allAround && !b.intermittent && done.length > 1)
-    for (let i = 0; i < done.length; i++) {
-      const A = done[i];
-      const B = done[(i + 1) % done.length];
+  // rohy mezi rovnými housenkami vyplnit (rotace průřezu kolem rohové hrany): svar kolem i víc vybraných hran, které se
+  // v rohu stýkají (vlna 27, UK27-09 – svar oběhne čelo žebra; dřív tam mezi housenkami zůstala díra). Smyčka nemusí jít popořadě, proto každá dvojice)
+  if (!b.intermittent && done.length > 1)
+    for (const [A, B] of done.flatMap((x, i) => done.slice(i + 1).map((y) => [x, y] as const))) {
       if (A.it.edge.geomType !== "LINE" || B.it.edge.geomType !== "LINE") continue;
       const ends = (x: R.Edge) => [vt(x.startPoint), vt(x.endPoint)];
       const V = ends(A.it.edge).find((p) => ends(B.it.edge).some((q) => len(sub(p, q)) < 1e-6));
