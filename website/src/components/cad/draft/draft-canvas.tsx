@@ -109,6 +109,8 @@ const PICK = 5; // px – výběrový čtvereček
 const CLICK_PX_CTX = CLICK_PX; // px – pravý klik bez tažení = kontextová nabídka
 const APERTURE = 12; // px – okruh uchopení
 const TOUCH_APERTURE = 26; // px – prst míří hůř než myš
+const TAP2_MS = 420; // ms a px mezi dvěma klepnutími prstem (prst je míň přesný než myš)
+const TAP2_PX = 30;
 const AIM_UP = 64; // px – zaměřovací kříž nad prstem při přesném zadání bodu podržením
 /** uchopení, která mají přednost před klepnutím na objekt (výzva „čára, kružnice nebo bod“) */
 const STRONG: ReadonlySet<SnapKind> = new Set<SnapKind>(["end", "int", "cen", "nod", "ins"]);
@@ -154,6 +156,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     press: null as { a: Vec2; hit: string | null; mods: BoxMods; t?: number } | null,
     /** čeká se na první roh okna zadaného volbou o / k */
     force: null as "window" | "crossing" | null,
+    /** poslední klepnutí prstem (dvojí klepnutí) */
+    lastTap: null as { a: Vec2; t: number } | null,
     /** po Esc během okna: puštění tlačítka už nic nevybere */
     swallowUp: false,
     hold: 0,
@@ -842,6 +846,10 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
   };
 
   /** klepnutí prstem: jako klik s větším okruhem výběru */
+  const dbl = (scr: Vec2, px: number) => {
+    const v = view.current;
+    if (v) pr.current.onDblClick(pickEntity(pr.current.model, idx(), toWorld(v, scr), px / v.scale)?.id ?? null);
+  };
   const tap = (scr: Vec2) => {
     const p = pr.current;
     const v = view.current!;
@@ -968,7 +976,14 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         const rp = resolvePoint(scr);
         s.world = rp.p;
         s.snap = rp.snap;
-        if (s.nav !== "pan") tap(scr);
+        // dvojí klepnutí prstem = dvojklik (prohlížeč ho sám neohlásí, klepnutí se mu nepouští – viz touchend níž)
+        const l = s.lastTap;
+        const twice = !!l && !pr.current.prompt && isDoubleClick(l.a, l.t, scr, Date.now(), TAP2_MS, TAP2_PX);
+        s.lastTap = twice ? null : { a: scr, t: Date.now() };
+        if (twice) {
+          cancelWindow();
+          dbl(scr, 3 * PICK);
+        } else if (s.nav !== "pan") tap(scr);
         // klepnuté místo i uchopený bod zůstanou vidět (prst je zakrýval)
         schedule("over");
       }
@@ -1088,10 +1103,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       onWheel={onWheel}
       onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={(e) => {
-        const v = view.current;
-        if (!v) return;
-        const hit = pickEntity(pr.current.model, idx(), toWorld(v, local(e)), PICK / v.scale);
-        pr.current.onDblClick(hit?.id ?? null);
+        dbl(local(e), PICK);
       }}
     >
       <canvas ref={base} className="absolute inset-0" />

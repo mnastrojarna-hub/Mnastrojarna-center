@@ -858,6 +858,25 @@ html[data-mncad-theme="dark"] .cad-proc > span {
   border-right: 1px solid var(--cad-okno-line);
   border-bottom: 3px solid var(--cad-okno-red);
 }
+/* telefon: dvě související pole (horní a dolní úchylka) vedle sebe, ať jsou v nízkém listu vidět obě najednou */
+@media (max-width: 639px) {
+  .cad-dw-dvojice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  .cad-dw-dvojice > .cad-dw-radek {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .cad-panel[data-draft-win="dimtol"] {
+    max-height: min(56vh, 66%);
+  }
+}
+.cad-dw-dlazdice + .cad-dw-dlazdice {
+  margin-top: 6px;
+}
 .cad-dw-dlazdice {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));

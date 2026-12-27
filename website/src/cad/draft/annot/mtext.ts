@@ -427,7 +427,11 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
     }
   });
   const H = -y;
-  return { glyphs, decos, w: W, h: H, left: col === 0 ? 0 : col === 1 ? -W / 2 : -W, top: row === 0 ? 0 : row === 1 ? H / 2 : H, h0: lines[0]?.h ?? opts.baseH };
+  // svisle na střed: dvouřádkové úchylky přečnívají řádek nahoru i dolů – střed je střed toho, co je opravdu vidět
+  // (jinak by dolní úchylka kóty ležela na kótovací čáře)
+  const stacked = row === 1 && lines.some((l) => l.toks.some((t) => t.it.k === "stack" && t.it.t === "^"));
+  const mid = stacked && glyphs.length ? -(Math.max(...glyphs.map((g) => g.y + g.st.h)) + Math.min(...glyphs.map((g) => g.y))) / 2 : H / 2;
+  return { glyphs, decos, w: W, h: H, left: col === 0 ? 0 : col === 1 ? -W / 2 : -W, top: row === 0 ? 0 : row === 1 ? mid : H, h0: lines[0]?.h ?? opts.baseH };
 }
 
 /** styl výchozí pro MTEXT entity (textový styl → písmo, šířka, sklon) */

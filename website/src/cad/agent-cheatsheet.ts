@@ -17,7 +17,7 @@ const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
 CLI: \`mncad start model "Deska" --out o\` → \`mncad run a.txt --open o/Deska.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
-Jeden skript, „Jinde:“ = příklady zvlášť.
+„Jinde:“ = příklady zvlášť.
 
 ## Dokumenty a záložky
 \`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: \`zavřít záložku\`
@@ -49,10 +49,10 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 \`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
 
 ## 2D výkres
-\`2d nový "Profil"\` · \`2d čára 0,0 100,0\` · \`2d opravit-měřítko poměr 2\` · \`2d export dwg\`
+\`2d nový "P"\` · \`2d čára 0,0 100,0\` · \`2d opravit-měřítko poměr 2\` · \`2d export dwg\`
 
 ## Kontrola proti předloze
-Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`kóta a2 doplní zákazník poloha\` · \`zadání doplnit "…"\` · \`předat\` (= predani.txt) · \`předat blokováno "…"\` · \`výkres výkresy 1\`
+Jinde (--files): \`otevřít "z.dwg"\` · \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`kóta a2 doplní zákazník poloha\` · \`zadání doplnit "…"\` · \`předat\` (= predani.txt) · \`předat blokováno "…"\` · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
 \`přísně\` (⚠ = STOP) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MNCAD)
@@ -95,10 +95,10 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere (storage): \`share days 30\` · \`export step link\`
 
 ## 2D drawing
-\`2d new "Profile"\` · \`2d line 0,0 100,0\` · \`2d fixscale ratio 2\` · \`2d export dwg\`
+\`2d new "P"\` · \`2d line 0,0 100,0\` · \`2d fixscale ratio 2\` · \`2d export dwg\`
 
 ## Check against a reference
-Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`
+Elsewhere (CLI --files): \`open "z.dwg"\` · \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`
 
 ## Strict mode and help
 \`strict\` (⚠ = STOP) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ itself)
@@ -109,10 +109,10 @@ const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
 CLI: \`mncad start model "Platte" --out o\` → \`mncad run a.txt --open o/Platte.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
-Als ein Skript starten. „Sonst:“ = Einzelbeispiele.
+Ein Skript. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen dazu) – Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: \`registerkarte schließen\`
+\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen) – Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: \`registerkarte schließen\`
 Große Baugruppe: Block \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
@@ -144,7 +144,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 \`2d neu "P"\` · \`2d linie 0,0 100,0\` · \`2d massstab-korrigieren faktor 2\` · \`2d export dwg\`
 
 ## Prüfen gegen eine Vorlage
-Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`
+Sonst (--files): \`öffnen "z.dwg"\` · \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
 \`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD)

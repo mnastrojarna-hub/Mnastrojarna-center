@@ -209,6 +209,14 @@ export function angleRounding(deg: number, st: DimStyleVars): { shown: string; e
   return { shown: fmtDimAng(deg, st), exact: fmtDimAng(deg, { ...st, dimadec: dec, dimazin: st.dimazin | 2 }), dec };
 }
 
+/** minus na výkresu je typografické (jako ve výkresu z modelu); do DXF a DWG jde spojovník – viz `fileMinus` */
+export const MINUS = "\u2212";
+/**
+ * Text kóty do souboru DXF / DWG: minus jako „-“. AutoCAD ho v kótách píše také tak, písma SHX (isocp, txt) znak U+2212 nemají
+ * (ukázala by „?“) a kódové stránky DXF R12–R2004 ho neznají. Hodnotu tolerance nesou proměnné DIMTP / DIMTM, ty se nemění.
+ */
+export const fileMinus = (s: string): string => s.replace(/\u2212(?=\d)/g, "-");
+
 /** tolerance jako MTEXT (stoh \S nebo ±), výška DIMTFAC (stoh v MTEXT má 70 % výšky) */
 function tolText(value: number, st: DimStyleVars, angular: boolean): { main: string; tol: string } {
   const f = (v: number) => (angular ? fmtDimAng(v, st).replace("°", "") : fmtDimLen(v, st, { dec: st.dimtdec, zin: st.dimtzin, lfac: false }));
@@ -223,7 +231,7 @@ function tolText(value: number, st: DimStyleVars, angular: boolean): { main: str
   }
   if (Math.abs(st.dimtp - st.dimtm) < 1e-12) return { main: "", tol: `%%p${f(st.dimtp)}` };
   // skutečná znaménka: i obě úchylky plus (+0,3 / +0,1) nebo obě minus (-0,1 / -0,3)
-  const sgn = (x: number) => (Math.abs(x) < 1e-12 ? f(0) : `${x > 0 ? "+" : "-"}${f(Math.abs(x))}`);
+  const sgn = (x: number) => (Math.abs(x) < 1e-12 ? f(0) : `${x > 0 ? "+" : MINUS}${f(Math.abs(x))}`);
   return { main: "", tol: H(`\\S${sgn(st.dimtp)}^${sgn(-st.dimtm)};`) };
 }
 
@@ -243,7 +251,7 @@ export function dimValueText(e: Pick<DDimension, "kind" | "text">, measured: num
   const prefix = e.kind === "radius" ? "R" : e.kind === "diameter" ? "%%c" : "";
   if (e.text !== undefined && e.text !== "") {
     if (e.text.trim() === "" ) return "";
-    return e.text.replace(/<>/g, prefix + base);
+    return e.text.replace(/<>/g, prefix + base).replace(/\\S[^;]*;/g, (s) => s.replace(/(^\\S\s*|[\^/#]\s*)-(?=\d)/g, `$1${MINUS}`));
   }
   return prefix + base;
 }

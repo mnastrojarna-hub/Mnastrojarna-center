@@ -2095,7 +2095,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Držet prvky pohromadě | \`2d seskupit e3 e4\` · \`2d zrušit-skupinu e3\` |
 | Vidět jen obrys, uklidit vrstvy | \`2d nechat-vrstvu e3\` · \`2d vrstvy-zpět\` · \`2d na-vrstvu e3 OSY\` · \`2d sloučit-vrstvu e3 OBRYS\` · \`2d smazat-vrstvu e3\` |
 | Okótovat celý díl najednou | \`2d rychlé-kóty\` |
-| Tolerance: ±, +/+, −/−, H7 | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 bez\` |
+| Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 meze 25,2 24,9\` · \`2d tolerance-kóty e5 vypsat\` · \`2d tolerance-kóty e5 bez\` |
 | Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
 | Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
 | Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |
@@ -2200,7 +2200,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | tisk · plot (Ctrl+P), export-pdf | \`2d tisk\` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · \`2d tisk odkaz\` (PDF do úložiště odkazů: řádky \`URL:\` a přímý odkaz \`PDF: …&open\`; \`odkaz qr\` z něj udělá QR, \`odkaz ověřit\` ho otevře anonymně) · \`tisk rozvržení Výroba mono\` · \`tisk model okno 0,0 200,100 A4 měřítko 1:2\` · \`tisk png dpi 300\` · \`tisk svg\` · \`2d export-pdf [mono]\` = všechna rozvržení, jedno PDF · soubor v \`data.file\` (\`base64\` / \`text\`), stránky v \`data.plot\` (\`w\`, \`h\`, \`ratio\`, \`space\` model/layout) · **kolo 19:** tisk z prostoru modelu u dokumentu s rozvržením = ⚠ „tisk: prostor MODELU, 420×297 mm, měřítko 1:2,17 (Vejít …) – dokument má uložené rozvržení „Hlavni“ A0 …“ s příkazem \`tisk rozvržení Hlavni\` (výslovné \`tisk model\` jen ℹ); PDF tisku má vložené Roboto s diakritikou i v CLI, bez písma ⚠ „písmo Roboto se nenačetlo“ |
 | export · dxfout (DWG / DXF) | \`2d export dxf verze R12\` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · \`export dxf verze R2000 binární\` · \`export dwg verze R2018 název "Deska"\` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v \`results[].data.file\` = \`{ name, mime, bytes, version, text \| base64, warnings? }\` |
 | SVG / PNG / PDF výkresu | zapisuje tisk: \`2d tisk svg\` · \`2d tisk png\` · \`2d tisk\` (PDF) – \`2d export svg|png|pdf\` = ✗ s touto radou (export umí jen DXF a DWG) |
-| import · dxfin (DWG / DXF) | \`2d import "deska.dwg" <base64>\` = nová záložka; přehled v \`results[].data.import\` (\`format, version, entities, layers, blocks, layouts, converted, kept, skipped, warnings\`) · \`2d import "rám.dxf" <base64> sloučit\` (en \`merge\`, de \`einfügen\`) = obsah do otevřeného výkresu: nová id, chybějící hladiny / styly / bloky se doplní, jiné jednotky (INSUNITS) se převedou měřítkem, anonymní bloky (*D, *U…) se stejným názvem se přejmenují, vložené entity jsou vybrané (kromě zamčených / zmrazených / vypnutých hladin), \`data.merge\` |
+| import · dxfin (DWG / DXF) | \`2d import "deska.dwg"\` = nová záložka (soubor přiložený k běhu, v CLI ze složky \`--files\`; bez přílohy obsah za názvem v base64); přehled v \`results[].data.import\` (\`format, version, entities, layers, blocks, layouts, converted, kept, skipped, warnings\`) · \`2d import "rám.dxf" sloučit\` (en \`merge\`, de \`einfügen\`) = obsah do otevřeného výkresu: nová id, chybějící hladiny / styly / bloky se doplní, jiné jednotky (INSUNITS) se převedou měřítkem, anonymní bloky (*D, *U…) se stejným názvem se přejmenují, vložené entity jsou vybrané (kromě zamčených / zmrazených / vypnutých hladin), \`data.merge\` |
 | soubory DWG / DXF (API) | \`await window.mncad.importFile({ name: "x.dwg", base64 })\` = 2D výkres v nové záložce (\`as\`: auto / tab / draft – draft jen pro DXF / DWG; \`{ as: "sketch" }\` = DXF i DWG do 3D skici) · \`window.mncad.draftImport({ name, base64 \| text })\` · čte DWG R2000–R2018, DXF R12–R2018 ASCII i binární |
 | režimy · dsettings (DS) | ovladače stavového řádku textem (vlna 24, kolo 4): \`2d režimy\` (výpis stavu) · \`režimy mřížka zap\` (F7) · \`krok vyp\` (F9) · \`ortho zap\` (F8) · \`polární zap úhel 15\` (F10 + přírůstek) · \`uchop zap\` (F3) · \`uchop koncový střed průsečík\` / \`uchop vše\` / \`uchop žádné\` (druhy uchopení) · \`pozadí tmavé|světlé\`; slovo bez zap/vyp přepne. Nastavení okna (jako tlačítka), ne dokumentu |
 | panel · panel | \`2d panel vlastnosti|hladiny|styly|dwg|bloky|stránka|tisk\` (záložka pravého panelu) · \`2d panel zavřít\` (křížek) |
@@ -4412,8 +4412,10 @@ v hostiteli:
   jejího \`POST /run\` = protokol ✗ \`run.cancelled\`, relace zůstane ve stavu před úlohou).
 - **\`otevřít "soubor"\`** (EN \`open\`, DE \`öffnen\`) otevře dokument ze vstupních souborů v nové záložce: v CLI soubory
   ve složce \`--files\` a ve složce skriptu, v HTTP klíče \`files\`. Formáty .mncad / JSON, STEP (velká sestava se rozdělí na
-  díly jádrem), BREP, STL, OBJ, 3MF, DXF jako skica. Chybějící soubor = ✗ \`file.missing\` se seznamem dostupných.
-  Totéž dělá volba \`--open soubor\` (HTTP \`open: [...]\`) ještě před skriptem.
+  díly jádrem), BREP, STL, OBJ, 3MF, **DWG a DXF jako 2D výkres** (obrys do nového dílu: \`otevřít "obrys.dxf" jako skicu\`,
+  EN \`as sketch\`, DE \`als Skizze\`; do otevřené skici \`skica import "obrys.dxf"\`). Chybějící soubor = ✗ \`file.missing\` se seznamem dostupných.
+  Totéž dělá volba \`--open soubor\` (HTTP \`open: [...]\`) ještě před skriptem; \`mncad start --open deska.dwg\` a MCP \`start\` s \`open\`
+  začnou zakázku nad 2D výkresem.
 
 \`\`\`
 otevřít "deska.mncad"

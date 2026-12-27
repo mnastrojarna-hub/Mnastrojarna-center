@@ -9,7 +9,7 @@ import { PREFERRED_HOLE, PREFERRED_SHAFT } from "@/cad/drawing-tolrules";
 import { tr } from "@/cad/i18n";
 import { DEV_FORMS, devForm, devTol, devValue, dimTolImplausible, fmtDimTol, parseDimTol, signedDev, type DimTol, type Sign, type SignedDev } from "@/cad/w27znacky/tolerance";
 import { NumField } from "../w25gui18/num-field";
-import { Field, TextField, Tiles } from "./fields";
+import { Field, TextField, Tiles, type Tile } from "./fields";
 
 type Kind = "none" | "sym" | "dev" | "fit" | "limits";
 const kindOf = (t: DimTol | null): Kind => (t ? t.kind : "none");
@@ -31,7 +31,8 @@ function SignBtn({ d, onChange, label, data }: { d: SignedDev; onChange: (d: Sig
   );
 }
 
-export function TolEdit({ tol, nominal, hole, onChange }: { tol: DimTol | null; nominal: number; /** kóta díry (nabídnou se pole H7…), hřídele (g6…), jinak obojí */ hole?: boolean | null; onChange: (t: DimTol | null) => void }) {
+const inUnit = (label: string, unit: string) => label.replace("mm", unit);
+export function TolEdit({ tol, nominal, hole, unit = "mm", kinds, onChange }: { tol: DimTol | null; nominal: number; /** kóta díry (nabídnou se pole H7…), hřídele (g6…), jinak obojí */ hole?: boolean | null; /** jednotka úchylek (2D výkres v palcích, úhel) */ unit?: string; /** nabízené druhy; výchozí všechny */ kinds?: readonly Kind[]; onChange: (t: DimTol | null) => void }) {
   const [kind, setKind] = useState<Kind>(kindOf(tol));
   const [u, setU] = useState<SignedDev>(signedDev(tol?.kind === "dev" ? tol.upper : tol?.kind === "sym" ? tol.v : 0.1));
   const [l, setL] = useState<SignedDev>(signedDev(tol?.kind === "dev" ? tol.lower : tol?.kind === "sym" ? -tol.v : -0.1, -1));
@@ -92,7 +93,7 @@ export function TolEdit({ tol, nominal, hole, onChange }: { tol: DimTol | null; 
     <div data-dw-tol={key}>
       <Tiles<Kind>
         data="tol-kind"
-        cols={5}
+        cols={kinds?.length ?? 5}
         value={kind}
         onChange={pick}
         list={[
@@ -101,25 +102,27 @@ export function TolEdit({ tol, nominal, hole, onChange }: { tol: DimTol | null; 
           { v: "dev", l: tr("Úchylky"), draw: <Pic a="+0,2" b="−0,1" />, hint: tr("Horní a dolní úchylka se znaménky") },
           { v: "fit", l: tr("Uložení"), draw: <Pic a="H7" />, hint: tr("Toleranční pole ISO 286") },
           { v: "limits", l: tr("Mezní"), draw: <Pic a="25,2" b="24,9" />, hint: tr("Největší a nejmenší rozměr") },
-        ]}
+        ].filter((k) => !kinds || kinds.includes(k.v as Kind)) as Tile<Kind>[]}
       />
       {kind === "sym" && (
-        <Field label={tr("Úchylka ± [mm]")}>
-          <NumField data-dw-num="tol-sym" aria-label={tr("Úchylka ± [mm]")} className="cad-dw-pole w-24" value={tol?.kind === "sym" ? tol.v : u.v} live={false} onValue={(n) => (n > 0 ? send({ kind: "sym", v: n }) : setErr({ t: tr("Úchylka ± je kladné číslo.") }))} />
+        <Field label={inUnit(tr("Úchylka ± [mm]"), unit)}>
+          <NumField data-dw-num="tol-sym" aria-label={inUnit(tr("Úchylka ± [mm]"), unit)} className="cad-dw-pole w-24" value={tol?.kind === "sym" ? tol.v : u.v} live={false} onValue={(n) => (n > 0 ? send({ kind: "sym", v: n }) : setErr({ t: tr("Úchylka ± je kladné číslo.") }))} />
         </Field>
       )}
       {kind === "dev" && (
         <>
           <Tiles data="tol-form" cols={5} value={devForm(devValue(u), devValue(l))} onChange={form} list={DEV_FORMS.map((f) => ({ v: f.id, l: f.label }))} />
+          <div className="cad-dw-dvojice">
           {([[tr("Horní úchylka"), u, (d: SignedDev) => dev(d, l), "upper"], [tr("Dolní úchylka"), l, (d: SignedDev) => dev(u, d), "lower"]] as const).map(([label, d, on, id]) => (
             <Field key={id} label={label}>
               <span className="flex items-center gap-1">
                 <SignBtn d={d} onChange={on} label={label} data={id} />
-                <NumField data-dw-num={`tol-${id}`} aria-label={`${label} [mm]`} className="cad-dw-pole w-20" value={d.v} live={false} onValue={(n) => on({ v: Math.abs(n), sign: n < 0 ? -1 : d.sign })} />
-                <span className="cad-tise">mm</span>
+                <NumField data-dw-num={`tol-${id}`} aria-label={`${label} [${unit}]`} className="cad-dw-pole w-20" value={d.v} live={false} onValue={(n) => on({ v: Math.abs(n), sign: n < 0 ? -1 : d.sign })} />
+                <span className="cad-tise">{unit}</span>
               </span>
             </Field>
           ))}
+          </div>
         </>
       )}
       {kind === "fit" && (
@@ -142,14 +145,14 @@ export function TolEdit({ tol, nominal, hole, onChange }: { tol: DimTol | null; 
         </>
       )}
       {kind === "limits" && tol?.kind === "limits" && (
-        <>
-          <Field label={tr("Největší rozměr [mm]")}>
-            <NumField data-dw-num="tol-max" aria-label={tr("Největší rozměr [mm]")} className="cad-dw-pole w-24" value={tol.max} live={false} onValue={(n) => (n > tol.min ? send({ ...tol, max: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
+        <div className="cad-dw-dvojice">
+          <Field label={inUnit(tr("Největší rozměr [mm]"), unit)}>
+            <NumField data-dw-num="tol-max" aria-label={inUnit(tr("Největší rozměr [mm]"), unit)} className="cad-dw-pole w-24" value={tol.max} live={false} onValue={(n) => (n > tol.min ? send({ ...tol, max: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
           </Field>
-          <Field label={tr("Nejmenší rozměr [mm]")}>
-            <NumField data-dw-num="tol-min" aria-label={tr("Nejmenší rozměr [mm]")} className="cad-dw-pole w-24" value={tol.min} live={false} onValue={(n) => (n < tol.max ? send({ ...tol, min: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
+          <Field label={inUnit(tr("Nejmenší rozměr [mm]"), unit)}>
+            <NumField data-dw-num="tol-min" aria-label={inUnit(tr("Nejmenší rozměr [mm]"), unit)} className="cad-dw-pole w-24" value={tol.min} live={false} onValue={(n) => (n < tol.max ? send({ ...tol, min: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
           </Field>
-        </>
+        </div>
       )}
       {err && (
         <p role="alert" data-dw-tol-err className="cad-dw-chyba">

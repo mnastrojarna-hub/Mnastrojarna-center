@@ -772,7 +772,7 @@ export const CAD_DOCS: DocSection[] = [
         ["Držet prvky pohromadě", "**Seskupit**, **Zrušit skupinu**", "`2d seskupit e3 e4` · `2d zrušit-skupinu e3`"],
         ["Vidět jen obrys, uklidit vrstvy", "**Nechat jen vrstvu**, **Vrstvy zpět**, na kartě Hladiny **Na jinou vrstvu**, **Sloučit vrstvu**, **Smazat vrstvu**", "`2d nechat-vrstvu e3` · `2d vrstvy-zpět` · `2d na-vrstvu e3 OSY` · `2d sloučit-vrstvu e3 OBRYS` · `2d smazat-vrstvu e3`"],
         ["Okótovat celý díl najednou", "**Okótovat vše**", "`2d rychlé-kóty`"],
-        ["Tolerance: ±, +/+, −/−, H7", "**Tolerance kóty**, kóta a hodnota", "`2d tolerance-kóty e5 \"-0,1 -0,3\"` · `2d tolerance-kóty e5 H7` · `2d tolerance-kóty e5 bez`"],
+        ["Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze", "**Tolerance kóty** (nebo dvojklik na kótu), v okně vybrat způsob a znaménka", "`2d tolerance-kóty e5 \"-0,1 -0,3\"` · `2d tolerance-kóty e5 H7` · `2d tolerance-kóty e5 meze 25,2 24,9` · `2d tolerance-kóty e5 vypsat` · `2d tolerance-kóty e5 bez`"],
         ["Srovnat kóty nad sebou", "**Srovnat kóty**, první zůstane", "`2d srovnat-kóty e5 e6 e7`"],
         ["Tabulka, i z Excelu", "**Tabulka**: vyplnit nebo vložit `Ctrl+V`, umístit; poklepáním se otevře znovu", "`2d tabulka \"Poz;Název|1;Deska\" 150,80` · `2d upravit-tabulku e5 \"Poz;Název|1;Víko\"`"],
         ["Čísla pozic a kusovník", "**Pozice**, pak **Kusovník**", "`2d pozice 1 60,40 90,70` · `2d kusovník 150,80`"],
@@ -875,6 +875,7 @@ export const CAD_DOCS: DocSection[] = [
         "**Tisk / PDF** (`Ctrl+P`) s náhledem: co tisknout (rozvržení nebo model), papír, měřítko, styl **Černobíle / Odstíny šedi / Barevně** a tisk tlouštěk čar. PDF je vektorové, list vychází 1:1 a tloušťky čar v milimetrech. Dále **PDF všech rozvržení** (jeden vícestránkový soubor), **Obrázek PNG** (výchozí 150 DPI) a **Vektor SVG**.",
       ] },
       { t: "h3", text: "DWG a DXF – import a export" },
+      { t: "p", text: "**Bez okna programu** (příkazová řádka, agent přes MCP): `mncad run skript.txt --open vykres.dwg`, nebo ve skriptu `otevřít \"vykres.dwg\"` ze složky `--files`. DWG i DXF se otevřou jako 2D výkres. Obrys do dílu: `otevřít \"obrys.dxf\" jako skicu`, do otevřené skici `skica import \"obrys.dxf\"`." },
       { t: "table", head: ["Formát", "Čtení", "Zápis", "Poznámka"], rows: [
         ["DWG", "R2000–R2018", "R2000, R2004, R2007, R2010, R2013, R2018", "bloky, kóty s geometrií, šrafy, rozvržení; otevře AutoCAD, ZWCAD, BricsCAD, DraftSight"],
         ["DXF", "R12–R2018, textový i binární", "R2000–R2018 (i binární)", "zachová všechny druhy entit, tabulky, bloky a rozvržení"],
@@ -1265,7 +1266,7 @@ export const CAD_DOCS: DocSection[] = [
       { t: "p", text: "**Nejrychlejší cesta: `npx -y mncad`** – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: `npx -y mncad start model \"Deska\" --out mncad-out` → `npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out`. AI agent s podporou MCP připojí server `npx -y mncad mcp` (minimální nastavení `{ \"mcpServers\": { \"mncad\": { \"command\": \"npx\", \"args\": [\"-y\", \"mncad\", \"mcp\"] } } }`). Licence programu je v souboru `LICENSE.txt` balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v `THIRD_PARTY_LICENSES.txt`." },
       { t: "p", text: "Stejné jádro a stejné textové příkazy, které běží v prohlížeči, běží i v Node.js – bez prohlížeče, na serveru nebo v dávce. Skript pro konzoli prohlížeče (`window.mncad.run`) projde v příkazové řádce beze změny; příkazy, které jen mění zobrazení, se přeskočí s ℹ. Balík se publikuje spolu s webem na adrese `/cad/cli/` ve složce pojmenované číslem verze (soubory `mncad.mjs`, `replicad_single.wasm`, písma, balíček `.tgz` pro `npx` a kontrolní součty `SHA256SUMS`); aktuální verzi a cesty uvádí `/cad/cli/latest.json`. Potřebuje **Node.js 22 nebo novější**." },
       { t: "table", head: ["Příkaz / volba", "Význam"], rows: [
-        ["`mncad run skript.txt [--open dokument.mncad …] [--out složka]`", "jeden běh: otevře dokumenty, postaví je v jádře, zapíše výstupy do složky (výchozí `mncad-out`) a na standardní výstup vypíše protokol; `-` místo souboru čte skript ze standardního vstupu"],
+        ["`mncad run skript.txt [--open dokument.mncad …] [--out složka]`", "jeden běh: otevře dokumenty (.mncad, STEP a další; **DWG a DXF jako 2D výkres**), postaví je v jádře, zapíše výstupy do složky (výchozí `mncad-out`) a na standardní výstup vypíše protokol; `-` místo souboru čte skript ze standardního vstupu"],
         ["`--formats auto|none|step,stl,pdf,dxf,dwg,svg,mncad`", "které soubory zapsat; `auto` = STEP a .mncad hlavního dokumentu a PDF listů, má-li dokument výkres"],
         ["`--strict`", "přísný režim: první ⚠ nebo ✗ běh zastaví (kód 2) a žádný výstup se nezapíše"],
         ["`--json` · `--full` · `--budget 2048`", "protokol jako jeden objekt JSON · celý protokol · jiný rozpočet stručného protokolu v bajtech"],

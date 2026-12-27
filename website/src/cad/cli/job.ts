@@ -190,7 +190,7 @@ export const errText = (e: unknown) => (e instanceof Error ? e.message : String(
 
 /**
  * Smyčka běhu CLI / HTTP: otevře `--open` dokumenty přes FileSource (.mncad/.json; STEP – sestava rozdělená jádrem
- * hostitele –, BREP, STL, DXF přes `readDocument`), pak provede skript enginem (`runInto`, engine/run.ts) – tatáž smyčka
+ * hostitele –, BREP, STL, DWG a DXF jako 2D výkres přes `readDocument`), pak provede skript enginem (`runInto`, engine/run.ts) – tatáž smyčka
  * a tytéž obsluhy jako `runAgentText` v aplikaci. Přísný režim: chyba rozboru zastaví běh před provedením, jinak první
  * ⚠/✗ operace (kromě výjimek) zastaví (STOP).
  */

@@ -98,7 +98,7 @@ export function mcpToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description: "Začne zakázku MNCADu (EN job start, DE Auftrag beginnen): založí dokument se zakázkou ve výstupní složce, vrátí ID zakázky, závazná pravidla s otiskem a celý text povinných kapitol návodu. Volej jako první.",
-      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)"), brief: str("zadání uživatele DOSLOVA (nepovinné; = příkaz `zadání \"…\"`, předání s ním porovná rozměry)"), open: str("pokračovat na existujícím modelu: soubor .mncad, sdílený odkaz …/s#KÓD, kód, nebo obrázek QR kódu (PNG / JPG)") }, additionalProperties: false },
+      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)"), brief: str("zadání uživatele DOSLOVA (nepovinné; = příkaz `zadání \"…\"`, předání s ním porovná rozměry)"), open: str("pokračovat na existujícím modelu: soubor .mncad, výkres DWG nebo DXF (jako 2D výkres), sdílený odkaz …/s#KÓD, kód, nebo obrázek QR kódu (PNG / JPG)") }, additionalProperties: false },
     },
     {
       name: "run",
