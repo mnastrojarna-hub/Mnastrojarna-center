@@ -1053,7 +1053,7 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
   const sk = base?.type === "ext" ? doc.features.find((x) => x.id === base.data.sketchId) : undefined;
   return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
 }
-type HoleInst = { line: GAxis; head: number };
+type HoleInst = { line: GAxis; head: number; f?: HoleF };
 type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[] };
 
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
@@ -1105,7 +1105,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const base = holeCallout(f, 1, measured);
     const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}`;
     const e = groups.get(key);
-    const inst = lines.map((l) => ({ line: l, head }));
+    const inst: HoleInst[] = lines.map((l) => ({ line: l, head, f }));
     if (e) {
       const fresh = inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol)));
       // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
@@ -1116,6 +1116,18 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     out.push(...lines);
   }
   if (!groups.size) return;
+  // stejné díry na několika roztečných kružnicích téže osy (příruba 20× Ø18 a 12× Ø18): každá kružnice má svůj popis s počtem
+  // a svůj Ø roztečné kružnice – dohromady by „32× Ø18“ dostalo dvojice souřadnic ke každé díře
+  if (mainAx)
+    for (const [key, grp] of [...groups]) {
+      const rings = ringsAround(grp, mainAx, tol);
+      if (!rings) continue;
+      const rest = [...groups].slice([...groups.keys()].indexOf(key) + 1);
+      groups.delete(key);
+      for (const [k] of rest) groups.delete(k);
+      rings.forEach((inst, i) => groups.set(`${key}#${i}`, { ...grp, f: inst[0].f ?? grp.f, inst }));
+      for (const [k, x] of rest) groups.set(k, x);
+    }
   // polohy děr – po skupinách (stejná rozteč se pozná jen uvnitř skupiny), duplicity hlídá význam kóty
   const center = (v: PV) => (positions ? null : mainAx ? P(v, mainAx.p) : null);
   // rotační díl: osa je datum jen radiálně, podél osy se poloha kótuje od čela (ne od bodu osy v počátku modelu)
@@ -1231,6 +1243,38 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       callQ(c, { key: `hole:${o.f.id}`, view: ov.key, tip: or[0].c, lines: grp.lines.map((l, i) => (i === 0 && or.length > 1 ? `${or.length}× ${l}` : l)), rings: or, opp: true }, callLines[0]);
     }
   }
+}
+
+/**
+ * Skupina stejných děr rozložená na roztečné kružnice kolem osy dílu (≥ 2 kružnice, na každé ≥ 3 díry rovnoměrně po obvodu a
+ * z jiných prvků modelu); null = zůstává jedna skupina.
+ */
+function ringsAround(grp: HoleGroup, ax: GAxis, tol: number): HoleInst[][] | null {
+  if (grp.opp?.length || Math.abs(Math.abs(dot(ax.dir, grp.dir)) - 1) > 1e-4) return null;
+  const at = grp.inst.map((h) => {
+    const q = onAxis(ax, h.line.p);
+    return { h, r: q.rad, d: sub(h.line.p, add(ax.p, mul(ax.dir, q.t))) };
+  });
+  const rs: (typeof at)[] = [];
+  for (const x of [...at].sort((a, b) => b.r - a.r)) {
+    const e = rs.find((l) => Math.abs(l[0].r - x.r) < tol);
+    if (e) e.push(x);
+    else rs.push([x]);
+  }
+  if (rs.length < 2) return null;
+  const used = new Set<string>();
+  for (const l of rs) {
+    if (l.length < 3 || l[0].r < tol) return null;
+    const ids = new Set(l.map((x) => x.h.f?.id ?? ""));
+    if ([...ids].some((id) => used.has(id))) return null;
+    ids.forEach((id) => used.add(id));
+    const u = mul(l[0].d, 1 / l[0].r);
+    const w = cross(ax.dir, u);
+    const a = l.map((x) => Math.atan2(dot(x.d, w), dot(x.d, u))).sort((p, q) => p - q);
+    const step = (2 * Math.PI) / l.length;
+    if (a.some((x, i) => Math.abs((i + 1 < a.length ? a[i + 1] : a[0] + 2 * Math.PI) - x - step) > 1e-3)) return null;
+  }
+  return rs.map((l) => l.map((x) => x.h));
 }
 
 /** sražení 45° na ústích všech děr skupiny, stejná u každé (jinak null – zůstane v popisu sražení) */

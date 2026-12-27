@@ -17,6 +17,7 @@
  * Pomocná kóta v závorce (informativní, `pomocná=ano`) se do nových klíčů nepočítá.
  */
 import { isRadialDim, type PlacedView, type ViewEnt } from "./drawing";
+import { EQS_RE } from "./dim-brep";
 import { linMeaning } from "./drawing-dims";
 import { isAuxDim } from "./dim-tol";
 import type { DrawingAnnotation, Vec2, Vec3 } from "./types";
@@ -222,8 +223,10 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     return keys;
   }
   if (a.type === "callout") {
-    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}`);
     const c = v ? calloutCircle(v, a) : null;
+    // stejné díry rovnoměrně na dvou roztečných kružnicích (20× Ø18 a 12× Ø18) jsou dvě skupiny – popis patří své kružnici
+    const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : "";
+    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`);
     if (v && c) {
       keys.push(...circleKeys(v, c, !c.rad));
       if (c.rad) keys.push(...torusKeys(views, v, c));

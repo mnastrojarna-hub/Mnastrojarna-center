@@ -32,6 +32,7 @@ import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
+import { laidText, layoutRows } from "./w27vykres/rows-pack";
 import { blockedText, coveredBy, roomForRows, roomText, slideTexts, smartKeys, takeOver } from "./w27vykres/neat";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
@@ -392,6 +393,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
       if (keep.type === "callout" && o.type === "callout" && o.tol) keep.tol = o.tol;
       // ruční poloha (odsazení / posun) vygenerované kóty a popisu přežije přegenerování po změně modelu (vlna 22, bod 17)
       if (o.placed === "user") keepPlacement(keep, o);
+      else if (o.placed === "pack") keepRow(keep, o);
       // revize (trojúhelník) a zobrazení úchylek uložení zůstávají u přegenerované kóty
       if (o.rev) keep.rev = o.rev;
       if (o.tolShow) keep.tolShow = o.tolShow;
@@ -426,9 +428,21 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
   } else if (keep.type === "callout" && o.type === "callout") keep.at = o.at;
 }
 
+/** řada, kterou kótě dalo dokótování, zůstane, dokud se nezmění měřená místa (strana i konce vynášecích čar patří k řadě) */
+function keepRow(keep: DrawingAnnotation, o: DrawingAnnotation) {
+  if (keep.type !== "dim" || o.type !== "dim" || keep.kind !== o.kind || keep.view !== o.view || (keep.kind !== "horizontal" && keep.kind !== "vertical")) return;
+  const [n, q] = [keep, o] as unknown as { a: Vec2; b: Vec2; offset: number; jog?: number }[];
+  const i = keep.kind === "horizontal" ? 0 : 1;
+  const [x, y] = [n, q].map((d) => [d.a[i], d.b[i]].sort((s, t) => s - t));
+  if (Math.abs(x[0] - y[0]) > 1e-3 || Math.abs(x[1] - y[1]) > 1e-3) return;
+  Object.assign(n, { a: q.a, b: q.b, offset: q.offset, placed: "pack" });
+  if (q.jog === undefined) delete n.jog;
+  else n.jog = q.jog;
+}
+
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
 export function userEdited(a: DrawingAnnotation): boolean {
-  if (a.rev || a.tolShow || a.placed || a.role || a.places !== undefined) return true;
+  if (a.rev || a.tolShow || a.placed === "user" || a.role || a.places !== undefined) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));
 }
@@ -1399,8 +1413,23 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const prev = sheet();
         put({ ...prev, annotations: f.anns, ...(offKeys.length ? { options: { ...prev.options, smartOff: [...new Set([...((prev.options as { smartOff?: string[] }).smartOff ?? []), ...offKeys])] } as Record<string, unknown> } : {}) });
       }
+      let laid: string | null = null;
+      if (cmd.full && added.length) {
+        const o1 = sheetOptions(sheet());
+        const l = await layoutRows((x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), x), res, o1, sheet().annotations);
+        const after = l && sheetDimCheck(doc, withAnnotations(l.res, l.anns), l.anns, l.opts);
+        if (l && after && missingItems(after).length <= (f.after ? missingItems(f.after).length : 0)) {
+          put({ ...sheet(), options: { ...l.opts } as Record<string, unknown>, annotations: l.anns });
+          res = await computeSheet();
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
+          f.moved = [];
+          laid = laidText(l);
+        }
+      }
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
       if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
+      if (laid) log.push(laid);
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k, f.anns)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));

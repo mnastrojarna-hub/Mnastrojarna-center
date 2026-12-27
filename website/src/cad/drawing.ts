@@ -2958,7 +2958,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const asmSec = !!(meta.components?.length || meta.bom?.length) && section.loopSolid;
     hatchView(sec, section.loops, polys, asmSec ? sectionHatchPlan(section.loops, section.loopSolid!, solidComponentKeys(section.solidBoxes ?? [], meta.components)) : undefined);
     // označení nad řezem (nad řadou kót, leží-li nad pohledem)
-    const above = stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), overall.some((q) => q.key === secKey && q.side === "t") ? 10 : 0);
+    const above = Math.max((opts.rowPads?.[secKey]?.t ?? 0) - 4, stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), overall.some((q) => q.key === secKey && q.side === "t") ? 10 : 0));
     // jediný pohled v řezu: rovina řezu je zřejmá a není ji kde vyznačit – označení se vynechá (ISO 128-3)
     const lone = secKey !== "section" && !ownViews().some((p) => p !== sec && Math.abs(dot(p.cam.d, PLANE_N[opts.section!.plane])) < 1e-6);
     // vlna 27 (V26-11): na středicí značce rámu uhne nadpis kousek stranou (dřív kvůli tomu `výkres auto` vzalo větší formát)

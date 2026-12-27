@@ -24,6 +24,7 @@ import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
 import { drawnSpringIndices } from "./drawing-doc";
 import { tr } from "./i18n";
+import { labelHasAngle } from "./w25a21/pcd-angle";
 import type { GBox, GCone, GCyl, GOther, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
@@ -1051,7 +1052,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
 }
 
 /** značka rovnoměrného rozmístění v popisu skupiny děr („rovnoměrně“ / EN „EQS“ / DE „gleichmäßig“) */
-const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "EQS", "gleichmäßig"].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}`, "i");
+export const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "EQS", "gleichmäßig"].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}`, "i");
 
 /**
  * Souosost a roztečná kružnice (OPP1-17, vlna 24 kolo 4) – po párování kót: poloha osy, kterou určují vazby kresby, ne
@@ -1083,21 +1084,23 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
   const onAxis = (c: GCyl, p: V3) => axisDist(c.p, p, c.dir) < 0.01;
   // roztečné kružnice: popis Ø s kružnicí v pohledu podél osy obalového Ø, střed na jeho ose; s popisem skupiny děr
   const eqs = EQS_RE();
-  const pcds: { cam: { d: V3; x: V3 }; c: Vec2; r: number; view: string }[] = [];
+  const pcds: { cam: { d: V3; x: V3 }; c: Vec2; r: number; view: string; label: string }[] = [];
   for (const x of f.circ) {
     if (x.kind !== "dia" || x.r === undefined) continue;
     const env = shown.find((c) => Math.abs(Math.abs(dot(x.cam.d, c.dir)) - 1) < 1e-6 && near2(projQ(x.cam, c.p), x.c, 0.01));
     if (!env) continue;
     const ok = /\d\s*°/.test(x.label) || f.circ.some((h) => h.view === x.view && h.count >= 2 && eqs.test(h.label));
-    if (ok) pcds.push({ cam: x.cam, c: x.c, r: x.r, view: x.view });
+    if (ok) pcds.push({ cam: x.cam, c: x.c, r: x.r, view: x.view, label: x.label });
   }
   const onPcd = (p: V3) => pcds.find((P) => Math.abs(Math.hypot(projQ(P.cam, p)[0] - P.c[0], projQ(P.cam, p)[1] - P.c[1]) - P.r) < 0.05);
-  // aspoň jedna díra roztečné kružnice na osové čáře pohledu přes střed (úhel natočení určený)
+  // aspoň jedna díra roztečné kružnice na osové čáře pohledu přes střed, nebo ve vepsaném úhlu od ní („Ø746 9°“)
   const anchored = (P: (typeof pcds)[number]) =>
     reqs.some((q) => {
       if (!q.point || onPcd(q.point) !== P) return false;
       const s = projQ(P.cam, q.point);
-      return Math.abs(s[0] - P.c[0]) < 0.01 || Math.abs(s[1] - P.c[1]) < 0.01;
+      const [dx, dy] = [Math.abs(s[0] - P.c[0]), Math.abs(s[1] - P.c[1])];
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      return dx < 0.01 || dy < 0.01 || labelHasAngle(P.label, deg) || labelHasAngle(P.label, 90 - deg);
     });
   for (const q of reqs) {
     if (q.kind !== "pos" || q.axis === undefined || !q.point || q.status === "ok" || q.status === "unchecked") continue;

@@ -471,3 +471,7 @@ Volné místo	Free place
 výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto	drawing edit: text-shift= is a number in sheet mm (positive right or up), or auto
 pohledy se vrátily blíž k sobě, řady kót už tolik místa nepotřebují	views moved closer again, the rows of dimensions no longer need the room
 víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	separate several rows at once with a slash: Ø0.2 A B / Ø0.05 A
+  řady kót rozmístěny po stejném rozestupu mimo obrys	  dimension rows laid out evenly spaced outside the outline
+  řady kót rozmístěny po stejném rozestupu mimo obrys, pohledy se kvůli nim rozestoupily	  dimension rows laid out evenly spaced outside the outline, the views moved apart to make room
+ℹ kóty by se kolem pohledů nevešly – měřítko listu změněno na {0}	ℹ the dimensions would not fit around the views – sheet scale changed to {0}
+ℹ kóty by se kolem pohledů nevešly – formát listu změněn na {0}	ℹ the dimensions would not fit around the views – sheet format changed to {0}
