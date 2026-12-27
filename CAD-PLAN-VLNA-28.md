@@ -73,7 +73,7 @@ Práce je pozastavená na větvi `claude/w27-tarify`, dokud se nenasadí opravy 
 
 **Kdo co vidí**
 - Majitel (řádek v `admins`) má vše bez omezení bez ohledu na tarif, platbu i blokaci firmy; rozhoduje databáze. Technické stropy
-  projektu platí i pro něj. Navíc vidí správu.
+  projektu platí i pro něj. Správu v MNCADu nevidí, je jen v CRM (viz „Správa licencí v CRM“ níže).
 - Ostatní vidí po přihlášení jen: **Moje práce** (i historii), **Můj účet** (firma, tarif, do kdy, spotřeba, změna hesla, odhlásit,
   odhlásit všude, stáhnout moje data, zrušit účet) a **Firemní klíč** (zadat, změnit na jiný, odebrat se z firmy). Odebrání klíče
   nemaže práci. Žádná správa, žádné cizí firmy ani lidé.
@@ -102,7 +102,7 @@ a stáhnout. Nepřihlášený nepozná změnu.
 
 ## Zapnutí (až to majitel řekne)
 Krok za krokem v [supabase-cad/TARIFY-NASAZENI.md](supabase-cad/TARIFY-NASAZENI.md): databáze, pošta s kódem, zápis správce, účet a ceny,
-zkouška na sobě a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív to jde zkusit adresou `/cad?tarif=1`.
+zkouška na sobě (platí od 28. 12.: správa v CRM, ne v MNCADu) a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív to jde zkusit adresou `/cad?tarif=1`.
 
 ## MCP server, pluginy a tarify (TA28-11, prověřeno 27. 12. 2026)
 - Dnešní MCP server bez přihlášení zůstává základem zdarma, adresa `https://www.mnastrojarna.cz/mcp` se nemění. Jeho zapnutí nic nezavírá.
@@ -266,15 +266,34 @@ Majitel: každá chyba MNCADu se zaznamená a odejde sama do Supabase (projekt C
 
 ## Obrovské sestavy a víc firem najednou (VE28, zadání majitele 28. 12. 2026) – podmínka spuštění pro zákazníky
 Zadání: obrovské sestavy bez sekání, všechno se dopočítá a současně pracuje několik firem, každá s několika konstruktéry.
-Čísla v tabulce jsou navržené cíle, ne naměřené výsledky. Bez splnění VE28-01 až 05 se zákazníkům nic nezapne.
+Čísla v tabulce jsou navržené cíle, ne naměřené výsledky.
+
+**Upřesnění majitele 28. 12. 2026:** nemusí to být celé hned. Pro začátek stačí **10–15 lidí pracujících současně** a dobré měření
+zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 02, 04 (pro 15 lidí) a 07; sestavy 3 a 10 GB a VE28-05 potom.
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | VE28-01 | Plynulé otáčení, posun a přiblížení: během pohybu se kreslí jen to, na co stačí karta, po zastavení se doplní plný detail | 3 000 různých dílů ≥ 30 snímků/s a 30 000 výskytů ≥ 20 snímků/s na běžném kancelářském počítači se skutečnou grafikou | |
 | VE28-02 | Nic neblokuje okno: otevření, vazby, kolize, řezy, výkres i export běží mimo hlavní vlákno, s průběhem a Zrušit | žádné zamrznutí okna nad 200 ms v celé zkoušce velké sestavy | |
 | VE28-03 | Všechno se dopočítá: co nezvládne prohlížeč, převezme server (SV28-01 až 04); po výpadku úloha pokračuje, neúplný výsledek se nikdy nevydává za hotový | sestavy 1, 3 a 10 GB: otevření, kolize, kusovník, výkres a STEP doběhnou, nebo přesně řeknou, co chybí a proč | |
-| VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | zátěž 5 firem × 5 konstruktérů s velkými sestavami po 8 hodin: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
+| VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | první spuštění: 3–5 firem, celkem 15 konstruktérů současně s velkými sestavami po 8 hodin; později 25 a víc: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
 | VE28-05 | Víc konstruktérů v jedné sestavě: každý upravuje jiný díl, ostatním se přenese jen změna, střet se ukáže | 5 lidí v sestavě s 3 000 díly, žádná ztracená úprava | |
+| VE28-07 | Měření zatížení: současně pracující lidé, čekání ve frontě, procesor, paměť, disk, délka a pády úloh; přehled v CRM v záložce MNCAD a včasné upozornění (např. trvale nad 70 % nebo čekání nad 30 s) | umělá zátěž upozornění spustí dřív, než to konstruktér pozná; přehled ukáže vývoj po dnech, bez obsahu modelů | |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
 
-Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
+Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 a 07 → spuštění pro prvních 15 lidí → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
+
+## Správa licencí v CRM (AD28, zadání majitele 28. 12. 2026) – mění TA28 a „Kdo co vidí“
+Přihlášení v MNCADu je **jen pro zákazníky**. Majitel se tam kvůli správě nepřihlašuje: licence, firmy a administrace jsou v CRM
+Mnástrojárny v nové záložce **MNCAD**. Z kancelářské části se mění jen tato záložka, na nic jiného se nesahá.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| AD28-01 | Záložka **MNCAD** v CRM, jen pro super admina | obchodník a zaměstnanec ji nevidí a přímá adresa i požadavek na server je odmítne | |
+| AD28-02 | Nová licence: firma, tarif, počet lidí, platnost; vydání, výměna a zrušení klíče (klíč se ukáže jednou) | zákazník klíč zadá v MNCADu a licence platí | |
+| AD28-03 | Přehled firem a lidí, spotřeba, platby, kontakt pro platby, blokace s důvodem, ceník tarifů | vše, co mělo umět rozepsané `admin.tsx` | |
+| AD28-04 | Zatížení serveru (VE28-07) a počty hlášení chyb | čísla sedí s databází MNCADu | |
+| AD28-05 | Oddělené databáze: záložka volá databázi MNCADu jen ze serveru CRM, úzkými funkcemi pro správu a vlastním tajným klíčem jen pro ně; zákaznická data CRM do MNCADu nejdou a obráceně, každý zásah má zápis kdo a kdy | klíč není v prohlížeči ani v repozitáři; únik klíče neotevře modely zákazníků | |
+| AD28-06 | Z MNCADu odstranit obrazovku správy a řádek správce v `admins` jako podmínku správy | na webu MNCADu není cesta ke správě ani pro přihlášeného | |
+
+Neomezené použití MNCADu pro majitele zůstává: běžný účet s vlastní neomezenou licencí vydanou v CRM.
