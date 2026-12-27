@@ -320,6 +320,31 @@ describe("šnek sjednocený s válcem (W27-P1-3)", () => {
     }, 180_000);
 });
 
+describe("hřídel o průměru patního válce ozubení a pak další řez (W27-P2-4)", () => {
+  // dřív: hřídel první a kolo Přidat → drážka dala neplatné těleso a objem se odebráním ZVĚTŠIL (63 229 → 63 269 mm³)
+  const D = 35; // patní průměr kola m 2 z 20
+  const shaft = (mode: string, z: number, h: number): Feature => ({ id: "h", name: "Hřídel", type: "cylinder", radius: D / 2, height: h, position: [0, 0, z], axis: "Z", mode }) as unknown as Feature;
+  const slot = (side: "x" | "y"): Feature => ({ id: "d", name: "Drážka", type: "box", size: side === "x" ? [8, 3, 120] : [3, 8, 120], position: side === "x" ? [D / 2 + 2, 0, 10] : [0, D / 2 + 2, 10], centered: true, mode: "cut" }) as unknown as Feature;
+  for (const [z, h] of [[-20, 60], [0, 60]])
+    it(`hřídel Ø35 od z = ${z}: drážka přes šev i mimo něj, obě pořadí prvků`, async () => {
+      const wheelV = vol((await build(gear("gear.spur", { m: 2, z: 20, b: 20 }))).body);
+      const whole = wheelV + Math.PI * (D / 2) ** 2 * (h - 20);
+      // drážka 3 mm od r = D/2 − 2 ven; kolo má na ose drážky mezeru zubu nebo zub → objem řezu jen z hřídele se porovná mezi pořadími
+      for (const side of ["x", "y"] as const) {
+        const a = (await build(gear("gear.spur", { m: 2, z: 20, b: 20 }), shaft("add", z, h), slot(side))).body;
+        const b = (await build(shaft("new", z, h), gear("gear.spur", { m: 2, z: 20, b: 20, mode: "add" }), slot(side))).body;
+        for (const s of [a, b]) {
+          expect(exactCheck(s).valid, side).toBe(true);
+          expect(s.solids).toHaveLength(1);
+          expect(vol(s)).toBeLessThan(whole - 400);
+          const back = (await r.importSTEP(s.blobSTEP())) as Shape;
+          expect(rel(vol(back), vol(s))).toBeLessThan(1e-6);
+        }
+        expect(rel(vol(b), vol(a)), side).toBeLessThan(1e-6);
+      }
+    }, 180_000);
+});
+
 describe("výstupy a volby těla", () => {
   it("zuby vyříznuté do válce Ø dₐ × b dají stejný objem jako hotové kolo", async () => {
     const cyl: Feature = { id: "c", name: "Válec", type: "cylinder", radius: 26, height: 20, position: [0, 0, 0], axis: "Z", mode: "new" } as unknown as Feature;

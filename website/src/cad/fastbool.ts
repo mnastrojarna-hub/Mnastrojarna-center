@@ -259,6 +259,30 @@ function overturned(simple: Shape, out: Shape): { wrapped: unknown }[] | null {
 }
 
 /**
+ * W27-P2-4: válcová plocha kolem dokola (i přeťatá drážkou), na jejímž okraji navazují další hrany (hřídel Ø = patní válec
+ * ozubení). Sjednocení ploch umí její šev přestavět tak, že těleso je neplatné a další řez mu objem dokonce zvětší – i když samo
+ * nic nespojilo.
+ */
+function seamBroken(simple: Shape, out: Shape): boolean {
+  const oc: OC = r.getOC();
+  const seamed = simple.faces.some((f) => {
+    if (f.geomType !== "CYLINDRE") return false;
+    const b = f.UVBounds;
+    return b.uMax - b.uMin > Math.PI && f.edges.length > 4;
+  });
+  if (!seamed) return false;
+  const valid = (s: Shape) => {
+    const a = new oc.BRepCheck_Analyzer(s.wrapped, true, false);
+    try {
+      return a.IsValid() as boolean;
+    } finally {
+      a.delete();
+    }
+  };
+  return !valid(simple) && valid(out);
+}
+
+/**
  * Sjednocení souplošných ploch a hran výsledku – totéž nastavení jako `SimplifyResult` booleovské operace (hrany i plochy,
  * spojování B-spline, úhlová tolerance 0,001, lineární = tolerance operace), ale s BEZPEČNÝM režimem vstupu (QA3-B11):
  * `SimplifyResult` jádra měnil sdílené plochy a hrany i u těles, ze kterých výsledek vznikl (vstupní tělesa pak byla
@@ -317,6 +341,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
         simple = unify(false, keep);
       }
     }
+    if (seamBroken(simple, out)) return out;
     if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;

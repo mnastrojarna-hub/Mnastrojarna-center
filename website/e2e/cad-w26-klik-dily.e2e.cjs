@@ -126,7 +126,7 @@ async function cylinderAt(p, d, h, z) {
 async function flow(b, k) {
   const parts = [['plochy', 'Plochy', PLOCHY], ['plech', 'Plech', PLECH], ['svarence', 'Svařence', SVARENCE]];
   for (const [part, tabName, rows] of parts) {
-    if (![...rows.map(([id]) => id), 'vystupy'].some((id) => wants(`${k}-${part}-${id}`)) && !(part === 'plech' && wants(`${k}-snek`))) continue;
+    if (![...rows.map(([id]) => id), 'vystupy'].some((id) => wants(`${k}-${part}-${id}`)) && !(part === 'plech' && (wants(`${k}-snek`) || wants(`${k}-hridel`)))) continue;
     const p = await L.openCad(b, k); // nová karta na každou část, ať se paměť jádra nesčítá
     for (const [id, prep, acts, check] of rows)
       await step(`${k}-${part}-${id}`, p, async () => {
@@ -216,6 +216,17 @@ async function flow(b, k) {
       await L.run(p, 'nový díl "Klik"\nkolo šnek m 2 q 10 l 30');
       await cylinderAt(p, 20, 40, 25);
       ok((await L.noErrors(p)) && Math.abs((await L.volume(p)) - 20.786) < 0.006, `${k}: šnek + válec klikáním ${await L.volume(p)} cm³ (správně 20,786; dřív 20,341)`);
+    });
+    // W27-P2-4: kolo přidané na hřídel Ø = patní průměr a pak drážka (dřív neplatné těleso a větší objem)
+    if (part === 'plech') await step(`${k}-hridel`, p, async () => {
+      await L.run(p, 'nový díl "Klik"\nkolo čelní m 2 z 20 b 20');
+      const v0 = await L.volume(p);
+      await L.run(p, 'nový díl "Klik"\nválec 35 60 v 0 0 -20\nkolo čelní m 2 z 20 b 20 přidat\nskica XZ: obdélník 3 120 v 17 10');
+      const v1 = await L.volume(p);
+      await L.tab(p, 'Tvorba'); await L.ribbon(p, 'extrude'); await L.peek(p, false);
+      await L.field(p, 'Vzdálenost', 3); await L.button(p, 'Odebrat'); await L.okBtn(p);
+      const v2 = await L.volume(p); const st = await L.status(p);
+      ok((await L.noErrors(p)) && /Geometrie: platná/.test(st) && Math.abs(v1 - v0 - (PI * 17.5 ** 2 * 40) / 1000) < 0.01 && v2 < v1 - 0.2, `${k}: kolo na hřídeli Ø patní + drážka klikáním: ${v1} → ${v2} cm³, geometrie platná`);
     });
     ok(p.errs.length === 0, `${k}-${part}: žádná chyba stránky ${p.errs[0] || ''}`);
     await p.context().close();
