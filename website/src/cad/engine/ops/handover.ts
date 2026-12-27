@@ -294,14 +294,14 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
     // číslo výkresu a kreslil zadání zakázky nenese: výrobní list z modelu se jimi nezastaví (jako dřív), `výkres auto` ano
     if (s === "výkres auto" && x.ok) {
       const q = runOf(ctx);
-      const last = (q.doc.drawings?.length ?? 0) - 1;
+      const last = activeSheetIndex(q.doc); // vlna 27: list, na který `výkres auto` psal – ne poslední (ten může být kontrolní)
       q.doc = { ...q.doc, drawings: q.doc.drawings?.map((w, i) => (i === last ? { ...w, options: { ...w.options, askTitle: false } } : w)) };
     }
     if (!x.ok) throw new Error(tr("výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše", s));
   }
   const { modelId } = await import("../../doc-outputs");
   const d = runOf(ctx).doc;
-  const s = d.drawings?.[d.drawings.length - 1];
+  const s = d.drawings?.[activeSheetIndex(d)];
   const mid = modelId(d);
   const cut = auto ? !!(s?.options as { section?: unknown } | undefined)?.section : section;
   sayKv(ctx, kv([["sheet", s?.name ?? "-"], ["rev", mid.rev], ["section", cut ? 1 : 0]]),

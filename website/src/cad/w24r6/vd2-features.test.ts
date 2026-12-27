@@ -258,8 +258,8 @@ describe("R4O1-11 – klín / kužel: úhel určený délkami je alternativní �
   const CONE = ['nový díl "Čep T21"', "skica XZ: čára 0 0 0 10 30 10 50 6 70 6 70 0 uzavřít", "rotovat osa X", "výkres A3 na šířku pohledy přední,levý"];
   const angAnn = (sh: { s: { annotations: readonly { type: string; kind?: string; id: string }[] } }) => sh.s.annotations.find((a) => a.type === "dim" && a.kind === "angle");
   it("klín okótovaný výškami a délkou (bez úhlu): úhel šikmé plochy splněn délkami, R8 úplná", async () => {
-    const x = await runLines([...WEDGE, "výkres dokótovat"]);
-    const ang = /(\w+) 26,57° \(úhel šikmé plochy/.exec(x.txt)?.[1];
+    const x = await runLines([...WEDGE, "výkres dokótovat", "výkres stav"]);
+    const ang = /(\w+) 26,57° \(/.exec(x.txt)?.[1]; // vlna 27: úhel šikmé plochy má nový list sám
     expect(ang).toBeDefined();
     const y = await runLines([...WEDGE, "výkres dokótovat", `výkres smazat ${ang}`, "výkres kóta svisle pohled přední 80 0 80 20", "výkres kontrola úplnosti"]);
     const sh = (await y.sheet())!;

@@ -11,9 +11,9 @@
  */
 import type { DText } from "./drawing";
 import type { Vec2 } from "./types";
+import { dimTextSize } from "./w27vykres/dim-look";
 
 export type OrdSeg = [Vec2, Vec2];
-const SIZE = 3.5;
 /** rozestup textů v řadě [mm listu] (výška písma + mezera) */
 export const ORD_PITCH = 4.4;
 /** délka zalomení vynášecí čáry před řadou [mm listu] */
@@ -36,6 +36,7 @@ export function ordinateGeom(B: Vec2, dir: "h" | "v", row: number, jog: number, 
     const knee = at(B[along], row - sgn * KNEE);
     segs.push([start, knee], [knee, end]);
   }
+  const SIZE = dimTextSize();
   // text na konci vynášecí čáry, 1 mm za řadou, osou na čáře
   const t = row + sgn * 1;
   const text: DText =

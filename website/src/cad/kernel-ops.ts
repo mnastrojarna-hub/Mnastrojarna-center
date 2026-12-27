@@ -16,12 +16,13 @@ import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
-import { makeSmartDrawing } from "./drawing-dims";
+import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
+import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
 import { onDrawStep } from "./w27velky/progress";
-import { dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -290,9 +291,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "asmPartJob": {
         const doc = m.source.kind === "asm" ? m.source.doc : sourceDoc(m.source);
-        const res = await asmPartJob(doc, m);
+        const res = await asmPartJob(doc, m, m.source);
         if (m.drop) dropPartData(m.source);
-        reply(post, m, res, res?.step ? [res.step.buffer as ArrayBuffer] : []);
+        reply(post, m, res, res?.step ? [...new Set([res.step, ...(res.steps ?? [])].map((x) => x.buffer as ArrayBuffer))] : []);
         break;
       }
       case "stepStats":
@@ -491,6 +492,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         let buf: ArrayBuffer;
         try {
           buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+          // MG27-10: barvy dílů, těles a ploch
+          if (m.format === "step") {
+            const painted = await paintStepOf(m.doc, new Uint8Array(buf), b);
+            buf = painted.buffer.slice(painted.byteOffset, painted.byteOffset + painted.byteLength) as ArrayBuffer;
+          }
         } finally {
           b.delete();
         }
@@ -596,7 +602,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
         const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
-        reply(post, m, brep ? { ...out, brep } : out);
+        const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
+        reply(post, m, brep ? { ...full, brep } : full);
         break;
       }
       default: {

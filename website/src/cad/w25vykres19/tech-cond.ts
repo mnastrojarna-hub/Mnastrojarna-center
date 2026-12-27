@@ -7,7 +7,7 @@
 import { tr } from "../i18n";
 
 const NEG = String.raw`(?:zákaz\w*|bez|nepřípustn\w*|nesmí|no|without|free\s+of|keine?|ohne|frei\s+von|verboten)`;
-const DEFECT = String.raw`(?:rys(?:ek|ky|ka|ek)?|rýh\w*|vrub\w*|škráb\w*|poškráb\w*|důlk\w*|otlak\w*|scratch\w*|notch\w*|nick\w*|score\s+marks?|dents?|kerb\w*|rief\w*|kratzer\w*|druckstell\w*)`;
+const DEFECT = String.raw`(?:rys(?:ek|ky|ka|ek)?|rýh\w*|vrub\w*|škráb\w*|poškráb\w*|důlk\w*|otlak\w*|scratch\w*|notch\w*|nick\w*|score\s+marks?|dents?|vad\p{L}*|trhlin\p{L}*|prasklin\p{L}*|vryp\p{L}*|p[óo]r(?:ů|y|ovit\p{L}*)|staženin\p{L}*|defects?|cracks?|pores?|\p{L}*fehler\p{L}*|\p{L}*riss\p{L}*|poren|lunker\p{L}*|kerb\w*|rief\w*|kratzer\w*|druckstell\w*)`;
 const DEFECT_RE = new RegExp(String.raw`(?:^|[\s,;:(])${NEG}(?:\s+\p{L}+){0,2}?\s+${DEFECT}(?=$|[\s,;.)])`, "iu");
 
 /** text zakazuje povrchové vady (rysky, vruby, rýhy, škrábance…) → technická podmínka, ne povrchová úprava */

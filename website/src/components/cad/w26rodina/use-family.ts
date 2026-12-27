@@ -21,6 +21,7 @@ import { drawingKey, drawingLabel, drawingSets } from "@/cad/drawing-sets";
 import { failText, recordExportFailure } from "@/cad/export-failures";
 import { linkForTab, originName, staleCopies, type AsmLookup, type PartLookup } from "@/cad/asm-refresh";
 import { familyCards, familyMembers, latestRecords, recordState, revisionFileName, stepIn, updatePlan, type CardTab, type Member, type MemberId, type UpdateItem } from "@/cad/w26rodina/family";
+import { paintDoc } from "@/cad/asm-color";
 import { internBlobs } from "@/cad/blobs";
 import { isAutomation } from "@/lib/automation";
 import { pickSaveTarget, writeSaved, type SavedFile } from "@/lib/save-file";
@@ -32,6 +33,9 @@ import type { RunTracker } from "@/cad/engine/run-queue";
 import type { CardsProps, StripProps } from "./family-bar";
 import { bindRecords, diskState, linkOf, mayWrite, setLink } from "./file-links";
 import { sheetMemory } from "./view-memory";
+import { OpCancelled, queueOp, type OpAction } from "@/cad/w27oznameni/ops";
+import { fileButtons } from "../w27oznameni/save-op";
+import { discardEmptyTarget } from "../export-discard";
 
 type Tab = { id: string; kind: CardTab["kind"]; title: string; docId: string; hist: { present: CadDoc }; srcTabId?: string };
 type Stack = { asm: CadDoc; key: string }[];
@@ -57,7 +61,7 @@ export type FamilyEnv = {
   runs: RunTracker;
   exportDeps: (mime?: string) => ExportRunDeps;
   extras: () => DrawingExtras;
-  wait: (what: string) => Promise<boolean>;
+  wait: (what: string, title?: string) => Promise<boolean>;
   flush: () => void;
   run: (text: string) => Promise<unknown>;
   partOf: PartLookup;
@@ -188,7 +192,7 @@ export function useFamily(env: FamilyEnv) {
       const only = imports.length === 1 ? imports[0] : undefined;
       const f = { id: only?.id ?? Math.random().toString(36).slice(2, 10), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) } as Feature;
       if (!asked && !only && cur.features.length && !(await askConfirm(tr("Načíst tvar ze souboru {0}?", file.name), { body: tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky."), ok: tr("Načíst") }))) return;
-      E.current.commitWith((d) => internBlobs({ ...d, features: only ? d.features.map((x) => (x.id === only.id ? f : x)) : [f] }));
+      E.current.commitWith((d) => internBlobs({ ...d, ...paintDoc(res.paint), features: only ? d.features.map((x) => (x.id === only.id ? f : x)) : [f] }));
       if (own) {
         const at = new Date().toISOString();
         const l = linkOf(own);
@@ -242,7 +246,7 @@ export function useFamily(env: FamilyEnv) {
   const extrasOf = () => E.current.extras();
 
   /** jeden soubor do cíle; vrací text chyby, nebo null */
-  const produce = async (d: CadDoc, key: string, r: Pick<ExportRecord, "what" | "format" | "sheets">, target: SavedFile, mode: "auto" | "click"): Promise<string | null> => {
+  const produce = async (d: CadDoc, key: string, r: Pick<ExportRecord, "what" | "format" | "sheets">, target: SavedFile, mode: "auto" | "click", onData?: (data: BlobPart, mime: string) => void): Promise<string | null> => {
     const env0 = E.current;
     const fail = (error: string, phase?: string) => {
       env0.record(key, (cur) => recordExportFailure(cur, { format: r.format, file: target.name, state: "error", error, modelRev: modelId(d).rev, ...(phase ? { phase } : {}) }));
@@ -262,6 +266,7 @@ export function useFamily(env: FamilyEnv) {
       const f = await makeDrawingFile(d, r.format as DrawingExportFormat, r.sheets ?? [], extrasOf());
       if (f.mismatch) return fail(tr("soubor neodpovídá listu: {0}", f.mismatch));
       if (f.lost.length && mode === "auto") return tr("{0} se sám nepřepsal: kóty bez opory v modelu ({1})", formatName(r.format), f.lost.slice(0, 3).join(", "));
+      onData?.(f.data as BlobPart, f.mime);
       await writeSaved(target, f.data as BlobPart, f.mime);
       // přepočítané listy zapsat, jen když je mezitím nikdo neupravil (ani rozepsaně v otevřeném výkresu)
       if (f.drawings) {
@@ -271,6 +276,7 @@ export function useFamily(env: FamilyEnv) {
       env0.record(key, (cur) => recordExport(cur, { what: "drawing", format: r.format, file: target.name, sheets: f.sheets, sheetSig: f.sheetSig, from: d, ...(f.rev ? { rev: f.rev } : {}) }).doc);
       return f.lost.length ? tr("⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}", target.name, f.lost.slice(0, 3).join(", ")) : null;
     } catch (e) {
+      if (e instanceof OpCancelled) throw e;
       return fail(failText(e));
     }
   };
@@ -405,17 +411,34 @@ export function useFamily(env: FamilyEnv) {
     const base = safeName(d.name) + (drawingSets(d).length > 1 ? `_${safeName(drawingLabel(group))}` : "");
     const many = sheets.length > 1 && format !== "pdf";
     const target = await pickSaveTarget(many ? `${base}_vykres_${format}_listy.zip` : `${base}_vykres.${format}`, format === "pdf" ? "application/pdf" : many ? "application/zip" : "application/octet-stream");
-    if (!target || running.current) return;
-    running.current = true;
-    setBusy(tr("Vytvářím {0}…", formatName(format)));
-    try {
-      if (!(await env0.wait(tr("export {0}", formatName(format))))) return;
-      const err = await produce(E.current.present(), env0.key(), { what: "drawing", format, sheets }, target, "click");
-      env0.flash(err ?? tr("Uloženo: {0}", target.name));
-    } finally {
-      running.current = false;
-      setBusy(null);
-    }
+    if (!target) return;
+    const key = env0.key();
+    // každý soubor má svůj řádek a pořadí ve frontě; dřív se druhé klepnutí během prvního souboru beze slova zahodilo (OK27-08)
+    let written = false;
+    await queueOp("drawing", { title: `${formatName(format)} · ${target.name}`, kernel: ["drawing", "build", "asmParts"] }, async (h, alive) => {
+      for (; running.current; alive()) await new Promise((r) => setTimeout(r, 120));
+      running.current = true;
+      setBusy(tr("Vytvářím {0}…", formatName(format)));
+      let actions: OpAction[] = [];
+      try {
+        if (!(await env0.wait(tr("export {0}", formatName(format)), `${formatName(format)} · ${target.name}`))) return h.cancelled();
+        alive();
+        const now = E.current.key() === key ? E.current.present() : d; // mezitím přepnutá záložka: soubor je z dokumentu, kde vznikl požadavek
+        const err = await produce(now, key, { what: "drawing", format, sheets }, target, "click", (data, mime) => {
+          alive();
+          written = true;
+          h.set({ cancel: undefined, text: tr("zápis souboru") });
+          actions = fileButtons({ name: target.name, mime, data });
+        });
+        if (!err) h.done({ text: tr("Uloženo: {0}", target.name), actions });
+        else if (err.startsWith("⚠")) h.warn({ text: err, actions });
+        else h.fail(err);
+      } finally {
+        running.current = false;
+        setBusy(null);
+      }
+    });
+    if (!written) void discardEmptyTarget(target);
   };
 
   const openFile = async (r: ExportRecord) => {

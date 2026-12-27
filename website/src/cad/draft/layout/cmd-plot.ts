@@ -3,6 +3,7 @@
  * model (okno / rozsah v měřítku); výstup PDF (vektorově), PNG (rastr v DPI), SVG. V GUI bez zadání otevře panel Tisk
  * s náhledem; textem vrací soubor v `results[].data.file` (base64 / text) a údaje tisku v `data.plot`.
  */
+import { purposeOnPage } from "../../w27rucne/manual-draft";
 import { tr } from "../../i18n";
 import { registerCommand, type CmdCtx } from "../commands";
 import type { DraftModel, Vec2 } from "../model";
@@ -89,6 +90,9 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
 
 /** stránky tisku podle požadavku (rozvržení s výchozím stylem z vzhledu stránky) */
 export function plotPages(m: DraftModel, req: PlotRequest): PlotPage[] {
+  return pagesOf(m, req).map((p) => purposeOnPage(m, p)); // MG27-13: účel ručně kresleného listu na okraji
+}
+function pagesOf(m: DraftModel, req: PlotRequest): PlotPage[] {
   const one = (id: string): PlotPage => {
     const l = findLayout(m, id)!;
     const o: PlotOpts = { ...req, style: req.style ?? (isCtb(m, l.plot?.styleTable) ? "ctb" : styleFromTable(l.plot?.styleTable)), lineweights: req.lineweights ?? l.plot?.lineweights !== false };

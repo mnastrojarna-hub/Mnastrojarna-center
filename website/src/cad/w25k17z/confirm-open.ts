@@ -23,5 +23,9 @@ export function confirmPrefixes(): string[] {
 
 /** otevřený bod je „k potvrzení“ (nedělá z předání BLOKOVÁNO) */
 export function isConfirmOpen(text: string): boolean {
-  return confirmPrefixes().some((p) => text.startsWith(p));
+  // vlna 27: u dokumentu s více listy má bod před sebou „List „…“: “ – návrh k potvrzení kvůli tomu nesmí předání blokovat
+  const [a, b] = tr("List „{0}“", "\u0000").split("\u0000");
+  const cut = text.startsWith(a!) ? text.indexOf(`${b}: `, a!.length) : -1;
+  const t = cut > 0 ? text.slice(cut + b!.length + 2) : text;
+  return confirmPrefixes().some((p) => t.startsWith(p));
 }

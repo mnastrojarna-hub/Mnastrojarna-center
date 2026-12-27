@@ -132,13 +132,18 @@ export const springStopTerm = (s: SpringTerm): Term => ({
   lim: { g: s.seat, ...(s.solid !== undefined ? { min: s.solid } : {}), eq: () => [] },
 });
 
+/** komponenty vazby */
+export const mateComps = (m: Mate): string[] => [m.a, m.b, m.c, m.d].flatMap((x) => (x ? [x.compId] : []));
+
 /** Tvrdý člen vazby; u meze (Mez vzdálenosti / úhlu, Drážka bez polohy) s popisem pro aktivní množinu. */
 export function mateTerm(m: Mate, ctx: KinCtx, r: () => number[] = () => kinResidual(m, ctx) ?? []): Term {
-  if (!isLimitMate(m)) return { id: m.id, r };
+  const on = mateComps(m);
+  if (!isLimitMate(m)) return { id: m.id, r, on };
   const x0 = limitGap(m, ctx);
   return {
     id: m.id,
     r,
+    on,
     lim: { g: () => limitGap(m, ctx)?.g ?? null, ...(x0?.min !== undefined ? { min: x0.min } : {}), ...(x0?.max !== undefined ? { max: x0.max } : {}), eq: () => eqResidual(m, ctx), k: x0?.unit === "°" ? L / DEG : 1 },
   };
 }
@@ -159,7 +164,7 @@ export const springEnergyTerm = (s: SpringTerm): Term => ({
  * na jednotku hodnoty (u úhlu L/DEG). Řešič s měkkými členy s ní pracuje jako s aktivní množinou (aktivní mez = rovnost, neaktivní =
  * jen orientace) – jednostranný zbytek se zlomem by Levenbergův–Marquardtův řešič neustále přeskakoval a nedokonvergoval.
  */
-export type Term = { id: string; r: () => number[]; lim?: { g: () => number | null; min?: number; max?: number; eq: () => number[]; k?: number } };
+export type Term = { id: string; r: () => number[]; /** komponenty, na kterých člen závisí (vlna 27: nezávislé mechanismy se řeší zvlášť); bez údaje = na všech */ on?: string[]; lim?: { g: () => number | null; min?: number; max?: number; eq: () => number[]; k?: number } };
 export type StepTerms = { hard: Term[]; drive: Term[]; soft: Term[] };
 export type StepOutcome<T = unknown> = {
   status: "ok" | "stopped" | "invalid";
@@ -203,6 +208,49 @@ function leastChange(poses: Map<string, Pose>, vars: SolveVar[], from: Map<strin
 }
 
 /**
+ * Nezávislé mechanismy kroku (vlna 27): skupiny neznámých, které nespojuje žádný člen. Cena řešiče je součet cen skupin, takže
+ * řešení po skupinách je totéž, ale 17 nezávislých pohonů nestojí 17² výpočtů zbytků (sestava 422 dílů: 17 s → 1 s na studii).
+ * null = jediná skupina, nebo člen bez údaje, na čem závisí.
+ */
+type Part = { vars: SolveVar[]; r: () => number[] };
+const partsOf = new WeakMap<StepTerms, { vars: SolveVar[]; parts: Part[] | null }>();
+function independent(vars: SolveVar[], T: StepTerms, groups?: RigidGroups): Part[] | null {
+  const known = partsOf.get(T);
+  if (known?.vars === vars) return known.parts;
+  const terms = [...T.hard, ...T.drive];
+  const calc = (): Part[] | null => {
+    if (vars.length < 2 || terms.some((t) => !t.on)) return null;
+    const up = new Map(vars.map((v) => [v.id, v.id] as const));
+    const top = (id: string): string => {
+      let x = id;
+      while (up.get(x) !== x) x = up.get(x)!;
+      return x;
+    };
+    const rootsOf = (t: Term) => t.on!.map((id) => groups?.rootOf.get(id) ?? id).filter((id) => up.has(id));
+    for (const t of terms) {
+      const ids = rootsOf(t);
+      for (const id of ids) up.set(top(id), top(ids[0]!));
+    }
+    const by = new Map<string, { vars: SolveVar[]; terms: Term[] }>();
+    for (const v of vars) {
+      const k = top(v.id);
+      const p = by.get(k) ?? { vars: [], terms: [] };
+      p.vars.push(v);
+      by.set(k, p);
+    }
+    if (by.size < 2) return null;
+    for (const t of terms) {
+      const id = rootsOf(t)[0];
+      if (id) by.get(top(id))!.terms.push(t);
+    }
+    return [...by.values()].map((p) => ({ vars: p.vars, r: vec(p.terms) }));
+  };
+  const parts = calc();
+  partsOf.set(T, { vars, parts });
+  return parts;
+}
+
+/**
  * Krok s prioritou tvrdé ≫ pohon ≫ měkké (viz hlavička modulu). `poses` = počáteční odhad (předchozí krok / dokument) – po návratu
  * výsledná poloha kroku (u neplatného kroku nezměněná = poslední platná). `describe(ids)` se zavolá v poloze konfliktu.
  */
@@ -233,7 +281,15 @@ export function solveStep<T = unknown>(
       settle(poses, vars, T.hard, (H) => () => [...vec(H)(), ...drive()], { maxIter: it + 60, groups });
       cleaned = true;
     }
-  } else solvePoses(poses, vars, () => [...hard(), ...drive()], { maxIter: it, groups });
+  } else {
+    const parts = independent(vars, T, groups);
+    if (parts) {
+      for (const p of parts) solvePoses(poses, p.vars, p.r, { maxIter: it, groups });
+      if (worst(T.hard) <= CONFLICT_TOL && worst(T.drive) <= CONFLICT_TOL) return { status: "ok", blocking: [], short: [] };
+      restore(); // některý mechanismus stojí na mezi: rozhodnutí o konfliktu nad celou soustavou beze změny
+    }
+    solvePoses(poses, vars, () => [...hard(), ...drive()], { maxIter: it, groups });
+  }
   if (worst(T.hard) <= CONFLICT_TOL && worst(T.drive) <= CONFLICT_TOL) {
     // měkké členy neurčují volné stupně volnosti: poloha = nejmenší změna od počátečního odhadu na tytéž hodnoty měkkých členů
     const least = soft ? leastChange(poses, vars, snap, T.hard, T.drive, T.soft, { maxIter: it, groups }) : true;

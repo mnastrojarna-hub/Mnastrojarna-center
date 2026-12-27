@@ -140,8 +140,10 @@ async function exportCmd(ctx: OpCtx, d: CadDoc, file?: string): Promise<void> {
   if (!entry && !rows.length) throw new Error(tr("kolize export: sestava ještě nebyla zkontrolována – nejdřív „kolize“ nebo pohybová studie s kolizemi"));
   if (entry?.sig && entry.sig !== clashSig(d)) coded(ctx, "clash.stale", { args: [entry.at] });
   const name = (file || `${d.name}-kolize.csv`).replace(/^.*[\\/]/, "").replace(/(?:\.csv)?$/i, ".csv");
-  const f = await ctx.host.files.write({ name, mime: "text/csv", data: new TextEncoder().encode(clashCsv(rows)), doc: d.name, format: "csv" });
-  f.check = { ok: true, text: tr("tabulka kolizí – {0} řádků", rows.length) };
+  const data = new TextEncoder().encode(clashCsv(rows));
+  const f = await ctx.host.files.write({ name, mime: "text/csv", data, doc: d.name, format: "csv" });
+  f.check = (await import("../../w27hlaseni/table-readback")).checkTableCsv(data, rows.length);
+  if (!f.check.ok) coded(ctx, "out.check-failed", { text: f.check.text });
   sayKv(ctx, `file="${f.name}" rows=${rows.length}`, tr("✓ tabulka kolizí uložena: {0} ({1} řádků)", f.name, rows.length));
 }
 

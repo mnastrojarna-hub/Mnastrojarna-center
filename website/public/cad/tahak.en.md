@@ -35,10 +35,10 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 `save` · `export step` · `export script` · `share` · `link` (address again; ⚠ share.stale → share again) · CLI `--formats step,pdf,dxf`, `--share`, `--live` (join a live session). Elsewhere (storage): `share days 30` · `export step link`
 
 ## 2D drawing
-`2d new "P"` · `2d line 0,0 100,0` · `2d fixscale ratio 2` · `2d export dwg`
+`2d new "P"` · `2d line 0,0 100,0` · `2d export dwg` (from 3D: drawing auto)
 
 ## Check against a reference
-Elsewhere (CLI --files): `open "z.dwg"` · `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
+Elsewhere (--files): `open "z.dwg"` · `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
 
 ## Strict mode and help
 `strict` (⚠ = STOP) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)

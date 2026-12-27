@@ -247,7 +247,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     out: { kind: "dir", dir: outDir },
     resume,
     saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
-    ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd)), // kolo 18 (OB18-05): zakázka ze značky
+    ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd, outDir)), // kolo 18 (OB18-05): zakázka ze značky
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
     ...(liveBox ? { liveBox: { ...liveBox, ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
@@ -310,7 +310,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   if (hb && !a.json) io.stdout(hb);
   // vlna 26 (M26-01 doplněk): ke každému krátkému odkazu běhu obrázek QR do výstupní složky
   if (outcome.report.shares?.length || outcome.report.share) for (const l of (await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, outDir, io.cwd)).lines) (a.json ? io.stderr : io.stdout)(l);
-  if (!a.verifyOnly) for (const l of (await import("../w27motogo-hints")).runHints(outcome.report, script)) io.stderr(l); // vlna 27 (MG27-06, MG27-08)
+  if (!a.verifyOnly) for (const l of (await import("../w27motogo-hints")).runHints(outcome.report)) io.stderr(l); // vlna 27 (MG27-08)
   for (const l of auto) io.stderr(l);
   const hint = a.verifyOnly || a.noSession ? null : cs.continueHint(outDir, a.script);
   if (hint) io.stderr(hint);

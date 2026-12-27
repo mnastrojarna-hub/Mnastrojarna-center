@@ -189,6 +189,7 @@ export function docSummaryOf(doc: CadDoc, res: BuildResult | null, asm?: AsmStat
     if (asm?.volume != null) s.volume_mm3 = asm.volume;
     if (asm?.massKg != null) s.mass_kg = asm.massKg;
     if (asm?.massUnknown) s.mass_unknown = asm.massUnknown;
+    if (asm?.massAssumed) s.mass_assumed = asm.massAssumed;
     if (asm?.bbox) s.bbox = asm.bbox;
     const m = matesCount(doc, asm?.mates);
     if (m) s.mates = m;

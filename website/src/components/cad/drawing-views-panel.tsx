@@ -17,13 +17,13 @@ import { splitSuffix } from "@/cad/drawing-agent";
 import { dimTolDeviations, dimTolOf, fmtDimTol, parseDimTol, type DimTol } from "@/cad/dim-tol";
 import { nearestPreferredFit, parseTolArg, PREFERRED_HOLE, PREFERRED_SHAFT } from "@/cad/drawing-tolrules";
 import { dimValue } from "@/cad/drawing-marks";
-import { nextViewLetter, viewNameOf } from "@/cad/drawing-views-agent";
+import { cutKindText, cutName, nextRevolvedLabel, nextViewLetter, viewNameOf } from "@/cad/drawing-views-agent";
 import { projectFrom, withViewOpt } from "@/cad/w27vykres/view-cmd";
 import { rect4 } from "@/cad/w27vykres/view-geom";
 import { uid, type DrawingAnnotation, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 
-export type ViewTool = "project" | "aux" | "crop" | "break" | "stepped" | "aligned" | "bo" | "bo1" | "dwin";
+export type ViewTool = "project" | "aux" | "crop" | "break" | "stepped" | "aligned" | "removed" | "revolved" | "bo" | "bo1" | "dwin";
 export const VIEW_TOOLS: { id: ViewTool; label: () => string; hint: () => string }[] = [
   { id: "project", label: () => tr("Promítnout"), hint: () => tr("klik na pohled, pak klik na stranu, kam se má promítnout další pohled (jde i táhnout)") },
   { id: "crop", label: () => tr("Výřez"), hint: () => tr("částečný pohled: 2 protilehlé rohy oblasti, která má na listu zůstat") },
@@ -31,6 +31,8 @@ export const VIEW_TOOLS: { id: ViewTool; label: () => string; hint: () => string
   { id: "aux", label: () => tr("Pomocný pohled"), hint: () => tr("pohled kolmo na šikmou plochu: klik na její hranu v pohledu, pak umístění (Enter = zarovnaně)") },
   { id: "stepped", label: () => tr("Zalomený řez"), hint: () => tr("body čáry řezu v pohledu (úseky se přichytí vodorovně / svisle), Enter = hotovo") },
   { id: "aligned", label: () => tr("Natočený řez"), hint: () => tr("3 body: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena") },
+  { id: "removed", label: () => tr("Vynesený průřez"), hint: () => tr("jen řezná plocha vedle pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)") },
+  { id: "revolved", label: () => tr("Sklopený průřez"), hint: () => tr("řezná plocha otočená přímo do pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)") },
   { id: "bo", label: () => tr("Částečný řez"), hint: () => tr("body oblasti v pohledu (≥ 3), Enter nebo klik na první bod = hotovo") },
   { id: "bo1", label: () => tr("Částečný řez 1 klikem"), hint: () => tr("klik do pohledu na místo, které má řez ukázat – oblast kolem bodu do poloviny hloubky dílu (C3)") },
   { id: "break", label: () => tr("Přerušení"), hint: () => tr("2 kliky v pohledu: začátek a konec vynechané části (směr podle delšího posunu)") },
@@ -92,7 +94,7 @@ export function useViewTools(p: Params) {
   const pv = view ? views.find((v) => v.key === view) ?? null : null;
   /** vodorovné / svislé úseky zalomeného řezu (do ~10°) */
   const ortho = (last: Vec2 | undefined, q: Vec2): Vec2 => {
-    if (!last || tool !== "stepped") return q;
+    if (!last || (tool !== "stepped" && tool !== "removed" && tool !== "revolved")) return q;
     const dx = q[0] - last[0];
     const dy = q[1] - last[1];
     if (Math.abs(dy) < Math.abs(dx) * 0.18) return [q[0], last[1]];
@@ -114,6 +116,18 @@ export function useViewTools(p: Params) {
     const label = nextViewLetter(p.opts);
     p.set("cuts", [...(p.opts.cuts ?? []), { id: uid(), label, parent: view, kind, pts: list }]);
     done(tr("Řez {0}–{0} vložen.", label));
+  };
+  /** průřez jedním místem: druhý klik na totéž místo = čára napříč kratším rozměrem pohledu, jinak směrem kliku; čára vede přes celý pohled */
+  const createProfile = (form: "removed" | "revolved", v: PlacedView, a: Vec2, b: Vec2) => {
+    const same = Math.hypot(b[0] - a[0], b[1] - a[1]) * v.s < Math.max(3, tol);
+    const down = same ? v.w >= v.h : Math.abs(b[1] - a[1]) >= Math.abs(b[0] - a[0]);
+    const slanted = !same && Math.min(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) > 1e-6;
+    const r = (n: number) => Math.round(n * 100) / 100;
+    const list: Vec2[] = slanted ? [a, b] : down ? [[r(a[0]), v.y0], [r(a[0]), v.y0 + v.h]] : [[v.x0, r(a[1])], [v.x0 + v.w, r(a[1])]];
+    const label = form === "revolved" ? nextRevolvedLabel(p.opts) : nextViewLetter(p.opts);
+    p.set("cuts", [...(p.opts.cuts ?? []), { id: uid(), label, parent: v.key, kind: "stepped", pts: list, form }]);
+    done(form === "revolved" ? tr("Průřez sklopen do pohledu – jde po něm táhnout.") : tr("Průřez {0}–{0} vložen.", label));
+    p.onMade?.(`cut:${label}`);
   };
   const createBo = (list: Vec2[]) => {
     if (!view) return;
@@ -206,6 +220,7 @@ export function useViewTools(p: Params) {
       if (Math.hypot(first[0] - q[0], first[1] - q[1]) < tol) return createBo(pts);
     }
     const next = [...pts, local];
+    if ((tool === "removed" || tool === "revolved") && next.length === 2) return createProfile(tool, v0, next[0], next[1]);
     if (tool === "aligned" && next.length === 3) return createCut("aligned", next);
     if ((tool === "crop" || tool === "dwin") && next.length === 2) {
       const [a, b] = next;
@@ -356,13 +371,15 @@ export function ViewToolsSection({ opts, set }: { opts: DrawingOptions; set: Par
       ))}
       {(opts.cuts ?? []).map((c, i) => (
         <div key={c.id} data-cut-row={c.label} className="flex items-center gap-2 text-[12px]">
-          <span className="w-16 shrink-0 font-semibold">{`${c.label}–${c.label}`}</span>
+          <span className="w-16 shrink-0 font-semibold">{cutName(c)}</span>
           <span className="min-w-0 truncate text-ink-700/55">
-            {c.kind === "stepped" ? tr("zalomený") : tr("natočený")} · {viewLabel(c.parent)}
+            {cutKindText(c)} · {viewLabel(c.parent)}
           </span>
-          <Tick checked={!!c.flip} onChange={(v) => upd("cuts", i, { flip: v })} title={tr("Pohled na řez z druhé strany")}>
-            {tr("otočit")}
-          </Tick>
+          {c.form !== "revolved" && (
+            <Tick checked={!!c.flip} onChange={(v) => upd("cuts", i, { flip: v })} title={tr("Pohled na řez z druhé strany")}>
+              {tr("otočit")}
+            </Tick>
+          )}
           <Del title={tr("Smazat řez")} onClick={() => del("cuts", i)} />
         </div>
       ))}

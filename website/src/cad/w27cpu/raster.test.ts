@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { balance, CPU_LEVELS, CpuServer, CpuTuner, F_OPEN, readItems, ROW } from "./protocol";
+import { facePaint } from "@/components/cad/w27velke/cpu-paint";
 import { CpuRaster, type CpuGeo, type CpuItem, type CpuView } from "./raster";
 
 /** krychle o hraně 2 se středem v počátku, hrany jako úsečky */
@@ -55,6 +56,29 @@ describe("rasterizér 3D okna bez grafické karty", () => {
         const hull = THREE.ShapeUtils.area(convex(pts).map(([x, y]) => new THREE.Vector2(x, y)));
         expect(Math.abs(ink(px) - Math.abs(hull))).toBeLessThan(Math.abs(hull) * 0.04);
       }
+  });
+
+  it("díl s obarvenou plochou: ta plocha má svou barvu, ostatní barvu dílu (i při ořezu)", () => {
+    const g = cube();
+    const rgb = new Float32Array(g.pos.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)); // modrý díl
+    for (let i = 16; i < 20; i++) rgb.set([1, 0, 0], i * 3); // plocha −Z krychle BoxGeometry je 20–23, +Z 16–19 (vidět shora)
+    g.paint = facePaint(rgb, g.idx);
+    expect(g.paint!.colors).toHaveLength(2);
+    for (const clip of [null, [0, 0, -1, 0.9] as [number, number, number, number]]) {
+      const v = view({ clip });
+      const r = new CpuRaster();
+      r.geos.set(1, g);
+      r.items = [at(0, 0, 0, { c: [1, 1, 1], flat: true })];
+      const px = new Uint32Array(v.w * v.h);
+      r.render(v, 0, v.h, px);
+      const blue = px.reduce((n, x) => n + (((x >> 16) & 255) > 150 && (x & 255) < 90 ? 1 : 0), 0);
+      const all = px.reduce((n, x) => n + (x >>> 24 ? 1 : 0), 0);
+      const hot = px.reduce((n, x) => n + ((x & 255) > 150 && ((x >> 16) & 255) < 90 ? 1 : 0), 0);
+      expect(blue).toBeGreaterThan(200);
+      expect(blue + hot).toBe(all); // nic bílého
+      if (!clip) expect(hot).toBeGreaterThan(100);
+      else expect(hot).toBe(0); // víko je uříznuté
+    }
   });
 
   it("pruhy dají přesně tentýž obraz jako celek", () => {

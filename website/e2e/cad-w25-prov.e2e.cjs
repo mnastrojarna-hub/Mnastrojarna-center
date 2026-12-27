@@ -51,6 +51,9 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   ok(!!url, `odkaz vznikl (${url.length} znaků)`);
   const q = await page();
   await start(q, url.replace(/^https?:\/\/[^/]+/, BASE));
+  // vlna 27 (OK27-10): původ je v nízkém pruhu pod „Podrobnosti“
+  const vic = (x) => x.locator('[data-info-bar="share"] [data-info-more]').click({ timeout: 30000 });
+  await vic(q);
   const badge = q.locator('[data-testid="share-origin"]').first();
   await badge.waitFor({ timeout: 30000 }).catch(() => {});
   const claimed = await badge.innerText().catch(() => '');
@@ -80,6 +83,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   fs.writeFileSync(S + 'c-share.txt', `${st}\n---\n${sh2}`);
   const r = await page();
   await start(r, url2.replace(/^https?:\/\/[^/]+/, BASE));
+  await vic(r);
   const badge2 = r.locator('[data-testid="share-origin"]').first();
   await badge2.waitFor({ timeout: 30000 }).catch(() => {});
   const claimed2 = await badge2.innerText().catch(() => '');
@@ -93,6 +97,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   // ═══ d) telefon ═══
   const m = await page({ width: 390, height: 844 });
   await start(m, url.replace(/^https?:\/\/[^/]+/, BASE));
+  await vic(m);
   const mb = m.locator('[data-testid="share-origin"]').first();
   await mb.waitFor({ timeout: 30000 }).catch(() => {});
   const box = await mb.boundingBox().catch(() => null);

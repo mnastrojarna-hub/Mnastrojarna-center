@@ -7,6 +7,8 @@ import { testKit } from "../w26vykres/testkit";
 
 const NOTES = ["Vyvážit při 12 345 ot/min", "Rozměr 24,5 ±0,05 měřit při 20 °C", "Úhel 30° ±0,2° dle šablony", "Osa díry 1 ±0,02 k ploše A"];
 const DEFECT = "Povrch bez rysek, otlaků a stop";
+/** vlna 27: další slova zákazu vad (dřív ✗ povrchová úprava) */
+const DEFECTS = [DEFECT, "Bez povrchových vad", "Povrch bez trhlin a vrypů", "Odlitek bez pórů"];
 
 describe("poznámky v přísném režimu zakázky", async () => {
   const kit = await testKit();
@@ -14,7 +16,7 @@ describe("poznámky v přísném režimu zakázky", async () => {
 
   for (const strict of [false, true])
     it(`výkres z modelu${strict ? " (přísně)" : ""}`, async () => {
-      for (const n of [...NOTES, DEFECT]) {
+      for (const n of [...NOTES, ...DEFECTS]) {
         const x = await kit(['zakázka začít model "Kryt"', ...(strict ? ["přísně"] : []), 'nový díl "Kryt"', "kvádr 60 40 10", "materiál 1.0577", "výkres A4", `výkres poznámka "${n}"`]);
         expect(bad(x), `${n}`).toEqual([]);
         expect(x.r.entries.some((e) => /stop/.test(e.code ?? ""))).toBe(false);
@@ -25,7 +27,7 @@ describe("poznámky v přísném režimu zakázky", async () => {
     }, 300_000);
 
   it("samostatný 2D výkres (přísně)", async () => {
-    for (const n of [...NOTES, DEFECT]) {
+    for (const n of [...NOTES, ...DEFECTS]) {
       const x = await kit(['zakázka začít "Kryt"', "přísně", '2d nový "Kryt" mm', "2d obdélník 0,0 80,50", `2d text 5,60 3 0 "${n}"`, "2d kružnice 20,25 6"]);
       expect(bad(x), `${n}`).toEqual([]);
       const s = JSON.stringify(x.doc!.draft);

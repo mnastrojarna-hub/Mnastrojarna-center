@@ -159,8 +159,8 @@ describe("záložní zápisy a ověření", () => {
   it("název, který je zároveň slovem volby („Střed“), se nezapíše chybně", () => {
     const d = part("N", [{ id: "b", name: "Střed", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" }]);
     const r = docToScript(d);
-    // „kvádr 10 10 10 název "Střed"“ by parser četl jako vystředěný kvádr → vlastní příkaz bez názvu a přejmenování
-    expect(body(r.text).slice(1)).toEqual(["kvádr 10 10 10", 'přejmenovat poslední na "Střed"']);
+    // MG27-11: název v uvozovkách je vždy text (dřív z „název "Střed"“ vznikl vystředěný kvádr a zápis musel přejmenovávat)
+    expect(body(r.text).slice(1)).toEqual(['kvádr 10 10 10 název "Střed"']);
     const f = reparse(r.text).feats[0] as Extract<Feature, { type: "box" }>;
     expect(f.centered).toBe(false);
     expect(r.stats.dedicated).toBe(1);

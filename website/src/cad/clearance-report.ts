@@ -189,6 +189,14 @@ export function clearanceSummaryLines(res: Res, doc: CadDoc): string[] {
 /** záznam s kódem pro protokol */
 export type ClrCode = { code: string; args?: unknown[]; text?: string };
 
+/** vlna 27: které dvojice se jen dotýkají (čep v díře téhož průměru) – víc kroků ani času je nepotvrdí, rada je jiná */
+function touchText(s: ReturnType<typeof sweepOf>, doc: CadDoc): string {
+  if (!s.unprovenContact) return "";
+  const pairs = [...new Set((s.open ?? []).filter((x) => x.why === "contact").map((x) => `„${compName(doc, x.a)}“ × „${compName(doc, x.b)}“`))];
+  if (!pairs.length) return "";
+  return tr("; {0} se po sobě pohybují v dotyku ({1}) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice", pairs.length === 1 ? tr("díly") : tr("dvojice"), pairs.slice(0, 4).join(", ") + (pairs.length > 4 ? tr(" a další {0}", pairs.length - 4) : ""));
+}
+
 /**
  * Záznamy s kódem: ⚠ `clash.clearance` za dvojici pod limitem (kroky, minimum, místo), ⚠ `clash.uncertain` když spojitá kontrola
  * kolizí nepotvrdila úseky, ℹ `clash.discrete` když se kolize kontrolovaly jen v polohách.
@@ -222,9 +230,12 @@ export function clearanceCodes(res: Res, doc: CadDoc): ClrCode[] {
         code: "clash.uncertain",
         args: [s.unproven],
         text:
-          tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách; jemnější kroky: pohyb kroky N", s.unproven, s.unprovenAt.join(", ")) +
+          (s.unprovenContact < s.unproven
+            ? tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách; jemnější kroky: pohyb kroky N", s.unproven, s.unprovenAt.join(", "))
+            : tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách", s.unproven, s.unprovenAt.join(", "))) +
+          touchText(s, doc) +
           // Q-P1 (w24r4): úseky na mezi zjemnění – mez je v nastavení vůle studie (hloubka půlení, mezipolohy)
-          (!s.limits
+          (!s.limits || s.unprovenContact >= s.unproven
             ? ""
             : !s.limits.auto
               ? tr("; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M", s.limits.depth, s.limits.budget)

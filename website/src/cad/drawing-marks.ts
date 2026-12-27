@@ -14,6 +14,7 @@ import { VIEW_CS } from "./agent-drawing";
 import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
+import { dimTextSize } from "./w27vykres/dim-look";
 import { segInBox } from "./drawing-overlaps";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
@@ -302,7 +303,7 @@ export function dimAnchorDir(views: PlacedView[], a: DrawingAnnotation): { p: Ve
     const rad = (a.ang * Math.PI) / 180;
     const u: Vec2 = [Math.cos(rad), Math.sin(rad)];
     const K: Vec2 = [C[0] + u[0] * (R + a.offset), C[1] + u[1] * (R + a.offset)];
-    return shelfEnd(K, u[0] >= 0, dimLabel(a, a.kind === "diameter" ? 2 * a.r : a.r).length * 2.05 + 2);
+    return shelfEnd(K, u[0] >= 0, dimLabel(a, a.kind === "diameter" ? 2 * a.r : a.r).length * 2.05 * (dimTextSize() / 3.5) + 2);
   }
   if (a.kind === "angle") {
     const g = angleGeom(S(a.a), S(a.b), S(a.a2), S(a.b2), a.ang);
@@ -515,7 +516,7 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     if (r === undefined) {
       const all = [...new Map(ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc").map((e) => [`${e.c[0].toFixed(2)},${e.c[1].toFixed(2)},${e.r.toFixed(2)}`, e])).values()].slice(0, 12);
       const list = all.map((e) => `${tr("střed")} ${fmtP(viewToAgent(e.c))} R${fmtN(e.r)}`).join(", ") || "—";
-      throw new Error(radii.length > 1 && dim.r === undefined ? tr("v bodě {0} je více kružnic (R {1}) – zadejte r", fmtP(dim.c), radii.map(fmtN).join(", ")) : tr("v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}", name, fmtP(dim.c), dim.r !== undefined ? ` R${fmtN(dim.r)}` : "", list));
+      throw new Error(radii.length > 1 && dim.r === undefined ? tr("v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}", fmtP(dim.c), radii.map(fmtN).join(", "), radii.map((x) => tr("výkres kóta {0} pohled {1} střed {2} r {3}", dim.kind === "radius" ? tr("poloměr") : tr("průměr"), name, `${fmtN(dim.c[0])} ${fmtN(dim.c[1])}`, fmtN(x))).join(" · ")) : tr("v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}", name, fmtP(dim.c), dim.r !== undefined ? ` R${fmtN(dim.r)}` : "", list));
     }
     const exact = arcs.find((e) => Math.abs(e.r - r!) < 1e-3)!;
     ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...extra };

@@ -675,6 +675,24 @@ export default {
     cmd: "výkres řez zalomený horní body -50 5 0 5 0 -5 50 -5",
     note: "V seznamu lze řez otočit (pohled z druhé strany) nebo smazat.",
   },
+  "drawing-ws/vt-removed": {
+    what: "Průřez v jednom místě dílu, nakreslený vedle pohledu na prodloužení čáry řezu – jen řezná plocha, bez hran za ní.",
+    when: "Hřídele s drážkou, žebra, ramena a profily: ukáže tvar v daném místě.",
+    steps: ["Klikněte dva body čáry přes díl; druhý klik do stejného místa = čára rovně přes díl.", "V okně nastavte místo řezu; průřez lze přetáhnout jinam."],
+    cmd: "výkres řez vynesený přední x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Průřez sklopený přímo do pohledu: tenký obrys se šrafami a osou na místě řezu.",
+    when: "Dlouhé díly se stálým průřezem – profil, hřídel, rameno – když vedle není místo.",
+    steps: ["Klikněte dva body čáry přes díl; druhý klik do stejného místa = čára rovně přes díl.", "Tažením průřez posunete po délce dílu."],
+    cmd: "výkres řez sklopený přední x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Vzhled všech kót listu: velikost písma, šipky, vynášecí čáry, tloušťka, desetinná místa a oddělovač.",
+    when: "Firma nebo zákazník má vlastní zvyklosti kótování.",
+    steps: ["Nastavte vzhled – náhled i list se mění hned.", "Pod názvem ho uložte jako firemní styl; může být výchozí pro nové listy.", "Pro kolegy ho uložte do souboru."],
+    cmd: "výkres styl kót písmo 5 šipka čárka místa 2 nuly ano",
+  },
   "drawing-ws/vt-aligned": {
     what: "Natočený řez: dvě ramena čáry řezu, šikmé rameno se sklopí do roviny hlavního.",
     when: "Rotační díly s otvory pod úhlem – příruby, náboje, kola s paprsky.",

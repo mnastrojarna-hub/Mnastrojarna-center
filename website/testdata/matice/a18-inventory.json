@@ -837,7 +837,7 @@
   "výkres řez": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 5
+   "rows": 6
   },
   "výkres kusovník": {
    "cat": "výkres",
@@ -894,6 +894,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "výkres styl": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres detail": {
    "cat": "výkres",
    "scenarios": [],
@@ -907,7 +912,7 @@
   "výkres pohled": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 3
+   "rows": 4
   },
   "výkres uspořádat": {
    "cat": "výkres",
@@ -1830,6 +1835,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "2d účel": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
   "2d zdroj": {
    "cat": "2d",
    "scenarios": [],
@@ -2103,8 +2113,10 @@
   "CENTERMARK",
   "CHAMFER",
   "CHECKEXPORT",
+  "CHECKTABLE",
   "CIRCLE",
   "COMPARE",
+  "CONDTABLE",
   "COPY",
   "COPYCLIP",
   "COUNT",
@@ -3606,6 +3618,21 @@
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
    "cmd": "výkres řez zalomený horní body -50 5 0 5 0 -5 50 -5"
+  },
+  "drawing-ws/vt-removed": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez vynesený přední x 50"
+  },
+  "drawing-ws/vt-revolved": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez sklopený přední x 50"
+  },
+  "drawing-ws/dw-dimlook": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres styl kót písmo 5 šipka čárka místa 2 nuly ano"
   },
   "drawing-ws/vt-aligned": {
    "cat": "výkres",

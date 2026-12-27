@@ -161,6 +161,10 @@ export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly 
   if (!c.ext || !ax) return false;
   const ks = ([0, 1, 2] as const).filter((k) => k !== ax.k);
   if (ks.every((k) => Math.abs(c.p[k] - c.r - box[0][k]) <= envTol(box, k) && Math.abs(c.p[k] + c.r - box[1][k]) <= envTol(box, k))) return true;
+  // vlna 27: kotouč s výřezem na kraji – obrys leží uvnitř kružnice, sahá na ni na třech stranách a čtvrtá (zkrácená výřezem)
+  // je dál než půl poloměru za osou; Ø i polohy na jeho osách platí jako u celého kotouče
+  const gaps = ks.flatMap((k) => [box[0][k] - (c.p[k] - c.r), c.p[k] + c.r - box[1][k]].map((d) => ({ d, tol: envTol(box, k) })));
+  if (gaps.every((x) => x.d >= -x.tol) && gaps.filter((x) => x.d <= x.tol).length === 3 && gaps.every((x) => x.d < c.r / 2)) return true;
   const z = teeth.find((t) => Math.abs(c.r - t.tip) < 0.02);
   return !!z && ks.every((k) => box[0][k] >= c.p[k] - c.r - envTol(box, k) && box[1][k] <= c.p[k] + c.r + envTol(box, k) && box[1][k] - box[0][k] >= 2 * z.root - envTol(box, k));
 }
@@ -1091,8 +1095,8 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
     }
     // a2) vlna 24, kolo 6 (vd1 – REG4-2-3): díra se středem na osové čáře obalového Ø (příruba Ø165, díra v X 62,5 / Y 0 –
     // souřadnice Y je souřadnice středu Ø): poloha daná souměrností; kóta od kraje kulatého obrysu (82,5) by byla R Ø165
-    // podruhé (drawing-dimdup.ts – duplicita)
-    if (q.hole && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
+    // podruhé (drawing-dimdup.ts – duplicita). Totéž kružnice skici vysunutá místo prvku díra (`round`, vlna 27)
+    if ((q.hole || q.round) && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
       q.status = "ok";
       delete q.why;
       continue;

@@ -49,7 +49,7 @@ Kolize v pohybu: kroků s kolizí 5 z 61 · šroub v závitu 0 dvojic · skuteč
 Vazby splněny ve všech krocích
 ⚠ řádek 37: v pohybu „Plech“ × „Razník“ od kroku 28 (t = 0,933 s): kroků 5, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,97] v kroku 28
 ⚠ řádek 37: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 3, dvojic komponent 1, největší průnik 28,274 mm³ – místo [25; 75; 10,86] v kroku 29
-⚠ řádek 37: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; jemnější kroky: pohyb kroky N
+⚠ řádek 37: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; díly se po sobě pohybují v dotyku („Plech“ × „Přidržovač“) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice
 ℹ procesní operace 1. střih „Razník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
 Pohybová studie: 60 kroků · 2 s · motory: lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 71 → 49,5 (1 s) → 71 (2 s) mm ↓↑ zdvih 21,5 mm · úseků 2
 Úroveň simulace: kinematika + geometrická aproximace – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
@@ -69,7 +69,7 @@ Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nás
 Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) → děrovaný (kroky 30–60)
 ⚠ řádek 38: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 3, dvojic komponent 1, největší průnik 28,274 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 38: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
-⚠ řádek 38: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; jemnější kroky: pohyb kroky N
+⚠ řádek 38: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; díly se po sobě pohybují v dotyku („Plech“ × „Přidržovač“) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice
 ℹ procesní operace 2. otisk „Značka“ → „Plech“ · hloubka 0,3 mm · se začátkem fáze „Značení“
 Pohybová studie: 60 kroků · 2 s · motory: lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 71 → 49,5 (1 s) → 71 (2 s) mm ↓↑ zdvih 21,5 mm · úseků 2
 Úroveň simulace: kinematika + geometrická aproximace – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
@@ -92,7 +92,7 @@ Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) �
 ⚠ řádek 39: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 1, dvojic komponent 1, největší průnik 8,011 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 39: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
 ℹ řádek 39: pracovní kontakt „Plech“ × „Značka“ v krocích 30–31 (pravidlo proces otisk 2), největší průnik 28,274 mm³
-⚠ řádek 39: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; jemnější kroky: pohyb kroky N
+⚠ řádek 39: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; díly se po sobě pohybují v dotyku („Plech“ × „Přidržovač“) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice
 Fáze studie: 5
   1. Nájezd · od začátku studie
   2. Sevření · vazba „MEZERA“ ≤ 0 · zapnout: 7. MEZERA · potlačit: 6. NESENÍ
@@ -166,7 +166,7 @@ Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) �
 ⚠ řádek 2: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 1, dvojic komponent 1, největší průnik 8,011 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 2: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
 ℹ řádek 2: pracovní kontakt „Plech“ × „Značka“ v krocích 30–31 (pravidlo proces otisk 2), největší průnik 28,274 mm³
-⚠ řádek 2: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; jemnější kroky: pohyb kroky N
+⚠ řádek 2: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 26, 33) – tam jen v polohách; díly se po sobě pohybují v dotyku („Plech“ × „Přidržovač“) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice
 Procesní operace: 2
   1. střih „Razník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
   2. otisk „Značka“ → „Plech“ · hloubka 0,3 mm · se začátkem fáze „Značení“

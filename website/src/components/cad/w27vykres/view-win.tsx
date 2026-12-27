@@ -3,7 +3,7 @@
 import { scaleLabel, type DrawingOptions, type DrawingResult, type ViewKey } from "@/cad/drawing";
 import { tr } from "@/cad/i18n";
 import type { Vec2, Vec3 } from "@/cad/types";
-import { projectFrom, viewTitle, withFlip, withIso, withViewOpt } from "@/cad/w27vykres/view-cmd";
+import { dropViewOpt, projectFrom, viewTitle, withCutForm, withCutShift, withEdges, withEdgesAll, withFlip, withIso, withViewOpt } from "@/cad/w27vykres/view-cmd";
 import { ISO_PRESETS, isoCam, isoPresetOf, type IsoOpt, type IsoStyle } from "@/cad/w27vykres/view-geom";
 import type { CadIconName } from "../cad-icons";
 import { NumField } from "../w25gui18/num-field";
@@ -12,7 +12,7 @@ import { Act, Field, SelWin, Tiles } from "./fields";
 
 const HV: string[] = ["front", "top", "left", "right", "back", "bottom"];
 const ICON: Record<string, CadIconName> = { front: "front", top: "top", left: "left", right: "right", back: "back", bottom: "bottom", iso: "iso", section: "section" };
-export const viewIcon = (k: string): CadIconName => ICON[k] ?? (k.startsWith("aux:") ? "vt-aux" : k.startsWith("cut:") ? "vt-stepped" : k.startsWith("detail:") ? "detail" : "drawing");
+export const viewIcon = (k: string): CadIconName => ICON[k] ?? (k.startsWith("aux:") ? "vt-aux" : /^cut:S\d/.test(k) ? "vt-revolved" : k.startsWith("cut:") ? "vt-stepped" : k.startsWith("detail:") ? "detail" : "drawing");
 
 /** Krychle v natočení ISO pohledu: co z ní bude vidět (šedá = shora / zdola, červená = přední strana). */
 export function IsoCube({ o, size = 40, style }: { o: IsoOpt; size?: number; style?: IsoStyle }) {
@@ -38,6 +38,31 @@ export function IsoCube({ o, size = 40, style }: { o: IsoOpt; size?: number; sty
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>
       {style === "hidden" && faces.filter((f) => !f.front).map((f) => <polygon key={f.pts} points={f.pts} fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 2" opacity=".7" />)}
       {faces.filter((f) => f.front).map((f) => <polygon key={f.pts} points={f.pts} fill={style === "edges" || style === "hidden" ? "none" : f.fill} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />)}
+    </svg>
+  );
+}
+
+/** náhled hran dílu se zaoblením: obrys, skrytá díra a tečné hrany zaoblení */
+function EdgeDraw({ hidden, tangent }: { hidden?: boolean; tangent?: "full" | "thin" | "off" }) {
+  return (
+    <svg viewBox="0 0 48 32" width={44} height={30} aria-hidden fill="none" stroke="currentColor">
+      <path d="M4 28V13a9 9 0 0 1 9-9h22a9 9 0 0 1 9 9v15z" strokeWidth="2" />
+      {hidden && <path d="M20 4v24M28 4v24" strokeWidth="1.2" strokeDasharray="4 2.5" />}
+      {tangent && tangent !== "off" && (tangent === "full" ? <path d="M4 13h40" strokeWidth="2" /> : <path d="M7 13h34" strokeWidth=".9" />)}
+    </svg>
+  );
+}
+
+/** náhled druhu řezu na hřídeli s drážkou: celý řez, průřez vedle pohledu, průřez v pohledu */
+function CutDraw({ form }: { form?: "removed" | "revolved" }) {
+  const [x, y] = form === "revolved" ? [22, 12] : [22, 21];
+  return (
+    <svg viewBox="0 0 44 32" width={44} height={32} aria-hidden fill="none" stroke="currentColor">
+      <path d={form === "revolved" ? "M3 4h38v16H3z" : "M3 2h38v7H3z"} strokeWidth="1.6" />
+      <path d={form === "revolved" ? "M22 1v22" : "M22 0v11"} strokeWidth="1" stroke="#e03930" strokeDasharray="4 1.5 1 1.5" />
+      {form ? <circle cx={x} cy={y} r="8" strokeWidth={form === "revolved" ? 1 : 1.6} fill="rgba(224,57,48,.12)" /> : <path d="M13 13h18v17H13z" strokeWidth="1.6" />}
+      <path d={form ? `M${x - 6} ${y + 3}l9 -9M${x - 3} ${y + 6}l9 -9` : "M14 24l11 -11M18 29l12 -12"} strokeWidth=".9" stroke="#e03930" />
+      {!form && <path d="M13 26h18" strokeWidth="1.2" />}
     </svg>
   );
 }
@@ -84,12 +109,18 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
   const hide = () => {
     if (d) patch({ details: opts.details!.filter((x) => x.id !== d.id) });
     else if (k === "section") patch({ section: null, sectionIn: undefined });
-    else if (cut) patch({ cuts: opts.cuts!.filter((c) => c !== cut) });
-    else if (aux) patch({ aux: opts.aux!.filter((c) => c !== aux) });
-    else patch({ views: { ...opts.views, [k]: false }, ...withViewOpt(opts, k, { scale: null, move: null, crop: null }) });
+    else if (cut) patch({ cuts: opts.cuts!.filter((c) => c !== cut), ...dropViewOpt(opts, k) });
+    else if (aux) patch({ aux: opts.aux!.filter((c) => c !== aux), ...dropViewOpt(opts, k) });
+    else patch({ views: { ...opts.views, [k]: false }, ...withViewOpt(opts, k, { scale: null, move: null, crop: null, hidden: null, tangent: null }) });
     onClose();
   };
+  const hidden = vo.hidden ?? (k !== "section" && opts.hidden && (opts.hiddenInSections === true || (!cut && !opts.brokenOut?.some((b) => b.view === k))));
   const i = opts.isoView;
+  // přímý řez rovnoběžný s osou pohledu: místo řezu jde zadat číslem (0 = svislá čára, X; 1 = vodorovná, Y)
+  const cutAxis = !cut ? null : Math.abs(cut.pts[0][0] - cut.pts[1][0]) < 1e-6 ? 0 : Math.abs(cut.pts[0][1] - cut.pts[1][1]) < 1e-6 ? 1 : null;
+  const pv = cut && res.views.find((x) => x.key === cut.parent);
+  const cutLim = !pv ? {} : cutAxis ? { min: -(pv.y0 + pv.h), max: -pv.y0 } : { min: pv.x0, max: pv.x0 + pv.w };
+  const parts = res.extraViews?.find((x) => x.key === k)?.parts;
   const shown = d ? d.scale : iso ? undefined : v?.s;
   return (
     <SelWin title={name} icon={viewIcon(k)} onClose={onClose} data={k} narrow={narrow}>
@@ -131,7 +162,33 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
           </Field>
         </>
       )}
-      <Field label={tr("Měřítko")}>
+      {cut?.kind === "stepped" && cut.pts.length === 2 && (
+        <>
+          <Field label={tr("Co se nakreslí")} stack>
+            <Tiles<"cut" | "removed" | "revolved">
+              data="cut-form"
+              cols={3}
+              value={cut.form ?? "cut"}
+              onChange={(f) => {
+                const n = withCutForm(opts, cut.label, f);
+                if (!n) return;
+                patch(n.patch);
+                if (n.key !== k) onSelect(n.key);
+              }}
+              list={[{ v: "cut", l: tr("Celý řez"), draw: <CutDraw /> }, { v: "removed", l: tr("Průřez vedle"), draw: <CutDraw form="removed" /> }, { v: "revolved", l: tr("Průřez v pohledu"), draw: <CutDraw form="revolved" /> }]}
+            />
+          </Field>
+          {cutAxis !== null && (
+            <Field label={cutAxis ? tr("Místo řezu Y [mm]") : tr("Místo řezu X [mm]")}>
+              <NumField data-dw-num="cut-at" {...cutLim} aria-label={cutAxis ? tr("Místo řezu Y [mm]") : tr("Místo řezu X [mm]")} className="cad-dw-pole w-24" value={cutAxis ? -cut.pts[0][1] : cut.pts[0][0]} live={false} onValue={(n) => patch(withCutShift(opts, cut.label, cutAxis ? [0, -n - cut.pts[0][1]] : [n - cut.pts[0][0], 0]))} />
+            </Field>
+          )}
+          {cut.form && (parts ?? 1) > 1 && (
+            <p data-dw-parts role="note" className="cad-tise">{tr("Průřez se rozpadl na {0} části – podle ISO 128-3 tu patří celý řez.", parts!)}</p>
+          )}
+        </>
+      )}
+      {cut?.form !== "revolved" && <Field label={tr("Měřítko")}>
         <SheetScale
           data="view"
           label={tr("Měřítko pohledu")}
@@ -140,7 +197,7 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
           onChange={(s) => (d ? patch({ details: opts.details!.map((x) => (x.id === d.id ? { ...x, scale: s === "auto" ? res.scaleValue * 2 : s, at: undefined } : x)) }) : patch(withViewOpt(opts, k, { scale: s === "auto" ? null : s })))}
         />
         {shown !== undefined && <span className="cad-tise">{scaleLabel(shown)}</span>}
-      </Field>
+      </Field>}
       {HV.includes(k) && (
         <Field label={tr("Promítnout další pohled")} stack>
           <span className="flex gap-1" data-dw-project>
@@ -152,6 +209,38 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
           </span>
         </Field>
       )}
+      {!d && !cut?.form && (
+        <>
+          {!iso && (
+            <Field label={tr("Skryté hrany")} stack>
+              <Tiles data="view-hidden" cols={2} value={hidden ? "on" : "off"} onChange={(x) => patch(withEdges(opts, k, { hidden: x === "on" }))} list={[{ v: "on", l: tr("Čárkovaně"), draw: <EdgeDraw hidden /> }, { v: "off", l: tr("Nekreslit"), draw: <EdgeDraw /> }]} />
+            </Field>
+          )}
+          <Field label={tr("Tečné hrany (přechody zaoblení)")} stack>
+            <Tiles<"full" | "thin" | "off">
+              data="view-tangent"
+              cols={3}
+              value={vo.tangent ?? "full"}
+              onChange={(x) => patch(withEdges(opts, k, { tangent: x }))}
+              list={[{ v: "full", l: tr("Jako obrys"), draw: <EdgeDraw tangent="full" /> }, { v: "thin", l: tr("Tence"), draw: <EdgeDraw tangent="thin" /> }, { v: "off", l: tr("Nekreslit"), draw: <EdgeDraw tangent="off" /> }]}
+            />
+          </Field>
+          <Act
+            data="edges-all"
+            icon="drawing"
+            onClick={() => {
+              const keys = [...res.views.map((x) => x.key), ...(opts.views.iso ? ["iso"] : [])];
+              // vzhled ISO pohledu má vlastní volbu – skryté hrany ostatních pohledů se do něj nepřenášejí
+              patch({ ...withEdgesAll(opts, keys, { ...(iso ? {} : { hidden }), tangent: vo.tangent ?? "full" }), isoView: opts.isoView });
+            }}
+          >
+            {tr("Hrany stejně ve všech pohledech")}
+          </Act>
+        </>
+      )}
+      {cut?.form === "revolved" ? (
+        <p className="cad-tise">{tr("Průřez jde po pohledu i táhnout.")}</p>
+      ) : (
       <Field label={tr("Posunout (nebo táhněte pohled na listu)")} stack>
         <span className="flex gap-1" data-dw-move>
           {([[-5, 0, "←"], [5, 0, "→"], [0, -5, "↑"], [0, 5, "↓"]] as const).map(([x, y, t]) => (
@@ -166,6 +255,7 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
           )}
         </span>
       </Field>
+      )}
       <div className="cad-dw-akce-rada">
         {HV.includes(k) &&
           (vo.crop ? (
@@ -182,7 +272,7 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
             {tr("Pomocný pohled z hrany")}
           </Act>
         )}
-        {(k === "section" || cut || aux) && (
+        {(k === "section" || (cut && cut.form !== "revolved") || aux) && (
           <Act
             data="flip"
             icon="mirror"

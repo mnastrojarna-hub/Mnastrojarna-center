@@ -150,6 +150,7 @@ předat pdf step
   bodů. Výrobu schvaluje vždy člověk; žádný z těchto řádků ho nenahrazuje. Soupis z dávky také není schválení.
 - **Otevřený bod v dílu platí i pro sestavu.** \`předat\` sestavy vypíše otevřené body dílů jako \`díl „Deska“: …\` –
   dokončete je v dílu (\`předat\` v jeho záložce), potom předejte sestavu.
+  Týž stav má i výkres, PDF a kusovník sestavy (\`výkres export\`, \`výkres ověřit výstup\`): HOTOVO jen bez otevřených bodů dílů.
 - **Řez na skutečné souřadnici.** \`výkres řez XZ odsazení -30\` = rovina Y = 30 (normála XZ míří do −Y, proto minus);
   \`výkres řez YZ odsazení 40\` = X = 40, \`výkres řez XY odsazení 6\` = Z = 6. Protokol vždy napíše \`(rovina Y = 30)\`.
 - **Další poznámka nad razítkem.** \`výkres poznámka "…"\` dosavadní poznámku **nahradí** (řekne to v protokolu). Další řádek
@@ -194,7 +195,7 @@ předat pdf step
 - \`pohyb skupina "Šnek" "Kolo"\` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
   napíše, kolik dílů zůstalo mimo. Celá sestava znovu: \`pohyb skupina vše\`.
 - \`pohyb pokračovat 120\` dopočítá úseky mezi polohami, které se nestihly potvrdit. Úseky, kde se díly dotýkají, víc času
-  nevyřeší – protokol to u nich říká.
+  nevyřeší – protokol to u nich říká a dvojice jmenuje; pomůže skutečná vůle v modelu (díra větší než čep).
 - Krok, ve kterém se pohyb obrací (krajní poloha zdvihu), studie doplní sama jako další polohu: maximum zdvihu je pak
   skutečné, ne nejbližší z mřížky kroků.
 - \`pohyb diagram kanály\` vypíše kanály studie; \`pohyb diagram kanály "Píst Z" "Klika RX" rozbalit\` nakreslí je do SVG
@@ -2098,6 +2099,8 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 meze 25,2 24,9\` · \`2d tolerance-kóty e5 vypsat\` · \`2d tolerance-kóty e5 bez\` |
 | Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
 | Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
+| Technické podmínky 2D výkresu | \`2d podmínky "Vyvážit G2,5;protokol|NDT 100 % ploch;atest" 20,280\` – program je očísluje |
+| Kontrolní tabulka měr | \`2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280\` – prázdné sloupce Naměřeno a Vyhovuje |
 | Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |
 | Značka svaru ISO 2553 | \`2d svar koutový a5 60,40 90,70 kolem\` |
 | Změnit text všude | \`2d najít "M8" "M10"\` · \`2d výška-textů vše 5\` |
@@ -2197,6 +2200,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | modelový-prostor · mspace (MS), papírový-prostor · pspace (PS) | \`2d modelový-prostor [e7]\` = další příkazy kreslí v modelu přes výřez (souřadnice modelu) · \`2d papírový-prostor\` zpět na list |
 | hladiny-výřezu · vplayer | \`2d hladiny-výřezu zmrazit KÓTY,OSY výřez e7\` (jen v tomto výřezu; \`*\` = vše, \`vše\` = všechny výřezy) · \`rozmrazit …\` · \`reset výřez e7\` · \`seznam\` |
 | zdroj · source (quelle) | \`2d zdroj "Příruba"\` = list je nakreslený podle nynější revize dílu / sestavy v záložce · \`2d zdroj\` = porovnání · po změně modelu \`2d stav\`, tisk a export ⚠ \`draft.outdated\` (revize listu a modelu); list se sám nepřekresluje → upravit a \`2d zdroj potvrdit\` · \`2d zdroj zrušit\` |
+| účel · purpose (zweck) | \`2d účel skica|schéma|předloha|jiné "důvod"\` (\`2d purpose sketch|schematic|reference|other "why"\` · \`2d zweck skizze|schema|vorlage|andere "Grund"\`) = ručně kreslený list, který není výkresem modelu; účel se tiskne na okraj listu a ⚠ \`draft.manual-purpose\` jde do hlášení · \`2d účel\` = výpis · \`2d účel zrušit\` |
 | tisk · plot (Ctrl+P), export-pdf | \`2d tisk\` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · \`2d tisk odkaz\` (PDF do úložiště odkazů: řádky \`URL:\` a přímý odkaz \`PDF: …&open\`; \`odkaz qr\` z něj udělá QR, \`odkaz ověřit\` ho otevře anonymně) · \`tisk rozvržení Výroba mono\` · \`tisk model okno 0,0 200,100 A4 měřítko 1:2\` · \`tisk png dpi 300\` · \`tisk svg\` · \`2d export-pdf [mono]\` = všechna rozvržení, jedno PDF · soubor v \`data.file\` (\`base64\` / \`text\`), stránky v \`data.plot\` (\`w\`, \`h\`, \`ratio\`, \`space\` model/layout) · **kolo 19:** tisk z prostoru modelu u dokumentu s rozvržením = ⚠ „tisk: prostor MODELU, 420×297 mm, měřítko 1:2,17 (Vejít …) – dokument má uložené rozvržení „Hlavni“ A0 …“ s příkazem \`tisk rozvržení Hlavni\` (výslovné \`tisk model\` jen ℹ); PDF tisku má vložené Roboto s diakritikou i v CLI, bez písma ⚠ „písmo Roboto se nenačetlo“ |
 | export · dxfout (DWG / DXF) | \`2d export dxf verze R12\` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · \`export dxf verze R2000 binární\` · \`export dwg verze R2018 název "Deska"\` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v \`results[].data.file\` = \`{ name, mime, bytes, version, text \| base64, warnings? }\` |
 | SVG / PNG / PDF výkresu | zapisuje tisk: \`2d tisk svg\` · \`2d tisk png\` · \`2d tisk\` (PDF) – \`2d export svg|png|pdf\` = ✗ s touto radou (export umí jen DXF a DWG) |
@@ -2358,7 +2362,7 @@ je na jejich řádku.
 | \`rodina\` (\`family\` · \`familie\`) · \`rodina přejít model|step|výkres|pdf|dxf|nahoru|"Díl"\` (\`family go …|up\` · \`familie gehe …|hoch\`) · \`rodina aktualizovat\` (\`family update\` · \`familie aktualisieren\`) · \`rodina automatika zapnout|vypnout\` (\`family auto on|off\` · \`familie automatik ein|aus\`) | **soubory jednoho dílu nebo sestavy pohromadě** (vlna 26, R26; v aplikaci pruh pod kartami): model → STEP → výkres → PDF → DXF, u každého stav, strojově \`step=current|stale|none|unknown|external|error|revision … update=<k přepsání> revision=<čeká na novou revizi> auto=on|off\`. \`přejít\` otevře daného člena nebo díl, a co není, založí. \`aktualizovat\` přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce; \`updated=\` = kolik jich je hotových; v aplikaci je přepíše pruh hned po běhu, proto \`updated=0\`). **Vydaný výkres se nikdy nepřepíše** – nejdřív \`výkres vydat B\`. Změna modelu zastará STEP, PDF i DXF; změna výkresu jen PDF a DXF |
 | \`exporty [vymazat]\` (\`exports [clear]\` · \`exporte [löschen]\`) | **záznamy exportů v dokumentu** (vlna 22, bod 20): každý \`export …\`, \`výkres export …\`, \`skica export dxf\` i export tlačítkem zapíše formát, soubor, revizi modelu \`r·a1b2c3\` a čas; po změně modelu je záznam „⚠ ZASTARALÝ“ s příkazem, který export zopakuje (soubor na disku se sám nepřepisuje); záznamy se ukládají s dokumentem (.mncad, sdílení); \`zpět\` / Ctrl+Z záznam nesmaže (soubor existuje) – k vrácenému modelu je ZASTARALÝ, \`exporty vymazat\` Zpět vrátí |
 | \`výstupy [zastaralé]\` (\`outputs [stale]\` · \`ausgaben [veraltet]\`) · \`zastaralé\` | přehled výstupů dokumentu: vydání každého listu, exporty a **seznam zastaralých výstupů** – vydané listy ze starší revize modelu, exporty ze starší revize, uložené analýzy, které pro nynější stav neplatí (kolize, stav vazeb, pohyb, měření, porovnání), kopie dílů v sestavě starší než díl; u každé položky příkaz, který ji opraví |
-| \`přepočítat vše\` (\`recompute all\` · \`alles neu berechnen\`) | přepočítá, co jde bez člověka: kopie dílů v sestavě (\`sestava obnovit vše\` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, \`kolize\`, \`pohyb spustit\`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (\`výkres vydat B\`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (\`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N\`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí \`warned=N\` |
+| \`přepočítat vše\` (\`recompute all\` · \`alles neu berechnen\`) | přepočítá, co jde bez člověka: **v sestavě nejdřív otevřené podsestavy a výkresy dílů v jejich záložkách, od nejhlubších** (MG27-17), pak kopie dílů v sestavě (\`sestava obnovit vše\` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, \`kolize\`, \`pohyb spustit\`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (\`výkres vydat B\`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (\`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N\`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí \`warned=N\` |
 | \`výkresy dílů [A4|A3|A2|A1|A0]\` · \`výkresy dílů plán\` (\`part drawings [plan]\` · \`teilezeichnungen [plan]\`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí list (\`záložka "díl"\` + \`výkres A4\`, Chytré kóty) a hned ho vyhodnotí (⚠ \`drawing.warning\` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (\`plán\` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ \`bom.make-incomplete\` – výkres mu založit nejde. Podsestavy (i zanořené) bez výkresu dostanou list příkazem \`výkres auto\` ve své záložce, nebo z kopie v sestavě (V26-11). Kopie v sestavě se sama neobnoví (\`sestava obnovit vše\`, listy podsestav \`výkres připojit díly\`). \`= L<n> out make=N created=N existing=N missing=N\`, u sestavy s podsestavami navíc \`subs=N subs-created=N subs-missing=N\`. GUI: okno Kusovník → „Výrobní dokumentace“ |
 
 \`\`\`
@@ -2519,6 +2523,7 @@ výkres pozice                              # pozice po pohledech, ručně / zam
 výkres pozice pohled horní 1-12,15         # pozice 1–12 a 15 k půdorysu (pohled auto = zpět automaticky)
 výkres připojit díly                       # sestava: platné výkresy dílů ze záložek a podsestav ke kopiím (geometrie musí souhlasit)
 výkres náhled kontrolní "Celek"            # PDF „jen pro kontrolu“ se seznamem dílů bez výkresu; výrobní export neúplné sestavy je dál zakázaný
+výkres auto přehled                        # sestava bez výkresů dílů: celý přehledový list, PDF i DXF projde (výkres přehled ano|ne na hotovém listu)
 výkres pozice zamknout 7                   # poloha na listu zůstane i po změně modelu (= výkres vygenerované zamknout pos:7)
 výkres vygenerované posun pos:7 5 -3       # ruční posun (zamčená pozice se posune i se zámkem)
 výkres kusovník sloupce                    # nad | sloupce | auto; výkres kusovník list = samostatný list „Kusovník“
@@ -2811,6 +2816,7 @@ pixely v 3D okně:
   \`sestava komponenta "X" hustota 0,6\` / \`hmotnost 3,25\` (i u vloženého STEP). Pořadí: hmotnost kusu > vlastní hustota > třída; zadaná třída vlastní hustotu ruší.
   Je-li v sestavě díl s neznámou hmotností, součet je **neúplný**: \`m=12.3kg m.unknown=2\`, kusovník i \`stav\` díly jmenují a razítko hmotnost neuvede.
   JSON: \`mass_unknown\`, u dílu \`mass_kg: null\`. Nikdy z takového součtu nedělej celkovou hmotnost.
+  Díly s jen předpokládanou hustotou hlásí i kořenová sestava: \`m.assumed=N\` (JSON \`mass_assumed\`), \`stav\` a \`kontrola sestava\` „Z PŘEDPOKLADŮ“ se jmény.
 - Nový list vyplní razítko **výchozími hodnotami z Nastavení firmy**: nepředepsané tolerance (ISO 2768-mK), hrany
   (ISO 13715 -0,3) a obecnou drsnost (Ra 3,2) – R9a je vyžaduje, takže export neodmítne. Hodnota z Nastavení je ale jen
   „výchozí – k potvrzení“: výstup listu ji vypíše ℹ \`drawing.title-defaults\` a \`výkres stav\` / \`předat\` ji tak označí, dokud ji
@@ -2899,7 +2905,9 @@ pixely v 3D okně:
   \`výkres značka středu pohled horní střed 40 -216,78 [r 250]\` (EN \`drawing mark center view top center 40 -216.78\`,
   DE \`zeichnung symbol mittelpunkt ansicht oben mitte 40 -216,78\`) – střed v mm modelu v rovině pohledu jako u
   \`výkres kóta poloměr\`; bez shody ✗ se seznamem oblouků pohledu (nic se nepřichytí jinam). Kóta smí končit ve středu
-  mimo pohled (\`výkres kóta vodorovně pohled horní 0 0 30 -40\`). \`výkres stav\` vypíše „Středy oblouků (R16): 1/2 určeno
+  mimo pohled (\`výkres kóta vodorovně pohled horní 0 0 30 -40\`). Leží-li střed mimo díl (zářez v obvodu, velký poloměr na
+  hraně), stačí poloměr a **poloha obou konců oblouku**, nebo střed na jiné okótované kružnici a jedna souřadnice; \`výkres
+  dokótovat\` konce oblouku okótuje sám. \`výkres stav\` vypíše „Středy oblouků (R16): 1/2 určeno
   – R75 [pohled horní, střed 30; −40]: chybí poloha středu vodorovně“; list agenta = ✗ \`drawing.arc-center\` a **export
   odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu. **Tečný oblouk** (G1 – na obou koncích
   z něj pokračuje hrana dopředu: zaoblení, ohyb plechu, prolis, lem díry, R2,5 tvářeného prvku) má střed určený tečností a R
@@ -3039,7 +3047,8 @@ pixely v 3D okně:
 ## Výkres a kóty – postup a pravidla pro AI
 
 Výkres se kótuje **podle prvků modelu** (Chytré kóty), ne podle každé promítnuté čáry. Každý funkční rozměr je na listu
-právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jeden popis se značkami. Agent kóty **nepíše ručně**
+právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jeden popis se značkami. **Výkres dílu ani sestavy nikdy nekresli
+ve 2D po souřadnicích** (\`2d čára\`, \`2d kóta\`) – ✗ \`draft.manual-drawing\`; list z modelu dá \`výkres auto\`. Agent kóty **nepíše ručně**
 – nechá je vygenerovat příkazem \`kótovat\`, zkontroluje je příkazem \`výkres stav\` a doplní jen tolerance.
 
 ### Pravidla výkresu pro agenty R8–R22 – přehled (vlna 24)
@@ -3346,6 +3355,9 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres smazat a3 a5\` · \`výkres smazat "Ra 1,6"\` · \`výkres smazat vlastní\` · \`výkres smazat vše\` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
 | \`výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]\` · \`výkres detail A měřítko 5:1\` · \`výkres detail smazat A\` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; \`umístit 330 97 odshora\` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en \`from-top\`, de \`von-oben\`) |
 | \`výkres pohled přední měřítko 1:5\` · \`… měřítko auto\` · \`… posun 10 -5\` · \`výkres pohled horní výřez 0 -40 50 0\` · \`… výřez ne\` · \`výkres pohled řez otočit\` | nastavení jednoho pohledu (vlna 27): vlastní měřítko se napíše k pohledu, posun v mm listu, výřez = dva rohy v mm modelu, řez z druhé strany; en \`drawing view front scale 1:5\`, de \`zeichnung ansicht vorne massstab 1:5\` |
+| \`výkres pohled přední skryté ano\` · \`… skryté ne\` · \`… skryté auto\` · \`výkres pohled vše tečné ne\` | skryté hrany (čárkovaně) a tečné hrany zaoblení (\`tence\` / \`plně\` / \`ne\`) zvlášť pro pohled, \`vše\` = všechny pohledy; en \`drawing view front hidden yes\`, \`tangent thin|full|off\`, de \`zeichnung ansicht vorne verdeckt ja\`, \`tangential dünn|voll|aus\` |
+| \`výkres styl kót\` · \`výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano oddělovač tečka [všechny listy]\` · \`výkres styl kót norma\` | vzhled kót listu (písmo, zakončení, vynášecí čáry, tloušťka, desetinná místa); bez voleb výpis stylu a uložených stylů; en \`drawing dimension style text 5 arrow slash decimals 2\`, de \`zeichnung maßstil schrift 5 pfeil strich stellen 2\` |
+| \`výkres styl kót uložit "Firma" [výchozí]\` · \`použít "Firma"\` · \`výchozí "Firma"|žádný\` · \`smazat "Firma"\` · \`export ["Firma"]\` · \`import "firma.kotstyl.json" [výchozí]\` | firemní styl v Nastavení, výchozí pro nové listy, soubor pro kolegy; v příkazové řádce ho mezi běhy přenese soubor |
 | \`výkres pohled promítnout přední vpravo\` | další základní pohled z daného pohledu podle metody promítání listu (ISO E / A); šikmý směr = pomocný pohled |
 | \`výkres pohled iso směr přední-levý-horní otočit 90 styl hrany|skryté|stínovaný měřítko 1:2\` | natočení ISO pohledu (rohem nebo vektorem \`dx dy dz\`), otočení na listu, vzhled a měřítko |
 | \`výkres detail přední v 45 10 okno 30 20 měřítko 2:1\` | detail obdélníkovou oblastí (šířka × výška v mm modelu) |
@@ -3518,6 +3530,8 @@ Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině
 | \`výkres pohled pomocný plocha F7\` · \`výkres pohled pomocný směr 0,5 0 0,87\` | směr podle rovinné plochy (číslo F z \`měřit\`) nebo vektoru k pozorovateli; rodič se vybere sám (pohled, ve kterém je plocha vidět z boku) |
 | \`výkres řez zalomený horní body -70 -10 -20 -10 -20 10 70 10\` | **zalomený řez** (ŘEZ B–B): rovnoběžné úseky spojené skoky; skoky se v řezu nekreslí, šrafy jen v rovinách úseků |
 | \`výkres řez natočený horní body 60 0 0 0 -30 52\` | **natočený řez**: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena – šikmé rameno se otočí do roviny hlavního (příruby, rozteče děr) |
+| \`výkres řez vynesený přední x 50\` · \`… y 20\` · \`… body 50 -20 50 20\` · \`… umístit 330 200\` | **vynesený průřez** (B–B, ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en \`removed\`, de \`herausgezogen\` |
+| \`výkres řez sklopený přední x 50\` · \`výkres řez smazat S1\` | **sklopený průřez** přímo v pohledu tenkou čarou (jméno S1 se na listu nepíše, slouží ke smazání); en \`revolved\`, de \`umgeklappt\` |
 | \`… otočit\` · \`výkres řez smazat B\` | pohled na řez z druhé strany (šipky obráceně) · smazání |
 | \`výkres řez částečný přední body -25 5 25 5 25 45 -25 45 hloubka 30 křivka\` | **částečný řez**: v oblasti pohledu se odebere materiál do hloubky od přední strany, řezná plocha se šrafuje, hranice tenkou čarou od ruky (\`křivka\` = hladká) · \`výkres řez částečný smazat 1|vše\` |
 | \`výkres přerušení přední x od 50 do 250 [mezera 8] [vlnovka]\` | **přerušený pohled**: střední část se vynechá, části se přisunou (i v pohledech ve stejné promítací čáře), čáry přerušení cikcak / vlnovka; kóty přes přerušení i \`výkres stav\` drží **skutečnou délku** · \`výkres přerušení smazat 1|vše\`. Přerušení přes osu díry = ⚠ s volným úsekem („od 37 do 65“) – kóty polohy k ose by v přerušeném pohledu zmizely |
@@ -3778,6 +3792,9 @@ třídí. Nejčastější:
 | \`drawing.section-miss\` ✗ / \`drawing.warning\`, \`drawing.overlap\` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty, odkazová čára poznámky přes jiný pohled / izometrii nebo přes půl listu (C2: „odkazové čáry: …“) – hlásí se **na konci bloku** příkazů \`výkres …\` (opravený v témže bloku \`výkres upravit … posun=\` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, \`výkres upravit aN posun="dx dy"\` |
 | \`drawing.section-legacy\` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (\`dnes pište: …\` v hlášce), nebo souřadnicí \`výkres řez XZ Y=-57\` |
 | \`draft.outdated\` ⚠ | samostatný 2D list (\`2d zdroj\`) je nakreslený podle starší revize modelu | zkontrolovat a upravit list, pak \`2d zdroj potvrdit\` |
+| \`draft.manual-drawing\` ✗ | agent kreslí v 2D ručně výkres, ke kterému je v relaci, vstupech nebo výstupní složce model (od 10 kreslicích příkazů), nebo od 40 příkazů bez modelu, předlohy a zakázky; další kreslení i výstup listu se odmítne (MG27-13). Úprava načteného DXF / DWG / PDF a kreslení člověka v okně se nepočítá | výkres z modelu: \`otevřít "soubor.mncad"\` · \`výkres auto\` (sestava \`výkres auto přehled\`) · \`výkres export pdf\`; není-li to výkres modelu, \`2d účel …\` |
+| \`draft.manual-purpose\` ⚠ | ručně kreslený list s účelem (skica, schéma, předloha, jiné) – nemá vazbu na model | uživateli to řekni; výkres modelu udělej z modelu |
+| \`out.edited\` ⚠ | soubor z předchozího běhu ve výstupní složce změnil jiný nástroj (skript, editor), nebo vedle něj leží jeho upravená kopie; kontroly a původ pro něj neplatí a \`předat\` skončí BLOKOVÁNO | vytvořit znovu v MNCADu (\`export step\` nese i barvy), upravenou kopii smazat |
 | \`draft.plot-space-mismatch\` ⚠ | \`2d tisk\` z prostoru modelu, i když 2D dokument má uložené rozvržení s vlastním formátem a měřítkem – tisk neodpovídá uloženému výkresu | \`2d tisk rozvržení <název>\` nebo všechna \`2d export-pdf\`; prostor modelu vědomě \`2d tisk model\` (pak jen ℹ) |
 | \`drawing.title-tolerances-missing\` ✗ agent / ⚠ člověk | hlavička dílu bez obecných tolerancí délek a úhlů, geometrie (ISO 2768-2 / ISO 22081), obecné drsnosti nebo hran ISO 13715 (R9a, C5); u agenta export listu odmítnut | \`výkres nepředepsané ISO 2768-mK\`, \`výkres drsnost Ra 3,2\`, \`výkres hrany ISO 13715 -0,3\`, \`výkres razítko geometrie="ISO 2768-2 K"\` |
 | \`drawing.dim-tol-unstructured\` ✗ agent / ⚠ člověk | tolerance jen v příponě / přepsaném textu kóty (R9b) – kontrola s ní nepočítá | \`výkres tolerance aN H7\` / \`±0,1\` / \`úchylky …\` / \`mezní …\` |
@@ -3794,6 +3811,7 @@ třídí. Nejčastější:
 | \`drawing.detail-without-dims\` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | \`výkres kóta … pohled detail A …\`, nebo detail odeberte |
 | \`drawing.dia-concentric\` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (\`výkres dokótovat\` je tam dá sám) |
 | \`drawing.asm-incomplete\` ⚠ / ✗ | list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu vyráběného dílu (vlna 24, B08); list agenta ✗ a export odmítnut (\`výkres stav\`, export i \`výkres ověřit výstup\` stejně), člověk ⚠ = PRACOVNÍ; starší kopie dílu, který výkres v záložce má, není „bez výkresu“ (⚠ \`asm.stale-copy\`, výstup PRACOVNÍ) | \`výkres kusovník ano\`, \`výkres balónky ano\`, \`výkresy dílů\` + \`sestava obnovit vše\` |
+| \`drawing.overview\` ⚠ | přehledový list sestavy (\`výkres přehled ano\`, \`výkres auto přehled\`): ukazuje celek, export projde i bez výkresů dílů, v patičce stojí „PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů“ a výstup je PRACOVNÍ | k výrobě: \`výkresy dílů\`, \`výkres připojit díly\`, \`výkres přehled ne\` |
 | \`drawing.output-mismatch\` ✗ / \`drawing.output-verified\` ℹ | výstupní brána (R19 / R18c): soubor výkresu přečtený zpět neodpovídá listu – chybí kóta, šipka, značka, text nebo tabulka, obsah mimo list (výpis „chybí kóta a7 „100““, „šipky: v souboru 23, na listu 24“); soubor agenta se nedoručí / ℹ „PDF ověřeno zpětným čtením: kóty 12/12 · šipky 24/24 · …“ | znovu \`výkres export …\`; přetrvá-li, nahlásit (chyba zápisu formátu) |
 | \`drawing.output-working\` ⚠ / \`drawing.output-ready\` ℹ | stav výstupu (R21): PRACOVNÍ s číslovaným seznamem otevřených bodů (varování listu, překryvy, neplatné těleso, starší revize modelu, starší kopie dílu v sestavě, neověřený formát) – list nese razítko „PRACOVNÍ“; HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů | vyřešit body ze seznamu a exportovat znovu |
 | \`drawing.dim-aux-functional\` ✗ / ⚠, \`drawing.dim-chain-closed\` ⚠, \`drawing.dim-chain-conflict\` ✗ / ⚠ | pravidla kót (R18): funkční / tolerovaná kóta v závorce; uzavřený řetězec kót bez pomocné kóty v závorce; součet dílčích ≠ celková – \`výkres stav\`, konec bloku, export (agent ✗ a export odmítnut) | \`výkres upravit aN pomocná=ano|ne\`, opravit přepsaný text |
@@ -4156,7 +4174,7 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 
 - **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
 - **S IMPORTEM: <soubory>** – v deníku je \`otevřít "….step"\`, \`skica import\`, \`podklad převést\` nebo dokument
-  obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
+  obsahuje importované těleso (předloha k \`překreslit\` / \`vymodelovat podle\` import není) – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
   platí to i pro soubor vložený až v podsestavě a pro deník vložené podsestavy;
 - **vlastní soubor \`.mncad\`** (\`otevřít "podsestava.mncad"\` + \`vložit\`) není import, ale ani sám o sobě důkaz: přehraje se
   i deník každé vložené podsestavy a porovná se každý díl i jeho poloha. Sedí-li vše, má celá sestava NATIVNÍ. Podsestava bez zakázky,
@@ -4230,6 +4248,13 @@ předat
   soubor není mezi vstupy = ✗ \`file.missing\` se seznamem dostupných (CLI \`--files\`), jiný formát = ✗ \`reference.unsupported\`,
   PDF v hostiteli bez pdf.js = ✗ \`host.app-only\` s přechodem do prohlížeče se stejnou zakázkou (uložený .mncad otevřít v aplikaci,
   připojit tentýž PDF, zopakovat) – bez druhé chyby „připojte soubor přes --files“. CLI \`mncad\` PDF čte samo (kolo 18).
+- **Překreslení podle nativního modelu MNCADu (\`.mncad\`):** čísla neopisuj do zadání – předlohou je výkres zdrojového modelu.
+  1) \`mncad run zdroj.txt --open Zdroj.mncad --out zdroj-out\` se řádky \`výkres dokótovat\` a \`výkres export dxf\`,
+  2) v nové zakázce (jiná složka) \`mncad run dil.txt --files zdroj-out --out mncad-out\`:
+  \`zakázka začít překreslení "Zdroj"\` → \`nový díl "Zdroj"\` → prvky podle stromu zdroje a \`materiál …\` → \`výkres razítko číslo="…" kreslil="…"\` →
+  \`překreslit "Zdroj_vykres.dxf"\` → \`výkres z modelu\` → \`předat\`. Kóty, materiál i razítko dostanou zdroj „originál P…“, takže
+  \`handover.unsourced\` nepřijde a původ zůstane NATIVNÍ (předloha není import). Jen výkres hotového modelu bez překreslení: pokračuj
+  v jeho zakázce (\`mncad start --open Zdroj.mncad --out …\`) – zadání se zdroji rozměrů je v ní.
 - \`výkres z modelu [A3] [řez ano|ne]\` – výrobní list (vedle kontrolního výkresu, nikdy přes něj): pohledy, řez
   rotačního dílu, osy, Chytré kóty z geometrie, obecné tolerance ISO 2768-mK, vazba na revizi modelu. Po změně modelu
   (\`upravit "Válec 1" radius=70\`, \`upravit "Pole 1" count=8\`) je list ze starší revize **VAZBA NA MODEL ODPOJENA**
@@ -4484,7 +4509,7 @@ Chování, na které se lze spolehnout (v aplikaci i v CLI):
 - Po restartu jádra (pád WASM, zrušený výpočet) se mezipaměti sestavy vyprázdní (ℹ \`asm.kernel-restarted\` u \`stav\`,
   \`kolize\`, \`výkres\` i příkazů sestavy) a díly se postaví znovu; plocha dílu, kterou jádro ani po novém postavení
   nevrátí, je ✗ \`asm.face-missing\`.
-- \`pohyb export csv\` v CLI/HTTP zapíše soubor \`<sestava>-pohyb.csv\` (řádek F); výpis CSV zůstává i v protokolu.
+- \`pohyb export csv\` v CLI/HTTP zapíše soubor \`<sestava>-pohyb.csv\` (řádek F, po zápisu přečtený zpět: \`check=ok\`); výpis CSV zůstává i v protokolu.
 
 Výpisy \`=\` stručného protokolu CLI/HTTP mají strojovou část **stejnou v cs/en/de** (\`= <řádek> <druh> "<dokument>"
 <klíč=hodnota …>\`; čísla s tečkou, jednotka přilepená, vektory \`x,y,z\`, rozměry \`AxBxC\`, názvy v uvozovkách):
@@ -4728,7 +4753,12 @@ Výkres z nich sám kreslí tabulku (číslo, podmínka, místo nebo operace, ko
 - Údaj celého dílu, který má pole v razítku (materiál, tvrdost, všeobecné tolerance, obecná drsnost), příkaz odmítne a poradí
   \`výkres razítko …\`. U jedné plochy nebo operace je dovolený.
 - Po změně modelu se plocha podmínky hledá stejně jako u popisů; nenajde-li se, výkres to nahlásí a odkaz nekreslí.
-- Čistě 2D výkres (\`2d nový\`) model nemá, podmínky se tam píší textem: \`2d text 20,40 3.5 0 "1. Bez rysek a otlaků"\`.
+- Čistě 2D výkres (\`2d nový\`) model nemá. Podmínky se zapisují do očíslované tabulky na list:
+  \`2d podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280\` (podmínky odděluje svislá čára, za středníkem je
+  kontrola, na konci levý horní roh). Změna: \`2d upravit-tabulku e5 "…"\`.
+- Kontrolní tabulka 2D výkresu: \`2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280\`. Sloupce Naměřeno a Vyhovuje
+  zůstanou prázdné k vyplnění na papíře. Nadpis nese číslo výkresu a revizi z razítka listu a po změně razítka se přepíše.
+- Buňky tabulky se do pěti řádků poznámek nepočítají. V okně 2D výkresu: **Poznámky › Tabulka**, nahoře druh tabulky.
 - V okně: **Nástroje › Analýza › Technické podmínky**, pravým tlačítkem na plochu **Technická podmínka plochy**, ve výkresu oddíl
   Technické podmínky.
 

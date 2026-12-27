@@ -777,14 +777,6 @@ html[data-mncad-theme="dark"] .cad-proc > span {
     display: none;
   }
 }
-/* průběh výpočtu dole uprostřed nesmí zakrýt OK v okně u stromu */
-@media (min-width: 1024px) {
-  html[data-cad-okno] [data-compute],
-  html[data-cad-okno] [data-run-wait] {
-    left: calc(50% + 295px);
-    max-width: calc(100vw - 620px);
-  }
-}
 @media (max-width: 639px) {
   .cad-okno.max-sm\:hidden,
   .cad-okno .max-sm\:hidden {
@@ -1146,9 +1138,6 @@ html[data-cad-vis] [data-soft-toolbar] {
     width: max-content;
     max-width: calc(100% - 24px);
   }
-  html[data-cad-list] .cad-hlaska {
-    bottom: calc(var(--cad-list) + 10px);
-  }
   html[data-cad-tip] .cad-hlaska {
     opacity: 0;
   }
@@ -1316,4 +1305,18 @@ html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].tex
   .cad-okno .cad-stav.max-sm\:hidden:has([data-vystraha]) {
     display: block;
   }
+}
+/* náhled vzhledu kót (dim-look-win.tsx) */
+.cad-dw-nahled {
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 9px;
+  background: #fff;
+}
+.cad-dw-nahled > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 190px;
 }

@@ -1,0 +1,17 @@
+# Vlna 27 – společný zásobník průběhů a oznámení (OK27-07)
+Běží {0} úloh	{0} tasks running
+Běží {0} úlohy	{0} tasks running
+Běží 1 úloha	1 task running
+čeká na dokončení předchozí úlohy	waiting for the previous task to finish
+Hotovo, s chybou	Finished, with an error
+chyb: {0}	errors: {0}
+Posílám do cloudu…	Sending to the cloud…
+pracuji…	working…
+Průběhy a oznámení	Progress and notifications
+Připravuji a šifruji…	Preparing and encrypting…
+Tisk (listů: {0})	Print (sheets: {0})
+Uložení sestavy pro rychlé otevření	Saving the assembly for quick opening
+Uložit znovu	Save again
+varování	warning
+Zavřít hotové	Close finished
+zrušeno – soubor nevznikl	cancelled – no file was created

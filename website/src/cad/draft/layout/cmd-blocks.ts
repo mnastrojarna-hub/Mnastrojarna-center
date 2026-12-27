@@ -11,6 +11,7 @@ import { findLayer } from "../layers";
 import { allEntityLists, mapAllEntities, spaceEntities, type DraftBlock, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "../model";
 import { setSelection } from "../session";
 import { attributeRows, attribsFor, blockAttDefs, blockUseCount, findBlock, insertedBlocks, purge, refreshInserts, rowsToCsv, validBlockName, wouldRecurse, type PurgeWhat } from "./blocks";
+import { refreshInspection } from "../w27vykres2d/title-link";
 import { titleMismatches } from "./sheets";
 import { layoutState, setSpace } from "./state";
 import type { DAttDef, DAttrib, DInsert } from "./types";
@@ -445,7 +446,10 @@ registerCommand({
       attribs = attribs.map((a, k) => (k === i ? { ...a, value: val } : a));
       n++;
     }
-    if (n) c.tx.put({ ...ins, attribs } as DraftEntity);
+    if (n) {
+      c.tx.put({ ...ins, attribs } as DraftEntity);
+      c.tx.setModel(refreshInspection); // vlna 27: nadpis kontrolní tabulky nese číslo výkresu a revizi razítka
+    }
     for (const a of attribs) c.log(`  ${a.tag} = ${a.value}`);
     // U100: ruční hodnota razítka, která neodpovídá papíru / měřítku výřezu – upozornit (hodnota se nemění)
     if (n && c.session.space.startsWith("layout:"))

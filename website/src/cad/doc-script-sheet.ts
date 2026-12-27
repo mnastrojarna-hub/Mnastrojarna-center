@@ -24,6 +24,7 @@
  */
 import { classifyNote, lineCount, NOTE_MAX_LINES, noteStyle } from "./drawing-notes-rules";
 import { parseAgentText } from "./agent";
+import { defaultDimLook, lookLine } from "./w27vykres/dim-look-cmd";
 import { viewSetLines } from "./w27vykres/view-cmd";
 import type { DrawingOptions, DetailView, ModelView, RevisionItem, GenEdit, DrawingMeta } from "./drawing";
 import type { AuxViewOpt, CutSectionOpt, ViewBreakOpt } from "./drawing-views";
@@ -80,6 +81,8 @@ const WD = {
   section: L("řez", "section", "schnitt"),
   stepped: L("zalomený", "stepped", "abgesetzt"),
   aligned: L("natočený", "aligned", "gedreht"),
+  removed: L("vynesený", "removed", "herausgezogen"),
+  revolved: L("sklopený", "revolved", "umgeklappt"),
   partial: L("částečný", "partial", "teilschnitt"),
   points: L("body", "points", "punkte"),
   depth: L("hloubka", "depth", "tiefe"),
@@ -162,13 +165,15 @@ const SHEET_KNOWN = new Set([
   ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "techTable", "techPlace", "techOnly", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt"],
   ...["springs", "dimFunctional", "dimHoles", "details", "models", "aux", "cuts", "brokenOut", "breaks", "fitShow", "fitTable", "genEdit", "smartOff"],
   // pozice po pohledech, umístění kusovníku, list jen s kusovníkem (vlna 22, bod 17 – emitPositions)
-  ...["balloonViews", "bomPlace", "bomOnly", "bomLevel"],
+  ...["balloonViews", "bomPlace", "bomOnly", "bomLevel", "overview"],
   // vnitřní (zapíše je výpočet listu): otisk generování Chytrých kót, místo pro kóty po pohledech, měřítko mezery přerušení, pohled tabulky děr
   ...["smartGen", "dimPads", "breakScale", "holeTableView"],
   // vnitřní (kolo 18, AG1-02): otisk chybějících položek po posledním `výkres dokótovat` (w25pravda18/fill-repeat.ts)
   "fillTried",
   // vlna 27: nastavení jednotlivých pohledů a ISO pohledu (w27vykres/view-cmd.ts › viewSetLines)
   "viewOpts", "isoView",
+  // styl kót (w27vykres/dim-look-cmd.ts)
+  "dimLook",
 ]);
 /** nastavené volby listu, které skript nepřenese (jen JSON nebo neznámé) */
 export const sheetUnwritable = (o: Rec): string[] => Object.keys(o).filter((k) => o[k] !== undefined && !(Array.isArray(o[k]) && !(o[k] as unknown[]).length) && (SHEET_JSON_ONLY.includes(k) || !SHEET_KNOWN.has(k)));
@@ -568,7 +573,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   const whatOf = (it: It) => (it.kind === "aux" ? tr("pomocný pohled {0}", it.v.label) : it.kind === "cut" ? tr("řez {0}–{0}", it.v.label) : tr("detail {0}", it.v.label));
   let pending: It[] = [
     ...(opts.aux ?? []).map((v): It => ({ kind: "aux", v, base: v.parent })),
-    ...(opts.cuts ?? []).map((v): It => ({ kind: "cut", v, base: v.parent })),
+    ...(opts.cuts ?? []).filter((v) => v.form !== "revolved").map((v): It => ({ kind: "cut", v, base: v.parent })),
     ...(opts.details ?? []).map((v): It => ({ kind: "detail", v, base: v.view })),
   ];
   /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo
@@ -633,8 +638,8 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
       const parent = viewText(o, c.parent, models, labels);
       const pts = c.pts.map(toAgent);
       const at = place(c.at);
-      const l = parent === null ? null : `${head(o)} ${w(o, "section")} ${w(o, c.kind === "aligned" ? "aligned" : "stepped")} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}${c.flip ? ` ${w(o, "flip")}` : ""}${placeText(at)}`;
-      ok = checked(l, { k: "views", cmd: { op: "cut", kind: c.kind, parent: viewRefOf(c.parent, models, labels), pts, ...(c.flip ? { flip: true } : {}), ...placeWant(at) } }, whatOf(it));
+      const l = parent === null ? null : `${head(o)} ${w(o, "section")} ${w(o, c.form ?? (c.kind === "aligned" ? "aligned" : "stepped"))} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}${c.flip ? ` ${w(o, "flip")}` : ""}${placeText(at)}`;
+      ok = checked(l, { k: "views", cmd: { op: "cut", kind: c.kind, parent: viewRefOf(c.parent, models, labels), pts, ...(c.form ? { form: c.form } : {}), ...(c.flip ? { flip: true } : {}), ...placeWant(at) } }, whatOf(it));
     } else {
       const d = it.v;
       const view = viewText(o, d.view, models, labels);
@@ -670,6 +675,16 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   for (const p of rest.length ? planned : order) o.line(p.line);
   if (renamed) o.note(tr("písmena pomocných pohledů, řezů a detailů listu „{0}“ dostane po přečtení skriptu aplikace znovu – po smazání některých se mohou lišit: {1}", s.name, [...labels].filter(([k, v]) => k.slice(k.indexOf(":") + 1) !== v).map(([k, v]) => `${k.slice(k.indexOf(":") + 1)} → ${v}`).join(", ") || "—"));
 
+  // sklopené průřezy (bez písmene na listu)
+  for (const c of (opts.cuts ?? []).filter((x) => x.form === "revolved")) {
+    const parent = onSheet.has(c.parent) ? viewText(o, c.parent, models, labels) : null;
+    if (parent === null) {
+      gone(tr("sklopený průřez {0}", c.label), c.parent);
+      continue;
+    }
+    const pts = c.pts.map(toAgent);
+    emit(`${head(o)} ${w(o, "section")} ${w(o, "revolved")} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}`, { k: "views", cmd: { op: "cut", kind: "stepped", parent: viewRefOf(c.parent, models, labels), pts, form: "revolved" } }, tr("sklopený průřez {0}", c.label));
+  }
   // částečné řezy a přerušení
   for (const b of opts.brokenOut ?? []) {
     if (!onSheet.has(b.view)) {
@@ -691,6 +706,9 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     emit(l, { k: "views", cmd: { op: "break", view: viewRefOf(b.view, models, labels), axis: b.axis, from: Math.min(b.from, b.to), to: Math.max(b.from, b.to), ...(b.gap !== undefined ? { gap: b.gap } : {}), ...(b.style ? { style: b.style } : {}) } }, tr("přerušení"));
   }
   // vlna 27: měřítko, posun, výřez pohledů, natočení a styl ISO pohledu, řez z druhé strany
+  const lk = lookLine(opts.dimLook, o.li, o.n);
+  if (lk) o.line(`${head(o)} ${lk}`);
+  else if (defaultDimLook()) o.line(`${head(o)} ${["styl kót norma", "dimension style norm", "maßstil norm"][o.li]}`); // čtenář s vlastním výchozím stylem
   for (const l of viewSetLines(relabel(opts, labels), o.n, o.li, (s) => scaleText(o, s))) o.line(`${head(o)} ${l}`);
 
   // uložení ISO 286: zobrazení úchylek a Tabulka uložení (pole tolerance u kót se zapisují s kótami – ruční úpravy kót viz poznámky)

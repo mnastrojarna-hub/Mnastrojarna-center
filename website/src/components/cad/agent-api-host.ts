@@ -68,6 +68,7 @@ import { deleteBySelection } from "@/cad/delete-selection";
 import { viewStatusLine } from "@/cad/soft-view";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { flattenLeaves } from "./asm-flatten";
+import { paintDoc } from "@/cad/asm-color";
 import { compRef, leafByRef } from "./leaf-ref";
 import type { DraftSetup, SurfaceSetup } from "./mold-panel";
 import { setSurfOverlay } from "./surf-overlay";
@@ -669,7 +670,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
       if (as === "sketch") throw new Error(tr("{0}: 3D model nelze vložit do skici", file.name));
       if (as === "component" || (as === "auto" && asm)) {
         needAsm();
-        h().insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8" });
+        h().insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8", ...paintDoc(res.paint) });
         line = tr("✓ model {0} vložen do sestavy jako komponenta", file.name);
         wait = "asm";
         pending = { docId: h().docId(), name: file.name, t0, kind: "asm", bytes: file.size };
@@ -677,7 +678,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
         const name = file.name.replace(/\.[^.]+$/, "");
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) };
         const base = as === "tab" || !emptyDocLike(cur) || asm ? { app: "mnastrojarna-cad" as const, version: 2 as const, name, material: "ocel" } : { ...cur, name: cur.name === tr("Nový díl") ? name : cur.name };
-        h().openDocInTab({ ...base, kind: "part", features: [f] });
+        h().openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [f] });
         pending = { docId: h().docId(), name: file.name, t0, kind: "part", featureId: f.id, bytes: file.size };
         line = tr("✓ model {0} otevřen (prvek Import)", file.name);
       }

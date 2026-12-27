@@ -159,7 +159,7 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
   // geometrie pohledů: viditelné hrany (pravoúhlé pohledy) a tenké čáry izometrie, mimo tabulky a razítko
   const geo = new SegIndex();
   for (const p of res.polys) {
-    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
     for (let i = 0; i + 1 < p.pts.length; i++) geo.add(p.pts[i], p.pts[i + 1]);
   }
   const axes = axisSegs(res.polys);
@@ -387,7 +387,7 @@ export class OverlapProbe {
     this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
     this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
     for (const p of res.polys) {
-      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
       for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
     }
     this.tables = (res.tables ?? []).map(rbox);

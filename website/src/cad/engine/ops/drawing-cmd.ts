@@ -54,6 +54,7 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n), brief: () => briefTextsOf(ctx) });
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
+  for (const x of res.files ?? []) await ctx.host.files.write({ name: x.name, mime: "application/json", data: new TextEncoder().encode(x.text), doc: r.doc.name, format: "json" });
   // vlna 25 kolo 6: QR posledního odkazu / dnešní datum → deterministický tvar řádku pro přehrání deníku (w25replay)
   recordDrawingLine(ctx.report.entries, ctx.line, op.cmd, r.srcLines?.[ctx.line - 1] ?? "", r.doc, activeSheetIndex(r.doc));
   r.openDrawingAfter = r.openDrawingAfter || res.open;

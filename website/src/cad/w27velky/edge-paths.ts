@@ -43,3 +43,33 @@ function pathsOf(edges: r.Edge[]): string[] {
   for (const g of arcs) out.push(`M ${f(g.p[0])} ${g.p.slice(1).map((q) => `A ${g.rad.toFixed(6)} ${g.rad.toFixed(6)} 0 0 1 ${f(q)}`).join(" ")}`);
   return out;
 }
+
+type Compounds = Record<`${"" | "Rg1Line" | "OutLine"}${"V" | "H"}Compound`, () => { IsNull(): boolean }>;
+/**
+ * Průmět s tečnými hranami zvlášť (přechod zaoblení do plochy – hladké hrany HLR `Rg1Line`): `drawProjection` je slévá
+ * s ostrými hranami do jedné cesty, proto se výpočet pustí přímo a hrany se převedou po třídách.
+ */
+export function splitPaths(shape: r.Shape3D, cam: r.ProjectionCamera): { visible: string[]; hidden: string[]; tangent: string[] } {
+  // typy OCCT v replicadu tyto třídy neuvádějí – stejná posloupnost jako makeProjectedEdges
+  const oc = r.getOC() as unknown as Record<string, new (...a: unknown[]) => never> & { BRepLib: { BuildCurves3d(s: unknown): unknown } };
+  const algo = new oc.HLRBRep_Algo() as { Add(s: unknown, n: number): void; Projector(p: unknown): void; Update(): void; Hide(): void; delete?(): void };
+  const proj = new oc.HLRAlgo_Projector(cam.wrapped) as { delete?(): void };
+  let out: Compounds & { delete?(): void };
+  try {
+    algo.Add(shape.wrapped, 0);
+    algo.Projector(proj);
+    algo.Update();
+    algo.Hide();
+    out = new oc.HLRBRep_HLRToShape(algo) as typeof out;
+    const edges = (k: keyof Compounds): r.Edge[] => {
+      const c = out[k]();
+      const l = c.IsNull() ? [] : ((r.cast(c as never) as unknown as { edges: r.Edge[] }).edges ?? []);
+      for (const e of l) oc.BRepLib.BuildCurves3d(e.wrapped);
+      return l;
+    };
+    return { visible: pathsOf([...edges("VCompound"), ...edges("OutLineVCompound")]), tangent: pathsOf(edges("Rg1LineVCompound")), hidden: pathsOf([...edges("HCompound"), ...edges("OutLineHCompound")]) };
+  } finally {
+    proj.delete?.();
+    algo.delete?.();
+  }
+}

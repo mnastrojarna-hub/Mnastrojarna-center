@@ -2,10 +2,12 @@
 import type { RawTok, ViewRef } from "../agent-drawing";
 import { tr } from "../i18n";
 import type { Vec2, Vec3 } from "../types";
-import { ISO_PRESETS, type IsoStyle } from "./view-geom";
+import { ISO_PRESETS, type IsoStyle, type TangentMode } from "./view-geom";
 
 export type ViewSetCmd =
-  | { op: "view"; view: ViewRef; scale?: number | "auto"; move?: Vec2; crop?: [Vec2, Vec2] | null; dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; flip?: boolean }
+  | { op: "view"; view: ViewRef; scale?: number | "auto"; move?: Vec2; crop?: [Vec2, Vec2] | null; dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; flip?: boolean; /** skryté hrany pohledu (auto = podle listu) */ hidden?: boolean | "auto"; tangent?: TangentMode | "full" }
+  /** skryté a tečné hrany všech pohledů listu najednou */
+  | { op: "edges"; hidden?: boolean | "auto"; tangent?: TangentMode | "full" }
   | { op: "project"; from: ViewRef; to: "l" | "r" | "t" | "b" };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -18,13 +20,15 @@ const VIEWS: Record<string, string> = {
 const W = {
   scale: ["meritko", "scale", "massstab"], move: ["posun", "move", "shift", "verschieben", "versatz"], crop: ["vyrez", "crop", "ausschnitt"],
   dir: ["smer", "direction", "richtung"], up: ["nahoru", "up", "oben"], rot: ["otocit", "otoceni", "rotate", "rotation", "drehen", "drehung"], flip: ["otocit", "obratit", "flip", "umkehren", "rotate", "drehen"],
-  style: ["styl", "style", "stil"], section: ["rez", "section", "schnitt"], aux: ["pomocny", "aux", "hilfsansicht"], project: ["promitnout", "project", "projizieren"], view: ["pohled", "view", "ansicht"],
+  style: ["styl", "style", "stil"], section: ["rez", "section", "schnitt"], aux: ["pomocny", "aux", "hilfsansicht"], project: ["promitnout", "project", "projizieren"], view: ["pohled", "view", "ansicht"], all: ["vse", "vsechny", "all", "alle"],
+  hidden: ["skryte", "hidden", "verdeckt", "verdeckte"], tangent: ["tecne", "tangent", "tangents", "tangenten"], thin: ["tence", "tenke", "tenka", "thin", "dunn"], full: ["plne", "obrys", "full", "solid", "voll", "ano", "yes", "ja"], yes: ["ano", "yes", "ja", "on", "an", "carkovane", "dashed", "gestrichelt"],
 };
 const STYLES: Record<string, IsoStyle> = { hrany: "edges", edges: "edges", kanten: "edges", skryte: "hidden", hidden: "hidden", verdeckt: "hidden", stinovany: "shaded", stinovane: "shaded", shaded: "shaded", schattiert: "shaded" };
 const DIRS: Record<string, "l" | "r" | "t" | "b"> = { vpravo: "r", right: "r", rechts: "r", vlevo: "l", left: "l", links: "l", nahoru: "t", up: "t", oben: "t", dolu: "b", down: "b", unten: "b" };
 const NO = ["ne", "no", "nein", "zrusit", "cely"];
+const OFF = ["ne", "no", "nein", "off", "aus", "vypnout"];
 
-export const VIEW_SET_USAGE = () => tr("výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný; výkres pohled promítnout přední vpravo");
+export const VIEW_SET_USAGE = () => tr("výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo");
 
 /** text za `výkres` → povel; null = jiný příkaz (pomocný pohled, volba pohledů) */
 export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
@@ -45,6 +49,30 @@ export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
     if (!v || !to) throw new Error(tr("výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů"));
     return { op: "project", from: v[0], to };
   }
+  /** `skryté ano|ne|auto` a `tečné tence|ne|plně` od slova i; vrací počet slov, 0 = jiné slovo */
+  const edges = (i: number, to: { hidden?: boolean | "auto"; tangent?: TangentMode | "full" }): number => {
+    const x = w[i + 1] ?? "";
+    if (W.hidden.includes(w[i])) {
+      if (![...W.yes, ...OFF, "auto"].includes(x)) throw new Error(tr("skryté hrany pohledu: ano (čárkovaně), ne, nebo auto (jako list)"));
+      to.hidden = x === "auto" ? "auto" : W.yes.includes(x);
+      return 2;
+    }
+    if (W.tangent.includes(w[i])) {
+      if (![...W.thin, ...W.full, ...OFF].includes(x)) throw new Error(tr("tečné hrany pohledu: tence, ne, nebo plně (jako obrys)"));
+      to.tangent = W.thin.includes(x) ? "thin" : OFF.includes(x) ? "off" : "full";
+      return 2;
+    }
+    return 0;
+  };
+  if (W.all.includes(w[1]) && (W.hidden.includes(w[2]) || W.tangent.includes(w[2]))) {
+    const c: Extract<ViewSetCmd, { op: "edges" }> = { op: "edges" };
+    for (let i = 2; i < rt.length; ) {
+      const n = edges(i, c);
+      if (!n) throw new Error(`${tr("výkres pohled: nečekané „{0}“", rt[i].s)} – ${VIEW_SET_USAGE()}`);
+      i += n;
+    }
+    return c;
+  }
   const v = view(1);
   if (!v) return null;
   let i = 1 + v[1];
@@ -63,6 +91,11 @@ export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
   };
   while (i < rt.length) {
     const t = w[i];
+    const e = edges(i, cmd);
+    if (e) {
+      i += e;
+      continue;
+    }
     if (W.scale.includes(t)) {
       const s = w[i + 1] ?? "";
       const m = /^(\d+(?:[.,]\d+)?):(\d+(?:[.,]\d+)?)$/.exec(s);

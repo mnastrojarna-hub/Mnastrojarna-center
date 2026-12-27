@@ -25,7 +25,9 @@ import { techMarks } from "./w26vyroba/tech-table";
 import { gearTableStatus } from "./drawing-geartable";
 import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
+import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
+import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
@@ -239,7 +241,7 @@ export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author
 }
 
 /** Volby nového listu: Chytré kóty + předvolby z Nastavení. */
-export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options }) as DrawingOptions;
+export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options, ...((l) => (l ? { dimLook: l } : {}))(defaultDimLook()) }) as DrawingOptions;
 
 /** Údaje razítka nového listu BEZ pojmenované šablony hlavičky: dokument + Nastavení → Výkres (i pro `výkres hlavička žádná`). */
 export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
@@ -502,7 +504,7 @@ export { dimDuplicates };
  * listu (řez mimo těleso ✗, pohledy se nevejdou ⚠ … – cad/drawing-issues.ts) a vlastní nálezy příkazu (překryv poznámky,
  * vynechané kóty, řádky „! …“) pro protokol – engine podle druhu rozhodne, kdy je zapíše (cad/engine/ops/drawing-cmd.ts).
  */
-export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
+export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; /** textové soubory příkazu (styl kót) */ files?: { name: string; text: string }[]; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
 
 const TITLE_KEY: Record<TitleField, string> = { name: "název", number: "číslo", author: "kreslil", revision: "revize", date: "datum", material: "materiál", tolerance: "nepředepsané", edges: "hrany", note: "poznámka" };
 const today = () => new Date().toLocaleDateString(cadLocale());
@@ -966,6 +968,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   const computeSheet = async () => {
     const o = sheetOptions(sheet());
     const res = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
+    if (!doc.draft) noteViews(sheet().id, modelId(doc).sig, res.views); // MG27-17
     if (res.smart && o.dimensions === "smart") {
       const m = mergeSmart(sheet().annotations, o, res.smart, false, res.views);
       if (m) {
@@ -1010,6 +1013,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   switch (cmd.k) {
     case "set": {
       let summary = cmd.summary;
+      if (cmd.opts.overview && doc.kind !== "assembly") throw new Error(tr("přehledový list má jen sestava – výkres dílu musí být úplný"));
       if (cmd.opts.bomLevel) {
         // V26-11: úroveň platí pro všechny listy výkresu; ruční úpravy pozic patřily jiným číslům
         if (doc.kind !== "assembly") throw new Error(tr("kusovník po podsestavách – jen výkres sestavy"));
@@ -1076,6 +1080,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     case "auto": {
       // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
       const { autoSheet } = await import("./w26vykres/auto");
+      if (cmd.overview && doc.kind !== "assembly") throw new Error(tr("přehledový list má jen sestava – výkres dílu musí být úplný"));
+      if (cmd.overview) put({ ...sheet(), options: { ...sheet().options, overview: true } });
       if (doc.kind === "assembly") {
         // N22-08: platné listy dílů rovnou u sestavy (stejně jako výkres připojit díly)
         const a = await attachParts(doc, extras);
@@ -1238,7 +1244,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const o = sheetOptions(s0);
         const r = recomputeSheet(s0, res.views, id, doc);
         if (r.changed) {
-          const changes = addChanges(s0.changes, diffAnns(res.views, s0.annotations, r.sheet.annotations));
+          const changes = addChanges(s0.changes, [...r.views, ...diffAnns(res.views, s0.annotations, r.sheet.annotations)]);
           put({ ...r.sheet, ...(changes ? { changes } : {}) });
           any = true;
         }
@@ -1249,6 +1255,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const nNew = r.settled.length + regen.length;
         const vals = nNew ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", nNew, [...r.settled.slice(0, 8).map((x) => settledText(x, res.views)), ...regen].slice(0, 8).join(", ") + (nNew > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
         log.push(head + vals);
+        if (r.views.length) log.push(tr("  změněné pohledy: {0}", r.views.map((c) => changeText(c)).join(", ")));
         const orph = orphanText(r.orphans, o);
         if (orph) log.push(`  ${orph}`);
         if (s0.issued && sheetState(doc, s0) === "stale") log.push(tr("  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})", s0.issued.rev, s0.issued.modelRev, nextRevOf(s0.issued.rev)));
@@ -1559,6 +1566,17 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const bi = has ?? list.length - 1;
         log.push(tr("✓ technické podmínky na samostatném listu {0} s místem pro výsledek kontroly – zpět: výkres podmínky ano", sheetName(doc, bi)));
         return done({ changed: true, open: true });
+      }
+      if (cmd.cmd.op === "look") {
+        const readFile = async (n: string) => {
+          const f = await env.input?.(n);
+          if (!f) throw new Error(tr("soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky", n));
+          return new TextDecoder().decode(f.bytes);
+        };
+        const r = await applyLook(cmd.cmd, { doc, sheet, put, readFile });
+        log.push(...r.log);
+        const res = await done({ changed: r.changed || created, open: r.open });
+        return r.file ? { ...res, files: [r.file] } : res;
       }
       if (cmd.cmd.op === "tpl") {
         // pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts)
@@ -1904,9 +1922,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         // R15b: osiřelá kóta se připojí k nové geometrii – id, tolerance, text, předpona, revize zůstanou (= GUI „Připojit jinam“)
         const k = resolveOne(res.views, anns, cmd.replace, o);
         const old = anns[k];
-        if (old.type !== "dim" || old.auto) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k, anns)));
+        // kóta šikmé plochy, kterou list doplnil sám (w27vykres/slant-dims.ts), se nahradit smí: stane se vlastní a znovu se nevygeneruje
+        const slant = old.type === "dim" && old.auto?.startsWith("slant:") ? old.auto : null;
+        if (old.type !== "dim" || (old.auto && !slant)) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k, anns)));
         const nb = rebindDim(old as DimAnn, { ...(ann as DimAnn), id: old.id });
-        put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)) });
+        if (slant) delete (nb as { auto?: string }).auto;
+        put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)), ...(slant ? { options: { ...o, smartOff: [...new Set([...(o.smartOff ?? []), slant])] } as unknown as Record<string, unknown> } : {}) });
         log.push(tr("✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly", shortId(k, anns), annLabel(res.views, old), annLabel(res.views, nb), where));
         return done({ changed: true, open: true });
       }

@@ -35,7 +35,7 @@ describe("w26 žebro v podélném řezu", () => {
       "výkres řez natočený horní body -2 0 65 0 78 12 umístit 260 200",
       "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf",
     ]);
-    expect(x.errors.every((e) => /^list List 1: kóty neúplné – chybí 8 /.test(e.text))).toBe(true); // jen nález před dokótováním
+    for (const e of x.errors) expect(e.text).toMatch(/^list List 1: kóty neúplné – chybí 5 /); // jen nález před dokótováním
     expect(x.txt).toMatch(/tloušťka žebra Žebro 1 – 6/);
     expect(x.txt).toMatch(/výška žebra Žebro 1 – Z 40/);
     expect(x.txt).toMatch(/velikosti 6\/6 · polohy 10\/10/);

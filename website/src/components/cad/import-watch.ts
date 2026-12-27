@@ -61,7 +61,7 @@ export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(),
 export function fileComponentAsPart(c: AsmComponent): CadDoc | null {
   const s = c.source;
   if (s.kind !== "file") return null;
-  return { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
+  return { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, ...(c.faceColors ? { faceColors: c.faceColors } : {}), features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
 }
 
 // ---------------- díly sestavy po dávkách ----------------

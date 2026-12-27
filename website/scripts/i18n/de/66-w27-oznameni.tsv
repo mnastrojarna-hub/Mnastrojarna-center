@@ -1,0 +1,17 @@
+# Vlna 27 – společný zásobník průběhů a oznámení (OK27-07)
+Běží {0} úloh	{0} Vorgänge laufen
+Běží {0} úlohy	{0} Vorgänge laufen
+Běží 1 úloha	1 Vorgang läuft
+čeká na dokončení předchozí úlohy	wartet auf den vorherigen Vorgang
+Hotovo, s chybou	Fertig, mit Fehler
+chyb: {0}	Fehler: {0}
+Posílám do cloudu…	Wird in die Cloud gesendet…
+pracuji…	in Arbeit…
+Průběhy a oznámení	Fortschritt und Meldungen
+Připravuji a šifruji…	Wird vorbereitet und verschlüsselt…
+Tisk (listů: {0})	Druck (Blätter: {0})
+Uložení sestavy pro rychlé otevření	Baugruppe für schnelles Öffnen speichern
+Uložit znovu	Erneut speichern
+varování	Warnung
+Zavřít hotové	Fertige schließen
+zrušeno – soubor nevznikl	abgebrochen – keine Datei erstellt

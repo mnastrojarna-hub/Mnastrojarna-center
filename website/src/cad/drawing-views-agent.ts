@@ -31,6 +31,15 @@ export function nextViewLetter(o: Partial<DrawingOptions>): string {
   return LETTERS.find((l) => !used.has(l)) ?? "Z";
 }
 
+/** jméno dalšího sklopeného průřezu (S1, S2… – na listu se nepíše, slouží k výběru a smazání) */
+export function nextRevolvedLabel(o: Partial<DrawingOptions>): string {
+  for (let i = 1; ; i++) if (!o.cuts?.some((c) => c.label === `S${i}`)) return `S${i}`;
+}
+/** druh řezu lomenou čarou nebo průřezu slovem */
+export const cutKindText = (c: Pick<CutSectionOpt, "kind" | "form">) => (c.form === "removed" ? tr("vynesený průřez") : c.form ? tr("sklopený průřez") : c.kind === "stepped" ? tr("zalomený") : tr("natočený"));
+/** označení řezu: B–B, sklopený průřez jen jménem S1 */
+export const cutName = (c: Pick<CutSectionOpt, "label" | "form">) => (c.form === "revolved" ? c.label : `${c.label}–${c.label}`);
+
 /** hrana pohledu, na které leží oba body (do 0,5 mm) – hrana se převezme přesně; jinak null */
 function snapEdge(v: PlacedView, a: Vec2, b: Vec2): [Vec2, Vec2] | null {
   const tol = 0.5;
@@ -69,6 +78,7 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
   const warnFor = (res: DrawingResult, re: RegExp) => res.warnings.filter((w) => re.test(w));
   switch (cmd.op) {
     case "view":
+    case "edges":
     case "project":
       return applyViewSet(ctx, cmd);
     case "gen":
@@ -78,6 +88,7 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
     case "bomsheet":
     case "techsheet":
     case "tpl":
+    case "look":
       throw new Error(cmd.op); // provede cad/drawing-agent.ts (přidává list / mění dokument a Nastavení)
     case "aux": {
       const res = await ctx.compute();
@@ -129,21 +140,34 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
       const res = await ctx.compute();
       const v = findView(res, o(), cmd.parent);
       if (!v.cam) throw new Error(tr("pohled {0} nemá směr promítání", cmd.parent));
-      const label = nextViewLetter(o());
-      const entry: CutSectionOpt = { id: uid(), label, parent: v.key, kind: cmd.kind, pts: cmd.pts.map(agentToView), ...(cmd.flip ? { flip: true } : {}), ...(cmd.place ? { at: cmd.placeTop ? cmd.place : agentToSheet(res.sheet.h, cmd.place) } : {}) };
+      const label = cmd.form === "revolved" ? nextRevolvedLabel(o()) : nextViewLetter(o());
+      const e = viewExtent(v);
+      const pts: Vec2[] = cmd.across ? (cmd.across.axis === "x" ? [[cmd.across.at, e.y0], [cmd.across.at, e.y1]] : [[e.x0, cmd.across.at], [e.x1, cmd.across.at]]) : cmd.pts;
+      const entry: CutSectionOpt = { id: uid(), label, parent: v.key, kind: cmd.kind, pts: pts.map(agentToView), ...(cmd.form ? { form: cmd.form } : {}), ...(cmd.flip ? { flip: true } : {}), ...(cmd.place ? { at: cmd.placeTop ? cmd.place : agentToSheet(res.sheet.h, cmd.place) } : {}) };
       setOpts({ cuts: [...(o().cuts ?? []), entry] });
       const chk = await ctx.compute();
       const p = chk.extraViews?.find((x) => x.key === `cut:${label}`);
       const w = warnFor(chk, new RegExp(`Řez ${label}–${label}`));
-      const kind = cmd.kind === "stepped" ? tr("zalomený") : tr("natočený");
+      const kind = cutKindText(cmd);
+      if (cmd.form) {
+        // na čáře řezu nic není (nebo řez selhal) = list se nezmění a příkaz skončí chybou
+        if (!p) {
+          setOpts({ cuts: (o().cuts ?? []).filter((x) => x.id !== entry.id) });
+          throw new Error(w.join(" ") || tr("průřez se na list nevešel – zvolte větší formát nebo menší měřítko"));
+        }
+        log.push(tr("✓ {0} {1} (pohled {2}, čára {3}) – na listu x {4}…{5}, y {6}…{7}", kind, cutName(entry), viewNameOf(v.key), pts.map(fmtP).join(" → "), fmtN(p.x), fmtN(p.x + p.w), fmtN(chk.sheet.h - (p.y + p.h)), fmtN(chk.sheet.h - p.y)));
+        if ((p.parts ?? 1) > 1) log.push(tr("⚠ průřez se rozpadl na {0} samostatné části – podle ISO 128-3 se takové místo kreslí jako řez: výkres řez zalomený {1} body …", p.parts!, viewNameOf(v.key)));
+        return { log, changed: true, open: true };
+      }
       log.push(p ? tr("✓ řez {0}–{0} {1} (pohled {2}, {3} bodů) – na listu x {4}…{5}, y {6}…{7}", label, kind, viewNameOf(v.key), cmd.pts.length, fmtN(p.x), fmtN(p.x + p.w), fmtN(chk.sheet.h - (p.y + p.h)), fmtN(chk.sheet.h - p.y)) : tr("⚠ řez {0}–{0} uložen, ale na listu není: {1}", label, w.join("; ") || "—"));
       return { log, changed: true, open: true };
     }
     case "cut-del": {
       const list = o().cuts ?? [];
       if (!list.some((x) => x.label === cmd.label)) throw new Error(tr("řez {0}–{0} na listu není – řezy lomenou čarou: {1}", cmd.label, list.map((x) => x.label).join(", ") || "—"));
+      const was = list.find((x) => x.label === cmd.label)!;
       setOpts({ cuts: list.filter((x) => x.label !== cmd.label) });
-      log.push(tr("✓ řez {0}–{0} smazán", cmd.label));
+      log.push(tr("✓ řez {0} smazán", cutName(was)));
       return { log, changed: true, open: false };
     }
     case "bo": {
@@ -266,6 +290,7 @@ export function viewNameOf(k: string): string {
   // názvy pohledů jako v ostatních příkazech výkresu (VIEW_CS)
   const CS: Record<string, string> = { front: "přední", top: "horní", left: "levý", right: "pravý", back: "zadní", bottom: "spodní" };
   if (k.startsWith("aux:")) return tr("pohled {0}", k.slice(4));
+  if (/^cut:S\d/.test(k)) return tr("sklopený průřez {0}", k.slice(4));
   if (k.startsWith("cut:")) return tr("řez {0}–{0}", k.slice(4));
   if (k === "section") return tr("řez {0}–{0}", "A");
   return tr(CS[k] ?? k);
@@ -284,7 +309,7 @@ export function viewsStatusLines(res: DrawingResult, o: Partial<DrawingOptions>,
   };
   if (o.aux?.length)
     L.push(tr("Pomocné pohledy: {0}", o.aux.map((a) => `${a.label} (${a.edge ? tr("{0}, hrana {1}–{2}", viewNameOf(a.parent ?? ""), fmtP(viewToAgent(a.edge[0])), fmtP(viewToAgent(a.edge[1]))) : a.face != null ? tr("plocha F{0}", a.face) : tr("směr {0}", (a.dir ?? []).map(fmtN).join(" "))}${a.mode === "along" ? tr(", podél") : ""}${a.flip ? tr(", otočeno") : ""})${at(`aux:${a.label}`)}`).join(" · ")));
-  if (o.cuts?.length) L.push(tr("Řezy lomenou čarou: {0}", o.cuts.map((c) => `${c.label}–${c.label} ${c.kind === "stepped" ? tr("zalomený") : tr("natočený")} (${viewNameOf(c.parent)}: ${c.pts.map((q) => fmtP(viewToAgent(q))).join(" ")})${at(`cut:${c.label}`)}`).join(" · ")));
+  if (o.cuts?.length) L.push(tr("Řezy lomenou čarou: {0}", o.cuts.map((c) => `${cutName(c)} ${cutKindText(c)} (${viewNameOf(c.parent)}: ${c.pts.map((q) => fmtP(viewToAgent(q))).join(" ")})${at(`cut:${c.label}`)}`).join(" · ")));
   if (o.brokenOut?.length) L.push(tr("Částečné řezy: {0}", o.brokenOut.map((b, i) => tr("{0} {1} hloubka {2} ({3} bodů{4})", i + 1, viewNameOf(b.view), fmtN(b.depth), b.pts.length, b.spline ? tr(", křivka") : "")).join(" · ")));
   if (o.breaks?.length)
     L.push(tr("Přerušení: {0}", o.breaks.map((b, i) => {

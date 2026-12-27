@@ -12,9 +12,12 @@ import { shapeOfDoc } from "./asm-kernel";
 import { cachedExact } from "./w25step19/exact-cache";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
-import { writeStepFile } from "./formats/export";
+import { faceCount, writeStepFile } from "./formats/export";
+import { buildDoc } from "./build";
+import { lookPaint, needsBodies, type Look } from "./asm-color";
+import { paintStep } from "./w27barvy/step-paint";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
-import type { CadDoc, Vec3 } from "./types";
+import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 
 /**
@@ -269,12 +272,18 @@ export async function stepStats(bytes: Uint8Array, full = false, exactMax = EXAC
 }
 
 /** vlna 26 (A8): jeden díl velké sestavy – soubor STEP a / nebo míry modelu; `null` = díl nemá těleso */
-export async function asmPartJob(doc: CadDoc, o: { step?: boolean; full?: boolean; exactMax?: number }): Promise<{ step: Uint8Array | null; stats: KernelShapeStats } | null> {
+export async function asmPartJob(doc: CadDoc, o: { step?: boolean; looks?: Look[]; full?: boolean; exactMax?: number }, source?: ComponentSource): Promise<{ step: Uint8Array | null; steps?: Uint8Array[]; stats: KernelShapeStats } | null> {
   const body = await shapeOfDoc(doc);
   if (!body) return null;
   try {
     const max = o.exactMax ?? EXACT_AUTO_FACES;
-    return { stats: shapeStats(body, max > 0, o.full === true, max), step: o.step ? writeStepFile(body) : null };
+    const step = o.step ? writeStepFile(body) : null;
+    const stats = shapeStats(body, max > 0, o.full === true, max);
+    if (!step || !o.looks || !source) return { stats, step };
+    // barevná provedení dílu (MG27-10): tentýž zápis, liší se jen prezentační vrstva
+    const n = faceCount(body);
+    const bodies = needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined;
+    return { stats, step, steps: o.looks.map((l) => paintStep(step, [{ ...lookPaint(source, l, bodies), n }]).bytes) };
   } finally {
     free(body);
   }

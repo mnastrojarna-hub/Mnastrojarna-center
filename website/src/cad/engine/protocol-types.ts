@@ -60,6 +60,8 @@ export type DocSummary = {
   mass_kg?: number;
   /** počet výskytů bez známé hmotnosti: u dílu `m=?`, u sestavy je `mass_kg` jen součet známých (`m.unknown=N`) – MG27-04 */
   mass_unknown?: number;
+  /** sestava: výskyty, jejichž hmotnost je jen z předpokládané hustoty (MG27-16) */
+  mass_assumed?: number;
   density?: number;
   densityAssumed?: boolean;
   bbox?: [Vec3, Vec3];
