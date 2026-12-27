@@ -112,7 +112,7 @@ const box = (r: { x: number; y: number; w: number; h: number }): Vec2[] => {
 /** formáty v pořadí přednosti a nejmenší přijatelné měřítko (čitelnost); poslední řádek = cokoli, co se vejde */
 const TIERS: { n: SheetName; min: number }[] = [
   { n: "A4", min: 1 }, { n: "A3", min: 1 }, { n: "A4", min: 0.5 }, { n: "A3", min: 0.5 }, { n: "A2", min: 0.5 },
-  { n: "A3", min: 0.2 }, { n: "A2", min: 0.2 }, { n: "A1", min: 0.2 }, { n: "A0", min: 0.2 }, { n: "A2", min: 0.01 }, { n: "A0", min: 0 },
+  { n: "A3", min: 0.2 }, { n: "A2", min: 0.2 }, { n: "A1", min: 0.2 }, { n: "A0", min: 0.2 }, { n: "A2", min: 0.01 }, { n: "A1", min: 0.01 }, { n: "A0", min: 0 },
 ];
 
 /** největší rozumné měřítko: zvětšují se jen malé díly (drobné prvky většího dílu patří do detailu, ne zvětšit celý list) */
@@ -195,6 +195,14 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     if (p.section && e.res.issues?.some((i) => i.kind === "section-miss")) {
       p = { ...p, section: null, sectionIn: undefined };
       e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+    }
+    // vlna 27: řez místo nárysu vynechá díly před rovinou – je-li bez nich obrys menší, kóty by neudaly celkové rozměry sestavy.
+    // Nárys pak zůstane celý a řez je další pohled
+    const [w0, w1] = [first, e].map((q) => q.res.views.find((v) => v.key === p.sectionIn));
+    if (asm && w0 && w1?.sec && (w1.w < w0.w * 0.999 || w1.h < w0.h * 0.999)) {
+      p = { ...p, sectionIn: undefined };
+      e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+      log.push(tr("  řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys"));
     }
     if (!top || e.missing < top.missing) {
       top = e;

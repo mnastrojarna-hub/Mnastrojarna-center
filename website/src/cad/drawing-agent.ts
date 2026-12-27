@@ -12,6 +12,8 @@ import { valueChanges } from "./drawing-recompute-values";
 import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
 import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
 import { positionLines } from "./drawing-pos-agent";
+import { bomAuto } from "./w27velky/bom-auto";
+import { posCheckLine } from "./w27velky/pos-check";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
 import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem } from "./drawing";
@@ -954,6 +956,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat \"…\")", v, old.replace(/\n/g, " / ")) : tr("✓ poznámka: {0}", v)];
   };
   const extras = env.extras?.(doc);
+  // vlna 27 (MG27-06): první list velké sestavy s podsestavami – kusovník a pozice po podsestavách (stejně jako list z okna výkresu)
+  const big = created ? bomAuto(doc, sheetOptions(sheet()), extras) : null;
+  if (big?.level) {
+    doc.drawings = switchSheets(doc.drawings!, setSheets(doc, idx), big.level, extras?.level).list;
+    log.push(...big.log);
+  }
   /** výpočet listu (s kusovníkem a pozicemi) a sloučení dosud nevložených Chytrých kót – kóty a značky se váží na list */
   const computeSheet = async () => {
     const o = sheetOptions(sheet());
@@ -1067,6 +1075,15 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const a = await attachParts(doc, extras);
         doc.components = a.components;
         log.push(...a.log);
+        // vlna 27 (MG27-06): kusovník se stovkami řádků – pozice po podsestavách, dlouhý kusovník na samostatný list
+        const b = bomAuto(doc, sheetOptions(sheet()), extras);
+        if (b.level) doc.drawings = switchSheets(doc.drawings!, setSheets(doc, idx), b.level, extras?.level).list;
+        if (b.sheet) {
+          const s = await applyCmd(doc, { k: "views", cmd: { op: "bomsheet" } } as DrawingCmd, compute, env);
+          doc.drawings = s.doc.drawings;
+          log.push(...s.log.map((l) => l.replace(/^✓/, " ")));
+        }
+        log.push(...b.log);
       }
       const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
       put(r.sheet);
@@ -1100,6 +1117,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         log.push(tr("  drsnost – návrh K POTVRZENÍ: {0} (platí po výkres drsnost potvrdit)", sf.added.join(", ")));
       }
       if (sf.noRoom.length) log.push(tr("  drsnost bez místa na listu – doplňte značku ručně: {0}", sf.noRoom.join(", ")));
+      const pc = posCheckLine(doc, sheetOptions(sheet()), now, extras);
+      if (pc?.ok) log.push(pc.line);
+      else if (pc) issue("other", pc.line);
       await rate();
       return done({ changed: true, open: true });
     }
@@ -2130,6 +2150,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
   if (!dc) L.push(...(asmSheetCheck(doc, s, out, o, { partHasDrawing: partDrawingOf(extras) })?.lines ?? []));
+  const pc = posCheckLine(doc, o, out, extras);
+  if (pc) L.push(pc.ok ? pc.line.trim() : pc.line.replace(/^!/, "⚠"));
   // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
   const cc = dc ? centerCheck(out.views, anns, o) : null;
   const ccl = cc && centerLine(cc);

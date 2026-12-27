@@ -897,6 +897,10 @@ export function CadApp() {
     const first = !d.drawings?.length;
     const r = addDrawing(d);
     if (first) r.doc.drawings![0] = { ...r.doc.drawings![0], options: firstSheetOptions() as unknown as Record<string, unknown> };
+    // vlna 27: velká sestava s podsestavami – kusovník a pozice nového listu po podsestavách (w27velky/bom-auto.ts)
+    const lvl: BomLevel = bomFlat ? "parts" : "subs";
+    const big = bomAt ? (await import("@/cad/w27velky/bom-auto")).bomAuto(d, {}, { ...bomAt(lvl), level: lvl, atLevel: bomAt }).level : undefined;
+    if (big) r.doc.drawings = r.doc.drawings!.map((s) => (s.id === r.sheetId ? { ...s, options: { ...s.options, bomLevel: big } } : s));
     commit(r.doc);
     activeSheet.set(r.sheetId);
     if (!first) flash(tr("Nový výkres „{0}“ – mezi výkresy dílu přepnete v liště listů výkresu.", r.name));

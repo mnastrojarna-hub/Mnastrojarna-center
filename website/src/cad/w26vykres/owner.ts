@@ -7,6 +7,7 @@
 import type * as r from "replicad";
 import type { BalloonItem, Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
+import { meshOf, occsOf } from "../w27velky/parts";
 import { componentOf } from "./uncut";
 
 type Mesh = { item: number; v: Float32Array; t: Uint32Array };
@@ -32,6 +33,18 @@ const dot = (a: Vec3, x: number, y: number, z: number) => a[0] * x + a[1] * y + 
 function meshesOf(shape: r.Shape3D, items: readonly BalloonItem[], sig: string): Mesh[] | null {
   const hit = meshMemo.get(shape);
   if (hit?.sig === sig) return hit.meshes;
+  // velká sestava: síť dílu je hotová jednou, výskyty ji jen přenesou (vlna 27)
+  const big = occsOf(shape)?.map((o): Mesh => {
+    const m = meshOf(o.part);
+    const v = new Float32Array(m.v.length);
+    for (let i = 0; i < v.length; i += 3) for (let k = 0; k < 3; k++) v[i + k] = o.R[3 * k] * m.v[i] + o.R[3 * k + 1] * m.v[i + 1] + o.R[3 * k + 2] * m.v[i + 2] + o.t[k];
+    const c = componentOf(o.box, items);
+    return { item: c ? items.indexOf(c as BalloonItem) : -2, v, t: m.t };
+  });
+  if (big) {
+    meshMemo.set(shape, { sig, meshes: big });
+    return big;
+  }
   let out: Mesh[] | null = [];
   try {
     const solids = (shape as unknown as { solids: r.Shape3D[] }).solids ?? [];
