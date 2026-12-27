@@ -15,6 +15,7 @@ import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle 
 import { pageToPng, pageToSvg } from "./raster";
 import { findLayout, layoutsOf, parseSheet } from "./sheets";
 import { activeViewport } from "./state";
+import { isCtb } from "../w27vykres2d/pen";
 import { fold, isW, parseRatio } from "./util";
 
 const toB64 = (u8: Uint8Array) => {
@@ -59,7 +60,10 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
     else if (isW(t, "mono", "černobíle", "monochrome", "schwarzweiß", "sw")) req.style = "mono";
     else if (isW(t, "barevně", "barva", "color", "farbe")) req.style = "color";
     else if (isW(t, "šedě", "šedá", "gray", "grayscale", "grau")) req.style = "gray";
-    else if (isW(t, "tloušťky", "lineweights", "linienstärken")) req.lineweights = !isW(a[++i], "ne", "no", "nein", "0", "vyp", "off");
+    else if (isW(t, "ctb", "tabulka", "table", "tabelle")) {
+      if (!m.ctb) throw new Error(tr("výkres nemá načtenou tabulku tisku – tabulka-tisku \"soubor.ctb\""));
+      req.style = "ctb";
+    } else if (isW(t, "tloušťky", "lineweights", "linienstärken")) req.lineweights = !isW(a[++i], "ne", "no", "nein", "0", "vyp", "off");
     else if (isW(t, "okno", "window", "fenster")) {
       const p = c.parsePoint(a[i + 1] ?? "");
       const q = c.parsePoint(a[i + 2] ?? "");
@@ -78,7 +82,7 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
       req.dpi = v;
     } else if (isW(t, "název", "nazev", "name", "soubor", "file", "datei")) req.name = a[++i];
     else if (isW(t, "odkaz", "link", "odkazem")) req.link = true;
-    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz", t));
+    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě|ctb, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz", t));
   }
   return req;
 }
@@ -87,7 +91,7 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
 export function plotPages(m: DraftModel, req: PlotRequest): PlotPage[] {
   const one = (id: string): PlotPage => {
     const l = findLayout(m, id)!;
-    const o: PlotOpts = { ...req, style: req.style ?? styleFromTable(l.plot?.styleTable), lineweights: req.lineweights ?? l.plot?.lineweights !== false };
+    const o: PlotOpts = { ...req, style: req.style ?? (isCtb(m, l.plot?.styleTable) ? "ctb" : styleFromTable(l.plot?.styleTable)), lineweights: req.lineweights ?? l.plot?.lineweights !== false };
     if (o.ratio === undefined && typeof l.plot?.scale === "number" && l.plot.scale !== 1) o.ratio = l.plot.scale;
     return plotLayoutObj(m, l, o);
   };

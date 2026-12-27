@@ -6,17 +6,17 @@
  * (souřadnice, MŘÍŽKA F7, KROK F9, ORTHO F8, POLÁRNÍ F10, UCHOP F3, TLOUŠŤKY). Psaní kamkoli jde do příkazového řádku.
  * Každý dokončený příkaz = jeden krok historie (Ctrl+Z / Ctrl+Y). Balíky fáze B přidávají své prvky přes UI_EXTS.
  */
+import { filesUi } from "@/cad/draft/w27vykres2d/attach-files";
 import { attachImage, fileToJpeg, imageUi } from "@/cad/draft/w27vykres2d/image";
 import { DraftTx } from "@/cad/draft/tx";
 import { getLang, tr } from "@/cad/i18n";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import "@/cad/draft";
-import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftPart, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
+import { cmdName, CmdRun, findCommand, runCommandLineAsync, syncModel, tokenize, type DraftPart, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
 import { angleOf, dist, sub } from "@/cad/draft/geom";
 import { kindOf, type SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
-import { syncAssocHatches } from "@/cad/draft/annot/boundary";
 import { pruneSelection, pushHist, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
 import { SNAP_KINDS } from "@/cad/draft/snap";
 import { attachDraftView, DEFAULT_DRAFT_PREFS, draftPrefs, setDraftPrefs, subscribeDraftPrefs } from "@/cad/draft/ui-state";
@@ -168,7 +168,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     (m0: DraftModel) => {
       // asociativní šrafy sledují změnu zdrojové hranice (B72)
       const prev = docRef.current.draft;
-      const m = prev ? syncAssocHatches(prev, m0) : m0;
+      const m = prev ? syncModel(prev, m0) : m0;
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onCommit(d);
@@ -236,6 +236,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       measured: (m) => setMeasured(m),
       scaleRef: (r) => setWin({ k: "scale", ref: r }),
       openPart: (p) => partRef.current?.(p),
+      viewBox: () => {
+        const v = canvas.current?.getView();
+        return v ? { x0: v.cx - v.w / 2 / v.scale, y0: v.cy - v.h / 2 / v.scale, x1: v.cx + v.w / 2 / v.scale, y1: v.cy + v.h / 2 / v.scale } : null;
+      },
       counted: (title, rows) => setCounted({ title, rows }),
       plotArea: (w) => {
         picking.current = false;
@@ -267,7 +271,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const discard = !r.error && r.def.id === "BCLOSE" && r.data.discarded === true && beditAnchor.current && onSquash;
     if (discard) {
       const prev = docRef.current.draft;
-      const m = prev ? syncAssocHatches(prev, r.tx.model) : r.tx.model;
+      const m = prev ? syncModel(prev, r.tx.model) : r.tx.model;
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onSquash(d, beditAnchor.current!);
@@ -793,11 +797,20 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     imageUi.pick = () => photoInput.current?.click();
     return () => void (imageUi.pick = null);
   }, []);
+  // připojené výkresy, PDF a tabulka tisku: vybrané soubory zpracuje textový příkaz
+  useEffect(() => {
+    filesUi.run = (line) => {
+      cancelRun();
+      void runLine(line).then((r) => onFlash(r.ok ? r.log.join(" ").replace(/^✓ /, "") : r.error ?? ""));
+    };
+    return () => void (filesUi.run = null);
+  });
 
   const fileEntries = (): RMenuEntry[] => [
     { id: "io-open", label: tr("Otevřít DWG / DXF…"), icon: "dwgOpen" as CadIconName, kbd: "Ctrl+O", tipCtx: "draft", onClick: () => fileInput.current?.click() },
     { id: "io-insert", label: tr("Vložit jiný výkres…"), icon: "dwgInsert" as CadIconName, tipCtx: "draft", onClick: () => groups.output.flatMap((g) => g.items).find((i) => i.id === "io-insert")?.onClick?.() },
     { id: "photo2d", label: tr("Podložit fotku…"), icon: "photo2d" as CadIconName, tipCtx: "draft", onClick: () => photoInput.current?.click() },
+    { id: "pdfLines", label: tr("Otevřít PDF jako čáry…"), icon: "pdfLines" as CadIconName, tipCtx: "draft", onClick: () => startCommand("PDFIMPORT") },
     { divider: true },
     { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save" as CadIconName, kbd: "Ctrl+S", tipCtx: "draft", onClick: onSave },
     { id: "file-dxf", label: tr("Uložit jako DXF"), icon: "fmt-dxf" as CadIconName, onClick: () => openWin("convert", "dxf") },

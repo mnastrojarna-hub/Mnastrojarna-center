@@ -8,6 +8,7 @@ import { createLayer, findLayer } from "../layers";
 import type { DraftEntity, NewEntity, Vec2 } from "../model";
 import { breakLine, holeEntities, parseHole, slotEntity, type HoleSpec } from "./holes";
 import { holeSizes } from "./cmd-pick";
+import { addInner, innerLayer, innerNote } from "./inner-layer";
 import { shopNumber } from "./measure";
 
 declare module "../model" {
@@ -45,9 +46,20 @@ function* askHole(c: CmdCtx): Generator<import("../commands").Prompt, HoleSpec |
     }
   }
 }
-/** nakreslí díru jako skupinu */
-function putHole(c: CmdCtx, h: HoleSpec, at: Vec2, axes: string | null, ang = 0) {
-  for (const e of holeEntities(h, at, axes, ang)) c.tx.add(e);
+/** převzatá hladina obrysu, jednou za příkaz do protokolu */
+const said = (c: CmdCtx) => {
+  let last: string | null = null;
+  return (l: string | null) => {
+    if (l && l !== last) c.log(innerNote(l));
+    last = l ?? last;
+  };
+};
+/** nakreslí díru; uvnitř obrysu na jeho hladinu */
+function putHole(c: CmdCtx, h: HoleSpec, at: Vec2, axes: string | null, ang = 0, note?: (l: string | null) => void) {
+  const list = holeEntities(h, at, axes, ang);
+  const l = innerLayer(c, list.find((e) => e.type === "circle" && e.r === (h.big ?? h.d) / 2) ?? list[0]);
+  for (const e of list) c.tx.add(l && !e.layer ? ({ ...e, layer: l } as NewEntity) : e);
+  note?.(l);
 }
 
 registerCommand({
@@ -61,6 +73,7 @@ registerCommand({
     if (!h) return;
     let axes = true;
     const pts: Vec2[] = [];
+    const note = said(c);
     let layer: string | null = null;
     for (;;) {
       const p = yield { k: "point", msg: tr("{0}: klikněte na střed díry", h.label), none: true, kw: axes ? [NOAXES] : [], preview: (q) => holeEntities(h, q, axes ? c.tx.model.vars.clayer : null) };
@@ -72,9 +85,9 @@ registerCommand({
       pts.push(p.p);
       if (axes) layer ??= axisLayer(c);
       // volba „bez os“ napsaná až za body platí pro celý řádek příkazu
-      if (c.interactive) putHole(c, h, p.p, axes ? layer : null);
+      if (c.interactive) putHole(c, h, p.p, axes ? layer : null, 0, note);
     }
-    if (!c.interactive) for (const p of pts) putHole(c, h, p, axes ? (layer ??= axisLayer(c)) : null);
+    if (!c.interactive) for (const p of pts) putHole(c, h, p, axes ? (layer ??= axisLayer(c)) : null, 0, note);
     if (!pts.length) return c.reject(tr("chybí střed díry"));
     c.out("holes", pts);
     c.log(tr("✓ {0}: děr {1}", h.label, pts.length));
@@ -102,11 +115,12 @@ registerCommand({
     const ring = (a0: number): NewEntity[] => Array.from({ length: n.v }, (_, i) => rad(a0 + (360 * i) / n.v)).map((x) => ({ type: "circle", c: [o[0] + (Math.cos(x) * pd) / 2, o[1] + (Math.sin(x) * pd) / 2], r: h.d / 2 }));
     const a0 = a.k === "num" ? a.v : 0;
     const L = axisLayer(c);
+    const note = said(c);
     c.tx.add({ type: "circle", c: o, r: pd / 2, layer: L, ltscale: Math.max(0.05, Math.min(1, pd / 120)) } as NewEntity);
     for (let i = 0; i < n.v; i++) {
       const ang = a0 + (360 * i) / n.v;
       // radiální osa díry a krátká tečná – roztečná kružnice je druhá osa
-      putHole(c, h, [o[0] + (Math.cos(rad(ang)) * pd) / 2, o[1] + (Math.sin(rad(ang)) * pd) / 2], L, ang);
+      putHole(c, h, [o[0] + (Math.cos(rad(ang)) * pd) / 2, o[1] + (Math.sin(rad(ang)) * pd) / 2], L, ang, note);
     }
     c.log(tr("✓ {0}× {1} na rozteči Ø{2}", n.v, h.label, shopNumber(pd)));
   },
@@ -131,7 +145,8 @@ registerCommand({
     const h = yield* askHole(c);
     if (!h) return;
     const L = axisLayer(c);
-    for (let j = 0; j < ny.v; j++) for (let i = 0; i < nx.v; i++) putHole(c, h, [p0.p[0] + i * dx.v, p0.p[1] + j * dy.v], L);
+    const note = said(c);
+    for (let j = 0; j < ny.v; j++) for (let i = 0; i < nx.v; i++) putHole(c, h, [p0.p[0] + i * dx.v, p0.p[1] + j * dy.v], L, 0, note);
     c.log(tr("✓ {0}× {1}, rozteč {2} × {3}", nx.v * ny.v, h.label, shopNumber(dx.v), shopNumber(dy.v)));
   },
 });
@@ -145,13 +160,14 @@ registerCommand({
   run: function* (c): CmdGen {
     const w = yield { k: "dist", msg: tr("Šířka drážky"), def: 10, min: 1e-6 };
     if (w.k !== "num") return;
+    const note = said(c);
     for (let n = 0; ; n++) {
       const a = yield { k: "point", msg: tr("Klikněte na střed prvního konce drážky"), none: n > 0 };
       if (a.k !== "point") return;
       const b = yield { k: "point", msg: tr("Klikněte na střed druhého konce"), base: a.p, preview: (q) => (dist(a.p, q) > 1e-9 ? [slotEntity(a.p, q, w.v)] : []) };
       if (b.k !== "point") return;
       if (dist(a.p, b.p) < 1e-9) return c.reject(tr("konce drážky jsou na stejném místě"));
-      c.tx.add(slotEntity(a.p, b.p, w.v));
+      note(addInner(c, slotEntity(a.p, b.p, w.v)).layer);
       const s = dist(a.p, b.p);
       c.log(tr("✓ drážka {0} × {1} mm, mezi středy {2}", shopNumber(w.v), shopNumber(s + w.v), shopNumber(s)));
     }

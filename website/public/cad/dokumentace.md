@@ -994,8 +994,23 @@ Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazovéh
 | Změnit text všude | Najít a nahradit, Výška textů | 2d najít "M8" "M10" · 2d výška-textů vše 5 |
 | Šroub, matice, podložka, ložisko | karta Bloky, Díl z normy | 2d normálie šroub M8x30 bok 60,40 |
 | Co je v nové revizi jinak | otevřít obě, Porovnat výkresy na kartě Výstup | 2d porovnat "deska stará" |
+| Hmotnost plechu | karta Výstup nebo Výkres, Hmotnost plechu: tloušťka, materiál, klik dovnitř obrysu (další kliknutí kusy sečte) | 2d hmotnost 10 ocel 60,40 · 2d hmotnost 5 1.4301 60,40 200,40 |
+| Trubka, profil, stěna | karta Kreslení, Dvojitá čára: vzdálenost a body osy | 2d dvojitá-čára 20 0,0 100,0 100,60 · 2d dvojitá-čára 20 s-osou 0,0 100,0 100,60 uzavřít |
+| Kóty se kříží | karta Poznámky, Přerušit kótu | 2d přerušit-kótu e5 · 2d přerušit-kótu e5 prvek e2 · 2d přerušit-kótu e5 zrušit-přerušení |
+| Vracet se k detailu | Uložené pohledy: uložit, co je vidět, pak jen vybrat název | 2d pohledy uložit "Detail A" 0,0 40,30 · 2d pohledy "Detail A" · 2d pohledy smazat "Detail A" |
+| Jiné vrstvy pro výrobu a pro zákazníka | karta Hladiny, Stavy vrstev | 2d stavy-vrstev uložit Výroba · 2d stavy-vrstev Výroba |
+| DWG hlásí chybějící připojené výkresy (XREF) | karta Bloky, Připojené výkresy, vybrat chybějící soubory | 2d připojené-výkresy · 2d připojené-výkresy "motor.dwg" |
+| Mám jen PDF z CADu | karta Výstup nebo Soubor, PDF jako čáry, pak případně Opravit měřítko | 2d pdf-jako-čáry "deska.pdf" |
+| Tisknout podle tabulky CTB | karta Výstup, Tabulka tisku, v okně PDF Podle tabulky | 2d tabulka-tisku "dilna.ctb" · 2d tisk model pdf ctb |
 | Vrátit pohled, změnit pozadí | Předchozí pohled, Tmavé pozadí / Světlé pozadí | 2d zoom zpět · 2d režimy pozadí světlé |
 
+- Hladina podle obrysu: díra, drážka, kružnice, obdélník a mnohoúhelník nakreslené dovnitř obrysu převezmou jeho hladinu, a tím i tloušťku a barvu, dokud si aktuální hladinu sami nevyberete.
+- Hmotnost plechu odečte otvory a bere druh i označení materiálu (S235, 1.4301, EN AW-6082). Osy a kóty jako hranice nebere.
+- Přerušené kóty drží mezeru i po posunutí kóty nebo toho, co ji kříží. Do DWG a DXF jdou i s mezerou; AutoCAD ji po úpravě kóty zacelí.
+- Připojený výkres se dosadí podle názvu souboru; hladiny z něj mají před názvem jeho jméno (motor$0$OBRYS), takže jdou vypnout zvlášť. Při uložení do DWG nebo DXF je obsah uvnitř. Co nedoplníte, zůstane odkazem.
+- PDF jako čáry je jen pro PDF uložené z programu. Obrys, tenké čáry, osy, skryté čáry a texty jsou na vlastních vrstvách, rozměry jako na papíru. Křivky písma převedené na čáry zůstanou čarami.
+- Tabulka tisku CTB určí tloušťku, barvu a zesvětlení podle barvy prvku v PDF, PNG a SVG. Vzory výplní a zakončení čar z ní se nepoužijí, tabulky pojmenovaných stylů (STB) se nečtou.
+- Uložené pohledy se ukládají i do DWG a DXF, stavy vrstev a tabulka tisku jen do projektu MNCAD.
 - Porovnání revizí udělá nový výkres: shodné šedě, odebrané červeně, přidané zeleně. Porovnává tvary a texty, ne vrstvy a barvy.
 - Tolerance se do DWG a DXF ukládají jako skutečná tolerance kóty, ne jako přepsaný text. U H7 program vypíše úchylky podle ISO 286.
 - Skupiny a znovuotevření tabulky umí jen MNCAD. V DWG a DXF je tabulka blok z čar a textů, který uvidí každý program; skupina se nepřenáší.
@@ -1089,7 +1104,7 @@ V modelu se kreslí vždy 1:1 v jednotkách výkresu. Měřítko se volí až na
 
 - Co se přenáší: hladiny (barva, typ čáry, tloušťka, stavy, popis), typy čar, textové a kótovací styly, bloky s atributy, rozvržení s papírem a výřezy, body, úsečky, přímky, polopřímky, křivky, kružnice, oblouky, elipsy, spline, texty, kóty všech druhů, odkazy, šrafy, tolerance a jednotky výkresu.
 - Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a cizí WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
-- Co se nenačte: externí reference (XREF) – hláška je vyjmenuje. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
+- Co v souboru chybí: připojené výkresy (XREF) jsou jiné soubory, hláška je vyjmenuje a tlačítko Připojené výkresy na kartě Bloky je doplní. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
 - Jednotky výkresu (mm, cm, m, palce) se ukládají do souboru; změna jednotek geometrii nepřepočítá, jen říká, v čem čísla jsou.
 - Velké soubory: čtení běží na pozadí s průběhem a tlačítkem Zrušit. Automatické testy hlídají, že se zkušební DXF o 10 MB načte do 5 sekund a DWG o 20 MB do 15 sekund; na pomalejším počítači to trvá déle.
 
@@ -1118,7 +1133,7 @@ Pro skripty je k dispozici window.mncad.draft("čára 0,0 100,0; kružnice 50,0 
 - Kreslí se ve světovém souřadném systému; uživatelské souřadné systémy (UCS) nejsou.
 - Uchopení má deset režimů; trasování od bodů objektů (odvozené body mimo geometrii) není.
 - Písma SHX a TTF ze zdrojového výkresu se kreslí nejbližším webovým písmem – šířka textu se může od originálu mírně lišit; do DWG / DXF se název písma zapíše zpět.
-- Externí reference (XREF) se nenačítají; 3D tělesa se nezobrazují (uchovají se pro zápis zpět).
+- Připojené výkresy (XREF) je potřeba přiložit, program je sám nestáhne; 3D tělesa se nezobrazují (uchovají se pro zápis zpět).
 - 2D výkres nemá geometrické vazby ani řídicí kóty – kóty jsou popisné a drží se bodů, které kótují.
 
 ## 15. Analýza a měření
