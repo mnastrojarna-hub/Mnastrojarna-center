@@ -164,7 +164,10 @@ function renameBlockRefs(e: DraftEntity, rename: Map<string, string>): DraftEnti
 /** odkazy na id jiných entit (asociativní hranice šrafy) podle mapy */
 function remap(e: DraftEntity, ids: Map<string, string>): DraftEntity {
   // N21-05: hranice mimo vkládaný seznam by v cíli ukázala na cizí objekt se stejným id → šrafa bez asociativity
-  return { ...relink(e, ids) };
+  const r = { ...relink(e, ids) };
+  // přerušená kóta: protínající prvky pod novými id (co se nevkládá, to ji už nekříží)
+  if (r.type === "dimension" && r.brk) r.brk = { ...r.brk, ids: r.brk.ids.map((x) => ids.get(x)).filter((x): x is string => !!x) };
+  return r;
 }
 
 /** nová id entit seznamu (+ přečíslování odkazů uvnitř seznamu) */

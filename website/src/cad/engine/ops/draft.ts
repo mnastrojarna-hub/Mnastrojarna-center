@@ -14,6 +14,8 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   const r = runOf(ctx);
   // rozepsaný díl téhož běhu ještě není v záložce – pro porovnání revize zdrojového modelu platí jeho nynější stav
   const [start, base] = [r.doc, ctx.ws.present()];
+  // druhá dávka DD27: připojené výkresy, PDF a CTB z příloh běhu
+  (await import("../../draft/w27vykres2d/attach-files")).setDraftHost({ file: async (n) => (await ctx.host.inputs.read(n)).data, ...(ctx.host.pdfjs ? { pdfjs: ctx.host.pdfjs } : {}) });
   const res = await (await import("../../draft/agent")).applyDraftText(r.doc, op.text, { docs: () => ctx.ws.listDocs().map((x) => (x.doc === base ? start : x.doc)), ...(ctx.host.now ? { now: ctx.host.now } : {}) });
   let st: RunDocStart | null = null;
   if (res.newDoc) {

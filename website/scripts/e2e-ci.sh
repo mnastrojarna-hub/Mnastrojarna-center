@@ -15,6 +15,8 @@ while read -r t arg; do
   D="$d/$t/" timeout 1800 env "${env[@]}" node "$f" "$d/$t/" > "$d/$t.txt" 2>&1 < /dev/null; c=$?
   ok=$(grep -cE '^ *(ok|✓|OK)' "$d/$t.txt"); fail=$(grep -cE '^ *(FAIL|✗)' "$d/$t.txt"); ran=$((ran+1))
   echo "$t kod=$c ok=$ok fail=$fail"
+  # zkoušky výkonu: naměřené hodnoty i u zeleného běhu, ať je vidět vývoj
+  case "$t" in *perf*) grep -E '[0-9] (ms|MB|snímků/s)' "$d/$t.txt" | grep -vE '^ *(ok|✓|OK|FAIL|✗)' | cut -c1-260 | head -12;; esac
   if [ $c -ne 0 ] || [ "$fail" -ne 0 ] || [ "$ok" -eq 0 ]; then bad=1; grep -E '^ *(FAIL|✗)' "$d/$t.txt" | head -20; tail -n 5 "$d/$t.txt"; fi
 done < e2e/ci-seznam.txt
 [ $ran -gt 0 ] || { echo "Díl $dil nemá žádnou zkoušku."; exit 1; }

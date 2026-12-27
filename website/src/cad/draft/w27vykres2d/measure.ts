@@ -14,7 +14,7 @@ import { entityCurves, kindOf, type KindCtx } from "../kinds";
 import type { DraftEntity, DraftModel, Vec2 } from "../model";
 import { UNITS } from "../units";
 
-export type MeasureKind = "length" | "diameter" | "radius" | "distance" | "gap" | "angle" | "area" | "dimension";
+export type MeasureKind = "length" | "diameter" | "radius" | "distance" | "gap" | "angle" | "area" | "mass" | "dimension";
 export type Measurement = {
   kind: MeasureKind;
   /** hlavní hodnota v jednotkách výkresu (úhel ve stupních) */
@@ -177,7 +177,7 @@ export function measureLines(m: DraftModel, l1: { id: string; a: Vec2; b: Vec2; 
 }
 
 /** osy a neviditelné hrany (podle typu čáry) obrys nedělí – plocha desky se měří celá, i když přes ni vede osa */
-const isAxis = (m: DraftModel, e: DraftEntity) => {
+export const isAxis = (m: DraftModel, e: DraftEntity) => {
   const own = e.linetype && !/^by(layer|block)$/i.test(e.linetype) ? e.linetype : m.layers.find((l) => l.name === e.layer)?.linetype;
   return /center|dash|hidden|phantom|divide|border|dot|osa|mitte|verdeckt|strich/i.test(own ?? "");
 };

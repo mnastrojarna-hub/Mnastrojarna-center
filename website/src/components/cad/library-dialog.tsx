@@ -247,7 +247,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
                     <span className="block truncate text-[11px] text-[#6b7785]">{sub ?? f.standards.join(" · ")}</span>
                   </span>
                 </button>
-                <button type="button" title={fav.includes(f.id) ? tr("Odebrat z oblíbených") : tr("Přidat do oblíbených")} onClick={() => setFav(toggleFavorite(f.id))} className={cn("text-[14px] leading-none", fav.includes(f.id) ? "text-amber-500" : "text-[#c9d1da] opacity-0 group-hover:opacity-100 hover:text-amber-500")}>
+                <button type="button" title={fav.includes(f.id) ? tr("Odebrat z oblíbených") : tr("Přidat do oblíbených")} onClick={() => setFav(toggleFavorite(f.id))} className={cn("text-[14px] leading-none", fav.includes(f.id) ? "text-amber-500" : "text-[#6b7684] opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 hover:text-amber-500")}>
                   ★
                 </button>
               </div>
@@ -329,7 +329,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
               {building && <span className="absolute right-3 top-3 rounded bg-white/85 px-2 py-0.5 font-mono text-[10.5px] text-[#5b6776]">{tr("stavím…")}</span>}
               {error && <p className="absolute inset-x-3 bottom-3 rounded border border-brand/30 bg-white/95 px-2.5 py-1.5 text-[11.5px] text-brand-600">{error}</p>}
             </div>
-            <div className={cn("border-t border-[#e3e8ee] bg-white p-3 transition-opacity", building && "opacity-50")}>
+            <div className={cn("border-t border-[#e3e8ee] bg-white p-3 transition-opacity", building && "opacity-90")}>
               <p className="truncate text-[13px] font-semibold">{designation}</p>
               <Row k={tr("Materiál")} v={mat?.label ?? doc?.material ?? "—"} mono={false} />
               {result?.metrics && (

@@ -42,7 +42,7 @@ const hints = async (p) => { await p.evaluate(() => window.mncad.hints(true)); a
 const clickHint = async (p, id, additive = false) => { await p.evaluate(([i, a]) => window.mncad.clickHint(i, a), [id, additive]); await p.waitForTimeout(900); };
 const setFilter = (p, f) => p.evaluate((v) => { const s = document.querySelector('footer select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, v); s.dispatchEvent(new Event('change', { bubbles: true })); }, f);
 const treeRow = (p, name) => p.evaluate((n) => { const el = [...document.querySelectorAll('aside span')].find((s) => s.innerText.trim() === n); el && el.click(); return !!el; }, name);
-const inspectPanel = (p) => p.evaluate(() => [...document.querySelectorAll('main .absolute.z-20')].some((d) => d.className.includes('bottom-12')));
+const inspectPanel = (p) => p.evaluate(() => !!document.querySelector('main [data-okno-panel="info"]'));
 const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside button')].filter((x) => /border-brand/.test(x.className)).map((x) => x.innerText.trim())[0] || '');
 
 (async () => {
@@ -291,7 +291,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     if (!(await ribbonBtn(p, 'Vlastnosti'))?.active) await clickRibbon(p, 'Vlastnosti');
     await treeRow(p, 'Čep');
     await p.waitForTimeout(800);
-    const shown = (await inspectPanel(p)) && (await p.evaluate(() => [...document.querySelectorAll('main .absolute.z-20.bottom-12')].some((d) => d.innerText.includes('Komponenta · Čep'))));
+    const shown = (await inspectPanel(p)) && (await p.evaluate(() => [...document.querySelectorAll('main [data-okno-panel="info"]')].some((d) => d.innerText.includes('Komponenta · Čep'))));
     ok(shown && (await ribbonBtn(p, 'Vlastnosti'))?.active === true, '#2 v sestavě: klik na komponentu ve stromu ukáže panel Vlastnosti (jak slibuje mikronávod)');
     await treeRow(p, 'Čep');
     await p.waitForTimeout(500);
@@ -323,7 +323,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     let cs = (await doc(p)).components.map((c) => [c.name, c.color]);
     ok(cs.find((x) => x[0] === 'Čep')[1] === '#e03930' && cs.find((x) => x[0] === 'Deska')[1] !== '#e03930', `#5 barva vybrané komponenty (${JSON.stringify(cs)})`);
     // výběr zrušit klikem do prázdného místa 3D okna
-    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 120 }; });
+    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.right - 380, y: r.bottom - 110 }; }); // vlevo leží okno Komponenta
     await p.mouse.click(cv.x, cv.y);
     await p.waitForTimeout(500);
     await clickTab(p, 'Zobrazení');

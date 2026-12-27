@@ -21,7 +21,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Prvek | Jinde | Stav | Priorita | Poznámka |
 |---|---|---|---|---|
 | Otevřít DXF R12–R2018, DWG R2000–R2018 | A D L(DXF) Z | ✓ | P1 | |
-| Otevřít DWG R14 a starší | A D | ✗ | P3 | čtečka je neumí; program to řekne |
+| Otevřít DWG R14 a starší | A D | ✗ | P3 | čtečka je neumí a vlastní by byla práce na týdny; takový soubor se dá uložit jako novější v bezplatném DWG TrueView, program to řekne |
 | Uložit DXF R12–R2018, i binární | A D L | ▶ | P1 | Soubor → Uložit jako DXF, kontrola čtením zpět |
 | Uložit DWG R2000–R2018 | A D | ▶ | P1 | Soubor → Uložit jako DWG, viz „Zápis DWG“ |
 | Převést DWG ↔ DXF jedním krokem, volba verze | D | ▶ | P1 | Soubor → Převést soubory, příkaz `ověřit-převod` |
@@ -31,9 +31,9 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | PDF jen z oblasti (oknem) | A D | ▶ | P1 | okno PDF → Vybrat oblast, příkaz `oblast-tisku` |
 | SVG, PNG | A(PNG) D L | ▶ | P1 | okno PDF, volba formátu |
 | Dávkový tisk listů do jednoho PDF | A D | ✓ | P2 | PDF všech rozvržení |
-| Načíst PDF jako čáry | A D | ✗ | P3 | samostatný velký celek |
+| Načíst PDF jako čáry | A D | ▶ | P3 | PDF z programu; sken čáry nemá, ten se podloží jako fotka |
 | Podložený obrázek (fotka výkresu) | A D L Z | ▶ | P2 | Podložit fotku; do DWG a DXF se neukládá, do PDF ano |
-| Externí reference (XREF) | A D | ✗ | P3 | v prohlížeči není cesta k cizím souborům, program je vypíše |
+| Externí reference (XREF) | A D | ▶ | P3 | chybějící soubory uživatel přiloží, dosadí se podle názvu; cestu na disku prohlížeč nevidí |
 | Porovnat dva výkresy | A D | ▶ | P2 | karta Výstup → Porovnat výkresy, `porovnat` |
 | Oprava poškozeného výkresu | A D | ◐ | P3 | při načtení se opravuje sám |
 | Použít jako skicu do 3D | Z | ▶ | P1 | tlačítko Skica do 3D, `použít-jako-skicu` |
@@ -46,9 +46,9 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Celý výkres | A D L Z | ▶ | P1 | vpravo dole i velké tlačítko na kartě Výkres |
 | Ostrost na displeji s 3× a víc body | – | ▶ | P1 | plné rozlišení displeje až 4×, překreslení při každé změně |
 | Předchozí pohled | A D L | ▶ | P2 | karta Výkres, `zoom zpět` |
-| Pojmenované pohledy | A D L | ✗ | P3 | |
+| Pojmenované pohledy | A D L | ▶ | P3 | uloží se i do DWG a DXF |
 | Tmavé a světlé pozadí | A D L Z | ▶ | P2 | karta Výkres, jedno tlačítko |
-| Natočený pracovní systém (UCS) | A D | ✗ | P3 | |
+| Natočený pracovní systém (UCS) | A D | ✗ | P3 | zasahuje do každého příkazu; v dílně stačí výkres otočit a po práci vrátit |
 
 ## Měření a dotazy
 
@@ -59,7 +59,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Úhel dvou čar, rozteč rovnoběžek, kolmá vzdálenost | A D L Z | ▶ | P1 | Změřit, druhá čára; tlačítko Úhel |
 | Plocha klepnutím dovnitř, díry odečtené | A D | ▶ | P1 | tlačítko Plocha |
 | Z měření rovnou kóta | – | ▶ | P1 | Udělat kótu přímo u výsledku |
-| Hmotnost plechu z plochy | Z | ✗ | P3 | |
+| Hmotnost plechu z plochy | Z | ▶ | P3 | tloušťka, materiál i označení, díry odečte, kusy sečte |
 | Spočítat stejné prvky (díry, bloky) | A | ▶ | P2 | Spočítat, `spočítat` |
 
 ## Kóty
@@ -74,7 +74,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Kóta zobrazí hodnotu v jiném měřítku | A D | ▶ | P2 | Opravit měřítko → Jen čísla kót |
 | Rychlé kótování celého obrysu | A D | ▶ | P2 | Okótovat vše, `rychlé-kóty` |
 | Srovnat rozestupy kót | A D | ▶ | P2 | Srovnat kóty, `srovnat-kóty` |
-| Přerušit kótovací čáru v místě křížení | A D | ✗ | P3 | norma to nevyžaduje, stačí kótu posunout |
+| Přerušit kótovací čáru v místě křížení | A D | ▶ | P3 | mezera drží i po posunutí kóty |
 | Značka středu a osa | A D L Z | ✓ | P1 | |
 
 ## Měřítko
@@ -95,7 +95,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Díra s osami: průměr, závit, zahloubení | Z | ▶ | P1 | Díra: 9, 9/15, M8, M8-imbus; `díra` |
 | Rozteč děr na kružnici a v mřížce | Z | ▶ | P1 | Díry na kružnici, Díry v mřížce |
 | Osy k dílu (kružnice, dvě hrany) | A D Z | ✓ | P1 | |
-| Dvojitá čára | A D | ✗ | P3 | načte se jako křivky |
+| Dvojitá čára | A D | ▶ | P3 | kreslí dvě čáry, konce uzavře; styl dvojité čáry s víc než dvěma čárami ne |
 | Plný kroužek (donut) | A D | ▶ | P2 | Plný kroužek, `plný-kroužek` |
 | Zakrytí (wipeout) | A D | ▶ | P2 | Zakrýt místo; v DWG a DXF bílá plocha |
 | Tečna ke dvěma kružnicím, kolmice, rovnoběžka | L; ostatní uchopením | ▶ | P2 | Tečna, Kolmice; rovnoběžka je ekvidistanta |
@@ -111,7 +111,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Odstranit duplicity, obrátit, upravit křivku | A D | ✓ | P2 | |
 | Úpravy tažením za úchopy | A D L Z | ✓ | P1 | |
 | Skupiny objektů | A D | ▶ | P2 | Seskupit, Zrušit skupinu; do DWG se nepřenáší |
-| Vazby (tečně, kolmo, stejně) ve 2D výkresu | A jen úprava, D Z | ✗ | P3 | umí skica |
+| Vazby (tečně, kolmo, stejně) ve 2D výkresu | A jen úprava, D Z | ✗ | P3 | druhý řešič vedle skici; výkres jde na jedno klepnutí převést na skicu, kde vazby jsou |
 
 ## Výběr
 
@@ -132,7 +132,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Nechat jen tuhle vrstvu a vrátit zpět | A D L | ▶ | P1 | Nechat jen vrstvu, Vrstvy zpět |
 | Přesunout výběr na vrstvu | A D L Z | ▶ | P1 | Na jinou vrstvu |
 | Sloučit a smazat vrstvu i s prvky | A D L | ▶ | P2 | Sloučit vrstvu, Smazat vrstvu, klepnutím na objekt |
-| Uložené stavy vrstev | A D | ✗ | P3 | |
+| Uložené stavy vrstev | A D | ▶ | P3 | jen v projektu MNCAD, do DWG se nezapíšou |
 
 ## Texty, značky, tabulky
 
@@ -147,7 +147,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | Velikost více textů najednou | A D | ▶ | P2 | Výška textů |
 | Šrafy, vzory, plná, přechod | A D L Z | ✓ | P1 | |
 | Obláček změny | A D L | ✓ | P2 | |
-| Pravopis, pole s hodnotami | A D | ✗ | P3 | |
+| Pravopis, pole s hodnotami | A D | ✗ | P3 | slovníky pro tři jazyky by program zvětšily o několik MB; pravopis v psacím poli hlídá prohlížeč |
 
 ## Bloky, listy, tisk
 
@@ -155,10 +155,10 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 |---|---|---|---|---|
 | Blok, vložit, upravit, atributy, uložit blok | A D L | ✓ | P1 | |
 | Hotové značky (šroub, matice, podložka, ložisko) | A D L Z | ▶ | P2 | karta Bloky → Díl z normy, počítají se do kusovníku |
-| Dynamické bloky | A D | ✗ | P3 | načtou se v aktuální podobě |
+| Dynamické bloky | A D | ✗ | P3 | pravidla bloku jsou v DWG uložená v nezveřejněné podobě; blok se načte tak, jak právě vypadá |
 | Listy, výřezy v měřítku, rámeček a razítko | A D Z | ✓ | P1 | |
 | Vyčistit výkres | A D L | ✓ | P2 | |
-| Tabulka stylů tisku CTB | A D | ◐ | P3 | barevně, šedě, černě |
+| Tabulka stylů tisku CTB | A D | ▶ | P3 | tloušťka, barva, zesvětlení a šedá; vzory výplní a tabulky STB ne |
 
 ## Zápis DWG: co je a co není jisté
 

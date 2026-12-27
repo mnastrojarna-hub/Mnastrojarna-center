@@ -128,10 +128,10 @@ Přenos navíc při 20 Mb/s: 1,7 MB asi 1 s, 16,8 MB asi 7 s (výpočet, ne mě�
 
 | Sestava | STEP | různých dílů / výskytů | první obraz | otevření | druhé otevření | špička paměti (1. / 2.) | otáčení |
 |---|---|---|---|---|---|---|---|
-| 300 dílů | 24 MB | 316 / 460 | 7,0 s | 24,6 s | 2,7 s | 1,3 / 0,6 GB | 38 snímků/s |
-| 30 000 šroubů | 18 MB | 2 / 30 000 | 13,4 s | 13,4 s | 10,5 s | 1,2 / 0,9 GB | 6 snímků/s |
-| 3 000 dílů | 249 MB | 3 060 / 4 520 | 13,8 s | 127 s (nejlepší běh 101 s) | 8,3 s | 4,2 / 1,5 GB | 21 snímků/s |
-| 6 000 dílů | 500 MB | 6 120 / 9 040 | 28 s | 318 s | 10,9 s | 7,5 / 2,5 GB | 17 snímků/s |
+| 300 dílů | 24 MB | 316 / 460 | 7,0 s | 24,6 s | 2,7 s | 1,3 / 0,6 GB | 11–13 snímků/s |
+| 30 000 šroubů | 18 MB | 2 / 30 000 | 13,4 s | 13,4 s | 10,5 s | 1,2 / 0,9 GB | 1,7–1,8 snímků/s |
+| 3 000 dílů | 249 MB | 3 060 / 4 520 | 13,8 s | 127 s (nejlepší běh 101 s) | 8,3 s | 4,2 / 1,5 GB | 4,6 snímků/s |
+| 6 000 dílů | 500 MB | 6 120 / 9 040 | 28 s | 318 s | 10,9 s | 7,5 / 2,5 GB | 9,9–10 snímků/s |
 
 - **Co selže první: paměť při prvním otevření**, zhruba 15× velikost STEP. Před úpravou paměti stránka s 500 MB na tomto stroji
   dvakrát spadla. Soubor 1 GB nebyl zkoušen (paměť sdílely ostatní stopy); odhadem by chtěl kolem 15 GB.
@@ -139,6 +139,61 @@ Přenos navíc při 20 Mb/s: 1,7 MB asi 1 s, 16,8 MB asi 7 s (výpočet, ne mě�
   nejdražší: první výpočet sítí.
 - Cíl prvního otevření 249 MB do 60 s **splněn není** (naposledy 62 s). Zbytek času jsou sítě dílů v OCCT na čtyřech sdílených jádrech.
 - CLI, 300 dílů: poprvé 16,1 s / 900 MB, s mezipamětí 2,1 s / 477 MB, stejný objem.
+- **Sloupec otáčení je opravený 26. 12. (VS27-05).** Dřívějších 38 / 6 / 21 / 17 snímků/s platilo pro rozlišení snížené za pohybu, které
+  bylo zrušeno. Nová čísla jsou v plném rozlišení na čistém stroji GitHubu (4 jádra, 3 běhy) a kreslí je **procesor místo grafické
+  karty** (testovací prohlížeč ji nemá). Na počítači s grafickou kartou budou vyšší, to ale změřené není. Podíl samotné stránky na snímku
+  je 1 / 4 / 6 / 10 ms (300 / 3 000 / 6 000 dílů / 30 000 šroubů). Řádky mezi sebou neporovnávat, stroje se liší rychlostí.
+
+## Velká sestava z disku a pomoc při sekání (větev `claude/w27-velke`, 26. 12. 2026, VS27-01 až 05)
+
+Otáčení v plném rozlišení, snímky za sekundu, 3 běhy, tentýž stroj pro celý řádek:
+
+| Sestava | všechny díly | „Při otáčení jen velké díly“ |
+|---|---|---|
+| 300 dílů | 11,2–13,0 | 14,7–15,8 |
+| 3 000 dílů | 4,6 | 10,8 |
+| 6 000 dílů | 9,9–10,0 | 38–58 |
+| 30 000 šroubů | 1,7–1,8 (nejhorší snímek 817 ms) | 24–25 (nejhorší 67 ms) |
+
+Po zastavení se vždy dokreslí všechny díly. Rozlišení se nemění.
+
+Uložení na disk (první otevření → otevření z disku):
+
+| Sestava | otevření | první obraz | špička paměti prohlížeče | paměť v klidu | na disku |
+|---|---|---|---|---|---|
+| 3 000 dílů | 63–66 s → 11,1–11,3 s | 7,0–7,5 → 2,7 s | 3,8–4,0 → 1,25–1,35 GB | 1,2–1,6 → 1,0 GB | 17,1 MB |
+| 30 000 šroubů | 10,2–11,9 s → 11,7–11,8 s | stejné | 1,03–1,07 → 0,84–0,86 GB | 0,83 → 0,83 GB | 0,1 MB |
+
+- **30 000 šroubů uložení nezrychlí**: má jen 2 různé díly, není co ušetřit. Program ho proto u takové sestavy sám nenabízí a v kartě
+  to řekne (`src/cad/w26vykon/disk-helps.ts`: aspoň 20 různých dílů nebo 200 000 trojúhelníků).
+- **Otáčení disk nezrychlí nikdy.** Když brzdí grafika, program nabízí odlehčení, uložení ne.
+- Díly se z disku čtou při otevření všechny (kreslí se všechny). Z paměti se po 10 s klidu pustí kopie vrcholů, které už má grafika
+  (u 3 000 dílů 222–227 MB); samotné sítě v paměti zůstávají, chtějí je výběr, měření a řez.
+- **OPFS proti IndexedDB**, tytéž záznamy (3 061 kusů, 17,1 MB): zápis 215–234 ms IndexedDB, 1,85–2,0 s OPFS; čtení po dílech 118–121 ms
+  proti 1,27–1,31 s; OPFS přečtené jako jeden celek 93–159 ms. Zůstává IndexedDB, druhé úložiště se nezakládá.
+- Chromium si volné místo pamatuje asi 30 s, zápis na právě zaplněný disk proto může krátce ještě projít.
+
+### Odezva okna při otevření (`cad-perf-responsive`, mez 200 ms na jednu úlohu)
+
+Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení střídavě na témže stroji:
+
+| | výchozí větev 97336907 | tahle větev |
+|---|---|---|
+| otevření: medián (rozptyl) | 274 ms (148–421) | 103 ms (0–215) |
+| otevření: přes 200 ms | 15 z 20 | 1 z 20 |
+| kontrola kolizí: medián (rozptyl) | 146 ms (74–305) | 50 ms (0–90) |
+| délka otevření, medián | 5,4 s | 4,9 s |
+
+- Totéž sestavení základu vyšlo ve třech měřeních 193, 241 a 274 ms: kolísá rychlost přidělených strojů, proto se srovnává jen
+  v rámci téhož stroje. Zbylé úlohy kolem 100 ms jsou čekání na procesor, který při otevření plně zaměstnávají pomocná jádra.
+- **Co byla ta úloha:** z 90 % čekání stránky na vykreslení celé sestavy (převzetí obrazu z plátna), vlastní práce stránky 5–15 ms. Bez
+  grafické karty kreslí procesor, o který se ve stejnou chvíli dělí s jádrem CADu. Podle vytížení stroje vyšlo 90 až 400 ms.
+- **Úprava:** velká sestava se bez grafické karty v klidu kreslí stranou a do okna se překopíruje až hotová
+  (`src/components/cad/w27velke/async-paint.ts`). Obraz je do posledního bodu stejný (porovnáno, 0 rozdílů). S grafickou kartou a při
+  otáčení se nic nemění.
+- Ozdobné animace tlačítka Sdílet nutily stránku kreslit 60× za sekundu i během výpočtu; za výpočtu teď stojí.
+- Kontrola kolizí navíc překreslovala nezměněnou sestavu, to odpadlo (`w27velke/same-views.ts`).
+- Protokol brány vypisuje naměřené hodnoty i u zeleného běhu (`scripts/e2e-ci.sh`).
 
 ## Červené zkoušky
 
@@ -151,3 +206,27 @@ Přenos navíc při 20 Mb/s: 1,7 MB asi 1 s, 16,8 MB asi 7 s (výpočet, ne mě�
 - Podle caniuse umí Memory64 Chrome od 133 a Firefox od 134, Safari ne. Safari by zůstalo na 32bitovém jádru.
 - Balíček `replicad-opencascadejs` má jen 32bitové sestavení. Vlastní wasm64 = přeložit OCCT i vazby; zde není emscripten.
 - Doporučení: A5 a A8 jsou hotové, wasm64 zatím nic neodblokuje. Na 500 MB strop 4 GB jednoho jádra nenarazil, narazila paměť celé stránky.
+
+### Obraz kreslený stranou, čas procesoru a příčina sekání (oprava před nasazením)
+
+- **Obraz:** `e2e/cad-w27-obraz-stranou.e2e.cjs` porovnává bod po bodu obraz stranou s přímým (3 sestavy × 7 stavů, dvojí přímé
+  kreslení jako kontrola rozptylu). Meze není: jediný jiný bod = chyba. Porovnává se až po ustálení (`data-settled` u plátna).
+- **Dojezd pohledu:** zbytek setrvačnosti se po zastavení doráží najednou; dřív posouval pohled o tisíciny bez překreslení.
+- **Zastaralý obraz:** změní-li se scéna během kreslení stranou, rozdělaný výsledek se zahodí (nejvýš jednou za sebou, mimo načítání).
+- **Hustota bodů:** plátno sleduje i její změnu (přiblížení stránky, přetažení na jiný monitor); dřív zůstal obraz hrubý.
+- **Odezva při otevření:** `cad-perf-responsive` hlídá čas procesoru v jedné úloze hlavního vlákna, mez 120 ms. Naměřeno 62 až 82 ms
+  (4 jádra až 1 jádro), s vloženým výpočtem 250 ms v otevření 251 až 326 ms a zkouška padá. Skutečný čas (119 až 190 ms) se vypisuje.
+- **Příčina sekání:** hlášení o práci stránky chodí o několik snímků později; přiřazuje se podle času (`ScriptClock`). Grafika se
+  hlásí jen do 35 % vlastní práce, výpočet nad 50 %, mezi tím je příčina nejistá a nic se nenabízí.
+
+### Dojezd pohledu na čas, předpočítané vrcholy, příčina bez měření (navazuje na VS27)
+
+- **Dojezd:** tlumení se počítalo na snímky, takže bez grafické karty pohled dojížděl 7 až 16 s. Teď je na čas (`w27velke/cam-inertia.ts`):
+  nejdéle 280 ms, při snímku přes 100 ms skočí rovnou na cíl. Kostka u snímků přes 50 ms také skočí. `e2e/cad-w27-dojezd.e2e.cjs`
+  (PC a telefon) měří tažení, kostku, kolečko / dva prsty a Přizpůsobit; mez 300 ms + nejvýš jeden snímek.
+- **Otáčení bez grafické karty:** asi tři čtvrtiny času zabírají vrcholy, ne body obrazu. `w27velke/asm-bake.ts` je v klidu předpočítá do
+  souřadnic sestavy (jen softwarové kreslení, do 1,5 mil. vrcholů). Díly ani rozlišení se nemění.
+- **Zkoušeno a nezavedeno:** slučování sousedních kreslení (79 → 75 až 78 ms na snímek, v rozptylu měření). Vynechání zcela zakrytých dílů:
+  výsledek dotazu grafiky přijde až po snímku, takže by nově odkryté díly o snímek chyběly.
+- **Příčina sekání:** úsek posouzení má nejméně 3 s i 6 snímků (dřív jen čas; při snímcích přes půl sekundy nešlo nikdy rozhodnout). Kde prohlížeč
+  práci stránky neměří (Safari, Firefox), grafika se netvrdí. Podklady: `ui.slow.window` v záznamu výkonu.

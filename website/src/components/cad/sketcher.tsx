@@ -3311,7 +3311,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* promítnutí hran modelu */}
       {tool === "project" && (
-        <div className="absolute right-3 top-3 w-64 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="cad-okno-telo cad-male absolute right-3 top-3 w-64 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
           <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
             <CadIcon name="face" tone="feature" className="h-4 w-4" />
             {tr("Promítnout hrany modelu")}
@@ -3331,7 +3331,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
               </label>
               <p className="mt-1 text-[#6b7785]">{projected.length} {tr("úseček · vloží se jako pevné (plně určené)")}</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" onClick={doProject} disabled={!projected.length} className="rounded bg-[#2563eb] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40">
+                <button type="button" onClick={doProject} disabled={!projected.length} className="rounded bg-[#15803d] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40">
                   {tr("Promítnout")}
                 </button>
                 <button type="button" onClick={() => setTool("select")} className="rounded border border-[#cfd6de] px-2.5 py-1 text-[11.5px]">
@@ -3397,7 +3397,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* výsledek měření */}
       {tool === "measure" && measureRes && (
-        <div className="absolute right-3 top-3 w-60 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur">
+        <div className="cad-okno-telo cad-male absolute right-3 top-3 w-60 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur">
           <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
             <CadIcon name="measure" tone="tool" className="h-4 w-4" />
             {measureRes.title}
@@ -3525,7 +3525,7 @@ function CoordDialog({ init, close, insert }: { init: { text: string; kind: Chai
   };
   const KINDS: [ChainKind, string][] = [["polyline", tr("Lomená čára")], ["spline", tr("Spline")], ["line", tr("Úsečky")]];
   return (
-    <div data-sketch-coords className="absolute left-1/2 top-16 z-30 w-[340px] max-w-[calc(100%-24px)] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white p-3 text-[12px] shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
+    <div data-sketch-coords className="cad-okno-telo cad-male absolute left-1/2 top-16 z-30 w-[340px] max-w-[calc(100%-24px)] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white p-3 text-[12px] shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
       <p className="mb-1 flex items-center gap-1.5 font-semibold">
         <CadIcon name="table" tone="tool" className="h-4 w-4" />
         {tr("Body ze seznamu souřadnic")}
@@ -3555,7 +3555,7 @@ function CoordDialog({ init, close, insert }: { init: { text: string; kind: Chai
         {clip ?? (!r ? tr("Vložte nebo napište souřadnice.") : !r.ok ? coordListError(r) : r.points.length >= 2 ? tr("Přečteno bodů: {0}", r.points.length) : tr("Přečten jediný bod – čára potřebuje aspoň dva."))}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={!ok} onClick={() => insert(text, kind)} title="Ctrl+Enter" className="rounded bg-[#2563eb] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!ok} onClick={() => insert(text, kind)} title="Ctrl+Enter" className="rounded bg-[#15803d] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40">
           {tr("Vložit do skici")}
         </button>
         <button type="button" onClick={fromClipboard} className="rounded border border-[#cfd6de] px-2.5 py-1 text-[11.5px]">
@@ -3777,7 +3777,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
         className="w-24 rounded border border-[#cfd6de] px-1.5 py-0.5 font-mono text-[12.5px] outline-none focus:border-[#2563eb]"
       />
       {ask.suffix && <span className="text-[11px] text-[#6b7785]" data-ask-unit>{ask.suffix === "mm" ? lenUnit() : ask.suffix}</span>}
-      <button type="button" onPointerDown={() => (armed.current = true)} onClick={(e) => (armed.current || e.detail === 0) && ok()} className="rounded bg-[#2563eb] px-2 py-0.5 text-[11.5px] font-semibold text-white">
+      <button type="button" onPointerDown={() => (armed.current = true)} onClick={(e) => (armed.current || e.detail === 0) && ok()} className="rounded bg-[#15803d] px-2 py-0.5 text-[11.5px] font-semibold text-white">
         OK
       </button>
       {err && (

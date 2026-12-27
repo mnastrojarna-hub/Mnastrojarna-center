@@ -115,7 +115,7 @@ export function PatternTools({ f, doc, result, vp, box, update }: { f: PatternF;
         })}
       </div>
       {n1 > 0 && (
-        <div className="absolute bottom-14 left-1/2 z-10 flex max-sm:bottom-auto max-sm:top-28 -translate-x-1/2 items-center gap-2 rounded-full border border-[#cfd6de] bg-white/95 px-2 py-1 shadow-lg" data-pattern-count={n1} role="group" aria-label={tr("Počet kusů")}>
+        <div className="cad-pruh absolute bottom-14 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#cfd6de] bg-white/95 px-2 py-1 shadow-lg" data-pattern-count={n1} role="group" aria-label={tr("Počet kusů")}>
           <button type="button" className={pill} disabled={locked || n1 <= 1} aria-label={tr("Ubrat kus")} onClick={() => setCount(n1 - 1)}>
             −
           </button>

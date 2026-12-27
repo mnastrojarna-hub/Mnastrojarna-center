@@ -23,6 +23,14 @@ import "./w27vykres2d/cmd-note";
 import "./w27vykres2d/cmd-dim2";
 import "./w27vykres2d/compare";
 import "./w27vykres2d/image";
+// druhá dávka: hmotnost plechu, dvojitá čára, uložené pohledy a stavy vrstev, připojené výkresy, PDF jako čáry, CTB, přerušení kót
+import "./w27vykres2d/plate-mass";
+import "./w27vykres2d/double-line";
+import "./w27vykres2d/states";
+import "./w27vykres2d/xref";
+import "./w27vykres2d/pdf-lines";
+import "./w27vykres2d/ctb";
+import "./w27vykres2d/dim-break";
 
 export * from "./model";
 export { newDraftModel, emptyDraftDoc, isDraftDoc, docHasContent, docTabKind, normalizeDraftDoc } from "./doc";

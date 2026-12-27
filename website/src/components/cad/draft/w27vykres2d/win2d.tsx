@@ -1,12 +1,11 @@
 "use client";
 /** Okno 2D výkresu (DD27): na počítači vlevo nad plátnem, na telefonu spodní list. Vzhled podle společného základu oken. */
 import { useEffect, useRef } from "react";
-import { tr } from "@/cad/i18n";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../../cad-icons";
+import { CloseBtn, WinPanel } from "../../w27okna/win";
 
 export function Win2D({ id, title, icon, onClose, children, footer, wide }: { id: string; title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -20,27 +19,22 @@ export function Win2D({ id, title, icon, onClose, children, footer, wide }: { id
     window.addEventListener("keydown", esc, true);
     return () => window.removeEventListener("keydown", esc, true);
   }, []);
+  // společný základ oken (OK27-02): malé okno = panel, který jde přetáhnout; velké (náhled skici, tabulka) stojí na místě
+  if (!wide)
+    return (
+      <WinPanel title={title} icon={icon} onClose={onClose} closeMark="data-draft-win-close" width={348} zIndex={30} winId={`2d-${id}`} attrs={{ role: "dialog", "aria-label": title, "data-draft-win": id }} footer={footer}>
+        {children}
+      </WinPanel>
+    );
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={title}
-      data-draft-win={id}
-      className={cn(
-        "absolute z-30 flex flex-col overflow-hidden border border-[#d3cfd0] bg-white text-[13px] text-[#272425] shadow-2xl",
-        "max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0",
-        wide ? "max-sm:top-0 max-sm:rounded-none sm:bottom-3 sm:left-3 sm:top-3 sm:w-[min(860px,calc(100%-84px))] sm:rounded-xl" : "max-sm:max-h-[78%] sm:left-3 sm:top-3 sm:max-h-[calc(100%-24px)] sm:w-[348px] sm:rounded-xl",
-      )}
-    >
-      <div className="flex min-h-[52px] shrink-0 items-center gap-2.5 border-b border-[#e7e4e5] bg-[#f6f5f5] py-1.5 pl-3 pr-2">
+    <div role="dialog" aria-label={title} data-draft-win={id} className="cad-okno-telo cad-okno-velke absolute z-30 flex flex-col overflow-hidden max-sm:inset-0 sm:bottom-3 sm:left-3 sm:top-3 sm:w-[min(860px,calc(100%-84px))] sm:rounded-xl">
+      <div className="cad-okno-hlava">
         <CadIcon name={icon} className="h-8 w-8 shrink-0" />
-        <p className="min-w-0 flex-1 truncate text-[15px] font-bold">{title}</p>
-        <button type="button" onClick={onClose} aria-label={tr("Zavřít")} data-draft-win-close className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[#5a5859] hover:bg-[#eeecec] sm:h-9 sm:w-9">
-          <CadIcon name="x" className="h-4 w-4" />
-        </button>
+        <p className="cad-okno-titul">{title}</p>
+        <CloseBtn onClose={onClose} mark="data-draft-win-close" />
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-3">{children}</div>
-      {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[#e7e4e5] bg-[#f6f5f5] p-2.5">{footer}</div>}
+      <div className="cad-panel-obsah flex-1">{children}</div>
+      {footer && <div className="cad-panel-pata">{footer}</div>}
     </div>
   );
 }

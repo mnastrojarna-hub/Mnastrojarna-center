@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "Wählt in der Baugruppe per Klick ein einzelnes Teil (Komponente).",
     when: "Verschieben, Verknüpfen, Eigenschaften oder Entfernen eines Teils der Baugruppe.",
-    steps: ["Komponente wählen.", "Teil anklicken – rechts öffnet sich der Komponentenbereich; Strg+Klick fügt weitere hinzu."],
+    steps: ["Komponente wählen.", "Teil anklicken – neben dem Baum öffnet sich das Komponentenfenster; Strg+Klick fügt weitere hinzu."],
     note: "Nur in der Baugruppe.",
   },
   "menu:filter/subasm": {
@@ -252,6 +252,13 @@ export default {
     steps: ["Farbe anklicken – die Änderung wird gespeichert, Strg+Z macht sie rückgängig."],
     cmd: "farbe #b9c2cc",
     note: "Nur Aussehen – der Werkstoff für die Masse wird getrennt gewählt (Masse, linker Bereich).",
+  },
+  light: {
+    what: "Große Baugruppe flüssiger: Beim Drehen werden nur die größten Teile gezeichnet, Normteile lassen sich ausblenden und nur die gewählte Unterbaugruppe zeigen.",
+    when: "Drehen oder Arbeiten mit einer großen Baugruppe ruckelt.",
+    steps: ["Öffnen Sie das Menü Entlasten und schalten Sie ein, was Sie brauchen.", "Nach dem Drehen sind wieder alle Teile sichtbar.", "Die Leiste unten im 3D-Fenster hat die Schaltfläche Alles zeigen."],
+    cmd: "ansicht entlasten bewegung",
+    note: "Es ändert sich nur der Bildschirm – Baugruppe, Stückliste und Export bleiben vollständig.",
   },
   bg: {
     what: "Ändert den Hintergrund des 3D-Fensters: nach dem Design der Anwendung, blaugrauer Verlauf, hell, graphit oder weiß.",

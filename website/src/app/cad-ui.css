@@ -30,6 +30,22 @@ html[data-mncad-theme="light"] :focus-visible {
 html[data-mncad-theme="dark"] :focus-visible {
   outline-color: #ff8a80;
 }
+/* zadávací pole: rámeček výběru leží na okraji pole, ne vedle něj (vypadal jako dva) */
+html[data-mncad-theme] :is(input, select, textarea):focus-visible {
+  outline-offset: -1px;
+}
+/* číselné pole s jednotkou: jeden rámeček kolem celého pole, ne druhý kolem čísla uvnitř */
+html[data-mncad-theme] :is([data-num-box], .focus-within\:border-brand) > input:focus-visible {
+  outline: none;
+}
+html[data-mncad-theme] :is([data-num-box], .focus-within\:border-brand):focus-within {
+  border-color: #c92e26;
+  box-shadow: 0 0 0 1px #c92e26;
+}
+html[data-mncad-theme="dark"] :is([data-num-box], .focus-within\:border-brand):focus-within {
+  border-color: #ff8a80;
+  box-shadow: 0 0 0 1px #ff8a80;
+}
 /* úzké posuvníky v barvě rozhraní */
 html[data-mncad-theme] * {
   scrollbar-width: thin;

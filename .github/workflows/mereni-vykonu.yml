@@ -1,0 +1,73 @@
+# Měření výkonu velkých sestav na nezatíženém stroji (vlna 27, VS27-05). Spustí se jen změnou seznamu měření
+# website/e2e/w26vykon/mereni.sh; nic nenasazuje a není součástí brány. Výsledky jsou v protokolu úlohy.
+name: Měření výkonu
+
+on:
+  push:
+    branches: ['claude/w26-*', 'claude/w27-*']
+    paths: ['website/e2e/w26vykon/mereni.sh']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mereni-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MNCAD_REPORT_URL: http://127.0.0.1:9/
+
+defaults:
+  run:
+    working-directory: website
+
+jobs:
+  sestaveni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sady: ${{ steps.s.outputs.sady }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
+      - id: s
+        run: echo "sady=$(bash e2e/w26vykon/mereni.sh seznam)" >> "$GITHUB_OUTPUT"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:ftp
+      # volitelně i jiné sestavení ke srovnání na témže stroji (ZAKLAD v mereni.sh)
+      - run: |
+          z=$(bash e2e/w26vykon/mereni.sh zaklad)
+          [ -n "$z" ] || exit 0
+          git fetch --depth 1 origin "$z"
+          git worktree add "$RUNNER_TEMP/zaklad" "$z"
+          cd "$RUNNER_TEMP/zaklad/website"
+          npm ci --no-audit --no-fund
+          npm run build:ftp
+          mv out "$GITHUB_WORKSPACE/website/out-zaklad"
+      - run: tar czf "$RUNNER_TEMP/out.tgz" $(ls -d out out-zaklad 2>/dev/null)
+      - uses: actions/upload-artifact@v4
+        with: { name: web-mereni, path: '${{ runner.temp }}/out.tgz', retention-days: 2, compression-level: 0 }
+
+  mereni:
+    needs: sestaveni
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        sada: ${{ fromJSON(needs.sestaveni.outputs.sady) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { name: web-mereni, path: '${{ runner.temp }}' }
+      - run: tar xzf "$RUNNER_TEMP/out.tgz"
+      - run: |
+          echo "127.0.0.1 qoquknfrhhahlmwznvff.supabase.co" | sudo tee -a /etc/hosts
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium)
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - run: bash e2e/w26vykon/mereni.sh ${{ matrix.sada }}

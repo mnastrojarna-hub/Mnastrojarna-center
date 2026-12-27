@@ -20,17 +20,17 @@ type ShellF = Extract<Feature, { type: "shell" }>;
 type DraftF = Extract<Feature, { type: "draft" }>;
 type Kind = PatternF["kind"];
 
-const KINDS: { v: Kind; l: string }[] = [
-  { v: "linear", l: tr("Lineární") },
-  { v: "circular", l: tr("Kruhové") },
-  { v: "curve", l: tr("Po křivce") },
-  { v: "sketch", l: tr("Podle skici") },
-  { v: "fill", l: tr("Výplň") },
+const KINDS: { v: Kind; l: string; icon: string }[] = [
+  { v: "linear", icon: "patternLinear", l: tr("Lineární") },
+  { v: "circular", icon: "patternCircular", l: tr("Kruhové") },
+  { v: "curve", icon: "patternPath", l: tr("Po křivce") },
+  { v: "sketch", icon: "pat-sketch", l: tr("Podle skici") },
+  { v: "fill", icon: "adv-fillpattern", l: tr("Výplň") },
 ];
 const MAX_GRID = 12;
 const MAX_CHIPS = 48;
 const chipCls = (on: boolean, disabled = false) =>
-  cn("min-w-[26px] rounded-md border px-1.5 py-1 text-center text-[11px] leading-none transition", disabled ? "cursor-default border-ink-700/10 bg-steel-100 text-ink-700/35" : on ? "border-brand bg-brand/10 text-brand line-through" : "border-ink-700/12 bg-white text-ink-700 hover:border-brand/50");
+  cn("min-w-[26px] shrink-0 rounded-md max-sm:min-w-[44px] border px-1.5 py-1 text-center text-[11px] leading-none transition", disabled ? "cursor-default border-ink-700/10 bg-steel-100 text-ink-700/35" : on ? "border-brand bg-brand/10 text-brand line-through" : "border-ink-700/12 bg-white text-ink-700 hover:border-brand/50");
 const linkCls = "text-[12px] text-brand underline";
 
 /** Čárkami oddělené indexy (pro velká pole, kde se mřížka nevykreslí). */

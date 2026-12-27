@@ -44,7 +44,7 @@ export type ToSketch = {
 
 const AXIS = /center|centre|dashdot|phantom|divide|chain|strichpunkt|mitte|čerchov|cerchov|acad_iso(04|05|08|09|10|11|12|13|14)w|jis_08|jis_09|^osa|^osy/i;
 const HIDDEN = /hidden|dashed|verdeckt|čárkovan|carkovan|acad_iso(02|03|07)w|jis_02|gestrichelt|dot/i;
-const NOTE_LAYER = /^(dim|dimension|kot|kót|text|popis|note|pozn|bem(a|ß)|title|razit|razít|border|frame|ram|rám|defpoints|visible view|annot)/i;
+export const NOTE_LAYER = /^(dim|dimension|kot|kót|text|popis|note|pozn|bem(a|ß)|title|razit|razít|border|frame|ram|rám|defpoints|visible view|annot)/i;
 type Item = { c: Curve; box: Box; axis: boolean };
 const CAP = 200000;
 

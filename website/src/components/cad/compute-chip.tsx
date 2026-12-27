@@ -63,6 +63,13 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       b();
     };
   }, []);
+  // vlna 27: ozdobné animace za výpočtu stojí (globals.css). Kreslila by se kvůli nim celá stránka 60× za sekundu a hlavní vlákno by
+  // čekalo na procesor zabraný jádrem (při prvním výpočtu po startu i přes 200 ms).
+  const busy = !!p;
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-mncad-busy", busy);
+    return () => document.documentElement.removeAttribute("data-mncad-busy");
+  }, [busy]);
   useEffect(() => {
     if (!p) return;
     setNow(Date.now());
@@ -85,7 +92,7 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       aria-live="polite"
       data-compute={p.phase}
       data-compute-pct={pct ?? undefined}
-      className="pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md sm:flex-nowrap border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
+      className="cad-okno-telo cad-male pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md sm:flex-nowrap border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
     >
       <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
       <span className="min-w-0 max-w-[calc(100vw-160px)] flex-1 truncate sm:max-w-none sm:flex-initial" data-compute-label>
@@ -94,7 +101,7 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       {pct != null ? (
         <span className="order-3 flex shrink-0 items-center gap-1.5 font-mono sm:order-none tabular-nums text-[#6b7785]">
           <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-[#e3e8ee]" aria-hidden>
-            <span className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200" style={{ width: `${pct}%` }} />
+            <span className="absolute inset-0 origin-left rounded-full bg-brand transition-transform duration-200" style={{ transform: `scaleX(${pct / 100})` }} />
           </span>
           {pct} %{eta != null ? ` · ${tr("zbývá ~{0} s", secs(eta))}` : ""}
         </span>

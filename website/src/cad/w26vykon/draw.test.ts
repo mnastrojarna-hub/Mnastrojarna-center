@@ -1,7 +1,7 @@
 // Vlna 26 (A3, A4): hrubší síť dílu, volba podrobnosti podle velikosti na obrazovce, řízení plynulosti a předvýběr pod kurzorem.
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BIG_TRIS, HUGE_TRIS, levelsOf, MotionTuner, MOTION, REST, REST_HUGE } from "./draw-levels";
+import { BIG_TRIS, HUGE_TRIS, levelsOf, LoadTuner, MotionTuner, MOTION, MOTION_LIGHT, REST, REST_HUGE } from "./draw-levels";
 import { simplifyMesh } from "./mesh-lod";
 import { nearRay } from "./near-ray";
 
@@ -48,6 +48,19 @@ describe("volba podrobnosti", () => {
     expect(run(c, r, REST)).toEqual([0, 0, 0, 0, 3]);
     expect(run(c, r, MOTION[1], 0)).toEqual([0, 0, 2, 3, 3]); // bez hrubší sítě zůstává plná
   });
+  it("odlehčení (VS27-03): v pohybu jen největší díly, ze stejných vždy tytéž", () => {
+    const n = 5000;
+    const c = Array.from({ length: n * 3 }, () => 0);
+    const r = Array.from({ length: n }, (_, i) => (i < 40 ? 100 : 5));
+    const q = { ...MOTION[1], keep: 600 };
+    const a = run(c, r, q);
+    expect(a.slice(0, 40).every((l) => l !== 3)).toBe(true);
+    const shown = a.filter((l) => l !== 3).length;
+    expect(shown).toBeGreaterThan(560);
+    expect(shown).toBeLessThan(640);
+    expect(run(c, r, q)).toEqual(a);
+    expect(run(c.slice(0, 1500), r.slice(0, 500), q).every((l) => l !== 3)).toBe(true); // malá sestava celá
+  });
   it("kamera uvnitř obalové koule dílu = plná síť", () => expect(run([0, 0, 900], [400])).toEqual([0]));
 });
 
@@ -77,6 +90,20 @@ describe("řízení plynulosti", () => {
     expect(t.level).toBe(2);
     expect(t.quality(false, HUGE_TRIS)).toEqual(REST_HUGE);
   });
+  it("odlehčení jen v pohybu, malá sestava začíná plně; na rychlé kartě se díly vrátí", () => {
+    const t = new MotionTuner();
+    t.light = true;
+    t.reset(1000);
+    expect(t.quality(true, 1000)).toEqual(REST);
+    t.reset(HUGE_TRIS);
+    expect(t.quality(true, HUGE_TRIS)).toEqual(MOTION_LIGHT[2]);
+    expect(t.quality(false, HUGE_TRIS)).toEqual(REST_HUGE);
+    for (let i = 0; i < 9; i++) t.frame(80);
+    expect(t.quality(true, HUGE_TRIS).keep).toBe(150);
+    t.reset(HUGE_TRIS);
+    for (let i = 0; i < 9; i++) t.frame(8);
+    expect(t.quality(true, HUGE_TRIS).keep).toBeUndefined();
+  });
 });
 
 it("předvýběr pod kurzorem: jen koule u paprsku, rezerva roste se vzdáleností", () => {
@@ -86,4 +113,30 @@ it("předvýběr pod kurzorem: jen koule u paprsku, rezerva roste se vzdálenost
   expect(nearRay(4, c, r, ray)).toEqual([0, 3]); // 30 mm vedle ne, za kamerou ne
   expect(nearRay(4, c, r, ray, 26)).toEqual([0, 1, 3]);
   expect(nearRay(4, c, r, { ...ray, origin: { x: 0, y: 20, z: 1000 } }, 0, 0.003)).toEqual([3]);
+});
+
+it("při načítání se na pomalém kreslení ukazují jen největší díly; rychlá karta a malá sestava nic nepozná (vlna 27)", () => {
+  const t = new LoadTuner();
+  t.frame(400, 20);
+  t.frame(10, 500);
+  expect(t.quality(REST)).toBe(REST);
+  t.frame(400, 240);
+  expect(t.quality(REST)).toEqual({ ...REST, keep: 100 });
+  t.frame(100, 40); // rychlejší snímek počet nevrací – obraz by blikal
+  t.frame(100, 600);
+  expect(t.quality(REST).keep).toBe(60);
+  t.reset();
+  expect(t.quality(REST)).toBe(REST);
+});
+it("zapnuté odlehčení platí i u menší sestavy, která se sama nezjednodušuje (VS27-03)", () => {
+  const t = new MotionTuner();
+  t.reset(100_000);
+  for (let i = 0; i < 20; i++) t.frame(200);
+  expect(t.level).toBe(0);
+  t.light = true;
+  t.reset(100_000);
+  expect(t.quality(true, 100_000)).toBe(REST);
+  for (let i = 0; i < 20; i++) t.frame(200);
+  expect(t.quality(true, 100_000).keep).toBe(150);
+  expect(t.quality(false, 100_000)).toBe(REST);
 });

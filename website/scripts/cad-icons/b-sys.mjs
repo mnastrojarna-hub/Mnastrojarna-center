@@ -33,6 +33,8 @@ export const BSYS = {
   liveJoin: [F, "Připojit se k živé relaci", mk((k) => { waves(k, 24, 19); k.arrow("add", [24, 47], [24, 27], 5, 14, 9); })],
   // vlna 26 (C1): sestava, která se příště otevře bleskem (z počítače nebo z cloudu)
   asmCache: [F, "Rychlé znovuotevření sestavy", mk((k) => { k.F("ref", "top", "M14 26A9 9 0 0 1 13 8A12 12 0 0 1 35 6A10 10 0 0 1 36 26Z"); mini(k, "base", 15, 36, 6.5); k.poly("yel", "flat", [[35, 16], [24, 33], [31, 33], [27, 47], [42, 28], [34, 28], [40, 16]]); })],
+  // vlna 27: velký díl se kreslí, drobné (čárkovaně) se při otáčení vynechají
+  asmLight: [F, "Odlehčit zobrazení velké sestavy", mk((k) => { mini(k, "ref", 18, 31, 8.5); for (const [x, y] of [[33, 4], [37, 17], [34, 30]]) k.S("ink", 2, `M${x} ${y}h9v9h-9Z`, "3 2.5"); k.W("add", 4, 18, 33, 15, 200, 320, 10, 11); })],
   // --- program ---
   settings: [P, "Nastavení", mk((k) => { cog(k, 24, 24, 13.500); })],
   options: [P, "Možnosti", mk((k) => { for (const [y, x] of [[10, 32], [24, 15], [38, 28]]) { k.L("ink", 3, [[4, y], [44, y]]); k.disk("ref", "flat", x, y, 5.500); } })],

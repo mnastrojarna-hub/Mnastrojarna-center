@@ -139,7 +139,7 @@ export function SectionControls({
   const range = useMemo(() => projectionRange(items, sectionNormal(section), sectionOrigin(section)), [items, section.axis, section.normal?.join(), section.origin?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const pl = sectionPlane(section);
   const tabBtn = (m: Mode, label: string, title: string, wide = false) => (
-    <button key={m} type="button" role="tab" aria-selected={tab === m} data-section-tab={m} title={title} onClick={() => pickTab(m)} className={cn("rounded py-1 text-[12px] font-semibold", wide ? "px-2" : "flex-1", tab === m ? "bg-[#1f2933] text-white" : "bg-[#eef2f6] hover:bg-[#e3e9f0]")}>
+    <button key={m} type="button" role="tab" aria-selected={tab === m} data-section-tab={m} title={title} onClick={() => pickTab(m)} className={cn("cad-seg-btn", wide && "flex-[1.6]")}>
       {label}
     </button>
   );
@@ -148,7 +148,7 @@ export function SectionControls({
 
   return (
     <div data-section-controls data-section-mode={tab} data-section-plane={[...pl.normal, pl.constant].map((v) => Math.round(v * 1e4) / 1e4).join(" ")}>
-      <div className="mb-2 flex gap-1" role="tablist" aria-label={tr("Rovina řezu")}>
+      <div className="cad-seg mb-2" role="tablist" aria-label={tr("Rovina řezu")}>
         {(["X", "Y", "Z"] as const).map((a) => tabBtn(a, a, tr("Rovina kolmá na osu {0}", a)))}
         {tabBtn("face", tr("Plocha"), tr("Rovina vybrané rovinné plochy tělesa"), true)}
         {tabBtn("vector", tr("Vektor"), tr("Obecná rovina zadaná normálou nx; ny; nz"), true)}

@@ -70,7 +70,7 @@ const ROTOR = 'MN-QA-05 ROTOR GUI';
   // Q-U06: poloha nad pružinou, pružina sbalená
   await p.locator('aside').first().getByText(ROTOR, { exact: true }).first().click();
   await p.waitForTimeout(800);
-  const html = await p.locator('aside').filter({ hasText: 'Komponenta ·' }).innerText();
+  const html = await p.locator('[data-command-window]').filter({ hasText: 'Komponenta' }).innerText();
   const iPos = html.indexOf('Poloha [mm]'.toUpperCase()) >= 0 ? html.indexOf('Poloha [mm]'.toUpperCase()) : html.indexOf('Poloha [mm]');
   const iSpr = html.toUpperCase().indexOf('PRUŽINA MEZI KOMPONENTAMI');
   ok(iPos >= 0 && iSpr > iPos, `Q-U06: poloha (${iPos}) nad pružinou (${iSpr})`);

@@ -106,7 +106,7 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 
 ## 3. Obrazovka a ovládání
 
-Rozložení vychází ze ZW3D a SolidWorks: pás karet nahoře, správce historie vlevo, 3D okno uprostřed, formulář prvku vpravo a řádek výzev dole.
+Rozložení vychází ze ZW3D a SolidWorks: pás karet nahoře, správce historie vlevo, okno příkazu hned vedle něj, 3D okno a řádek výzev dole.
 
 ![Pás karet Tvorba: Skica, Tvar, Primitiva, Konstrukční prvky, Úpravy, Přímé úpravy, Základní editace, Reference, Knihovna](https://www.mnastrojarna.cz/cad/docs/ribbon-tvorba.webp)
 
@@ -189,19 +189,22 @@ Záložka Historie ukazuje strom prvků v pořadí stavby: kliknutím prvek vybe
 
 ### 3D okno
 
-- Navigační krychle (ViewCube) vpravo nahoře: klik na stěnu / hranu / roh = pohled, ikona domečku = izometrie.
+- Pohledová kostka vpravo nahoře: klik na stranu, hranu nebo roh otočí model do daného pohledu, tažením za kostku se model otáčí volně, domeček vrátí základní pohled. Při pohledu přímo na jednu stranu jsou kolem kostky šipky na čtyři sousední strany a dvě obloukové šipky, které obraz pootočí o 90°. Popisky zůstávají čitelné v každém natočení. Přechod je plynulý; kdo má v systému omezený pohyb, uvidí cílový pohled hned.
+- Lišta zobrazení uprostřed nahoře: barva (vybrané plochy nebo komponenty, bez výběru celý díl), styl zobrazení, průhlednost, řez, skrýt / zobrazit, přizpůsobit a filtr výběru. Šipkou vpravo se sbalí na jedno tlačítko, na telefonu začíná sbalená.
 - Osový kříž vlevo dole, mřížka v základní rovině, informační štítky dole (rozměry obalového kvádru, objem, hmotnost podle materiálu).
 - Výběr: klik vybere entitu podle filtru (Vše / Prvek / Plocha / Hrana / Bod / Těleso; v sestavě Komponenta / Podsestava). Ctrl+klik přidává do výběru, Esc ruší.
 - Výběr oknem: stiskněte levé tlačítko a táhněte. Zleva doprava je okno (modrý plný rámeček) – vybere jen entity, které leží celé uvnitř; zprava doleva je křížení (zelený čárkovaný rámeček) – vybere i entity, kterých se rámeček jen dotkne. U rámečku se průběžně ukazuje, co se vybere („12 ploch · 30 hran“). Bez klávesy okno výběr nahradí, s Ctrl nebo Shift přidá, s Ctrl+Shift nebo Alt odebere; Esc tažení zruší. Krátký klik (do 4 px) dál vybírá jednu entitu. Co se vybírá, určuje filtr: Vše = plochy dílu, v sestavě komponenty; ostatní podle názvu. Okno bere jen viditelné entity; Nástroje → Filtr → Okno vybírá i skryté vybere i zakryté (styl Drátový a Průhledný vždy). Při řezu se nevybírá nic pod víčkem řezu. Oknem lze plnit i formuláře prvků (hrany do Zaoblit / Srazit, plochy do Skořepiny, Úkosu…) a nástroj Měření (víc než dvě entity = součet délek hran a obsahů ploch). Okno nezačne na gizmu ani na úchytu.
 - Mini lišta: po výběru plochy, hrany, bodu nebo tělesa se u kurzoru objeví 3–4 nejčastější příkazy (např. plocha → Nová skica na ploše, Vytáhnout / Zatlačit, Odsadit plochu, Odstranit plochu); „⋯“ otevře úplnou kontextovou nabídku.
 - Pravé tlačítko: kontextová nabídka podle entity (zaoblit hranu, skica na ploše, měřit odsud, barva plochy, vlastnosti…) plus pohledy, styl a filtr výběru.
-- Inspektor: po výběru jedné entity se vpravo dole ukáže panel s údaji (typ plochy, obsah, střed, normála, poloměr, osa; u hrany délka, typ křivky; u tělesa objem, povrch, hmotnost, těžiště).
+- Údaje o výběru: po výběru jedné entity se vpravo dole ukáže panel s údaji (typ plochy, obsah, střed, normála, poloměr, osa; u hrany délka, typ křivky; u tělesa objem, povrch, hmotnost, těžiště).
 
 ![Mini lišta u kurzoru po kliknutí na válcovou plochu a inspektor s údaji o ploše](https://www.mnastrojarna.cz/cad/docs/mini-lista.webp)
 
 *Mini lišta a inspektor plochy – nejčastější příkazy na jeden klik, údaje bez hledání v nabídkách.*
 
-### Formulář prvku (vpravo)
+### Okno příkazu (vedle stromu historie)
+
+Každý příkaz má okno hned vedle stromu historie: nahoře ikona, název příkazu a jméno prvku (kliknutím ho přepíšete), pod ním hlavní volby jako obrázky, rozměry a méně časté volby v rozbalovacích oddílech, dole OK a Storno. Tažením za hlavičku okno přesunete, místo si program pamatuje pro všechny příkazy; dvojklik na hlavičku ho vrátí ke stromu. Okna se nepřekrývají: když na všechna není místo, starší se sbalí do hlavičky a šipkou ho zase rozbalíte. Vybrané plochy a hrany jsou štítky, křížkem je z výběru odeberete. Značka „i“ ukáže vysvětlivku po najetí nebo kliknutí. Stejně se chovají i ostatní panely (měření, údaje, řez, kontroly): otevřou se na volném místě, nepřekrývají se a místo si pamatují. Na telefonu je okno spodní list a nad ním zůstává vidět model. Otevřete-li oken víc, je vidět jeden list a ostatní jsou záložky v jeho hlavičce. Je-li ve sbaleném nebo schovaném okně chyba či varování, má jeho hlavička nebo záložka značku „!“. Okno dílu v sestavě tam začíná nízko, jen s názvem a tlačítkem Upravit díl; šipkou v hlavičce se rozbalí.
 
 Každý prvek má formulář s názvem, parametry a tlačítky OK (Enter) a Storno (Esc). Během úprav se model živě přepočítává; u prvků pracujících s plochami nebo hranami se zobrazuje stav před prvkem, aby šlo pohodlně vybírat. Číselná pole přijímají výrazy (25/2, 10+5*2) i proměnné (=d*3, viz kapitola 16). Pokročilé volby vysunutí jsou sbalené v sekci „Začátek, směr, tenká stěna, úkos, kroucení…“.
 
@@ -209,7 +212,7 @@ Vzorce v každém číselném poli: kterékoli číselné pole programu – rozm
 
 ### Řádek výzev a stavový řádek (dole)
 
-Vlevo program říká, co očekává („Zaoblení: klikáním vyberte hrany v modelu (vybráno 3) · nebo „Ze seznamu / pravidlem…“ ve formuláři · Enter = OK“), vpravo je filtr výběru, počet vybraných entit, souřadnice kurzoru, jednotky a schéma myši.
+Vlevo program říká, co očekává („Zaoblení: klikáním vyberte hrany v modelu (vybráno 3) · nebo „Ze seznamu / pravidlem…“ ve formuláři · Enter = OK“), vpravo je filtr výběru se zámkem, počet vybraných entit, souřadnice kurzoru, jednotky a schéma myši. Filtr zvolený uvnitř příkazu (třeba Hrana při měření) platí jen pro něj a po dokončení i po Esc se vrátí předchozí: u dílu Vše, v sestavě Komponenta. Zámek vedle filtru ho podrží trvale, i po novém otevření programu.
 
 ### Průběh a zrušení výpočtu
 
@@ -997,8 +1000,23 @@ Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazovéh
 | Změnit text všude | Najít a nahradit, Výška textů | 2d najít "M8" "M10" · 2d výška-textů vše 5 |
 | Šroub, matice, podložka, ložisko | karta Bloky, Díl z normy | 2d normálie šroub M8x30 bok 60,40 |
 | Co je v nové revizi jinak | otevřít obě, Porovnat výkresy na kartě Výstup | 2d porovnat "deska stará" |
+| Hmotnost plechu | karta Výstup nebo Výkres, Hmotnost plechu: tloušťka, materiál, klik dovnitř obrysu (další kliknutí kusy sečte) | 2d hmotnost 10 ocel 60,40 · 2d hmotnost 5 1.4301 60,40 200,40 |
+| Trubka, profil, stěna | karta Kreslení, Dvojitá čára: vzdálenost a body osy | 2d dvojitá-čára 20 0,0 100,0 100,60 · 2d dvojitá-čára 20 s-osou 0,0 100,0 100,60 uzavřít |
+| Kóty se kříží | karta Poznámky, Přerušit kótu | 2d přerušit-kótu e5 · 2d přerušit-kótu e5 prvek e2 · 2d přerušit-kótu e5 zrušit-přerušení |
+| Vracet se k detailu | Uložené pohledy: uložit, co je vidět, pak jen vybrat název | 2d pohledy uložit "Detail A" 0,0 40,30 · 2d pohledy "Detail A" · 2d pohledy smazat "Detail A" |
+| Jiné vrstvy pro výrobu a pro zákazníka | karta Hladiny, Stavy vrstev | 2d stavy-vrstev uložit Výroba · 2d stavy-vrstev Výroba |
+| DWG hlásí chybějící připojené výkresy (XREF) | karta Bloky, Připojené výkresy, vybrat chybějící soubory | 2d připojené-výkresy · 2d připojené-výkresy "motor.dwg" |
+| Mám jen PDF z CADu | karta Výstup nebo Soubor, PDF jako čáry, pak případně Opravit měřítko | 2d pdf-jako-čáry "deska.pdf" |
+| Tisknout podle tabulky CTB | karta Výstup, Tabulka tisku, v okně PDF Podle tabulky | 2d tabulka-tisku "dilna.ctb" · 2d tisk model pdf ctb |
 | Vrátit pohled, změnit pozadí | Předchozí pohled, Tmavé pozadí / Světlé pozadí | 2d zoom zpět · 2d režimy pozadí světlé |
 
+- Hladina podle obrysu: díra, drážka, kružnice, obdélník a mnohoúhelník nakreslené dovnitř obrysu převezmou jeho hladinu, a tím i tloušťku a barvu, dokud si aktuální hladinu sami nevyberete.
+- Hmotnost plechu odečte otvory a bere druh i označení materiálu (S235, 1.4301, EN AW-6082). Osy a kóty jako hranice nebere.
+- Přerušené kóty drží mezeru i po posunutí kóty nebo toho, co ji kříží. Do DWG a DXF jdou i s mezerou; AutoCAD ji po úpravě kóty zacelí.
+- Připojený výkres se dosadí podle názvu souboru; hladiny z něj mají před názvem jeho jméno (motor$0$OBRYS), takže jdou vypnout zvlášť. Při uložení do DWG nebo DXF je obsah uvnitř. Co nedoplníte, zůstane odkazem.
+- PDF jako čáry je jen pro PDF uložené z programu. Obrys, tenké čáry, osy, skryté čáry a texty jsou na vlastních vrstvách, rozměry jako na papíru. Křivky písma převedené na čáry zůstanou čarami.
+- Tabulka tisku CTB určí tloušťku, barvu a zesvětlení podle barvy prvku v PDF, PNG a SVG. Vzory výplní a zakončení čar z ní se nepoužijí, tabulky pojmenovaných stylů (STB) se nečtou.
+- Uložené pohledy se ukládají i do DWG a DXF, stavy vrstev a tabulka tisku jen do projektu MNCAD.
 - Porovnání revizí udělá nový výkres: shodné šedě, odebrané červeně, přidané zeleně. Porovnává tvary a texty, ne vrstvy a barvy.
 - Tolerance se do DWG a DXF ukládají jako skutečná tolerance kóty, ne jako přepsaný text. U H7 program vypíše úchylky podle ISO 286.
 - Skupiny a znovuotevření tabulky umí jen MNCAD. V DWG a DXF je tabulka blok z čar a textů, který uvidí každý program; skupina se nepřenáší.
@@ -1092,7 +1110,7 @@ V modelu se kreslí vždy 1:1 v jednotkách výkresu. Měřítko se volí až na
 
 - Co se přenáší: hladiny (barva, typ čáry, tloušťka, stavy, popis), typy čar, textové a kótovací styly, bloky s atributy, rozvržení s papírem a výřezy, body, úsečky, přímky, polopřímky, křivky, kružnice, oblouky, elipsy, spline, texty, kóty všech druhů, odkazy, šrafy, tolerance a jednotky výkresu.
 - Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a cizí WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
-- Co se nenačte: externí reference (XREF) – hláška je vyjmenuje. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
+- Co v souboru chybí: připojené výkresy (XREF) jsou jiné soubory, hláška je vyjmenuje a tlačítko Připojené výkresy na kartě Bloky je doplní. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
 - Jednotky výkresu (mm, cm, m, palce) se ukládají do souboru; změna jednotek geometrii nepřepočítá, jen říká, v čem čísla jsou.
 - Velké soubory: čtení běží na pozadí s průběhem a tlačítkem Zrušit. Automatické testy hlídají, že se zkušební DXF o 10 MB načte do 5 sekund a DWG o 20 MB do 15 sekund; na pomalejším počítači to trvá déle.
 
@@ -1121,7 +1139,7 @@ Pro skripty je k dispozici window.mncad.draft("čára 0,0 100,0; kružnice 50,0 
 - Kreslí se ve světovém souřadném systému; uživatelské souřadné systémy (UCS) nejsou.
 - Uchopení má deset režimů; trasování od bodů objektů (odvozené body mimo geometrii) není.
 - Písma SHX a TTF ze zdrojového výkresu se kreslí nejbližším webovým písmem – šířka textu se může od originálu mírně lišit; do DWG / DXF se název písma zapíše zpět.
-- Externí reference (XREF) se nenačítají; 3D tělesa se nezobrazují (uchovají se pro zápis zpět).
+- Připojené výkresy (XREF) je potřeba přiložit, program je sám nestáhne; 3D tělesa se nezobrazují (uchovají se pro zápis zpět).
 - 2D výkres nemá geometrické vazby ani řídicí kóty – kóty jsou popisné a drží se bodů, které kótují.
 
 ## 15. Analýza a měření
@@ -1762,6 +1780,10 @@ Ve formuláři prvku Závit zvolte Provedení: Kosmetický (jen výkres), Dráž
 **Jak příště otevřít velkou sestavu rychleji, i na jiném zařízení?**
 
 Program se u velké sestavy sám zeptá v rohu okna, jestli má uložit její zobrazení; kdykoli totéž nabízí Soubor → Rychlé znovuotevření sestavy…. Volba „Jen do tohoto počítače“ nic neposílá. „Ano, do cloudu“ (až bude zapnuté) pošle jen zašifrované zobrazení dílů bez názvů, čísel výkresů a původního souboru; po 10 dnech se samo smaže. Pak můžete vzít odkaz nebo QR kód a sestavu si prohlédnout třeba na telefonu. Klíč je součástí odkazu – posílejte ho jen tomu, komu sestavu chcete ukázat. Dobu, seznam uložených sestav, smazání i vypnutí dotazu najdete v Nastavení → Soubory. K přesné práci (měření, vazby, export) otevřete původní soubor.
+
+**Velká sestava se při otáčení seká. Co s tím?**
+
+Model se počítá a kreslí ve vašem počítači, po internetu při otáčení nic nejde. Když se sestava začne sekat, program pozná příčinu a jednou nabídne pomoc; totéž je kdykoli v Zobrazení → Odlehčit. Nestíhá-li grafika, zapněte „Při otáčení jen velké díly“: během otáčení se kreslí jen největší díly a po zastavení se ukážou všechny, obraz zůstává ostrý. Pomůže i „Skrýt normálie“ nebo „Ukázat jen vybranou podsestavu“; skrývá se jen na obrazovce, v sestavě, kusovníku i exportu díly zůstávají. Dochází-li paměť, uložte sestavu do počítače (Soubor → Rychlé znovuotevření sestavy…): příště se otevře rychleji a s menší pamětí, po načtení stránky i bez internetu. Samotné otáčení uložení nezrychlí a sestavu z pár stejných dílů v tisících kusů (třeba šroubů) také ne; na to vás program upozorní. Uložené sestavy smažete v Nastavení → Soubory. Textem: „zobraz odlehčit pohyb“, „zobraz odlehčit vyp“, „mezipaměť smazat počítač“.
 
 **Export velké sestavy skončil „out of memory“ nebo STEP po načtení hlásí neplatné těleso. Co s tím?**
 

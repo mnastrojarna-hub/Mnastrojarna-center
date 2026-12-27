@@ -1,6 +1,7 @@
 // Společné kroky klikacích zkoušek vlny 26, stopa KLIK (AU26-13, N20-05): otevření CADu na PC a na telefonu, příkaz z pásu
 // (i ze skupiny variant za šipkou) skutečným kliknutím nebo klepnutím, klik na místo ve skice a na plochu / hranu modelu,
 // stažení souboru a jeho objem. Tlačítka se hledají podle názvu příkazu a role, ne podle barvy nebo polohy.
+require('./slozka.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
