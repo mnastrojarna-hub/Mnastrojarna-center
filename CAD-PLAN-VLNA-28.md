@@ -263,3 +263,18 @@ Majitel: každá chyba MNCADu se zaznamená a odejde sama do Supabase (projekt C
 ## Rozpracované k 28. 12. 2026
 - Telefon: kompaktní lišty, skrytí pásu a spodního panelu – na větvi `claude/w27-nasazeni-f`, čeká na bránu.
 - Výkresy z auditu vodní turbíny (automatické kótování, překryvy, kóty mimo list) – větev `claude/w27-vt430`, neslučovat, dokud neprojdou 3 testy.
+
+## Obrovské sestavy a víc firem najednou (VE28, zadání majitele 28. 12. 2026) – podmínka spuštění pro zákazníky
+Zadání: obrovské sestavy bez sekání, všechno se dopočítá a současně pracuje několik firem, každá s několika konstruktéry.
+Čísla v tabulce jsou navržené cíle, ne naměřené výsledky. Bez splnění VE28-01 až 05 se zákazníkům nic nezapne.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| VE28-01 | Plynulé otáčení, posun a přiblížení: během pohybu se kreslí jen to, na co stačí karta, po zastavení se doplní plný detail | 3 000 různých dílů ≥ 30 snímků/s a 30 000 výskytů ≥ 20 snímků/s na běžném kancelářském počítači se skutečnou grafikou | |
+| VE28-02 | Nic neblokuje okno: otevření, vazby, kolize, řezy, výkres i export běží mimo hlavní vlákno, s průběhem a Zrušit | žádné zamrznutí okna nad 200 ms v celé zkoušce velké sestavy | |
+| VE28-03 | Všechno se dopočítá: co nezvládne prohlížeč, převezme server (SV28-01 až 04); po výpadku úloha pokračuje, neúplný výsledek se nikdy nevydává za hotový | sestavy 1, 3 a 10 GB: otevření, kolize, kusovník, výkres a STEP doběhnou, nebo přesně řeknou, co chybí a proč | |
+| VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | zátěž 5 firem × 5 konstruktérů s velkými sestavami po 8 hodin: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
+| VE28-05 | Víc konstruktérů v jedné sestavě: každý upravuje jiný díl, ostatním se přenese jen změna, střet se ukáže | 5 lidí v sestavě s 3 000 díly, žádná ztracená úprava | |
+| VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
+
+Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
