@@ -1295,6 +1295,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "hustota": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
   "barva plochy": {
    "cat": "zobrazení",
    "scenarios": [],

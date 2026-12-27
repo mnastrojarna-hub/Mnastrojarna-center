@@ -226,14 +226,15 @@ describe("kontrola, kolize, porovnat se skutečným jádrem (engine)", async () 
     expect((e.data as { holes: unknown[] }).holes).toHaveLength(4);
   }, 240_000);
 
-  // označení bez rozpoznané třídy (B4 materialClass: EN AW-* = hliník, 1.4xxx = nerez … nastaví hustotu) – hustota zůstává předpokládaná
-  it("⚠ check.hole-missing: díra zakrytá pozdějším prvkem; materiál jen označením → rho.assumed", async () => {
+  // označení bez rozpoznané třídy (B4 materialClass: EN AW-* = hliník, 1.4xxx = nerez … nastaví hustotu) – hustota je neznámá, hmotnost se neuvádí (vlna 27)
+  it("⚠ check.hole-missing: díra zakrytá pozdějším prvkem; neznámé označení → hmotnost neznámá (m=?)", async () => {
     const r = await runScript(new MemoryWorkspace(), "nový díl Blok\nmateriál Hardox 450\nkvádr 50 50 20\ndíra 6 hloubka 10 v 10 10 20 v 40 40 20\nkvádr 20 20 20 v 0 0 0\nkontrola", hostOf());
     const w = r.entries.filter((x) => x.code === "check.hole-missing");
     expect(w).toHaveLength(1);
     expect(w[0]).toMatchObject({ level: "warn", line: 6, doc: "Blok" });
     expect(w[0].text).toMatch(/1 z 2 poloh/);
-    expect(measures(r)[0]).toMatch(/ rho=7\.85 rho\.assumed=1 /);
+    expect(measures(r)[0]).toMatch(/ m=\? /);
+    expect(measures(r)[0]).not.toMatch(/rho=7/);
   }, 240_000);
 
   it("kolize a kontrola sestava: šroub v závitu = ℹ clash.thread (ne ⚠), kolík v hladké díře = ⚠ clash.real; V.union = V.sum − průniky; D řádek s třídami", async () => {

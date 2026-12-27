@@ -79,6 +79,8 @@ export const HELP_GLOSSARY: Glossary = [
   ["rotovat", "rotace", "revolve", "drehen"],
   ["skořepina", "shell", "schale"],
   ["materiál", "material", "werkstoff"],
+  ["hustota", "density", "dichte"],
+  ["hmotnost", "weight", "gewicht"],
   ["poznámka", "note", "notiz", "anmerkung"],
   ["list", "listy", "sheet", "blatt"],
   ["hladina", "layer", "ebene"],

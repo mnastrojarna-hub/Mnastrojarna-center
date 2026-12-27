@@ -21,7 +21,8 @@ import { docHasContent } from "../draft/doc";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { getLang, tr } from "../i18n";
 import { materialConflictLines } from "../material-designation";
-import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
+import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
+import { staleIn } from "../w25asm17/stale-guard";
 import type { PdfFonts } from "../pdf";
 import { CodedError } from "./codes";
 import { isControlSheet } from "../reference/print";
@@ -666,7 +667,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   for (const n of asmDocNotes(d, (x, w) => ws.findPart(x, w))) note(n);
   // 22g (kolo 3): kusovník / výkres sestavy z kopie dílu starší než díl v záložce – export to řekne vždy (dřív jen řádek změny
   // dílu nebo `kusovník`; CSV s prázdným číslem a „— (třída Ocel)“ se zapsal bez ⚠)
-  if (d.kind === "assembly") for (const sc of staleCopies(d, (n, w) => ws.findPart(n, w))) note({ code: "asm.stale-copy", text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", fmt.toUpperCase(), staleCopyText(sc)), level: "warn" });
+  if (d.kind === "assembly") for (const sc of staleIn(d, ws)) note({ code: "asm.stale-copy", text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", fmt.toUpperCase(), staleCopyText(sc)), level: "warn" });
   // 22g (kolo 7b): razítko / kusovník s označením materiálu jiné třídy, než podle které je hmotnost – soubor to řekne
   for (const x of materialConflictLines(d)) note({ code: "material.class-conflict", text: tr("{0}: {1}", fmt.toUpperCase(), x.text), level: "warn" });
   if (fmt === "csv") {

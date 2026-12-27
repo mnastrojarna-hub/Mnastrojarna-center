@@ -79,7 +79,7 @@ export default {
     when: "Mass for a quote or BOM, checking the volume, choosing the material, centre of gravity of an assembly.",
     steps: ["Click Mass.", "Part: in the Material field choose the material (density), optionally the Material designation (title block).", "Assembly: read Mass, Centre of gravity X ; Y ; Z and the part masses in the table."],
     cmd: "measure body",
-    note: "Hidden components are not counted in an assembly; change a part's material in the part (Edit part).",
+    note: "Material not in the list: Custom density; purchased part: Piece mass. Hidden components are not counted.",
   },
   section: {
     what: "Cuts the model display with a plane – view only, the geometry does not change.",

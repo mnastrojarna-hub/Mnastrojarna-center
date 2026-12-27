@@ -31,6 +31,8 @@ import {
   type PendingMate,
 } from "@/cad/mates";
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
+import { bomMass } from "@/cad/w26vykres/asm-mass";
+import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
@@ -766,6 +768,7 @@ export function AsmProps({
   bolting,
   onRun,
   partOf,
+  asmOf,
 }: {
   c: AsmComponent;
   /** sestava (komponenty a vazby) – seznamy ploch pro vazby, vazba Ukotvit */
@@ -797,6 +800,8 @@ export function AsmProps({
   onRun?: (text: string) => void;
   /** díl otevřený v záložce podle názvu – stav kopie dílu a Obnovit z dílu (asm-supply.tsx, bod 22g) */
   partOf?: PartLookup;
+  /** otevřená sestava podle názvu – stav kopie podsestavy (MG27-05) */
+  asmOf?: import("@/cad/asm-refresh").AsmLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
@@ -836,7 +841,7 @@ export function AsmProps({
       </div>
       <LightProp c={c} />
       {/* druh v kusovníku (vyráběný / normálie / nakupovaný) a stav kopie dílu – bod 19 a 22g */}
-      <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} />
+      <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} asmOf={asmOf} />
       {/* ukotvená komponenta (příznak nebo vazba Ukotvit) se nepřesouvá – jako gizmo a klávesa G; poloha jde změnit po uvolnění */}
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
@@ -1035,15 +1040,17 @@ export function AsmProps({
       {c.source.kind === "file" && (
         <label className="block">
           <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Materiál (kusovník)")}</span>
-          <select value={c.material ?? "ocel"} onChange={(e) => onChange({ material: e.target.value })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]">
+          <select value={c.material ?? "ocel"} onChange={(e) => onChange({ material: e.target.value, density: undefined })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]">
             {MATERIALS.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
             ))}
           </select>
+          <MassFields doc={c} onChange={(n) => onChange({ density: n.density, massEach: n.massEach })} />
         </label>
       )}
+      {c.source.kind === "part" && <MassFields doc={c.source.doc} onChange={(n) => onChange({ source: { kind: "part", doc: n } })} />}
       <label className="flex items-center gap-2 text-[12.5px]">
         {/* uvolnění zruší i vazbu Ukotvit (jinak by komponentu dál držel řešič vazeb) */}
         <input type="checkbox" checked={!!c.fixed || fixedByMate} onChange={(e) => (e.target.checked || !fixedByMate ? onChange({ fixed: e.target.checked }) : onDoc(releaseComponent(doc, c.id)))} className="accent-[#E03930]" />
@@ -1067,7 +1074,7 @@ export function AsmProps({
  */
 export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
   const [plan, setPlan] = useState<string | null>(null);
-  const total = rows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
+  const sum = bomMass(rows);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
   let cur: string | undefined;
   return (
@@ -1137,7 +1144,8 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-[12px] text-[#5b6776]">
-          {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{fmtNum(total, 2)} kg
+          {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{sum.unknown ? "≥ " : ""}{fmtNum(sum.kg, 2)} kg
+          {sum.unknown > 0 && <span data-bom-mass-unknown={sum.unknown} className="ml-1 text-[#9a5b00]">{tr("– neúplná: {0} ks bez známé hmotnosti", sum.unknown)}</span>}
         </span>
         <span className="flex-1" />
         <button type="button" onClick={onCsv} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">

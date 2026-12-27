@@ -79,7 +79,7 @@ export default {
     when: "Masse für Angebot oder Stückliste, Volumen prüfen, Werkstoff wählen, Schwerpunkt der Baugruppe.",
     steps: ["Auf Masse klicken.", "Teil: im Feld Werkstoff den Werkstoff (Dichte) wählen, ggf. Werkstoffbezeichnung (Schriftfeld).", "Baugruppe: Masse, Schwerpunkt X ; Y ; Z und die Teilmassen in der Tabelle ablesen."],
     cmd: "messen körper",
-    note: "Ausgeblendete Komponenten zählen in der Baugruppe nicht; den Werkstoff ändert man im Teil (Teil bearbeiten).",
+    note: "Werkstoff nicht in der Liste: Eigene Dichte; Kaufteil: Stückgewicht. Ausgeblendetes zählt nicht.",
   },
   section: {
     what: "Schneidet die Modellanzeige mit einer Ebene – nur Ansicht, die Geometrie ändert sich nicht.",

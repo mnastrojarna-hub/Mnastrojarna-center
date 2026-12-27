@@ -15,13 +15,14 @@ import { draftOutputDiff } from "../w26vyroba/draft-origin";
 import { fileOriginOf, ORIGIN_PROP } from "../w26vyroba/origin-file";
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
-import { verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
+import { lineOwn, nestedJournalImports, verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type OwnDoc, type Proof, type ReplayRun, type StampInfo } from "../provenance";
 import type { JobLogEntry } from "../job";
 import type { CadDoc } from "../types";
-import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
+import { memoryFileSink, memoryFileSource, MissingInputError, type EngineHost } from "./host";
 import { parseGenesis } from "../job-genesis";
 import { MemoryWorkspace } from "./memory-workspace";
 import { modelRev } from "./result-key";
+import { asmSumDiff, asmTreeDiff, embeddedDocs, matchOwn } from "./asm-proof";
 import { alignedKernel } from "../w25step19/replay-reuse";
 import type { Workspace } from "./workspace";
 
@@ -48,8 +49,83 @@ export async function dimsOf(host: EngineHost, ws: Workspace, d: CadDoc): Promis
   return dimsFingerprint(g.sheets.flatMap((s) => s.out.texts));
 }
 
+/** vlastní dokumenty pro přehrání: `files` = co otevřou řádky `otevřít "….mncad"` v pořadí (null = řádek se vynechá, dokument vytvořil týž deník), `pre` = otevřené před během (`--open`) */
+export type OwnSupply = { files: (CadDoc | null)[]; pre: CadDoc[]; reasons: string[]; /** otevřené dokumenty bez vlastního deníku – vysvětlení, proč je přehrání nenajde */ bare: string[] };
+/** soubory se podávají v pořadí řádků – tentýž název může v deníku znamenat pokaždé jiný stav */
+function ownSource(own: OwnSupply): EngineHost["inputs"] {
+  const queue = own.files.filter((d): d is CadDoc => !!d);
+  let at = 0;
+  return {
+    list: () => [],
+    async read(name) {
+      const d = OWN_FILE.test(name) ? queue[at++] : undefined;
+      if (!d) throw new MissingInputError(name, []);
+      return { name, data: new TextEncoder().encode(JSON.stringify(d)) };
+    },
+  };
+}
+const OWN_FILE = /\.(mncad|json)$/i;
+
+/** je deník `a` začátkem deníku `b`? (dokument vznikl touž historií, přehrání ho vytvoří samo) */
+const prefixOf = (a: readonly ReplayRun[], b: readonly ReplayRun[]): boolean => {
+  const [x, y] = [a, b].map((rs) => rs.flatMap((r) => r.lines));
+  return x.length > 0 && x.length <= y.length && x.every((l, i) => l === y[i]);
+};
+
+/**
+ * Vlastní dokumenty deníku (vlna 27, MG27-03): ke každému řádku `otevřít "….mncad"` najde dokument vložený v sestavě (jinak
+ * soubor ze vstupů hostitele) a DOLOŽÍ ho přehráním jeho vlastního deníku. Co se doložit nedá, jde do `reasons` = NEOVĚŘENO.
+ */
+async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[]): Promise<OwnSupply> {
+  const out: OwnSupply = { files: [], pre: [], reasons: [], bare: [] };
+  const embedded = doc ? embeddedDocs(doc) : [];
+  const opened = runs.flatMap((r) => r.lines.flatMap(lineOwn)).map((file, i): OwnDoc => (recs[i]?.file === file ? recs[i] : { file }));
+  const used = new Set<CadDoc>();
+  const prove = async (e: CadDoc, label: string): Promise<boolean> => {
+    const job = jobOf(e);
+    if (!job) return out.reasons.push(tr("vložený dokument „{0}“ nemá deník – jeho původ nejde doložit", label)), false;
+    const fp = journalFingerprint(job);
+    const key = `${job.id}|${fp}|${modelRev(e)}`;
+    if (trail.includes(key)) return out.reasons.push(tr("vložený dokument „{0}“ se odkazuje sám na sebe", label)), false;
+    const p = proofFor(job.id, fp, modelRev(e)) ?? (await proveDoc(host, ws, e, [...trail, key]));
+    if (!p.ok) out.reasons.push(tr("vložený dokument „{0}“ není ověřený: {1}", label, p.reasons.slice(0, 2).join("; ")));
+    return p.ok;
+  };
+  for (const own of opened) {
+    let e = matchOwn(own, embedded);
+    if (!e) {
+      const { readDocument } = await import("./open-file");
+      e = await readDocument(host, own.file).then((r) => r.doc).catch(() => null);
+    }
+    if (!e) {
+      out.reasons.push(tr("soubor „{0}“ z deníku není v sestavě ani po ruce – jeho původ nejde doložit", own.file));
+      out.files.push(null);
+      continue;
+    }
+    used.add(e);
+    const ej = jobOf(e);
+    if (ej && ej.id === jobId && prefixOf(replayScript(ej.journal).runs, runs)) {
+      out.files.push(null);
+      out.bare.push(e.name);
+    }
+    else out.files.push((await prove(e, e.name)) ? e : null);
+  }
+  // dokumenty otevřené mimo deník (CLI --open, tlačítko Otevřít) a vložené řádkem `vložit "název"`
+  const text = runs.map((r) => r.lines.join("\n")).join("\n");
+  for (const c of doc?.components ?? []) {
+    if (c.source.kind === "file" || used.has(c.source.doc)) continue;
+    const e = c.source.doc;
+    const ej = jobOf(e);
+    if (used.has(e) || out.pre.some((x) => x.name === e.name && modelRev(x) === modelRev(e))) continue;
+    if (!ej || ej.id === jobId || !text.includes(`"${e.name}"`)) continue;
+    if (opened.some((o) => matchOwn(o, [e]))) continue;
+    if (await prove(e, e.name)) out.pre.push(e);
+  }
+  return out;
+}
+
 /** hostitel přehrání: jádro a písma originálu, žádné vstupní soubory, žádná aplikace, sdílení ani zápis souborů ven */
-const replayHost = (host: EngineHost): EngineHost => ({ kernel: host.kernel, files: memoryFileSink(), inputs: memoryFileSource({}), ...(host.fonts ? { fonts: host.fonts } : {}), ...(host.textFont ? { textFont: host.textFont } : {}), ...(host.now ? { now: host.now } : {}) });
+const replayHost = (host: EngineHost, own?: OwnSupply): EngineHost => ({ kernel: host.kernel, files: memoryFileSink(), inputs: own ? ownSource(own) : memoryFileSource({}), ...(host.fonts ? { fonts: host.fonts } : {}), ...(host.textFont ? { textFont: host.textFont } : {}), ...(host.now ? { now: host.now } : {}) });
 
 /** dokument přehrání odpovídající originálu: stejný název a druh (poslední záložka), jinak aktivní */
 function replayDocFor(ws: MemoryWorkspace, name: string, kind: CadDoc["kind"]): CadDoc | null {
@@ -64,13 +140,19 @@ function replayDocFor(ws: MemoryWorkspace, name: string, kind: CadDoc["kind"]): 
 
 export type ReplayOutcome = { ws: MemoryWorkspace; doc: CadDoc | null; errors: string[]; lines: number; runs: number };
 
+/** řádky `otevřít` dokumentu, který vytvořil týž deník: jen přepnutí na jeho záložku */
+function withoutKnown(runs: readonly ReplayRun[], own: OwnSupply): ReplayRun[] {
+  let i = 0;
+  return runs.map((r) => ({ at: r.at, lines: r.lines.filter((l) => (lineOwn(l).length ? own.files[i++] !== null : true)) })).filter((r) => r.lines.length);
+}
+
 /** přehraje běhy deníku v čisté relaci; `name` / `kind` = dokument, který se má porovnat */
-export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"], align?: CadDoc): Promise<ReplayOutcome> {
-  let runs = runs0;
+export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"], align?: CadDoc, own?: OwnSupply): Promise<ReplayOutcome> {
+  let runs = own ? withoutKnown(runs0, own) : [...runs0];
   const { runScript } = await import("./run");
   const ws = new MemoryWorkspace();
   // N19-21: id prvků přehrání sladěná s modelem → mezipaměť stavby díl podruhé nestaví (w25step19/replay-reuse.ts)
-  const h0 = replayHost(host);
+  const h0 = replayHost(host, own);
   const h = align ? { ...h0, kernel: alignedKernel(h0.kernel, align) } : h0;
   const errors: string[] = [];
   let lines = 0;
@@ -83,6 +165,11 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
     await ws.openInTab(g.kind === "assembly" ? emptyAssembly(g.name) : newPartDoc(g.name), { origin: "new" });
     lines++;
     runs = [{ ...runs[0], lines: runs[0].lines.slice(1) }, ...runs.slice(1)].filter((r) => r.lines.length);
+  }
+  if (own?.pre.length) {
+    const back = ws.tabs().find((t) => t.active)?.id;
+    for (const d of own.pre) await ws.openInTab(d, { reuseEmpty: false, origin: "open" });
+    if (back) await ws.activate(back);
   }
   // vlna 25 kolo 6: přehrání nevidí stav procesu (poslední odkaz běhu pro `výkres qr`) – v novém procesu by chyběl
   const { sandboxReplayGlobals } = await import("../w25replay/replay-sandbox");
@@ -104,21 +191,28 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
  * Přehrání deníku zakázky dokumentu a porovnání s dokumentem. Výsledek si relace zapamatuje (`rememberProof`) – štítek
  * výstupů ho pak čte (`originFor`).
  */
-export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Promise<Proof> {
+export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, trail: readonly string[] = []): Promise<Proof> {
   const job = jobOf(doc) as CadJob;
   const journal = journalFingerprint(job);
   const rev = modelRev(doc);
   const s = replayScript(job.journal);
   const reasons: string[] = [];
   if (job.dropped) reasons.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
-  if (s.imports.length || docImports(doc).length) reasons.push(tr("model obsahuje import: {0}", [...new Set([...s.imports, ...docImports(doc)])].join(", ")));
+  const foreign = [...new Set([...s.imports, ...docImports(doc), ...nestedJournalImports(doc)])];
+  if (foreign.length) reasons.push(tr("model obsahuje import: {0}", foreign.join(", ")));
+  const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`]);
+  reasons.push(...own.reasons);
   const geo = await geoOf(host.kernel, doc);
   const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch(() => null);
   let replayGeo: GeoPrint | null = null;
   let replayDims: { fp: string } | null = null;
-  const rp = await replayRuns(host, s.runs, doc.name, doc.kind, doc);
-  if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
-  if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
+  // nedoložený vložený dokument nebo cizí soubor: výsledek je jasný, přehrání velké sestavy se neplýtvá
+  const hopeless = own.reasons.length > 0 || (foreign.length > 0 && doc.kind === "assembly");
+  const rp: ReplayOutcome = hopeless ? { ws: new MemoryWorkspace(), doc: null, errors: [], lines: s.lines, runs: s.runs.length } : await replayRuns(host, s.runs, doc.name, doc.kind, doc, own);
+  if (hopeless) void 0;
+  else if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")), ...bareHint(own, rp));
+  if (hopeless) void 0;
+  else if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
   else {
     replayGeo = await geoOf(alignedKernel(host.kernel, doc), rp.doc);
     // historie mimo deník (obsah dokumentu před začátkem zakázky, GUI bez deníku) – i když nemá těleso (skica, pomocná rovina)
@@ -129,6 +223,11 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
         const d = geoDiff(geo, replayGeo);
         if (d.length) reasons.push(tr("geometrie přehrání se liší: {0}", d.join(", ")));
       }
+    }
+    // sestava (vlna 27, MG27-03): každý díl a jeho poloha, ne jen počet prvků
+    if (doc.kind === "assembly") {
+      const d = await asmTreeDiff(host.kernel, doc, rp.doc);
+      if (d.length) reasons.push(tr("sestava se liší od přehrání deníku: {0}", d.join(", ")));
     }
     // samostatný 2D výkres (vlna 26, N19-20) nemá listy modelu – porovná se celý obsah výkresu, ne kóty listů
     if (doc.kind === "draft") {
@@ -156,6 +255,12 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
   return proof;
 }
 
+/** otevřený soubor bez vlastního deníku převzal zakázku běhu, přehrání ho ale nevytvoří – řekni to srozumitelně */
+const bareHint = (own: OwnSupply, rp: ReplayOutcome): string[] => {
+  const have = new Set(rp.ws.tabs().map((t) => t.title));
+  return own.bare.filter((n) => !have.has(n)).map((n) => tr("vložený dokument „{0}“ nemá deník – jeho původ nejde doložit", n));
+};
+
 /** štítek původu dokumentu po přehrání této relace (bez přehrání) */
 export const originFor = (doc: CadDoc | null | undefined): Origin => originOf(doc, doc ? modelRev(doc) : null);
 
@@ -179,6 +284,18 @@ export function withPending(doc: CadDoc, pending: readonly JobLogEntry[]): CadDo
   return job && pending.length ? { ...doc, job: { ...job, journal: [...job.journal, ...pending] } } : doc;
 }
 
+/** řádky deníků vložených dokumentů jiných zakázek, které by se musely přehrát také (každá zakázka jednou – nejdelší deník) */
+function nestedLines(doc: CadDoc, jobId: string): number {
+  if (doc.kind !== "assembly") return 0;
+  const by = new Map<string, number>();
+  for (const e of embeddedDocs(doc)) {
+    const j = jobOf(e);
+    if (!j || j.id === jobId || proofFor(j.id, journalFingerprint(j), modelRev(e))) continue;
+    by.set(j.id, Math.max(by.get(j.id) ?? 0, j.journal.length));
+  }
+  return [...by.values()].reduce((s, n) => s + n, 0);
+}
+
 /**
  * Před exportem / sdílením: dokument se zakázkou, bez importu a bez přehrání pro nynější revizi se přehraje sám (deník do
  * AUTO_REPLAY_MAX_LINES řádků), aby výstup nesl štítek podle skutečnosti. `pending` = řádky běžícího skriptu před tímto
@@ -188,7 +305,7 @@ export async function ensureProof(host: EngineHost, ws: Workspace, doc0: CadDoc,
   const doc = withPending(doc0, pending);
   let o = originFor(doc);
   const job = jobOf(doc);
-  if (o.kind === "undetermined" && job && !job.dropped && o.lines <= AUTO_REPLAY_MAX_LINES && !proofFor(job.id, o.journal ?? "", o.rev ?? "")) {
+  if (o.kind === "undetermined" && job && !job.dropped && o.lines + nestedLines(doc, job.id) <= AUTO_REPLAY_MAX_LINES && !proofFor(job.id, o.journal ?? "", o.rev ?? "")) {
     await proveDoc(host, ws, doc);
     o = originFor(doc);
   }
@@ -246,7 +363,7 @@ export type FileVerdict = {
 
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 
-type JournalIn = { runs: ReplayRun[]; imports: string[]; lines: number; id: string; dropped: boolean; doc: CadDoc | null };
+type JournalIn = { runs: ReplayRun[]; own: OwnDoc[]; imports: string[]; lines: number; id: string; dropped: boolean; doc: CadDoc | null };
 
 /** deník ze souboru: dokument .mncad se zakázkou, nebo text skriptu (`zakázka deník`) */
 async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
@@ -257,11 +374,11 @@ async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
     const job = jobOf(doc);
     if (!job) throw new Error(tr("„{0}“ nemá zakázku – deník chybí (zakázka začít)", name));
     const s = replayScript(job.journal);
-    return { runs: s.runs, imports: [...new Set([...s.imports, ...docImports(doc)])], lines: s.lines, id: job.id, dropped: !!job.dropped, doc };
+    return { runs: s.runs, own: s.own, imports: [...new Set([...s.imports, ...docImports(doc), ...nestedJournalImports(doc)])], lines: s.lines, id: job.id, dropped: !!job.dropped, doc };
   }
   const f = await host.inputs.read(name);
   const p = parseJournalText(new TextDecoder().decode(f.data));
-  return { runs: p.runs, imports: p.imports, lines: p.lines, id: p.id ?? "-", dropped: p.dropped, doc: null };
+  return { runs: p.runs, own: [], imports: p.imports, lines: p.lines, id: p.id ?? "-", dropped: p.dropped, doc: null };
 }
 
 /** štítek z výstupu ještě před přehráním (počet řádků deníku v okamžiku exportu) */
@@ -335,13 +452,15 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
         mismatch = true;
         reasons.push(tr("deník ve výstupu není zadaný deník – historie byla změněna"));
       }
-      imports.push(...docImports(outDoc));
+      imports.push(...docImports(outDoc), ...nestedJournalImports(outDoc));
     }
     outGeo = await geoOf(host.kernel, outDoc);
   }
   const name = j.doc?.name ?? (format === "mncad" || format === "json" ? (outDoc?.name ?? "") : "");
   const kind = j.doc?.kind ?? (format === "mncad" || format === "json" ? outDoc?.kind : undefined);
-  const rp = await replayRuns(host, runs, name, kind);
+  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mncad" || format === "json" ? outDoc : null), j.id, runs, j.own, []);
+  reasons.push(...own.reasons);
+  const rp = await replayRuns(host, runs, name, kind, undefined, own);
   // deník jako text nezná název dokumentu – porovná se dokument, který přehrání nechalo aktivní
   const doc = rp.doc ?? (rp.ws.tabs().length ? rp.ws.present() : null);
   if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
@@ -376,6 +495,13 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
       mismatch = true;
       reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
     }
+  } else if (outDoc && doc && (outDoc.kind === "assembly" || doc.kind === "assembly")) {
+    // vlna 27 (MG27-03): sestava se dřív neporovnala vůbec – rozhodl jen štítek
+    const d = format === "mncad" || format === "json" ? await asmTreeDiff(host.kernel, outDoc, doc) : (await asmSumDiff(host.kernel, outDoc, doc)).diff;
+    if (d.length) {
+      mismatch = true;
+      reasons.push(tr("geometrie výstupu se liší od přehraného deníku: {0}", d.join(", ")));
+    }
   } else if (outGeo || replayGeo) {
     if (!outGeo || !replayGeo) {
       mismatch = true;
@@ -396,7 +522,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   if (!stamp && format !== "mncad" && format !== "json") reasons.push(tr("výstup nenese štítek původu (exportováno bez zakázky nebo mimo MNCAD)"));
   if (j.dropped) reasons.push(tr("deník je neúplný – nejstarší řádky vypuštěny nad limit"));
   const imp = [...new Set(imports)];
-  const clean = !mismatch && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
+  const clean = !mismatch && !own.reasons.length && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
   const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
   // není poslední revize (rN/rM)? – jen u výstupu, který jinak sedí (engine/output-latest.ts)
   const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, stampRev: stamp?.rev ?? null, format, name, kind, outGeo, data: out.data }) : null;

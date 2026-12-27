@@ -1,7 +1,10 @@
 "use client";
 
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
-import { densityConfirmed, withDesignation } from "@/cad/material-designation";
+import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
+import { densityInfo, effectiveDensity, massSource, pieceMass } from "@/cad/mass-model";
+import { bomMass } from "@/cad/w26vykres/asm-mass";
+import { classValue, densityLabel, materialChip, MassFields, UnknownOption } from "./mass-fields";
 import { ShareOriginBadge } from "./share-origin-badge";
 import { ShareHandoverBadge } from "./share-handover-badge";
 import { sharedHandover, type SharedHandover } from "@/cad/share-handover";
@@ -23,7 +26,9 @@ import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
-import { staleCopies, staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
+import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
+import { asmOccurrences } from "@/cad/asm-counts";
+import { asmOfWs, staleIn } from "@/cad/w25asm17/stale-guard";
 import { OutputsPanel } from "./outputs-panel";
 import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
@@ -1966,9 +1971,10 @@ export function CadApp() {
     void [clashEntry, mateRec, resVer, motionVer];
     return doc.kind === "draft" ? [] : staleResults(engineRef.current!.ws, docKeyNow, doc);
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
+  const asmCnt = useMemo(() => asmOccurrences(doc), [doc]);
   const copiesNow = useMemo(() => {
     void asmVer;
-    return isAsm ? staleCopies(doc, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
+    return isAsm ? (engineRef.current ? staleIn(doc, engineRef.current.ws) : []).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
   }, [isAsm, doc, asmVer]);
   /**
    * pro výkres sestavy (DrawingExtras): starší kopie, jejíž díl v záložce výkres má – R22 ji nepočítá jako „bez výkresu“;
@@ -1978,7 +1984,7 @@ export function CadApp() {
     void asmVer;
     if (!isAsm) return { partDrawings: [] as string[], staleCopies: [] as string[] };
     const partOf: PartLookup = (n, w) => engineRef.current?.ws.findPart(n, w) ?? null; // otisk kopie – stejnojmenné díly (sa)
-    return { partDrawings: [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: staleCopies(doc, partOf).map((c) => staleCopyText(c)) };
+    return { partDrawings: [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: (engineRef.current ? staleIn(doc, engineRef.current.ws) : []).map((c) => staleCopyText(c)) };
   }, [isAsm, doc, asmVer]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
@@ -2543,8 +2549,9 @@ export function CadApp() {
   const densityOf = (it: SelItem) => {
     const cid = it.kind !== "feature" ? it.compId : undefined;
     const l = cid ? leaves.find((x) => x.id === cid) : undefined;
-    const matId = l ? (l.comp.source.kind === "part" ? l.comp.source.doc.material : (l.comp.material ?? "ocel")) : doc.material;
-    return MATERIALS.find((x) => x.id === matId)?.density ?? 7.85;
+    const src = l ? massSource(l.comp) : doc;
+    // ruční hmotnost kusu známe jen k celému objemu dílu; u komponenty ji ukáže panel komponenty
+    return !l && src.massEach && result?.metrics ? effectiveDensity(src, result.metrics.volume) : densityInfo(src).value;
   };
   const runInspect = async (it: SelItem, quiet = false) => {
     if (it.kind === "feature") return;
@@ -2556,7 +2563,9 @@ export function CadApp() {
       if (!c) return;
       const info = asmPartInfo(leaf?.comp ?? c);
       const subLeaves = leaves.filter((l) => l.topId === c.id);
-      const mass = subLeaves.reduce((sum, l) => sum + (asmPartInfo(l.comp).massKg ?? 0), 0);
+      const kgs = subLeaves.map((l) => asmPartInfo(l.comp).massKg);
+      const mass = kgs.reduce<number>((sum, m) => sum + (m ?? 0), 0);
+      const massNone = kgs.filter((m) => m === undefined).length;
       setInspect(stampResult<{ item: SelItem; info: EntityInfo }>({
         item: it,
         info: {
@@ -2566,7 +2575,7 @@ export function CadApp() {
             [tr("Poloha"), c.placement.position.map((v) => fmtNum(v, 2)).join(" ; ")],
             [tr("Natočení"), c.placement.rotation.map((v) => fmtNum(v, 2) + "°").join(" ; ")],
             [tr("Materiál"), c.source.kind === "asm" ? "—" : (info.material ?? "—")],
-            [tr("Hmotnost"), `${fmtNum(mass, 3)} kg`],
+            [tr("Hmotnost"), massNone === kgs.length ? tr("neznámá – zadejte hustotu nebo hmotnost kusu") : massNone ? tr("≥ {0} kg (neúplná: {1} dílů bez hmotnosti)", fmtNum(mass, 3), massNone) : `${fmtNum(mass, 3)} kg`],
             [tr("Dílů"), String(subLeaves.length)],
             [tr("Zdroj"), c.source.kind === "part" ? tr("parametrický díl") : c.source.kind === "asm" ? tr("podsestava") : tr("soubor {0}", c.source.fileName)],
           ],
@@ -4218,12 +4227,14 @@ export function CadApp() {
   );
 
   const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
+  /** hmotnost dílu (vlastní hustota / ruční hmotnost před třídou); undefined = neznámá */
+  const partKg = result?.metrics ? pieceMass(doc, result.metrics.volume) : undefined;
   /** výkres pro textové příkazy a window.mncad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
   const drawEnvRef = useRef<DrawingExtras>({});
   // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
   const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
-  drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(result?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(result.metrics.volume, mat.density) } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
+  drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: densityConfirmed(doc) ? partKg : undefined, ...(!densityConfirmed(doc) && partKg !== undefined ? { massAssumedKg: partKg } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
   // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
@@ -5552,8 +5563,8 @@ export function CadApp() {
                 )}
                 {isAsm ? (
                   <>
-                    <Chip dark={bg.dark}>{doc.components?.length ?? 0} {tr("komponent ·")}{" "}{bom.length} {tr("položek kusovníku")}</Chip>
-                    <Chip dark={bg.dark}>{tr("Hmotnost")}{" "}{fmtNum(bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), 2)} kg</Chip>
+                    <Chip dark={bg.dark}><span data-asm-counts>{asmCnt.subs ? tr("{0} vložených · {1} výskytů dílů ·", asmCnt.inserted, asmCnt.occ) : `${asmCnt.inserted} ${tr("komponent ·")}`}{" "}{bom.length} {tr("položek kusovníku")}</span></Chip>
+                    <Chip dark={bg.dark}><span data-mass-chip={bomMass(bom).unknown || undefined}>{tr("Hmotnost")}{" "}{bomMass(bom).unknown ? "≥ " : ""}{fmtNum(bomMass(bom).kg, 2)} kg{bomMass(bom).unknown ? ` · ${tr("neúplná")}` : ""}</span></Chip>
                     {asmLoading > 0 && <Chip dark={bg.dark}>{tr("Stavím komponenty…")}</Chip>}
                   </>
                 ) : m ? (
@@ -5570,7 +5581,7 @@ export function CadApp() {
                       <span data-volume-chip={m.solids === 0 ? "none" : "solid"}>V {m.solids === 0 ? "–" : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume / 1000, 1)} cm³`}</span>
                     </Chip>
                     <Chip dark={bg.dark}>
-                      {mat.label} {m.solids === 0 ? "–" : `${fmtNum(massKg(m.volume, mat.density), 3)} kg`}
+                      {materialChip(doc)} {m.solids === 0 ? "–" : partKg === undefined ? tr("hmotnost neznámá") : `${fmtNum(partKg, 3)} kg`}
                     </Chip>
                   </span>
                 ) : (
@@ -5638,6 +5649,7 @@ export function CadApp() {
                   bolting={!!boltPick}
                   onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
                   partOf={(n, w) => engineRef.current?.ws.findPart(n, w) ?? null}
+                  asmOf={(n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null)}
                 />
               </div>
               <div className="cad-okno-pata">
@@ -5767,7 +5779,8 @@ export function CadApp() {
           <Modal capture title={tr("Hmotnostní vlastnosti")} icon="mass" onClose={() => setMassOpen(false)}>
             <label className="mb-3 block">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
-              <select value={doc.material} onChange={(e) => commit({ ...doc, material: e.target.value })} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[13px]">
+              <select value={classValue(doc)} onChange={(e) => commit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[13px]">
+                <UnknownOption doc={doc} />
                 {MATERIALS.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.label} ({x.density} {tr("g/cm³)")}
@@ -5786,17 +5799,18 @@ export function CadApp() {
                 onBlur={(e) => {
                   // jedno pravidlo s textovým příkazem `materiál …` (material-designation.ts, vlna 22 kolo 6)
                   const next = withDesignation(doc, e.target.value);
-                  if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) commit(next);
+                  if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material || next.density !== doc.density)) commit(next);
                 }}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
                 className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-brand"
               />
               <MaterialNoteLine doc={doc} />
             </label>
-            <Row k={tr("Hmotnost")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : `${fmtNum(massKg(m.volume, mat.density), 4)} kg`} strong />
+            <MassFields doc={doc} onChange={commit} />
+            <Row k={tr("Hmotnost")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : partKg === undefined ? tr("neznámá") : `${fmtNum(partKg, 4)} kg`} strong />
             <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />
             <Row k={tr("Povrch")} v={prefs.units === "inch" ? fmtResultText(`${fmtNum(m.area, 2)} mm²`, prefs) : `${fmtNum(m.area, 2)} mm² (${fmtNum(m.area / 100, 2)} cm²)`} />
-            <Row k={tr("Hustota")} v={`${mat.density} g/cm³`} />
+            <Row k={tr("Hustota")} v={densityLabel(doc)} />
             <Row k={tr("Rozměry (X × Y × Z)")} v={fmtResultText(`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} / ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} / ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`, prefs).replace(/ \/ /g, " × ")} />
             <Row k={tr("Min. bod")} v={m.bbox[0].map((v) => fmtNum(v, 3)).join(" ; ")} />
             <Row k={tr("Max. bod")} v={m.bbox[1].map((v) => fmtNum(v, 3)).join(" ; ")} />
@@ -5818,7 +5832,7 @@ export function CadApp() {
             </div>
             <BomTable
               rows={bom}
-              notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null)}
+              notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null, (n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null))}
               onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}
@@ -6004,9 +6018,9 @@ export function CadApp() {
             onMaterialChange={(v) => {
               // pole Materiál v razítku výkresu: totéž pravidlo jako příkaz `materiál …` (material-designation.ts)
               const next = withDesignation(doc, v);
-              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) commit(next);
+              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material || next.density !== doc.density)) commit(next);
             }}
-            massKg={isAsm ? (bomAt?.("parts").bom ?? bom).reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
+            massKg={isAsm ? asmMass(doc, bomAt?.("parts").bom ?? bom).massKg : densityConfirmed(doc) ? partKg : undefined}
             failed={failedNow}
             open={openNow}
             materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial(mat.label)}

@@ -8,7 +8,8 @@
  *   nálezy, které už protokol má (blok, `výkres stav`, export), se neopakují. Normální režim tak hlásí totéž co přísný
  *   (např. ✗ `drawing.section-miss`), jen bez zastavení – nezávisle na tom, jestli se list exportuje (`--formats`).
  */
-import { staleCopies, staleCopyText } from "../asm-refresh";
+import { staleCopyText } from "../asm-refresh";
+import { staleIn } from "../w25asm17/stale-guard";
 import { isCancelled } from "../kernel-client";
 import type { CadDoc } from "../types";
 import { drawExtras } from "./asm-status";
@@ -127,7 +128,7 @@ export class DrawingTracker {
         }
         // 22g (kolo 3): list sestavy, jejíž komponenta je kopie starší než díl v záložce, ukazuje v kusovníku / razítku údaje
         // z vložení – ⚠ asm.stale-copy (v konečném stavu) a žádné „✓ bez nálezů“, i když ⚠ zazněl dřív na jiném řádku
-        const stale = d.kind === "assembly" ? staleCopies(d, (n, w) => ctx.ws.findPart(n, w)) : [];
+        const stale = d.kind === "assembly" ? staleIn(d, ctx.ws) : [];
         for (const sc of stale) this.add1(line, "asm.stale-copy", d.name, staleCopyText(sc), t.lines);
         // 22i: výsledek listu až po vyhodnocení – ✓ jen když list (v konečném stavu) nemá žádný nález na řádcích svého bloku,
         // žádný nález na jiném řádku (export listu s ⚠ – kolo 7, oponentura: dřív „✓ … bez nálezů“ a pak ⚠ téhož listu

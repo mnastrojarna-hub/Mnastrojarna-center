@@ -238,6 +238,7 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
   let skipped = 0;
   let skippedFaces = 0;
   let anyBad = false;
+  const good: unknown[] = [];
   const badF: Subshape[] = [];
   const badE: Subshape[] = [];
   const keepBad = (subs: Subshape[], ids: number[], bad: Subshape[]) => {
@@ -267,8 +268,14 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
         continue;
       }
       checked++;
+      // vlna 27 (MG27-02): opakovaný díl (tatáž geometrie, jen jiná poloha – výskyty v sestavě i v souboru STEP) stačí ověřit jednou
+      const w = s.wrapped as unknown as { IsPartner(x: unknown): boolean };
+      if (good.some((g) => w.IsPartner(g))) continue;
       const x = exactCheck(s);
-      if (x.valid) continue;
+      if (x.valid) {
+        good.push(s.wrapped);
+        continue;
+      }
       anyBad = true;
       badFaces += x.badFaces;
       const ss = s as unknown as IndexedShape;

@@ -9,6 +9,7 @@ import { ensureBuilt, partFaces, type AsmEnv } from "../asm-agent";
 import { copyOrigin } from "../asm-refresh";
 import { partOfSource, flattenAssembly, sourceKey, sourceName, type FlatComponent } from "../assembly";
 import { compNumber, supplyOf } from "../bom-model";
+import { massSig } from "../mass-model";
 import { withFace } from "../mate-remap";
 import { composePose, placementOf, poseOf, type Pose } from "../mates-kin";
 import { tr } from "../i18n";
@@ -22,7 +23,7 @@ export type Item = { key: string; name: string; number?: string; material: strin
 export type SameGroup = { rep: Item; items: { it: Item; m: Motion | null }[]; qty: number; /** zrcadlový obraz této třídy */ mirrorOf?: SameGroup; /** shodný tvar, jiné číslo nebo materiál */ alsoAs?: { g: SameGroup; why: string } };
 export type SameParts = { groups: SameGroup[]; compared: number; skipped: string[] };
 
-const matOf = (c: AsmComponent) => (c.source.kind === "part" ? `${c.source.doc.material ?? "ocel"}/${c.source.doc.materialName?.trim() ?? ""}` : (c.material ?? ""));
+const matOf = (c: AsmComponent) => (c.source.kind === "part" ? `${c.source.doc.material ?? "ocel"}/${c.source.doc.materialName?.trim() ?? ""}${massSig(c.source.doc)}` : `${c.material ?? ""}${massSig(c)}`);
 /** závity a drsnosti jsou jen značka – do shody tvaru patří označení závitů */
 const threadsOf = (s: ComponentSource): string =>
   s.kind !== "part" ? "" : (s.doc.features.flatMap((f) => [...(JSON.stringify(f).match(/"(?:designation|thread|spec)":"[^"]+"/g) ?? [])]) as string[]).sort().join();
