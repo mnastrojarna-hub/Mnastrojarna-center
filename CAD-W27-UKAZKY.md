@@ -135,6 +135,10 @@ Neopravené (větší zásah):
 11. Koule sjednocená s dvěma souosými kroužky v některých úhlech (šev koule přes řez): model platný, ale STEP má po načtení
     jiný objem. Kontrola exportu soubor zadrží, model je v pořádku. Obejít jde koulí z rotace.
 12. Každý řádek `pohyb motor` přepočítá celou studii. Skript proto nejdřív nastaví 2 kroky a plný počet až na konci.
+13. První otevření výkresu velké ukázky trvá dlouho: nástroj 251 s, převodovka 447 s na zatíženém stroji. Čeká se na
+    přesná tělesa všech dílů (přibalené jsou jen sítě), samotné pohledy pak trvají 3,2 s a 1,2 s. Ukazatel celou dobu běží,
+    ale hlásí jen „Počítám pohledy výkresu“ bez procent. Pomohlo by přibalit hotové pohledy listu nebo ukázat počet dílů.
+14. V CLI se nástroj s výchozím limitem 300 s nestihne převést do STEP: `mncad run … --max-mem 6000 --timeout 900`.
 
 ## 6. Ověření
 
@@ -152,7 +156,7 @@ Kolize nástroje byly spočítané při otevření 0, 2, 4, 12, 16, 27 a 60 mm n
 Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (34 těles) a kryt: STEP věrný.
 
 Listy sestav nemají překryvy a jejich vlastní kontrola projde. Výkresy jednotlivých vyráběných dílů (nástroj 82,
-převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje a list je PRACOVNÍ.
+převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje, list je PRACOVNÍ a PDF z příkazové řádky se bez nich nevydá.
 
 **Otevření** (klik na úvodní stránce → první obraz, místní server, software kreslení bez grafické karty):
 
