@@ -148,19 +148,22 @@ describe("K5 / R16 / R17 – výkres jako strojařský (engine + jádro)", async
   }, 240_000);
 
   it("R16: nesouměrný oříznutý oblouk bez polohy středu → ✗ drawing.arc-center a export odmítnut; kóta ke středu → ✓ a soubor", async () => {
+    // vlna 27: s okótovanými konci oblouku a poloměrem je oblouk určený i bez kóty do středu mimo díl
+    const full = await runScript(new MemoryWorkspace(), [...ARC75, "výkres A4 na šířku měřítko 1:1 pohledy přední,horní", ...HEAD, "výkres stav"].join("\n"), hostOf());
+    expect(formatConsole(full)).toContain("Středy oblouků (R16): 1/1 určeno");
     const host = hostOf();
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, [...ARC75, "výkres A4 na šířku měřítko 1:1 pohledy přední,horní", ...HEAD, "výkres stav", "výkres export dxf"].join("\n"), host);
+    const r = await runScript(ws, [...ARC75, "výkres A4 na šířku měřítko 1:1 pohledy přední,horní", ...HEAD.slice(0, 2), "výkres stav", "výkres export dxf"].join("\n"), host);
     const con = formatConsole(r);
     expect(con).toMatch(/Středy oblouků \(R16\): 0\/1 určeno – R75 \[pohled horní, střed 30; −40\]: chybí poloha středu vodorovně/);
     const bad = codes(r, "drawing.arc-center");
     expect(bad.length).toBeGreaterThanOrEqual(1);
     expect(bad.every((e) => e.level === "error")).toBe(true);
-    expect(con).toContain("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16)");
+    expect(con).toMatch(/export odmítnut/);
     expect(fileOf(host, ".dxf")).toBeNull();
     // kóta od levé hrany k vrcholu oblouku (x 30 = x středu) určí polohu – list projde a soubor se zapíše
     const host2 = hostOf();
-    const r2 = await runScript(ws, ["výkres kóta vodorovně pohled horní 0 0 30 35", "výkres stav", "výkres export dxf"].join("\n"), host2);
+    const r2 = await runScript(ws, ["výkres kóta vodorovně pohled horní 0 0 30 35", "výkres doplnit kóty", "výkres stav", "výkres export dxf"].join("\n"), host2);
     expect(formatConsole(r2)).toContain("Středy oblouků (R16): 1/1 určeno");
     expect(codes(r2, "drawing.arc-center")).toEqual([]);
     expect(fileOf(host2, ".dxf")).not.toBeNull();

@@ -999,11 +999,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               key={win.id ?? "new"}
               rows={win.id ? tableOf(model0, win.id) : null}
               onClose={closeWin}
-              onApply={(text) => {
+              onApply={(text, kind) => {
                 const id = win.id;
                 setWin(null);
                 if (id) void runLine(`TABLEDIT ${id} "${text}"`);
-                else startCommand("TABLE", [text]);
+                else startCommand(kind === "conditions" ? "CONDTABLE" : kind === "inspection" ? "CHECKTABLE" : "TABLE", [text]);
               }}
             />
           )}
