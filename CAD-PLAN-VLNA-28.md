@@ -152,3 +152,15 @@ nejvýš dvou revizích pustí do výroby. Bez chyb zápisu nestačí: model mů
 | KV28-07 | Každá oprava od člověka se uloží jako pravidlo nebo zkouška, ať se stejná chyba neopakuje | |
 
 Měří se první návrh, počet revizí a minuty konstruktéra. Bez tohohle měření se kvalita nesmí nikomu slibovat.
+
+## Rozhodnutí majitele 27. 12. 2026 večer
+- **npm: jen ovládání, ne plný výpočet (NP28-01).** Automatické zveřejňování je vypnuté. Nový balíček `mncad`: návod, hledání
+  příkazů, kontrola zápisu, odkaz a hlášení chyb; výpočetní program si stáhne z našeho webu (s kontrolním součtem), aby šel
+  později dát za přihlášení. **Před zveřejněním vyzkoušet v GPT Work:** hlášení c866c8c3 ukazuje prostředí, ze kterého náš web není
+  dostupný, ale npm ano. Tam by nový balíček přestal modelovat, dokud nebude výpočet dostupný jinou cestou (MCP / server).
+  Do té doby zůstává na npm verze 0.1.0-0fb574c5.
+- **GitHub zůstává veřejný, dokud by soukromý ztížil práci.** Závisí na něm: hosting si web stahuje z veřejných Releases
+  (`website/public/nasazeni/index.php`), bezplatné minuty Actions a instalace modulu pro Claude Code. Pro LI28-01 je potřeba
+  nejdřív: veřejný repozitář jen pro hotový web a modul, soukromý pro zdrojové kódy, a menší brána.
+- **Noční opravy běží obden** (23:17), ne jen ve čtvrtek.
+- Zkoušky na skutečných zadáních (KV28-01, 02) až po dokončení rozdělaných věcí; zadání dodá majitel.
