@@ -4,11 +4,11 @@
  * Řídicí jsou polohy komponent, dosedací plochy a L0 / Ln / tuhost; `spring.length` / `offset` / `seat` jsou jen odvozená mezipaměť
  * (cad/types.ts SpringDef). Po každém načtení celého dokumentu – CLI `--open`, řádek JSON ve skriptu (i `window.mncad.setDocument`
  * a vložení JSON do konzole), `otevřít "soubor"` – se délka odvodí z ploch v nynějších polohách; rozpor s uloženou délkou nad
- * 0,01 mm se ohlásí ⚠ `spring.stale` (uložená × z ploch) a dokument se opraví jedním krokem historie. `stav`, kolize, STEP i 3D
+ * 0,01 mm se srovná jedním krokem historie a řekne jedním ℹ `spring.stale` za všechny pružiny (uložená → z ploch; vlna 27). `stav`, kolize, STEP i 3D
  * pak pracují s délkou z ploch. Stejnou kontrolu (bez zápisu) dělá `stav` (`springCheck` – řádek „Pružiny: … délka odvozená
  * z dosedacích ploch“ / ⚠ rozpor / „nezkontrolováno“).
  */
-import { springComps, springDriftArgs, springDriftText, type SpringCheck } from "../asm-spring";
+import { springComps, springDriftList, type SpringCheck } from "../asm-spring";
 import { markMissingSeats, springCheckOf } from "../asm-spring-agent";
 import { lostSpringComps, springFixCmd, springLostShort } from "../spring-lost";
 import { isCancelled } from "../kernel-client";
@@ -21,7 +21,7 @@ import { docKeyOf, runOf } from "./run-doc";
 import type { Workspace } from "./workspace";
 
 /**
- * Pracovní dokument běhu právě načtený celý (JSON, `--open`, otevřít): délky pružin z dosedacích ploch, rozpor ⚠ `spring.stale`
+ * Pracovní dokument běhu právě načtený celý (JSON, `--open`, otevřít): délky pružin z dosedacích ploch, srovnání ℹ `spring.stale`
  * na řádku načtení (`line`, null = před skriptem). Opravený dokument nahradí pracovní dokument běhu (zapíše se jako krok historie).
  */
 export async function freshenRunDoc(ctx: OpCtx, line: number | null): Promise<void> {
@@ -53,11 +53,10 @@ export async function freshenRunDoc(ctx: OpCtx, line: number | null): Promise<vo
     r.doc = res.doc;
     r.changed = true;
   }
-  for (const d of res.check.stale) {
-    const o = { doc: doc.name, args: springDriftArgs(d), text: springDriftText(d) };
-    if (ctx.log) ctx.log.coded(line, "spring.stale", o);
-    else ctx.report.code("spring.stale", { line, ...o });
-  }
+  if (!res.check.stale.length) return;
+  const o = { doc: doc.name, args: [springDriftList(res.check.stale)], data: { springs: res.check.stale.map((d) => ({ name: d.name, stored: d.stored, derived: d.derived })) } };
+  if (ctx.log) ctx.log.coded(line, "spring.stale", o);
+  else ctx.report.code("spring.stale", { line, ...o });
 }
 
 /**

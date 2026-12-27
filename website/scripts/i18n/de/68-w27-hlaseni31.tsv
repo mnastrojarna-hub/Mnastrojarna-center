@@ -1,0 +1,17 @@
+# vlna 27: hlášení 31
+; kolize se od toho snímku nepočítají, výsledek pohybu není použitelný, dokud díly nepodepřete	; ab diesem Bild werden keine Kollisionen berechnet, das Ergebnis ist erst brauchbar, wenn die Teile abgestützt sind
+; výsledek pohybu není použitelný, dokud díly nepodepřete	; das Ergebnis ist erst brauchbar, wenn die Teile abgestützt sind
+„{0}“ posun začátku {1} mm	„{0}“ Anfang um {1} mm verschoben
+"<opora>"	"<Auflage>"
+<dosedací plocha>	<Auflagefläche>
+dalších dílů bez opory ve směru gravitace: {0}	weitere Teile ohne Abstützung in Schwerkraftrichtung: {0}
+délka pružin srovnána podle dosedacích ploch: {0}	Federlänge nach den Auflageflächen gesetzt: {0}
+díl „{0}“ nic nedrží ve směru gravitace (vazby, motory, meze ani pružiny) – v dynamice padá volným pádem; doplňte oporu: {1}	Teil „{0}“ wird in Schwerkraftrichtung von nichts gehalten (keine Verknüpfung, kein Antrieb, keine Grenze, keine Feder) – in der Dynamik fällt es frei; Abstützung ergänzen: {1}
+díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {2})	nicht abgestützte Teile haben die Hülle der Baugruppe verlassen: {0} – erstmals bei t = {1} s (Bild {2})
+vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy "{1}") – {2}	Verknüpfung: „{0}“ nach Komponente „{1}“ ist keine Fläche – F12, +Z, oben, unten, vorne, hinten, links, rechts, größte oder zylindrisch Ø8 angeben (Liste: baugruppe flächen "{1}") – {2}
+sestava vazba závěs {0} {1} {2} {3} {4} {5}	baugruppe verknüpfung scharnier {0} {1} {2} {3} {4} {5}
+sestava vazba kontakt {0} {1} {2} {3}	baugruppe verknüpfung kontakt {0} {1} {2} {3}
+díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	das Teil fällt in der Dynamik: eine Verknüpfung ergänzen, die es in Schwerkraftrichtung abstützt (Befehl steht in der Meldung, baugruppe flächen listet die Auflageflächen), oder schwerkraft aus; dann bewegung starten
+výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	das Ergebnis ist der freie Fall eines nicht abgestützten Teils: zuerst die Abstützung nach motion.unsupported ergänzen und die Studie neu starten
+model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier größer als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
+model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier kleiner als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})

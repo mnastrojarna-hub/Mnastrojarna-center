@@ -273,7 +273,7 @@ předat pdf step
 | \`sestava komponenta "X" [v x y z] [otočení …] [posun …] [ukotvit|uvolnit] [skrýt|zobrazit] [řez ano|ne|auto] [barva #hex] [název "…"] [číslo "…"] [skupina "…"] [materiál …] [přezdívka "…"]\` · \`sestava odebrat|duplikovat|izolovat "X"\` · \`sestava zobrazit vše\` | vlastnosti komponenty jako v panelu |
 | \`sestava pružina "P" mezi "A" [F3] "B" [F7] [volná L0] [blok Ln] [tuhost c] [vedená ano|ne]\` · \`sestava pružina "P" odebrat\` · \`sestava pružiny\` | pružina mezi komponentami: délka podle dosedacích ploch při přepočtu vazeb i v pohybové studii, síla, kontrola dorazu (viz „Pružina v sestavě“) |
 | \`sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [tuhost c] [blok Ln] mezi "A" Ø21 "B" horní [v x y z] [do děr vzoru] [název "P"]\` · \`sestava pružina "P" mezi "A" "B" do děr vzoru\` | nová pružina z tabulky mezi díly (osa z díry / roviny, zámek k A) a kopie do všech děr vzoru (viz „Pružina v sestavě“) |
-| \`pohyb dynamika [čas T] [krok dt] [gravitace -Z\|vyp] [tlumení c] [odraz e]\` · \`pohyb hmotnost "X" kg\` · \`pohyb síla vazba N F\` · \`pohyb kinematika\` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
+| \`pohyb dynamika [čas T] [krok dt] [gravitace -Z\|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]]\` · \`pohyb hmotnost "X" kg\` · \`pohyb síla vazba N F\` · \`pohyb kinematika\` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
 | \`pohyb kvazistatika\` · \`pohyb kinematika\` · \`pohyb automaticky\` · \`pohyb motor … na mezi stop\|chyba\` · \`sestava vazba N preferovat min\|max\|ne\` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
 | \`sestava pole "X" N rozteč P [směr Y]\` · \`sestava pole "X" kruhové N [osa Z] [v cx cy cz]\` · \`sestava zrcadlit "X" YZ [tvar]\` · \`sestava šroub "Deska" Ø9 [matice] [bez podložky]\` | pole, zrcadlení (\`tvar\` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
 | \`sestava odvozený díl [jako "Rám"] [oddělené]\` · \`sestava odvozený obnovit\` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
@@ -971,7 +971,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    „prohledána jen část dílu (400 z N hran)“ nebo „prohledán celý díl (N ploch)“.
 3. \`sestava vazba <druh> "A" <plocha A> "B" <plocha B> [hodnota N] [obráceně] [název "…"]\` – druh \`kontakt\`, \`zarovnat\`,
    \`vystředit\` (kontakt + středy, také \`kontakt … střed\`), \`souosost\` (válcové plochy), \`vzdálenost\`, \`úhel\`, \`rovnoběžně\`;
-   \`sestava vazba ukotvit "A"\`. Plocha = \`F12\` nebo pravidlo: \`+Z|-X|…\`, \`horní|spodní\` (= ±Z) – rovinná plocha s touto
+   \`sestava vazba ukotvit "A"\`. Plocha = \`F12\` nebo pravidlo: \`+Z|-X|…\`, \`horní|dolní|přední|zadní|levá|pravá\` (= ±Z, ∓Y,
+   ∓X jako pohledy výkresu; EN top/bottom/front/back/left/right, DE oben/unten/vorne/hinten/links/rechts) – rovinná plocha s touto
    normálou (u souososti osa v tomto směru), více ploch → krajní ve směru; \`největší|nejmenší\`; \`válcová|rovinná\`; \`Ø8\` / \`R4\`.
    Pohybuje se komponenta A (je-li ukotvená, pak B). Vzdálenost / Úhel bez hodnoty = naměřená (komponenty zůstanou).
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: \`✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]\`.
@@ -1349,8 +1350,9 @@ pravidlem jako u vazeb. Polohu napříč (osu) určuje umístění pružiny (\`v
   stejných názvů \`"P #3"\` (pořadí) nebo \`"P [P2]"\` (přezdívka). Kolize v kroku počítají s pružinou v délce kroku.
 - **Řídicí × odvozené (vlna 22, bod 7):** ŘÍDÍ polohy komponent, dosedací plochy A/B a L0 / Ln / tuhost; \`length\`, \`offset\` a
   \`seat\` v JSON jsou jen odvozená mezipaměť. Po načtení dokumentu (řádek JSON, \`otevřít\`, CLI \`--open\`, \`window.mncad.setDocument\`,
-  Soubor › Otevřít v aplikaci) se délka odvodí z ploch v nynějších polohách; rozpor nad 0,01 mm = ⚠ \`spring.stale\` „pružina „P“:
-  uložená délka 25 mm neodpovídá dosedacím plochám (15 mm) – délka odvozena z ploch“ a oprava jedním krokem historie (zpět ji vrátí).
+  Soubor › Otevřít v aplikaci) se délka odvodí z ploch v nynějších polohách; rozpor nad 0,01 mm program srovná sám
+  jedním krokem historie (zpět ho vrátí) a řekne to jednou za celé načtení: ℹ \`spring.stale\` „délka pružin srovnána podle dosedacích
+  ploch: „P“ 25 → 15 mm“ (není to varování, přísný režim na něm nestojí).
   Dosedací plocha, kterou díl nemá (číslo plochy mimo díl), se při načtení označí jako ztracená: ⚠ \`spring.lost\` na řádku načtení
   i při každém \`stav\` (přísný režim zastaví), řádek D / \`= … status\` / Σ nesou \`springs.lost=1\`.
   \`stav\` ověří délku proti plochám: \`Pružiny: „P“ 15 mm (L0 32 · Ln 14) · F 340 N ✓ – délka odvozená z dosedacích ploch (řídí
@@ -1415,7 +1417,11 @@ mezi kontrolovanými snímky se kontroluje spojitě přes zaznamenané snímky (
 ostatní snímky \`pohyb krok\` / CSV označí „nekontrolováno“. Kinematická studie zůstává výchozí –
 \`pohyb kinematika\` přepne zpět (nastavení dynamiky zůstane).
 
-- \`pohyb dynamika čas 0,5 krok 0,0005 gravitace -Z tlumení 0,05 odraz 0,2\` – zapne a spočítá; \`gravitace vyp|+Y|0 0 -1\`.
+- \`pohyb dynamika čas 0,5 krok 0,0005 gravitace -Z tlumení 0,05 odraz 0,2 [snímky N] [kolize [vyp]]\` – zapne a spočítá;
+  \`gravitace vyp|+Y|0 0 -1\`; \`kolize\` zapne kontrolu kolizí jako u \`pohyb kroky N kolize\` (počet poloh s kontrolou = \`pohyb kroky N\`).
+- **Opora ve směru gravitace:** program před výpočtem zjistí díly, které tíhou nic nedrží (hřídel jen na souosostech, bez dosedací
+  plochy) → ⚠ \`motion.unsupported\` s názvem a hotovým příkazem vazby (Závěs nebo Kontakt). Když takový díl opustí obálku sestavy,
+  ⚠ \`motion.left-envelope\` řekne čas a snímek a kolize se dál nepočítají. Kinematika tuto chybu neukáže.
 - \`pohyb hmotnost "Stírací deska" 2,4\` · \`pohyb síla vazba 3 120\` [N] · \`pohyb moment vazba "Klika" 5\` [N·m] (kladná hodnota
   zvětšuje hodnotu vazby: vzdálenost / posuv / natočení A vůči B) · \`… smazat\`.
 - Motor \`tam a zpět\` (EN \`there and back\`, DE \`hin und zurück\`): od → do → od sinusově (výstředníkový lis), i v kinematice.

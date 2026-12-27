@@ -1,0 +1,17 @@
+# vlna 27: hlášení 31
+; kolize se od toho snímku nepočítají, výsledek pohybu není použitelný, dokud díly nepodepřete	; interference is not computed from that frame on, the motion result is not usable until the parts are supported
+; výsledek pohybu není použitelný, dokud díly nepodepřete	; the motion result is not usable until the parts are supported
+„{0}“ posun začátku {1} mm	“{0}” start moved by {1} mm
+"<opora>"	"<support>"
+<dosedací plocha>	<seat face>
+dalších dílů bez opory ve směru gravitace: {0}	further parts without support along gravity: {0}
+délka pružin srovnána podle dosedacích ploch: {0}	spring length set from the seat faces: {0}
+díl „{0}“ nic nedrží ve směru gravitace (vazby, motory, meze ani pružiny) – v dynamice padá volným pádem; doplňte oporu: {1}	nothing holds part “{0}” along gravity (no mate, motor, limit or spring) – in dynamics it is in free fall; add a support: {1}
+díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {2})	unsupported parts left the assembly envelope: {0} – first at t = {1} s (frame {2})
+vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy "{1}") – {2}	mate: “{0}” after component “{1}” is not a face – give F12, +Z, top, bottom, front, back, left, right, largest or cylindrical Ø8 (list: assembly faces "{1}") – {2}
+sestava vazba závěs {0} {1} {2} {3} {4} {5}	assembly mate hinge {0} {1} {2} {3} {4} {5}
+sestava vazba kontakt {0} {1} {2} {3}	assembly mate contact {0} {1} {2} {3}
+díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	the part falls in dynamics: add a mate that supports it along gravity (the command is in the message, assembly faces lists the seat faces), or gravity off; then motion run
+výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	the result is free fall of an unsupported part: first add a support per motion.unsupported and run the study again
+model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	the model is larger than the reference here: end face, shoulder or recess of a different size (region edge R{0})
+model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	the model is smaller than the reference here: end face, shoulder or recess of a different size (region edge R{0})

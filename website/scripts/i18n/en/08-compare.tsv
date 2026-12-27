@@ -123,7 +123,7 @@ Umístění reference	Reference position
 Upozornění	Warning
 Upozornění: {0}	Warning: {0}
 v automatickém režimu se otočení hledá samo	in automatic mode the rotation is found automatically
-v modelu chybí díra / vybrání Ø{0}	model lacks a hole / recess Ø{0}
+v modelu chybí díra / vybrání Ø{0} (nebo má čep navíc či větší)	model lacks a hole / recess Ø{0} (or has an extra or larger boss)
 v modelu chybí drážka / zápich R{0}	model lacks a groove / undercut R{0}
 v modelu chybí materiál (výstupek)	model lacks material (a boss)
 v modelu chybí vybrání (materiál navíc)	model lacks a recess (extra material)

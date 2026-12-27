@@ -15,6 +15,7 @@ import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "../issue-report";
 import { tr } from "../i18n";
 import { jobReportLock } from "../w25jobfix/report-lock";
 import { withFileLock } from "../w25hlas16/file-lock";
+import { defaultLedgerFile, fileLedger } from "../w27hlaseni31/day-ledger"; // vlna 27: denní souhrn jednou za stroj
 import { mirrorQueue } from "../w25obejit18/report-vault";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
@@ -76,6 +77,8 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
     transport: url ? (req) => submitCadIssue(req, { endpoint: url, timeoutMs: 8_000 }) : null,
     ...(target.reason ? { offlineReason: target.reason } : {}),
     uuid: () => crypto.randomUUID(),
+    // místní náhrada příjmu (zkoušky) domovskou složku nečte ani nemění, leda s výslovnou cestou
+    ...(o.env.MNCAD_REPORT_LEDGER ? { ledger: fileLedger(o.env.MNCAD_REPORT_LEDGER) } : url === CAD_ISSUE_ENDPOINT ? { ledger: fileLedger(defaultLedgerFile(o.env)) } : {}),
     ...(lock.locked && job ? { locked: { job: job.job } } : {}),
     ...(lock.notices.length ? { notices: lock.notices } : {}),
   });

@@ -204,6 +204,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "motion.video-failed": A("video studie se neuložilo: zopakuj pohyb export, v CLI zvol snímky PNG; jinak nahlas", "motion"),
   "motion.recomputed": A(INFO, "motion"),
   "motion.start-jump": A("začátek motoru neodpovídá poloze: nastav začátek motoru na aktuální hodnotu vazby", "motion"),
+  "motion.unsupported": A("díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit", "motion"),
+  "motion.left-envelope": A("výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu", "motion"),
   "motion.motor-short": A("motor nedojede do konce studie: prodluž jízdu nebo zkrať studii", "motion"),
   "motion.gap-negative": A("vazba klesne pod nulu a díly se prostoupí: omez rozsah motoru a zapni pohyb kolize", "motion"),
   "motion.duration-extended": A(INFO, "motion"),
