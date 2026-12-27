@@ -24,6 +24,8 @@ import { extents } from "@/cad/draft/status";
 import { mergeDraftInto } from "@/cad/draft/io/merge";
 import type { DraftUnits } from "@/cad/draft/model";
 import { DraftTx } from "@/cad/draft/tx";
+import { pickFiles } from "@/cad/draft/w27vykres2d/attach-files";
+import { missingXrefs } from "@/cad/draft/w27vykres2d/xref";
 import { UNITS } from "@/cad/draft/units";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
@@ -38,7 +40,7 @@ type Job = { name: string; bytes: number; stage: Stage; f: number; t0: number; a
 /** karta „Otevřeno“ zmizí, jakmile člověk začne pracovat (nezakrývá výkres) */
 export const dismissDone = () => void (state.done && setIo({ done: null }));
 
-type Done = { text: string; name: string; size?: string; missing?: string; toSketch?: () => void; t: number };
+type Done = { text: string; name: string; size?: string; missing?: string; xrefs?: string; toSketch?: () => void; t: number };
 type LastImport = { name: string; format: string; version: string; report: ImportNote; note: string; mode: "open" | "merge"; merge?: string; ms: number };
 type IoState = { job: Job | null; done: Done | null; last: LastImport | null };
 
@@ -138,6 +140,14 @@ function IoOverlay() {
           </button>
         </div>
         {d.missing && <p className="mt-1.5 rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[12.5px] text-[#8a4b00]">{tr("Nenačetlo se: {0}", d.missing)}</p>}
+        {d.xrefs && (
+          <div className="mt-1.5 rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[12.5px] text-[#8a4b00]" data-io-xrefs>
+            {tr("Chybí připojené výkresy: {0}. Jsou to jiné soubory, tento se na ně jen odkazuje.", d.xrefs)}
+            <button type="button" data-io-xref-add onClick={() => pickFiles(DRAFT_IMPORT_ACCEPT, true, "XREF")} className="mt-1 block min-h-[36px] rounded-lg border border-[#d3cfd0] bg-white px-3 font-medium text-[#272425] hover:bg-[#f3f2f2] max-sm:min-h-[44px]">
+              {tr("Přiložit chybějící soubory…")}
+            </button>
+          </div>
+        )}
         <details className="mt-1 text-[12px] text-[#5a5859]">
           <summary className="cursor-pointer py-1">{tr("Podrobnosti")}</summary>
           <p className="max-h-28 overflow-auto leading-snug">{d.text}</p>
@@ -214,6 +224,7 @@ export async function openDraftFile(file: File, deps: { openDoc: (d: CadDoc) => 
         name: file.name,
         size: b ? tr("{0} × {1} {2}, objektů {3}", num(b.x1 - b.x0), num(b.y1 - b.y0), r.model.vars.units === "unitless" ? tr("jednotek") : UNITS[r.model.vars.units].label, r.report.entities) : tr("Ve výkresu nic není"),
         missing: Object.entries(r.report.skipped).map(([k, n]) => `${k} ${n}×`).join(", ") || undefined,
+        xrefs: missingXrefs(r.model).join(", ") || undefined,
         t: Date.now(),
         ...(to ? { toSketch: () => (setIo({ done: null }), to(file)) } : {}),
       },

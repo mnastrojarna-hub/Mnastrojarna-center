@@ -90,6 +90,7 @@ import {
   Viewport,
   ViewportStatusFlags,
   XLine,
+  View,
   XY,
   XYZ,
 } from "@node-projects/acad-ts";
@@ -297,6 +298,16 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
   } catch {
     /* starší knihovna */
   }
+  for (const x of model.views ?? []) {
+    if (x.space !== "model") continue;
+    const V = new View(ctx.enc(x.name));
+    Object.assign(V, { center: new XY((x.box.x0 + x.box.x1) / 2, (x.box.y0 + x.box.y1) / 2), width: x.box.x1 - x.box.x0, height: x.box.y1 - x.box.y0 });
+    try {
+      doc.views!.add(V);
+    } catch (e) {
+      ctx.warnings.add(`${x.name}: ${(e as Error).message}`);
+    }
+  }
   // bloky: nejdřív záznamy (vložení na ně odkazují i navzájem), pak obsah
   const blocks = (model.blocks ?? []).filter((b) => !(b.anonymous && /^\*D/i.test(b.name)));
   for (const b of blocks) {
@@ -308,6 +319,11 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     rec.canScale = !b.scaleUniformly;
     // příznaky bloku acad-ts nečte spolehlivě – MNCAD je vrátí přesně
     if (b.explodable === false || b.scaleUniformly) writeXData(rec, ctx.xctx, undefined, { json: { ...(b.explodable === false ? { nx: 1 } : {}), ...(b.scaleUniformly ? { su: 1 } : {}) } });
+    // nedoplněný připojený výkres zůstane odkazem, jako byl ve zdroji
+    if (b.xref && !b.xref.file && b.xref.path) {
+      rec.blockEntity.xRefPath = ctx.enc(b.xref.path);
+      rec.blockFlags = (rec.blockFlags ?? 0) | BlockTypeFlags.XRef;
+    }
     if (b.anonymous) rec.blockFlags = (rec.blockFlags ?? 0) | BlockTypeFlags.Anonymous;
     try {
       doc.blockRecords!.add(rec);
@@ -1132,6 +1148,7 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
   if (e.overrides && Object.keys(e.overrides).length) dj.ov = e.overrides;
   if (e.hdir) dj.hd = e.hdir;
   if (e.jog) dj.jg = e.jog;
+  if (e.brk) dj.bk = e.brk;
   return [withJson(d, Object.keys(dj).length ? dj : undefined)];
 }
 const dimJson = (e: DDimension): Record<string, unknown> => {

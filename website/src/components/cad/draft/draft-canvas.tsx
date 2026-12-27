@@ -31,7 +31,9 @@ export type { DraftPrefs };
 
 export type DraftCanvasHandle = {
   zoomExtents: () => void;
-  zoomWindow: (b: Box) => void;
+  /** okno výkresu se otevřelo nebo zavřelo: celý výkres znovu do volné plochy, jen když si pohled mezitím nikdo nezměnil */
+  refit: () => void;
+  zoomWindow: (b: Box, exact?: boolean) => void;
   setView: (v: Partial<Pick<View, "cx" | "cy" | "scale">>) => void;
   getView: () => View | null;
   redraw: () => void;
@@ -49,13 +51,20 @@ export type DraftCanvasHandle = {
 /** celý výkres pod nápovědou příkazu (HintBar nahoře): na dost vysokém plátně zůstane nahoře volných 52 px */
 const fitUnderHint = (b: Parameters<typeof fitView>[0], w: number, h: number, dpr: number, el: HTMLElement | null): View => {
   const top = h > 260 ? 52 : 0;
-  // vpravo jsou tlačítka pohledu, na telefonu dole otevřené okno (spodní list): celý výkres se vejde vedle nich
-  const right = w > 300 ? 60 : 0;
+  // vpravo jsou tlačítka pohledu, na telefonu dole otevřené okno (spodní list), na počítači okno po straně: celý výkres se vejde vedle nich
+  let right = w > 300 ? 60 : 0;
+  let left = 0;
   const host = el?.getBoundingClientRect();
-  const win = host && w < 640 ? el?.closest("[data-draft-workspace]")?.querySelector("[data-draft-win]")?.getBoundingClientRect() : null;
-  const low = win && host ? Math.min(Math.max(0, host.top + h - win.top), Math.max(0, h - top - 90)) : 0;
-  const v = fitView(b, w - right, h - top - low, dpr);
-  return { ...v, w, h, cx: v.cx + right / 2 / v.scale, cy: v.cy + (top - low) / 2 / v.scale };
+  const win = el?.closest("[data-draft-workspace]")?.querySelector(".cad-panel[data-draft-win]")?.getBoundingClientRect();
+  const phone = typeof window !== "undefined" && window.innerWidth < 640;
+  const low = win && host && phone ? Math.min(Math.max(0, host.top + h - win.top), Math.max(0, h - top - 90)) : 0;
+  if (win && host && !phone) {
+    const free = [win.left - host.left, host.left + w - right - win.right]; // vlevo a vpravo od okna
+    if (free[1] >= free[0] && free[1] > 160) left = Math.max(0, win.right - host.left);
+    else if (free[0] > 160) right = Math.max(right, host.left + w - win.left);
+  }
+  const v = fitView(b, w - left - right, h - top - low, dpr);
+  return { ...v, w, h, cx: v.cx + (right - left) / 2 / v.scale, cy: v.cy + (top - low) / 2 / v.scale };
 };
 
 export type DraftNav = "pan" | "zoom" | null;
@@ -129,6 +138,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
+  /** pohled, který ukazuje celý výkres (dokud ho nikdo nezmění) */
+  const fitted = useRef<View | null>(null);
   const pr = useRef(props);
   pr.current = props;
   const st = useRef({
@@ -419,7 +430,13 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       if (!view.current) {
         const ex = extents(pr.current.model, pr.current.list);
         view.current = ex ? fitUnderHint(ex, w, h, dpr, el) : { cx: 150, cy: 100, scale: Math.min(w / 340, h / 230), w, h, dpr };
-      } else view.current = { ...view.current, w, h, dpr };
+        fitted.current = view.current;
+      } else {
+        const was = view.current === fitted.current;
+        const ex = was && extents(pr.current.model, pr.current.list);
+        view.current = ex ? fitUnderHint(ex, w, h, dpr, el) : { ...view.current, w, h, dpr };
+        if (was) fitted.current = view.current;
+      }
       drawBase();
       drawOver();
     };
@@ -453,6 +470,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     if (!v) return;
     const ex = extents(pr.current.model, pr.current.list);
     view.current = ex ? fitUnderHint(ex, v.w, v.h, v.dpr, host.current) : { ...v, cx: 150, cy: 100, scale: Math.min(v.w / 340, v.h / 230) };
+    fitted.current = view.current;
     schedule("both");
   }, [schedule]);
 
@@ -492,6 +510,9 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     ref,
     () => ({
       zoomExtents,
+      refit: () => {
+        if (view.current && view.current === fitted.current) zoomExtents();
+      },
       setNav,
       zoomBy: (k) => {
         const v = view.current;
@@ -508,10 +529,10 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         h.now = view.current = { ...v, cx: to.cx, cy: to.cy, scale: to.scale };
         schedule("both");
       },
-      zoomWindow: (b) => {
+      zoomWindow: (b, exact) => {
         const v = view.current;
         if (!v) return;
-        view.current = fitView(b, v.w, v.h, v.dpr, 0.02);
+        view.current = fitView(b, v.w, v.h, v.dpr, exact ? 0 : 0.02);
         schedule("both");
       },
       setView: (nv) => {

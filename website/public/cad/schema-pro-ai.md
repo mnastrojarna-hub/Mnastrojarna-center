@@ -2131,7 +2131,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | nový · new | `2d nový Deska [mm / cm / m / in]` – nová záložka s 2D výkresem |
 | Díra s osami, závit, imbus | `2d díra M8 15,15 105,65` |
 | Víc děr najednou | `2d díry-na-kružnici 60,40 100 6 M8` · `2d díry-v-mřížce 15,15 2 2 90 50 9` |
-| Drážka | `2d drážka 10 20,40 60,40` |
+| Drážka | `2d drážka 10 20,40 60,40` (díra, drážka, kružnice, obdélník a mnohoúhelník uvnitř obrysu mají jeho hladinu, dokud aktuální nenastavíš) |
 | Tečna, kolmice, přerušení, tečka, zakrytí | `2d tečna e1@10,10 e2@50,10` · `2d kolmice 60,40 e3` · `2d čára-přerušení 40,-5 40,85` · `2d plný-kroužek 0 4 10,10` · `2d zakrýt 10,10 40,25` |
 | Obkreslit výkres z papíru | `2d podložit-obrázek "foto.jpg" <base64 JPEG> 0,0 šířka 210 zesvětlit 40` (leží pod čárami; do DWG / DXF se neukládá, do PDF ano) |
 | Kopírovat i do jiného výkresu | `2d kopírovat-do-schránky e3 e5` · `2d vyjmout e3` · `2d vložit-ze-schránky 200,0` |
@@ -2148,6 +2148,14 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | Změnit text všude | `2d najít "M8" "M10"` · `2d výška-textů vše 5` |
 | Šroub, matice, podložka, ložisko | `2d normálie šroub M8x30 bok 60,40` |
 | Co je v nové revizi jinak | `2d porovnat "deska stará"` |
+| Hmotnost plechu | `2d hmotnost 10 ocel 60,40` · `2d hmotnost 5 1.4301 60,40 200,40` (data.mass.kg) |
+| Trubka, profil, stěna | `2d dvojitá-čára 20 0,0 100,0 100,60` · `2d dvojitá-čára 20 s-osou 0,0 100,0 100,60 uzavřít` |
+| Kóty se kříží | `2d přerušit-kótu e5` · `2d přerušit-kótu e5 prvek e2` · `2d přerušit-kótu e5 zrušit-přerušení` |
+| Vracet se k detailu | `2d pohledy uložit "Detail A" 0,0 40,30` · `2d pohledy "Detail A"` · `2d pohledy smazat "Detail A"` |
+| Jiné vrstvy pro výrobu a pro zákazníka | `2d stavy-vrstev uložit Výroba` · `2d stavy-vrstev Výroba` |
+| DWG hlásí chybějící připojené výkresy (XREF) | `2d připojené-výkresy` · `2d připojené-výkresy "motor.dwg"` (soubor z příloh nebo otevřený výkres téhož názvu; obsah i v base64 za názvem) |
+| Mám jen PDF z CADu | `2d pdf-jako-čáry "deska.pdf"` |
+| Tisknout podle tabulky CTB | `2d tabulka-tisku "dilna.ctb"` · `2d tisk model pdf ctb` |
 | Vrátit pohled, změnit pozadí | `2d zoom zpět` · `2d režimy pozadí světlé` |
 | Změřit | `2d změřit e3` · `2d změřit 0,0 120,0` · `2d změřit plocha 60,40` |
 | Opravit měřítko podle míry | `2d opravit-měřítko e5 120` · `2d opravit-měřítko 0,0 60,0 jen-x 120` · `2d opravit-měřítko poměr 2 1` |
@@ -2744,6 +2752,7 @@ Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, `
 ```
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
 zobraz pozadí bílé          # motiv | modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz odlehčit pohyb       # velká sestava: při otáčení jen největší díly; normálie [vyp] | jen "Podsestava" | vyp (Zobrazení ▸ Odlehčit)
 zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
 filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
 filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav
@@ -4166,6 +4175,13 @@ nepočítá v OCCT. Bez zadání se nic neukládá, obsah je šifrovaný otiskem
 zobrazení, výběr, kusovník a obálka jedou ze sítě, přesné těleso si jádro načte samo při měření, vazbě, kolizi nebo exportu – není
 třeba nic dělat. Stav sestavy to říká řádkem `[lightweight=N exact=M]` (v JSON `detail`). Obálka odlehčených dílů je ze sítě
 (odchylka do tolerance sítě); přesnou dá `měř`. Zrušené otevření nechá v sestavě načtené díly a strom nabídne „Načíst zbývající“.
+
+**Velká sestava se seká (vlna 27).** Otáčení se počítá a kreslí v počítači uživatele, po síti při něm nic nejde. Když nestíhá
+grafika, pomůže `zobraz odlehčit pohyb` (při otáčení jen největší díly, po zastavení zase všechny, obraz zůstává ostrý),
+`zobraz odlehčit normálie` nebo `zobraz odlehčit jen "Podsestava"`; `zobraz odlehčit vyp` vrátí vše, `zobraz odlehčit` vypíše stav.
+Mění se jen 3D okno, model, kusovník ani export ne. `mezipaměť uložit počítač` uloží zobrazení sestavy na disk počítače: příští
+otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. `mezipaměť smazat počítač` uložené smaže, `mezipaměť stav`
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
 
 **Velká sestava v cloudu (vlna 26).** `mezipaměť uložit cloud [dní N]` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. `mezipaměť odkaz` vypíše odkaz pro jiné zařízení – klíč je jeho

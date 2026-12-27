@@ -63,6 +63,13 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       b();
     };
   }, []);
+  // vlna 27: ozdobné animace za výpočtu stojí (globals.css). Kreslila by se kvůli nim celá stránka 60× za sekundu a hlavní vlákno by
+  // čekalo na procesor zabraný jádrem (při prvním výpočtu po startu i přes 200 ms).
+  const busy = !!p;
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-mncad-busy", busy);
+    return () => document.documentElement.removeAttribute("data-mncad-busy");
+  }, [busy]);
   useEffect(() => {
     if (!p) return;
     setNow(Date.now());
@@ -94,7 +101,7 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       {pct != null ? (
         <span className="order-3 flex shrink-0 items-center gap-1.5 font-mono sm:order-none tabular-nums text-[#6b7785]">
           <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-[#e3e8ee]" aria-hidden>
-            <span className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200" style={{ width: `${pct}%` }} />
+            <span className="absolute inset-0 origin-left rounded-full bg-brand transition-transform duration-200" style={{ transform: `scaleX(${pct / 100})` }} />
           </span>
           {pct} %{eta != null ? ` · ${tr("zbývá ~{0} s", secs(eta))}` : ""}
         </span>

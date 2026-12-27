@@ -3,6 +3,7 @@
  * a surfsym (značka drsnosti). Kóty, odkazy, tolerance a značky se skládají z dílčích entit jádra (úsečky, oblouky,
  * plné šipky, MTEXT) – stejné díly kreslí obrazovka, vrací EXPLODE a zapisuje DWG / DXF.
  */
+import { cutParts } from "../w27vykres2d/dim-cut";
 import { tr } from "../../i18n";
 import { cClosest, type Curve } from "../curves";
 import { add, angleOf, closestOnSeg, deg, dist, dot, mul, rad, rot90, sub, unit, xfAngle, xfDet, xfPt, xfUniform, xfVec, type Affine, type Box } from "../geom";
@@ -203,7 +204,11 @@ registerKind<"mtext">({
 
 // ---------------------------------------------------------------- KÓTA
 
-export const dimGeom = (e: DDimension, ctx: KindCtx): DimGeom => cached(e, ctx.model, () => dimensionGeometry(e, ctx));
+export const dimGeom = (e: DDimension, ctx: KindCtx): DimGeom =>
+  cached(e, ctx.model, () => {
+    const g = dimensionGeometry(e, ctx);
+    return e.brk?.pts.length ? { ...g, parts: cutParts(g.parts, e.brk) } : g;
+  });
 const DIM_LABEL: Record<string, () => string> = {
   linear: () => tr("lineární"),
   aligned: () => tr("zarovnaná"),

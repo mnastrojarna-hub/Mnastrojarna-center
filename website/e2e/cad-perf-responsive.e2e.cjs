@@ -1,11 +1,13 @@
 // Odezva hlavního vlákna u velké sestavy (vlna 25, kolo 17f – majitel: „vždy nějaký loading, ať to nevypadá jako seklé;
 // prohlížeč hlásí, že stránka neodpovídá“). Otevře syntetickou sestavu s > 400 různými díly (díly jen kvádry, aby zkoušku
 // neovlivnilo softwarové vykreslování SwiftShaderu) a hlídá:
-//   • žádná dlouhá úloha hlavního vlákna nad prahem (PerformanceObserver 'longtask') během otevření a kontroly kolizí,
+//   • žádná úloha hlavního vlákna nad mezí času procesoru během otevření a kontroly kolizí,
+//   • velká sestava se kreslí stranou (okno nečeká na obraz),
 //   • ukazatel průběhu je vidět do 1,5 s od výběru souboru a během načítání (ukazatel výpočtu nebo „Stavím komponenty…“),
 //   • kontrola kolizí delší než 1 s ukáže ukazatel průběhu.
-// Práh dlouhé úlohy E2E_RESP_MAX_LT (výchozí 200 ms – prohlížeč hlásí „stránka neodpovídá“ až po sekundách, uživatel vnímá
-// zásek od ~100–200 ms; v SwiftShaderu stojí i malé vykreslení desítky ms, proto ne 100 ms).
+// Mez E2E_RESP_MAX_CPU (výchozí 120 ms) je čas procesoru hlavního vlákna v jedné úloze (stopa prohlížeče). Skutečný čas se jen
+// vypisuje: na stejném sestavení vycházel 113 až 421 ms podle toho, jak moc procesor zabrala pomocná jádra a sousedé na stroji.
+// Že měření zpomalení pozná, dokazuje každý běh vloženým výpočtem 250 ms; E2E_BLOK=250 ho vloží přímo do otevření a kolizí → FAIL.
 //
 //   E2E_BASE=http://127.0.0.1:4092 node e2e/cad-perf-responsive.e2e.cjs [soubor.step]
 //   bez souboru vygeneruje scripts/gen-perf-asm.mjs --parts E2E_RESP_PARTS (výchozí 450) --simple do E2E_BIG_DIR
@@ -15,10 +17,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { startCad } = require('./w26vykon/start.cjs');
+const { cpuTasks } = require('./w26vykon/cpu-tasks.cjs');
 
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const DIR = process.env.E2E_BIG_DIR || os.tmpdir();
-const MAX_LT = Number(process.env.E2E_RESP_MAX_LT || 200);
+const MAX_CPU = Number(process.env.E2E_RESP_MAX_CPU || 120);
+const BLOK = Number(process.env.E2E_BLOK || 0);
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 
 function fixture(parts) {
@@ -28,9 +32,6 @@ function fixture(parts) {
 }
 
 const initProbe = () => {
-  // rozbor nejdelších snímků do výpisu (na podmínky zkoušky nemá vliv): kdy, jak dlouho, z toho skripty a styly s rozložením
-  window.__laf = [];
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__laf.push([e.startTime, e.duration, e.scripts.reduce((q, x) => q + x.duration, 0), e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0, e.scripts.map((x) => x.invoker + ' ' + Math.round(x.duration)).join(', ').slice(0, 160)]); }).observe({ type: 'long-animation-frame', buffered: true }); } catch { /* starší prohlížeč */ }
   window.__lt = [];
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
@@ -60,9 +61,21 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   await startCad(p, BASE);
   await p.waitForTimeout(1500);
 
+  const cpu = await cpuTasks(b, p);
+  /** schválně vložený výpočet: tolik práce, kolik na volném procesoru trvá `ms` (skutečný čas by na vytíženém stroji lhal) */
+  const block = (ms) => p.evaluate((want) => {
+    const work = (n) => { let x = 1; for (let i = 0; i < n; i++) x = Math.imul(x ^ i, 1597334677) >>> 1; window.__blok = x; };
+    let one = Infinity;
+    work(2e6);
+    for (let i = 0; i < 8; i++) { const t = performance.now(); work(2e6); one = Math.min(one, performance.now() - t); }
+    return new Promise((done) => setTimeout(() => { work(Math.round((2e6 * want) / one)); done(); }, 0));
+  }, ms);
+
   // ── otevření ──
+  const m0 = await cpu.mark();
   const t0 = await p.evaluate(() => performance.now());
   await p.locator('input[type=file]').first().setInputFiles(file);
+  if (BLOK) void block(BLOK);
   let fin = null;
   for (let i = 0; i < 1200 && !fin; i++) {
     await p.waitForTimeout(250);
@@ -71,14 +84,12 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   ok(fin && /zobrazena za/.test(fin.text), `sestava otevřena (${fin ? fin.text.slice(0, 110) : 'bez výsledku'})`);
   await p.waitForTimeout(1500); // dokreslení a poslední dávky
   const t1 = await p.evaluate(() => performance.now());
+  const m1 = await cpu.mark();
   const openLt = await lts(p, t0, t1);
   const busy = (await p.evaluate(() => window.__busy)).filter((x) => x[0] >= t0 && x[0] <= t1);
   const openMs = fin ? fin.at - t0 : t1 - t0;
   const maxOpen = Math.round(openLt.reduce((m, x) => Math.max(m, x[1]), 0));
   console.log(`otevření ${Math.round(openMs)} ms: dlouhé úlohy ${openLt.length}× Σ${Math.round(openLt.reduce((s, x) => s + x[1], 0))} ms, nejdelší ${maxOpen} ms; ukazatel vidět ${busy.length}× (první za ${busy.length ? Math.round(busy[0][0] - t0) : '–'} ms)`);
-  const laf = (await p.evaluate(() => window.__laf)).filter((x) => x[0] >= t0 && x[0] <= t1).sort((x, y) => y[1] - x[1]).slice(0, 4);
-  for (const x of laf) console.log(`  snímek +${Math.round(x[0] - t0)} ms: ${Math.round(x[1])} ms, skripty ${Math.round(x[2])}, styly a kreslení ${Math.round(x[3])} – ${x[4]}`);
-  ok(maxOpen <= MAX_LT, `otevření bez dlouhé úlohy nad ${MAX_LT} ms (nejdelší ${maxOpen} ms)`);
   ok(openMs < 1500 || (busy.length > 0 && busy[0][0] - t0 <= 1500), 'ukazatel průběhu je vidět do 1,5 s od výběru souboru');
   // během načítání nesmí být dlouhá doba bez ukazatele (mezery mezi záznamy po 100 ms; první 1,5 s a konec se nepočítají)
   let gap = 0;
@@ -92,16 +103,32 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   ok(rows >= want && want > 0, `strom sestavy má všechny řádky (${rows} řádků podsestav, ${want} komponent)`);
 
   // ── kontrola kolizí ──
+  const m2 = await cpu.mark();
   const k0 = await p.evaluate(() => performance.now());
+  if (BLOK) void block(BLOK);
   const log = String(await p.evaluate(() => window.mncad.run('kolize')).catch((e) => 'chyba: ' + e.message));
   const k1 = await p.evaluate(() => performance.now());
   await p.waitForTimeout(500);
+  const m3 = await cpu.mark();
   const kLt = await lts(p, k0, k1 + 500);
   const kBusy = (await p.evaluate(() => window.__busy)).filter((x) => x[0] >= k0 && x[0] <= k1);
   const maxK = Math.round(kLt.reduce((m, x) => Math.max(m, x[1]), 0));
   console.log(`kolize ${Math.round(k1 - k0)} ms: dlouhé úlohy ${kLt.length}× nejdelší ${maxK} ms; ukazatel ${kBusy.length}×; ${log.split('\n')[0].slice(0, 120)}`);
   ok(!/chyba:/.test(log), 'kontrola kolizí doběhla');
-  ok(maxK <= MAX_LT, `kontrola kolizí bez dlouhé úlohy nad ${MAX_LT} ms (nejdelší ${maxK} ms)`);
+  // důkaz, že měření skutečné zpomalení pozná: 250 ms výpočtu vložených do klidné stránky musí být nad mezí
+  const m4 = await cpu.mark();
+  await block(250);
+  await p.waitForTimeout(300);
+  const m5 = await cpu.mark();
+  const task = await cpu.stop();
+  const cpuOf = (what, a, z) => { const t = task(a, z); console.log(`${what}: nejdelší úloha ${t?.cpu} ms procesoru; pro informaci skutečně ${t?.wall} ms, z toho procesor ${t?.wallCpu} ms`); return t || { cpu: Infinity }; };
+  const [openCpu, collCpu, proof] = [cpuOf('otevření', m0, m1), cpuOf('kolize', m2, m3), cpuOf('vložených 250 ms', m4, m5)];
+  ok(openCpu.cpu <= MAX_CPU, `otevření: nejdelší úloha do ${MAX_CPU} ms procesoru (${openCpu.cpu} ms)`);
+  ok(collCpu.cpu <= MAX_CPU, `kontrola kolizí: nejdelší úloha do ${MAX_CPU} ms procesoru (${collCpu.cpu} ms)`);
+  ok(proof.clock && proof.cpu > MAX_CPU, `měření pozná vložený výpočet (${proof.cpu} ms nad mezí ${MAX_CPU} ms)`);
+  // čekání na kreslení se do času procesoru nepočítá – hlídá se tím, že se velká sestava kreslí stranou (w27velke/async-paint.ts)
+  const side = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('[data-async-frames]')].map((e) => Number(e.dataset.asyncFrames))));
+  ok(side > 0, `velká sestava se kreslí stranou, okno na ni nečeká (${side} obrazů)`);
   if (k1 - k0 > 1000) ok(kBusy.length > 0, 'kontrola kolizí delší než 1 s ukazuje průběh');
   ok(!errs.length, `bez chyb stránky ${errs.slice(0, 2).join(' | ')}`);
   await b.close();

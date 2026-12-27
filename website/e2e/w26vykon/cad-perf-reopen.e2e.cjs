@@ -23,6 +23,10 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
 
 const probe = () => {
   window.__lt = [];
+  // hláška o otevření zmizí sama – při dlouhém kreslení dřív, než se na ni test zeptá: zapsat ji hned, jak vznikne
+  addEventListener('DOMContentLoaded', () => new MutationObserver((l) => {
+    for (const m of l) for (const n of m.addedNodes.length ? m.addedNodes : [m.target]) if (/zobrazena za|se nepodařilo/.test(n.textContent || '')) window.__done = Date.now();
+  }).observe(document.body, { subtree: true, childList: true, characterData: true }));
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* bez API */ }
 };
 /** položka červené nabídky Soubor */
@@ -43,7 +47,7 @@ const idle = async (p) => {
   await p.waitForTimeout(700);
   return p.waitForFunction(() => { window.__idle = document.querySelector('[data-compute]') ? 0 : (window.__idle || 0) + 1; return window.__idle > 10; }, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
 };
-const done = (p) => p.waitForFunction(() => /zobrazena za|se nepodařilo/.test(document.body.innerText), null, { timeout: 1200000, polling: 100 }).then(() => Date.now());
+const done = (p) => p.waitForFunction(() => window.__done, null, { timeout: 1200000, polling: 100 }).then((h) => h.jsonValue());
 const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.objects > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
 
 async function session(b, dir, view) {
@@ -61,7 +65,7 @@ const dbBytes = (p) => p.evaluate(async () => {
   const l = await indexedDB.databases();
   if (!l.some((d) => d.name === 'mn-cad-lite-v1')) return 0;
   const d = await new Promise((r, j) => { const q = indexedDB.open('mn-cad-lite-v1'); q.onsuccess = () => r(q.result); q.onerror = j; });
-  const n = d.objectStoreNames.contains('info') ? await new Promise((r) => { const q = d.transaction('info').objectStore('info').getAll(); q.onsuccess = () => r(q.result.reduce((s, x) => s + x.n, 0)); }) : 0;
+  const n = d.objectStoreNames.contains('info') ? await new Promise((r) => { const q = d.transaction('info').objectStore('info').getAll(); q.onsuccess = () => r(q.result.reduce((s, x) => s + (x.n || 0), 0)); }) : 0;
   d.close();
   return n;
 });
@@ -71,6 +75,44 @@ async function enableCache(p) {
   await p.locator('[data-lite-cache]').check();
   await p.keyboard.press('Escape');
 }
+const perfOf = (l, stage, k) => l.filter((e) => e.stage === stage).reduce((s, e) => s + (e[k] ?? e.info?.[k] ?? e.data?.[k] ?? 0), 0);
+/** OPFS proti IndexedDB: tytéž uložené záznamy zapsat a přečíst [ms] */
+const diskBench = (p) => p.evaluate(async () => {
+  const q = (r) => new Promise((a, b) => { r.onsuccess = () => a(r.result); r.onerror = () => b(r.error); });
+  const src = await q(indexedDB.open('mn-cad-lite-v1'));
+  const store = [...src.objectStoreNames].find((n) => n !== 'info');
+  const rows = await q(src.transaction(store).objectStore(store).getAll());
+  src.close();
+  const bytes = async (r) => { const v = r.d ?? r.data ?? r; return v instanceof Blob ? new Uint8Array(await v.arrayBuffer()) : v instanceof ArrayBuffer ? new Uint8Array(v) : v.buffer ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(0); };
+  const data = await Promise.all(rows.map(bytes));
+  const out = { n: data.length, mb: +(data.reduce((s, x) => s + x.length, 0) / 1048576).toFixed(1) };
+  const db = await new Promise((a, b) => { const r = indexedDB.open('mn-bench'); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => a(r.result); r.onerror = b; });
+  let t = performance.now();
+  await new Promise((a, b) => { const x = db.transaction('b', 'readwrite'); data.forEach((d, i) => x.objectStore('b').put(d, i)); x.oncomplete = a; x.onerror = b; });
+  out.idbWrite = Math.round(performance.now() - t);
+  t = performance.now();
+  await q(db.transaction('b').objectStore('b').getAll());
+  out.idbRead = Math.round(performance.now() - t);
+  db.close();
+  indexedDB.deleteDatabase('mn-bench');
+  const root = await navigator.storage.getDirectory();
+  const h = await root.getFileHandle('mn-bench', { create: true });
+  t = performance.now();
+  const w = await h.createWritable();
+  for (const d of data) await w.write(d);
+  await w.close();
+  out.opfsWrite = Math.round(performance.now() - t);
+  t = performance.now();
+  const f = await h.getFile();
+  let at = 0;
+  await Promise.all(data.map((d) => f.slice(at, (at += d.length)).arrayBuffer()));
+  out.opfsRead = Math.round(performance.now() - t);
+  t = performance.now();
+  await f.arrayBuffer();
+  out.opfsReadAll = Math.round(performance.now() - t);
+  await root.removeEntry('mn-bench');
+  return out;
+});
 async function measure(p, name) {
   let peak = 0;
   const mem = setInterval(() => (peak = Math.max(peak, browserMB(tmpDir))), 1500);
@@ -87,6 +129,13 @@ async function measure(p, name) {
   r.steps = {};
   for (const e of perf) if (e.ms >= 20) { const k = (r.steps[e.stage] ??= { n: 0, ms: 0, max: 0 }); k.n++; k.ms += Math.round(e.ms); k.max = Math.max(k.max, Math.round(e.ms)); }
   r.peakMB = peak || undefined;
+  if (ONLY) {
+    // klid: jádro po otevření i druhá kopie vrcholů se mají uvolnit samy (vlna 27)
+    await p.waitForTimeout(25000);
+    r.restMB = browserMB(tmpDir);
+    r.freedMB = perfOf(await p.evaluate(() => window.mncad.perf()), 'ui.batch.compact', 'mb');
+    console.log(`${name}: prohlížeč v klidu ${r.restMB} MB (z kopií vrcholů uvolněno ${r.freedMB} MB)`);
+  }
   out[name] = r;
   console.log(`${name}: první obraz ${r.firstMs} ms, celá ${r.openMs} ms, nejdelší úloha ${r.longest} ms, JS ${r.jsMB} MB, špička prohlížeče ${peak} MB`);
   return r;
@@ -134,6 +183,7 @@ async function measure(p, name) {
     for (let i = 0; i < 240; i++) { const n = await dbBytes(s.p); if (n && n === bytes) break; bytes = n; await s.p.waitForTimeout(2000); }
     out.cacheMB = +(bytes / 1048576).toFixed(1);
     ok(bytes > 0, `sítě uložené (${out.cacheMB} MB)`);
+    if (ONLY) console.log('IndexedDB × OPFS:', JSON.stringify(await diskBench(s.p).catch((e) => String(e))));
     const st1 = await s.p.evaluate(() => window.mncad.status());
     await s.ctx.close();
     s = await session(b, tmp, pc);

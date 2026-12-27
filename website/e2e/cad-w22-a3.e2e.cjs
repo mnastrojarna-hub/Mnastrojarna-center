@@ -419,13 +419,12 @@ async function menuExport(b, tag) {
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByRole('button', { name: /STEP AP214/ }).first().click();
-  // hláška o dokončení se po chvíli sama skryje – údaje se čtou hned a najednou (na pomalém stroji mezi dvěma čteními zmizela)
-  const doneAttrs = await p.waitForFunction(() => { const e = [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].pop(); return e ? Object.fromEntries([...e.attributes].map((x) => [x.name, x.value])) : null; }, null, { timeout: 300000 }).then((h) => h.jsonValue());
-  const done = { getAttribute: async (n) => doneAttrs[n] ?? null };
+  // řádek hotového exportu se po 6 s sbalí – výsledek kontroly přečíst hned, jak se objeví
+  const check = await (await p.waitForFunction(() => { const r = [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].pop(); return r && { check: r.getAttribute('data-export-check'), rev: r.getAttribute('data-export-rev') }; }, null, { timeout: 300000 })).jsonValue();
   // kolo 4 + stopa x2 (vědomá úprava, viz exports()): soubor závitu šroubovicí se zpřesněnými p-křivkami po načtení přesnou
   // kontrolou projde → záznam úlohy „ok“, text ✓ věrná kopie s poznámkou o zpřesnění (kolo 4 bez x2: „fail“)
   const menuRec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
-  ok((await done.getAttribute('data-export-check')) === 'ok' && !!menuRec && menuRec.check && menuRec.check.ok === true && /→ věrná kopie modelu · p-křivky zpřesněny při zápisu/.test(menuRec.check.text) && /^r·[0-9a-f]{6}$/.test(await done.getAttribute('data-export-rev')), `${tag}22h: export z menu – kontrola zpětným načtením provedena: ✓ věrná kopie se zpřesněnými p-křivkami (x2), revize modelu v záznamu (${((menuRec && menuRec.check && menuRec.check.text) || '').slice(0, 160)})`);
+  ok(check.check === 'ok' && !!menuRec && menuRec.check && menuRec.check.ok === true && /→ věrná kopie modelu · p-křivky zpřesněny při zápisu/.test(menuRec.check.text) && /^r·[0-9a-f]{6}$/.test(check.rev || ''), `${tag}22h: export z menu – kontrola zpětným načtením provedena: ✓ věrná kopie se zpřesněnými p-křivkami (x2), revize modelu v záznamu (${((menuRec && menuRec.check && menuRec.check.text) || '').slice(0, 160)})`);
   await p.waitForTimeout(10000);
   // vlna 24 (U116): dokončené exporty se po 6 s sbalí do štítku „Exporty (N) ▴“ (plovoucí seznam nesmí trvale zakrývat panel)
   // – záznam v relaci zůstává a štítek ho jedním klikem rozbalí

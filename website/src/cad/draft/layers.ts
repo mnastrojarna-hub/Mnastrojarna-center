@@ -68,7 +68,7 @@ export function setCurrentLayer(m: DraftModel, name: string): DraftModel {
   const l = findLayer(m, name);
   if (!l) throw new Error(tr("hladina „{0}“ neexistuje – hladiny: {1}", name, m.layers.map((x) => x.name).join(", ")));
   if (l.frozen) throw new Error(tr("zmrazená hladina „{0}“ nemůže být aktuální", l.name));
-  return { ...m, vars: { ...m.vars, clayer: l.name } };
+  return { ...m, vars: { ...m.vars, clayer: l.name, clayerset: true } };
 }
 
 /** U92: upozornění, když je aktuální hladina vypnutá (nové objekty na ní nebudou vidět); jinak null */

@@ -211,13 +211,13 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
       {!closed && lostN > 0 && (
         // ztracené reference (vlna 22, bod 20): plocha vazby po úpravě dílu neexistuje / není jednoznačná – vazba je mimo řešení,
         // komponenty se kvůli ní nehýbou; nic se tiše nepřipojilo jinam. Oprava: vybrat plochu znovu, nebo vazbu smazat.
-        <p data-mates-lost-note className="ml-3 mr-2 rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11px] leading-snug text-[#912018]">
+        <p data-mates-lost-note data-vystraha="chyba" className="ml-3 mr-2 rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11px] leading-snug text-[#912018]">
           {tr("Ztracené reference vazeb: {0}. Plocha, na kterou vazba ukazovala, po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení a komponenty se kvůli ní nehýbou. Vyberte plochu znovu, nebo vazbu smažte.", lostN)}
           {lostSprings.length > 0 && ` ${tr("Pružiny se ztracenou dosedací plochou: {0} – jejich délka a síla se nekontrolují.", lostSprings.length)}`}
         </p>
       )}
       {!closed && state === "stale" && (
-        <p data-mates-stale className="ml-3 mr-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1 text-[11px] leading-snug text-[#7a5600]">
+        <p data-mates-stale data-vystraha="pozor" className="ml-3 mr-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1 text-[11px] leading-snug text-[#7a5600]">
           {tr("Stav vazeb neplatí pro tento stav sestavy – polohy komponent vazbám neodpovídají. Přepočítejte vazby.")}
         </p>
       )}
@@ -951,7 +951,7 @@ export function AsmProps({
             </div>
           )}
           {patIssue && (
-            <p data-pattern-issue role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
+            <p data-pattern-issue data-vystraha="chyba" role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
               {patIssue}
             </p>
           )}
@@ -1080,7 +1080,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
   return (
     <div>
       {notes.length > 0 && (
-        <div data-bom-notes={notes.length} className="mb-2 space-y-1 rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+        <div data-bom-notes={notes.length} data-vystraha="pozor" className="mb-2 space-y-1 rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
           {notes.map((n, i) => (
             <p key={i} data-bom-note={n.stale ? "stale" : "missing"}>
               ⚠ {guiAdvice(n.text)}

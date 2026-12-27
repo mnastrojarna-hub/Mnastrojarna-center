@@ -497,6 +497,14 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 | VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
 | VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 
+Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
+
+- **VS27-01 hotovo:** uměle vyvolaná pomalá grafika, výpočet i plná paměť určeny správně, PC i telefon.
+- **VS27-02 hotovo, s jednou výjimkou:** 3 000 dílů z disku 63–66 → 11 s, špička paměti 3,8–4,0 → 1,3 GB. 30 000 šroubů (2 různé díly) to nezrychlí, program to tam nenabízí. Díly se čtou z disku při otevření všechny, ne až podle potřeby (kreslí se všechny); z paměti se pouštějí jen kopie vrcholů (3 000 dílů 0,22 GB).
+- **VS27-03 hotovo:** otáčení 30 000 dílů 1,7–1,8 → 24–25 snímků/s v plném rozlišení (kreslí procesor, bez grafické karty).
+- **VS27-04 hotovo:** jednou, „Už se neptat“, Zobrazení → Odlehčit; PC i telefon klikáním (`e2e/cad-w27-velke.e2e.cjs`).
+- **VS27-05 hotovo:** 300 / 3 000 / 6 000 / 30 000 dílů přeměřeno, čísla opravena.
+
 ### 6.12i MG27 – nálezy z velké sestavy kreslené agentem (26. 12. 2026)
 
 Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vložení, 1 895 výskytů, 10 391 ploch, 20 listů). Data jsou jen lokálně, do repozitáře nesmí. Přehráno 26. 12. na živé 0.1.0-3df1ba95.
@@ -508,7 +516,7 @@ Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vlo
 | MG27-03 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), ověřeno testy a místním měřením]** Sestava z vlastních `.mncad` má `origin=imported` | **Platí.** `otevřít "x.mncad"` se v deníku počítá jako import (`provenance.ts` replayLine/lineImports). Rozlišit: vlastní dokument s ověřeným deníkem = nativní řetězec; vlastní bez důkazu = neověřeno; cizí STEP/BREP = s importem. Nesmí jít podvrhnout |
 | MG27-04 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), živě ověřeno PC i telefon]** Sklo, OSB, smrk, překližka s hustotou oceli; vlastní hustotu nejde zadat | **Platí.** Doplnit materiály (dřevo, desky, sklo, beton, pryž, izolace…), vlastní hustotu a ruční hmotnost kusu (i nakupované díly) textem i v okně; neznámý materiál = hmotnost neznámá, ne tichá ocel; součet označit jako neúplný |
 | MG27-05 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), živě ověřeno PC i telefon]** Změna podsestavy se nepromítne do sestavy | Částečně: `sestava obnovit vše` a tlačítko Obnovit z dílů existují, agent je nenašel. Ověřit podsestavy ze souborů a vnořené, upozornit na novější verzi, volitelně obnovovat samo |
-| MG27-06 | **[27. 12.: částečně nasazeno (0.1.0-8ebf42a4): malé sestavy s podsestavami ano; list sestavy kolem 1 900 těles se nespočítá, řeší `claude/w27-velky-vykres`]** Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
+| MG27-06 | **[27. 12.: ✅ nasazeno (0.1.0-b144f973), klikací zkouška živě 10/10 na PC i v zobrazení pro telefon (syntetická sestava); skutečná sestava 1 895 těles místně: první list 31 s PC / 24 s telefon, CLI 58 s. Zbývá: rozmístění pohledů na A0, řez neukazuje 4 díry Ø64]** Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
 | MG27-07 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), ověřeno testy a místním měřením]** Počty dílů (48 / 262 / 221 / 1 895) bez vysvětlení, co se počítá | U každého součtu uvést jednotku: vložení, různé díly, výskyty, tělesa |
 | MG27-08 | **[27. 12.: nasazeno (0.1.0-8ebf42a4), ověřeno testy a místně; skutečné uložení odkazu živě nezkoušeno]** Agent nemá výsledek ve webovém MNCADu | Po dokončení nabídnout uložení k odkazu a QR; k ověření otevření výsledku na webu (PC i telefon) |
 | MG27-09 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |

@@ -23,3 +23,13 @@ export function freeSpotEnd(area: { w: number; h: number }, size: { w: number; h
   const own = p.h ?? size.h;
   return { x: area.w - p.x - size.w, y: Math.max(0, h - p.y - own), ...(p.h ? { h: p.h } : {}) };
 }
+/** Místo krátké hlášky: co nejblíž `base` px ode dna uprostřed, ale tak, aby nic nezakryla; v tísni uhne i do strany. */
+export function noticeSpot(area: { w: number; h: number }, size: { w: number; h: number }, base: number, taken: Box[]): { x: number; y: number; full?: boolean } {
+  const M = 4;
+  const mid = (area.w - size.w) / 2;
+  const hit = (x: number, y: number) => taken.some((t) => x < t.x + t.w + M && x + size.w + M > t.x && y < t.y + t.h + M && y + size.h + M > t.y);
+  const xs = [mid, ...taken.flatMap((t) => [t.x - size.w - M, t.x + t.w + M])].filter((x) => x >= M && x + size.w <= area.w - M).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  const from = area.h - base - size.h;
+  for (const x of [mid, ...xs]) for (let y = from; y >= M; y -= 2) if (!hit(x, y)) return { x, y };
+  return { x: mid, y: Math.max(M, from), full: true };
+}

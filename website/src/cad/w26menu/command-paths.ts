@@ -198,6 +198,7 @@ smazat poslední, zpět, znovu => u:cad-app.tsx#Zpět
 stav => no: textový souhrn modelu pro agenta; v okně totéž ukazuje strom, lišta dole a Hmotnost
 zobraz => g:iso
 zobraz pozadí => g:bg
+zobraz odlehčit => u:cad-app.tsx#Při otáčení jen velké díly
 zobraz myš => g:mouse
 upravit => u:manager.tsx#Upravit parametry
 potlačit => u:manager.tsx#Potlačit prvek

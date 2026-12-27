@@ -42,6 +42,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
+import { CadKernelOffline } from "@/cad/kernel-client";
 import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
 import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
@@ -143,6 +144,9 @@ import { measureApi } from "./agent-measure-run";
 import { cancelOpen } from "@/cad/w26vykon/open-progress";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
+import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
+import { sameViews } from "./w27velke/same-views";
+import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
 import { parseCloudLink, type CloudLink } from "@/cad/w26cloud/cloud";
@@ -209,7 +213,7 @@ import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, t
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
-import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
+import { allColored, colorComponents, colorTargets, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
@@ -217,6 +221,7 @@ import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { CommandHead, CommandOk, CommandWindow } from "./w27okna/command-window";
 import { FilterRow, FilterStatus } from "./w27okna/filter-pick";
+import { Notice } from "./w27okna/notice";
 import { VisBar, type VisBarProps } from "./w27okna/vis-bar";
 import { usePickFilter } from "./w27okna/use-pick-filter";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -327,6 +332,8 @@ export function CadApp() {
   /** stav prvků z poslední stavby CELÉHO dokumentu (dokument + otisk geometrie) – strom při úpravě se stavbou po prvek (feature-levels.ts treeStatus) */
   const [fullStatus, setFullStatus] = useState<{ key: string; geo: string; status: BuildResult["status"] } | null>(null);
   const [core, setCore] = useState<"loading" | "ready" | "error">("loading");
+  /** jádro se nestáhlo kvůli síti: načte se samo po obnovení připojení, nebo tlačítkem */
+  const [coreRetry, setCoreRetry] = useState<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   /** výsledek kontroly posledního objemového exportu z menu (22c: ✗ bez tělesa, ⚠ volné plochy, ✓ věrná kopie) – do změny dokumentu */
@@ -1350,11 +1357,25 @@ export function CadApp() {
     void cad.setLang(getLang()).catch(() => undefined); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
     // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
     // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
-    const startCore = (): void =>
+    let offline = false;
+    const startCore = (): void => {
+      offline = false;
       void cad.init().then(
-        () => setCore("ready"),
-        (e) => (isCancelled(e) ? startCore() : setCore("error")),
+        () => (setCore("ready"), setCoreRetry(null)),
+        (e) => {
+          if (isCancelled(e)) return startCore();
+          offline = e instanceof CadKernelOffline;
+          setCoreRetry(offline ? () => retry : null);
+          setCore("error");
+        },
       );
+    };
+    const retry = () => {
+      if (!offline) return;
+      setCore("loading");
+      startCore();
+    };
+    window.addEventListener("online", retry);
     startCore();
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
@@ -1868,6 +1889,13 @@ export function CadApp() {
 
   // ---------- sestava: sítě dílů (mezipaměť podle obsahu) ----------
   const leaves = useMemo(() => (isAsm ? flattenLeaves(doc) : []), [isAsm, doc]);
+  // vlna 27 (VS27-03): co 3D okno ukazuje – skryté normálie / jen vybraná podsestava; dokument se nemění
+  const light = useLightView();
+  const lightDoc = docId.current;
+  const viewLeaves = useMemo(() => lightLeaves(leaves, light, lightDoc), [leaves, light, lightDoc]);
+  const lightHidden = useMemo(() => (viewLeaves === leaves ? 0 : viewLeaves.reduce((n, l, i) => n + Number(l.hidden && !leaves[i].hidden), 0)), [viewLeaves, leaves]);
+  const bigAsm = isAsm && leaves.length >= 100;
+  const stdCount = useMemo(() => (bigAsm || light.std ? leaves.filter((l) => !l.hidden && isStdLeaf(l)).length : 0), [bigAsm, light.std, leaves]);
   // Sestava › Pružina mezi díly: výběr dosedacích ploch a tabulka (components/cad/springs/spring-between.tsx)
   const springPick = useSpringBetween({ doc, isAsm, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
   // U12: značka svaru ISO 2553 v sestavě – klik na hranu spoje a druhou komponentu → `sestava svar …` (asm-weld-dialog.tsx)
@@ -1886,10 +1914,10 @@ export function CadApp() {
     const cache = asmCache.current;
     const m = asmMem.current;
     if (m.doc !== docId.current) asmMem.current = Object.assign(m, { doc: docId.current, tight: false, extra: 0 });
-    const need = loadPlan(leaves, (k) => isLoaded(cache.get(k)), m.tight);
+    const need = loadPlan(viewLeaves, (k) => isLoaded(cache.get(k)), m.tight);
     if (!need.size) return setAsmHeld(0);
     const room = () => viewBudget(m.extra) - [...new Set(leaves.map((l) => l.key))].reduce((s, k) => s + meshBytes(cache.get(k)), 0);
-    if (m.tight) releaseHidden(leaves, cache);
+    if (m.tight) releaseHidden(viewLeaves, cache);
     const free = room();
     if (free <= 0) return setAsmHeld(need.size);
     setAsmLoading((n) => n + 1);
@@ -1931,7 +1959,8 @@ export function CadApp() {
         }
         setAsmLoading((n) => n - 1);
       });
-  }, [leaves, core, isAsm, asmReload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `viewLeaves` se mění s `leaves`
+  }, [viewLeaves, core, isAsm, asmReload]);
   // otevřená sestava: všechny díly načtené → ohlásit výsledek (úspěch / díly, které se nenačetly)
   useEffect(() => {
     const p = pendingImport.current;
@@ -2039,9 +2068,10 @@ export function CadApp() {
   if (overlayFor.current.o !== surfSt.overlay) overlayFor.current = { o: surfSt.overlay, key: `${docKeyNow}|${viewSigNow}` };
   const surfOverlayShown = surfSt.overlay && overlayFor.current.key === `${docKeyNow}|${viewSigNow}` ? surfSt.overlay : null;
 
-  const asmViews = useMemo<AsmView[]>(() => {
+  const lastViews = useRef<AsmView[]>([]);
+  const nextViews = useMemo<AsmView[]>(() => {
     if (!isAsm) return [];
-    const comps = (motionLeaves ?? leaves).filter((l) => !l.hidden);
+    const comps = (motionLeaves ? lightLeaves(motionLeaves, light, lightDoc) : viewLeaves).filter((l) => !l.hidden);
     const centers = new Map<string, Vec3>();
     const tops = new Map((doc.components ?? []).map((c) => [c.id, c]));
     for (const l of explode ? comps : []) {
@@ -2086,7 +2116,26 @@ export function CadApp() {
     for (const sc of pv?.scrap ?? []) out.push({ id: sc.id, topId: sc.topId, key: sc.key, mesh: sc.mesh, matrix: sc.matrix, color: "#9c5b3c", solid: true });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, leaves, motionLeaves, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  /** beze změny obrazu totéž pole – 3D okno se nepřestavuje (vlna 27, w27velke/same-views.ts) */
+  const asmViews = useMemo(() => (lastViews.current = !motionShow.proc && sameViews(lastViews.current, nextViews) ? lastViews.current : nextViews), [nextViews, motionShow.proc]);
+
+  const lightPick = useMemo(() => {
+    const c = asmSel && (doc.components?.length ?? 0) > 1 ? doc.components!.find((x) => x.id === asmSel) : undefined;
+    return c ? { id: c.id, name: c.alias ?? c.name } : null;
+  }, [asmSel, doc.components]);
+  /** Zobrazení → Odlehčit (vlna 27): tytéž volby jako karta při sekání */
+  const lightEntries = (): RMenuEntry[] => {
+    const here = light.doc === docKeyNow;
+    return [
+      { id: "lv-motion", icon: "asmLight", label: tr("Při otáčení jen velké díly"), active: light.motion, hint: tr("U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý."), onClick: () => setLightView({ motion: !light.motion }) },
+      { id: "lv-std", icon: "hideComp", label: tr("Skrýt normálie"), active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
+      { id: "lv-focus", icon: "isolate", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
+      { divider: true },
+      { id: "lv-disk", label: tr("Uložit do počítače pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
+      { id: "lv-ask", icon: "asmLight", label: tr("Nabídnout pomoc, když se sestava seká"), active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
+    ];
+  };
 
   const asmPartInfo = useCallback(
     // jedna funkce materiálu a hmotnosti pro aplikaci, text i CLI (bom-model.ts – označení, třída v jazyce, normálie = třída pevnosti)
@@ -3140,7 +3189,7 @@ export function CadApp() {
       ...compMenu(c),
       meas,
       props,
-      ...COLOR_MENU((col) => setComp(c.id, { color: col ?? undefined }), tr("Barva komponenty")),
+      ...COLOR_MENU((col) => setComp(c.id, col ? recolor(c, col) : { color: undefined }), tr("Barva komponenty")),
     ];
   };
 
@@ -4651,6 +4700,7 @@ export function CadApp() {
         label: tr("Kamera"),
         big: 1,
         items: [
+          ...(isAsm ? [{ id: "light", label: tr("Odlehčit"), icon: "asmLight" as CadIconName, tone: "view" as Tone, active: light.motion || (light.doc === docKeyNow && (light.std || !!light.focus)), menu: lightEntries(), hint: tr("velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava") }] : []),
           { id: "fit", label: tr("Přizpůsobit"), icon: "fit", tone: "view", kbd: "F", onClick: () => vp.current?.fit() },
           { id: "persp", label: tr("Perspektiva"), icon: "perspective", tone: "view", active: !prefs.ortho, onClick: () => setPref("ortho", false) },
           { id: "ortho", label: tr("Pravoúhlá"), icon: "ortho", tone: "view", kbd: "P", active: prefs.ortho, onClick: () => setPref("ortho", true) },
@@ -5237,7 +5287,7 @@ export function CadApp() {
             {isAsm ? (
               <>
               {repick.panel}
-              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
+              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : viewLeaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
@@ -5304,6 +5354,9 @@ export function CadApp() {
                   onContext={vpContext}
                   onCursor={setCursor}
                   display={prefs.display}
+                  lightMotion={isAsm && light.motion}
+                  onMotionFrame={motionFrame}
+                  loading={isAsm && asmLoading > 0}
                   ortho={prefs.ortho}
                   section={section}
                   bodyColor={doc.color}
@@ -5349,6 +5402,7 @@ export function CadApp() {
             {/* Měření */}
             {measure && (
               <FloatPanel
+                winId="measure"
                 title={tr("Měření")}
                 icon="measure"
                 onClose={toggleMeasure}
@@ -5373,7 +5427,7 @@ export function CadApp() {
                 {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={fmtResultText(v, prefs)} strong={i === 0 && measureSel.length === 2} />)}
                 {measureRes && !measureOk && (
                   // model (nebo sestava) se od měření změnil – staré hodnoty se neukazují jako platné
-                  <div data-measure-stale className="mt-1 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
+                  <div data-measure-stale data-vystraha="pozor" className="mt-1 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
                     {tr("Neplatí – model se od měření změnil.")}
                     <button type="button" data-measure-recheck onClick={() => void runMeasure(measureSel)} className="mt-1 block w-full rounded border border-[#cfd6de] bg-white py-0.5 text-[12px] text-[#26303b] hover:bg-[#f3f6f9]">
                       {tr("Změřit znovu")}
@@ -5396,7 +5450,7 @@ export function CadApp() {
             )}
             {/* Inspektor entity */}
             {inspect && inspectOk && inspectOpen && !measure && !sketch && (
-              <FloatPanel end title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
+              <FloatPanel winId="info" tab={tr("Údaje")} end title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
                 {inspect.info.rows.map(([k, v], i) => (
                   <Row key={i} k={k} v={v} />
                 ))}
@@ -5421,7 +5475,7 @@ export function CadApp() {
 
             {/* Řez */}
             {section && !sketch && (
-              <FloatPanel title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} className="max-h-[calc(100%-96px)] overflow-y-auto">
+              <FloatPanel winId="section" tab={tr("Řez")} title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} className="max-h-[calc(100%-96px)] overflow-y-auto">
                 <SectionControls section={section} onChange={setSection} mesh={result?.mesh ?? null} assembly={isAsm ? asmViews : undefined} selection={selection} />
               </FloatPanel>
             )}
@@ -5437,7 +5491,15 @@ export function CadApp() {
             )}
             {core === "error" && (
               <div className="absolute inset-0 grid place-items-center bg-white/90">
-                <p className="max-w-sm text-center text-[14px]">{tr("CAD jádro se nepodařilo načíst. Zkuste prosím aktuální Chrome, Edge, Firefox nebo Safari.")}</p>
+                {coreRetry ? (
+                  <div data-core-offline role="status" className="max-w-sm px-4 text-center text-[14px]">
+                    <p className="font-semibold">{tr("CAD jádro se nestáhlo – chybí připojení k internetu")}</p>
+                    <p className="mt-1 text-[13px]">{tr("Jakmile připojení naskočí, načte se samo. Práce zůstala beze změny.")}</p>
+                    <button type="button" onClick={coreRetry} className="mt-3 min-h-11 rounded bg-brand px-4 font-semibold text-white hover:bg-brand-600">{tr("Zkusit znovu")}</button>
+                  </div>
+                ) : (
+                  <p className="max-w-sm text-center text-[14px]">{tr("CAD jádro se nepodařilo načíst. Zkuste prosím aktuální Chrome, Edge, Firefox nebo Safari.")}</p>
+                )}
               </div>
             )}
 
@@ -5489,7 +5551,7 @@ export function CadApp() {
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {techOpen && (
-              <FloatPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
+              <FloatPanel winId="techCond" title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
                   <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} sel={isAsm ? undefined : selFaces} />
                 </div>
@@ -5538,7 +5600,7 @@ export function CadApp() {
               />
             )}
             {isAsm && explode > 0 && (
-              <FloatPanel title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
+              <FloatPanel winId="explode" title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
                 <input type="range" title={tr("Jak daleko se díly sestavy od sebe rozestoupí")} min={0} max={3} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} className="w-full accent-[#E03930]" />
                 <Row k={tr("Rozložení")} v={`${Math.round(explode * 100)} %`} />
               </FloatPanel>
@@ -5549,12 +5611,14 @@ export function CadApp() {
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-14" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
-            {toast && <div data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
+            {isAsm && <LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} />}
+            {bigAsm && <SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} />}
+            {toast && <Notice base={56} watch={toast} data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</Notice>}
             {exportChk && (
-              <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
+              <Notice base={96} watch={exportChk} data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
                 <span>{exportChk.text}</span>
                 <button type="button" aria-label={tr("Zavřít")} className="ml-1 shrink-0 opacity-60 hover:opacity-100" onClick={() => setExportChk(null)}>×</button>
-              </div>
+              </Notice>
             )}
 
             {!sketch && prefs.showChips && (
@@ -5619,7 +5683,7 @@ export function CadApp() {
 
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
-            <CommandWindow over expand={mate?.compId === asmSel} onClose={() => setAsmSel(null)}>
+            <CommandWindow sheet={{ title: tr("Komponenta"), icon: "cube", tone: "create" }} over expand={mate?.compId === asmSel} onClose={() => setAsmSel(null)}>
               <CommandHead icon="cube" tone="create" title={tr("Komponenta")} name={doc.components.find((c) => c.id === asmSel)!.name} onClose={() => setAsmSel(null)} />
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <AsmProps
@@ -5667,7 +5731,7 @@ export function CadApp() {
             </CommandWindow>
           )}
           {(active || (sketch && sketchSel && tool === "select")) && ( /* při kreslení a úpravách skici okno entity nezavazí */
-            <CommandWindow over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
+            <CommandWindow sheet={{ title: active ? featureLabel(active) : tr("Entita skici"), icon: active ? featureIcon(active) : "sketch", tone: ((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone }} over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
               <CommandHead icon={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} title={active ? featureLabel(active) : tr("Entita skici")} name={active?.name} onName={(name) => active && updateFeature(active.id, { name })} onClose={() => (active ? cancelEdit() : setSketchSel(null))} peek={active ? formPeek !== null : undefined} onPeek={() => setFormPeek(formPeek === null ? "" : null)}>
                 {active && (refPick || formPeek !== null) && <CommandOk small onOk={okEdit} missing={!!featureMissingInput(active)} wait={okWait === active.id} />}
               </CommandHead>
@@ -5678,11 +5742,11 @@ export function CadApp() {
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
-                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
+                    <p data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
+                    <p data-form-warning data-vystraha="pozor" className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
                   ) : formUnknown && formLast?.ok === false ? (
-                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
+                    <p data-form-last data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}

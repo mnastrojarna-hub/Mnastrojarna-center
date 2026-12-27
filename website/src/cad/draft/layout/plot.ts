@@ -20,6 +20,7 @@ import { extents } from "../status";
 import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
 import type { DViewport } from "./types";
+import { penColor } from "../w27vykres2d/pen";
 import { ratioLabel, unitMm, vpPolygon, vpXf } from "./util";
 
 export type RGB = [number, number, number];
@@ -36,7 +37,8 @@ export type PlotItem =
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
 export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string; /** U108: počet viditelných objektů modelu, které přesahují papír (oříznuté / vynechané) */ outside?: number };
-export type PlotStyle = "color" | "mono" | "gray";
+/** `ctb` = tabulka stylů tisku načtená do výkresu (w27vykres2d/ctb.ts); bez ní jako barevně */
+export type PlotStyle = "color" | "mono" | "gray" | "ctb";
 export type PlotOpts = {
   style?: PlotStyle;
   /** tisknout tloušťky objektů (jinak všechny 0,1 mm) */
@@ -306,9 +308,11 @@ function emitEntity(c: Ctx, e0: DraftEntity, fr: Frame) {
   const e = fr.layer0 && e0.layer === "0" ? ({ ...e0, layer: fr.layer0 } as DraftEntity) : e0;
   if (e.type === "viewport") return emitViewport(c, e as DViewport, fr);
   if (!isVisible(c.model, e)) return;
-  const st = resolveStyle(c.model, e, fr.byBlock);
-  if (!st.plot) return;
-  const color = plotColor(st.color, c.style);
+  const st0 = resolveStyle(c.model, e, fr.byBlock);
+  if (!st0.plot) return;
+  const pen = c.style === "ctb" && typeof st0.color === "number" ? c.model.ctb?.pens[st0.color] : undefined;
+  const st = pen?.lw ? { ...st0, lineweight: pen.lw } : st0;
+  const color = penColor(pen, plotColor(st.color, c.style));
   const prims = e === e0 ? entityPrims(e, c.kctx) : (kindOf(e)?.prims(e, c.kctx) ?? []);
   for (const p of prims) emitPrim(c, e, p, fr, st, color);
 }
