@@ -121,6 +121,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "thread.tip-tangent": A("konec závitu se dotýká hrany: zkrať závit nebo přidej zápich / sražení", "thread"),
   "thread.no-reach": A("závit nedosáhne zadané délky: uprav délku nebo hloubku díry", "thread"),
   "thread.wrong-side": A("závit je na nesprávné straně plochy: vnitřní závit v díře zapiš s volbou vnitřní, vnější na válci bez ní (závit M8 délka 10 vnitřní v 0 0 10)", "thread"),
+  "hole.start-inside": A("díra začíná uvnitř materiálu a bere i kus nad bodem: zadej bod na povrchu, odkud se vrtá (bez z = povrch), při vrtání zespodu obrať směr", "feat"),
   "thread.pitch-nonstandard": A("stoupání není normalizované: použij normalizované stoupání ISO, nebo výjimku zapiš výslovně (přísně kromě thread.pitch-nonstandard)", "thread"),
   "feature.unverified": A("prvek nebyl ověřen stavbou: spusť stav nebo kontrola přesně; do té doby NEOVĚŘENO", "feat"),
   "feature.unchecked": A("platnost tělesa po prvku nekontrolována: kontrola přesně; do té doby NEOVĚŘENO", "feat"),

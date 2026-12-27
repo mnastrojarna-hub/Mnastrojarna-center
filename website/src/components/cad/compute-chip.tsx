@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { cad, type CadProgress } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { onOpenProgress, openProgress } from "@/cad/w26vykon/open-progress";
+import { drawStepText } from "@/cad/w27velky/progress";
 import { buildWatchNow } from "./build-watch";
 
 /** kolo 17f (majitel: „vždy nějaký loading, ať to nevypadá jako seklé“): ukazatel už po 0,3 s */
@@ -28,6 +29,7 @@ export function progressLabel(p: CadProgress): string {
   // kroky uvnitř převodu STEP (bod 22h kolo 7, formats/export.ts writeStepFile): přenos tvaru / zápis textu / čtení souboru
   if (p.op === "export" && p.phase === "feature") return tr("Export – krok {0}/{1} převodu{2}", p.index + 1, p.total, p.name ? ` (${p.name})` : "");
   if ((p.op === "validity" || p.op === "exportStats") && p.phase === "feature") return tr("Přesná kontrola: plocha {0}/{1}", p.index + 1, p.total);
+  if (p.op === "drawing" && p.phase === "feature" && p.type) return drawStepText(p.type, p.index, p.total);
   if (p.phase === "feature") return tr("Počítám prvek {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   if (p.phase === "mesh") return tr("Počítám síť modelu…");
   if (p.op === "drawing") return tr("Počítám pohledy výkresu…");

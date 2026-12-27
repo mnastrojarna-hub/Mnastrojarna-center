@@ -146,7 +146,8 @@ async function exportFlat(api: ExtActionApi, kind: "dxf" | "svg") {
     const h = Math.round((lay.bbox[1][1] - lay.bbox[0][1]) * 10) / 10;
     api.flash(lay.warnings.length ? tr("Rozvin uložen ({0} ohybů). Upozornění: {1}", lay.bends.length, lay.warnings[0]) : lay.forms.length ? tr("Rozvin uložen – {0} ohybů, {1} × {2} mm. Omezení: {3} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje.", lay.bends.length, w, h, lay.forms.length) : tr("Rozvin uložen – {0} ohybů, {1} × {2} mm.", lay.bends.length, w, h));
   } catch (e) {
-    api.flash((e as Error).message);
+    // zastavený rozvin: okno s důvodem, které zůstane, dokud ho člověk nezavře (soubor nevznikl)
+    api.notice(tr("Rozvin"), (e as Error).message);
     reportGuiError("model.sheetmetal-flat", e);
   }
 }
@@ -161,7 +162,8 @@ registerExtUi("sheet.table", {
       const lay = await layoutFromDoc(api.doc);
       api.notice(tr("Tabulka ohybů"), bendTable(lay));
     } catch (e) {
-      api.flash((e as Error).message);
+      // zastavený rozvin: okno s důvodem, které zůstane, dokud ho člověk nezavře (soubor nevznikl)
+      api.notice(tr("Rozvin"), (e as Error).message);
       reportGuiError("model.sheetmetal-table", e);
     }
   },

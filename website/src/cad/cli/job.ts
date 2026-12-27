@@ -17,6 +17,7 @@
  * `engine/files.ts` (`writeDocFormat`: STEP s kontrolou znovunačtením, jedno PDF všech listů včetně výkresů dílů
  * z komponent sestavy, .mncad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
  */
+import { drawStepText } from "../w27velky/progress";
 import { pairStoreIn } from "../w26pohyb/pair-store";
 import { attachAgentState } from "../engine/agent-state";
 import fs from "node:fs";
@@ -604,7 +605,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
   const stopProgress = st.kernel.onProgress((p) => {
     // fáze sítě se jmenuje (dřív „build 3/2“ – index za posledním prvkem)
-    if (p && p.phase !== "start") post({ t: "progress", id, op: p.op, index: p.index, total: p.total, name: p.name, ...(p.phase === "mesh" ? { phase: "mesh" } : {}) });
+    if (p && p.phase !== "start") post({ t: "progress", id, op: p.op, index: p.index, total: p.total, name: p.op === "drawing" && p.type ? drawStepText(p.type, p.index, p.total) : p.name, ...(p.phase === "mesh" ? { phase: "mesh" } : {}) });
   });
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();

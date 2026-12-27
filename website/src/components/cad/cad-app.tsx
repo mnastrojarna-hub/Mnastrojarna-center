@@ -893,6 +893,10 @@ export function CadApp() {
     const first = !d.drawings?.length;
     const r = addDrawing(d);
     if (first) r.doc.drawings![0] = { ...r.doc.drawings![0], options: firstSheetOptions() as unknown as Record<string, unknown> };
+    // vlna 27: velká sestava s podsestavami – kusovník a pozice nového listu po podsestavách (w27velky/bom-auto.ts)
+    const lvl: BomLevel = bomFlat ? "parts" : "subs";
+    const big = bomAt ? (await import("@/cad/w27velky/bom-auto")).bomAuto(d, {}, { ...bomAt(lvl), level: lvl, atLevel: bomAt }).level : undefined;
+    if (big) r.doc.drawings = r.doc.drawings!.map((s) => (s.id === r.sheetId ? { ...s, options: { ...s.options, bomLevel: big } } : s));
     commit(r.doc);
     activeSheet.set(r.sheetId);
     if (!first) flash(tr("Nový výkres „{0}“ – mezi výkresy dílu přepnete v liště listů výkresu.", r.name));
@@ -3589,7 +3593,9 @@ export function CadApp() {
       const k = [0, 1, 2].reduce((a, b) => (Math.abs(n[b]) > Math.abs(n[a]) ? b : a), 0);
       const axis = (["X", "Y", "Z"] as const)[k];
       const round = (v: number) => Math.round(v * 100) / 100;
-      updateFeature(active.id, { position: point.map(round) as [number, number, number], axis, flip: n[k] < 0 } as Partial<Feature>);
+      // šikmá plocha (příruba pod 45°): vrtá se kolmo k ní, ne podle nejbližší osy – šikmá díra by v ohnutém plechu neseděla
+      const dirDef = Math.abs(n[k]) < 0.99999 ? { kind: "vector" as const, v: n.map((c) => Math.round(c * 1e6) / 1e6) as [number, number, number] } : undefined;
+      updateFeature(active.id, { position: point.map(round) as [number, number, number], axis, flip: !dirDef && n[k] < 0, dirDef } as Partial<Feature>);
     }
   };
 

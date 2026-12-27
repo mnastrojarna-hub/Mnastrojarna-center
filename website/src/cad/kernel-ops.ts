@@ -20,6 +20,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
+import { onDrawStep } from "./w27velky/progress";
 import { dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
@@ -52,6 +53,7 @@ import { memoryFailure } from "./w25step19/kernel-memory";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
@@ -134,6 +136,7 @@ export const KEEP_SPLIT = 64 * 1048576;
 export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise<void> {
   /** průběh stavby: právě počítaný prvek (zpráva bez `ok` – odpověď na požadavek přijde až po dokončení) */
   const progressTo = (id: number) => (p: BuildProgress) => post({ id, progress: p });
+  let offStep: (() => void) | undefined;
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
@@ -506,6 +509,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // vlna 26 N20-08: průběh po plochách (n z N) – dřív minuty beze změny
         reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {})));
         break;
+      case "sheetFlat":
+        reply(post, m, await kernelLayout(m.doc));
+        break;
       case "unroll":
         reply(post, m, await unrollOfDoc(m.doc, m.faces, m.opts));
         break;
@@ -513,6 +519,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
+        // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)
+        offStep = onDrawStep((type, index, total) => post({ id: m.id, progress: { phase: "feature", type, index, total } }));
         // těleso se přestaví jen při změně geometrie (razítko, název, materiál, poznámky těleso nemění – ty jsou rychlé)
         // závity se kreslí zjednodušeně (kružnice + označení) – modelované šroubovice se pro výkres potlačí (jejich přesná projekce trvá minuty);
         // pružiny zjednodušeně podle ISO 2162-1 (obal vinutí + osy drátu), volba listu „pružiny plně“ kreslí šroubovici
@@ -606,6 +614,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       return post({ id: m.id, ok: false, error: fatal, fatal: true });
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
+  } finally {
+    offStep?.();
   }
 }
 

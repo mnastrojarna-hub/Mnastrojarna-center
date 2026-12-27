@@ -817,7 +817,9 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
   `surf.helixSweep`, `weld.member` bez `separate`); rovina `plane=XY|XZ|YZ offset=…` nebo odkazem `planeDef={…}` (má
   přednost). `all=ano` = všechny dřívější prvky s nástrojem KROMĚ toho, který těleso založil (zrcadlený základ by zaplnil
   dřívější kapsy a díry), jen když nic jiného není, zrcadlí se zakládající prvky (jako ruční výběr); celé těleso zrcadlí `zrcadlit`. `adv.dome` s `radius=0` bere poloměr k vnějšímu obrysu
-  plochy (díry se nepočítají); kopule celá nad dírou / mimo plochu skončí chybou. `sheet.unfold` hlásí ⚠, co rozvin vynechal.
+  plochy (díry se nepočítají); kopule celá nad dírou / mimo plochu skončí chybou. `sheet.unfold`, `akce sheet.dxf`
+  i `akce sheet.svg` mají na místě i otvory z `díra`, `vysunout … ubrat`, `pole` a `zrcadlit`: v základně, v přírubě i přes ohyb (tam podle
+  neutrálního vlákna, s ⚠). Co rozvinout nejde (slepá nebo šikmá díra, vrták podél příruby, přidaný materiál), výstup zastaví ✗ „Rozvin zastaven“ a soubor nevznikne.
 - Prvky `adv.varFillet`, `adv.fullRound`, `adv.chamfer2`, `adv.curvePattern`, `adv.fillPattern` a `adv.holesAtPoints` jsou
   starší duplicity – na pásu karet už nejsou, staré dokumenty i `prvek …` je dál postaví. Pro nové díly použijte
   vestavěné `zaoblit` (druh R1 → R2 / plný), `srazit` (D1 × D2 / D × úhel), `pole` (po křivce / výplň / podle skici) a `díra`.
@@ -2571,6 +2573,12 @@ díly. Změna úrovně pozice přečísluje, proto ruční posuny, zámky a při
 `výkres export pdf doc` (hlavní list, podsestavy a díly v jednom PDF). List po podsestavách bez výkresu podsestavy =
 `drawing.asm-incomplete`. V okně výkresu: panel „Pozice a překryvy“ › „Řádky a pozice“. Sloupec „Hmotnost/ks“ je vždy na 1 kus.
 
+**Velká sestava** (vlna 27): `výkres auto` i první list sestavy s více než 60 řádky kusovníku a s podsestavami dostane kusovník a
+pozice po podsestavách a řekne to v protokolu; všechny díly = `výkres kusovník díly` a znovu `výkres auto` (dlouhý kusovník jde na
+samostatný list „Kusovník“). Ruční volba úrovně nebo umístění platí. Řádek „pozice a kusovník souhlasí: řádků N, kusů M“ (`výkres auto`,
+`výkres stav`) = každá pozice na listu je v kusovníku a obráceně a počty odpovídají výskytům v modelu; „nesouhlasí“ vyjmenuje rozdíly –
+list nepředávejte. Od 100 těles se promítá každý díl jednou; postup vypisuje `--progress`. Sestavu 1 900 těles nakreslí CLI asi za minutu.
+
 Kontrola překryvů celého listu (`výkres stav` řádek „Překryvy na listu“, konec běhu ⚠ `drawing.overlap` s počtem a radou,
 řádek D `overlaps=` jen po kontrole všech listů): balónek × balónek / text / tabulka / rám / geometrie pohledu, odkazová
 čára × balónek, text × text (kóty × kóty), text × geometrie, tabulka × pohled, text přes rám. „Překryvy 0“ znamená, že
@@ -3790,6 +3798,7 @@ třídí. Nejčastější:
 | `clash.guide` ℹ | `pohyb vůle pohyblivé`: dvojice drží v dotyku přímo vazba (čep v díře, deska na desce) – vůle 0 je zadaná, limit se na ni nepoužije | průnik ukáže `pohyb kolize`; dvojici zadanou jménem (`pohyb vůle "A" "B"`) limit posuzuje vždy |
 | `clash.clearance` ⚠ / `clash.uncertain` ⚠ / `clash.discrete` ℹ | vůle sledované dvojice pod limitem `pohyb vůle … min L` / kolize mezi polohami nepotvrzeny (dotyk bez objemu při natáčení, mez zjemnění) / kolize kontrolovány jen v polohách (`pohyb kolize diskrétně`) | vůle: místo a kroky v textu, `pohyb krok N`; nepotvrzeno: jemnější kroky `pohyb kroky N`; diskrétně: `pohyb kolize spojitě` |
 | `feature.warning` ⚠ / `feature.failed` ✗ / `feature.unverified` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
+| `hole.start-inside` ⚠ | `díra` začíná uvnitř materiálu: odebere i kus nad bodem (délka = poloměr díry nebo zahloubení) – text říká kolik | zadej bod na povrchu, odkud se vrtá (bez z = povrch); zespodu obrať směr (`směr 0 0 1`) |
 | `thread.tip-tangent` / `thread.no-reach` / `thread.wrong-side` / `thread.pitch-nonstandard` ⚠ | závit: špička profilu tečná k povrchu, drážka celá v materiálu (skrytý kanál), drážka ústí do povrchu jen špičkou, stoupání mimo ISO 261 – text = hláška prvku | `přísně kromě thread.pitch-nonstandard` |
 | `geom.exact-invalid` ⚠ | přesná kontrola platnosti před exportem STEP / BREP našla vadné plochy | |
 | `out.reload-invalid` ✗ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde úplnou přesnou kontrolou platnosti (rozhoduje soubor, jak ho načte příjemce – od vlny 24 kolo 4 chyba, ne ⚠ ani ✓; týž kód dá `kontrola přesně step`; má přednost před ⚠ `out.free-surfaces`, údaj o volných plochách je pak v témže řádku, u souboru jen z ploch je údaj o vadných plochách v řádku ✗ `out.no-solid`); příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí by prošel s tolerancí do meze → „příčina: STEP nenese tolerance hran …“ (soubor sám přesto ✗), (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); soubor se nezapíše ani nevrátí jako data (žádný řádek F). Přísný režim může navíc zastavit celý běh | opravte model nebo použijte `export step bez kontroly` výslovně pro diagnostiku v cílovém CADu |

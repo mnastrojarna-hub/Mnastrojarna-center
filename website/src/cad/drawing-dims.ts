@@ -1033,6 +1033,15 @@ function findArc(v: PV, c: Vec2, rad: number): { mid: Vec2; out: Vec2 } | null {
 
 // ---------------------------------------------------------------- díry (popisy + polohy)
 
+/** Normála plechu rozvinutého až za dírou `f` (null = díl se po ní nerozvíjí). */
+function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
+  const i = doc.features.indexOf(f);
+  const on = (x: Feature, ext: string) => x.type === "ext" && x.ext === ext && !x.suppressed;
+  if (i < 0 || !doc.features.slice(i + 1).some((x) => on(x, "sheet.unfold"))) return null;
+  const base = doc.features.find((x) => on(x, "sheet.base"));
+  const sk = base?.type === "ext" ? doc.features.find((x) => x.id === base.data.sketchId) : undefined;
+  return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
+}
 type HoleInst = { line: GAxis; head: number };
 type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number };
 
@@ -1046,9 +1055,9 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
   const groups = new Map<string, HoleGroup>();
   const claimed = new Set<GCyl>();
   for (const f of holes) {
-    const dir = holeDir(f);
+    let dir = holeDir(f);
     const rd = holeR(f);
-    const cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-4 && !claimed.has(x));
+    let cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-4 && !claimed.has(x));
     const exp = featureInstances(c.doc, f);
     const lines: GAxis[] = [];
     // vlna 27 (UK27-02): slepé díry proti sobě na společné ose (M8 z obou čel) – každá skupina si bere válec nejbližší svému
@@ -1065,7 +1074,14 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       if (!lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
       for (const h of on) if (!(f.depth > 0) || h.d <= on[0].d + f.depth + 1e-3) mine.add(h.x);
     }
-    for (const x of cands) if (mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
+    // rozvinutý plech (prvek Rozvinout až za dírou): díra z příruby leží v rovině plechu jinde a jiným směrem než v zadání
+    const flat = lines.length ? null : unfoldNormal(c.doc, f);
+    if (flat) {
+      dir = flat;
+      cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, flat)) - 1) < 1e-4 && !claimed.has(x));
+      for (const x of cands) if (!lines.some((l) => sameAxis(l, x, tol))) lines.push({ dir: x.dir, p: x.p });
+    }
+    for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
       c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
