@@ -124,7 +124,9 @@ describe("B3: povrch tělesa v místě každé polohy (jádro)", () => {
     const h = doc.features.find((f): f is HoleF => f.type === "hole")!;
     expect(pts(h)).toEqual([[10, 10, 40], [30, 10, 30], [30, 30, 5]]);
     const res = await buildDoc(doc);
-    expect(res.status.every((s) => s.ok && !s.warning), JSON.stringify(res.status)).toBe(true);
+    expect(res.status.every((s) => s.ok), JSON.stringify(res.status)).toBe(true);
+    // třetí díra začíná uvnitř materiálu: odebere i 2,5 mm nad bodem a řekne to (dřív tiše)
+    expect(res.status.map((s) => s.warning).filter(Boolean)).toEqual([expect.stringMatching(/Bod díry \[30; 30; 5\] leží uvnitř materiálu – díra odebrala i 2,5 mm nad ním/)]);
     const full = 40 * 40 * 30 + 20 * 40 * 10;
     // díra od z = 5 uvnitř materiálu má nad bodem krátký nástup = poloměr díry (jádro, build.ts holeToolAt) → 5 + 2,5
     expect(full - res.metrics!.volume).toBeCloseTo(PI * 2.5 * 2.5 * (40 + 30 + 5 + 2.5), 3);

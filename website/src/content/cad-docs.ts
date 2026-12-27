@@ -470,6 +470,7 @@ export const CAD_DOCS: DocSection[] = [
         "**Základní plech** z uzavřené skici; **Ohyb z hrany** (`Shift+F`) s délkou, úhlem a polohou; **Lem** podél hrany; **Ohyb podle čáry** ve skice.",
         "**Výřez** skicou skrz plech, **Rohová úleva**, **Prolis (žebro)** pro vyztužení.",
         "**Rozvinout** zobrazí rozvinutý tvar s čarami ohybů; **Rozvin → DXF / SVG** exportuje obrys (hladina OBRYS) a ohyby pro výrobu; **Tabulka ohybů** vypíše úhly, poloměry a odpočty.",
+        "Otvory zadané **Dírou**, **Vysunutím** (ubrat), **Polem** nebo **Zrcadlením** jsou v rozvinu na svém místě – v základně, v přírubě i přes ohyb. Co rozvinout nejde (slepá nebo šikmá díra, vrták podél příruby), rozvin zastaví a řekne proč; nikdy to tiše nevynechá.",
       ] },
       { t: "h3", text: "Stáčené tvary: trychtýř, koleno, koule, váza" },
       { t: "p", text: "Karta **Plech → Stáčený tvar** je průvodce pro klempíře. Vyberete obrázek tvaru, vyplníte rozměry a hned vidíte dvě věci: hotový tvar a rovný plech, ze kterého se stočí. Posuvníkem plech plynule stočíte a zase rozvinete. Umí válec i šikmo seříznutý, kužel, trychtýř, výstředný kužel, čtverec na kruh, přechod dvou libovolných tvarů, koleno ze segmentů, odbočku trubky s otvorem, kalhotový kus, kouli a vázu podle tabulky výšek a průměrů nebo podle čáry ze skici." },

@@ -14,7 +14,7 @@ import { noteFeatureWarning } from "../feature-notes";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
 import type { Ref } from "../refs";
 import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
-import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flatLayout, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
+import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -576,22 +576,7 @@ registerExt({
   params: [],
   build: async (_d, ctx) => {
     const r = await rep();
-    const { buildShape, planeOf } = await bld();
-    const cache = new Map<number, Shape | null>();
-    const resolve = async (fi: number, ei: number): Promise<EdgeGeom | null> => {
-      if (!cache.has(fi)) cache.set(fi, (await buildShape(ctx.doc, fi - 1)).body);
-      const b = cache.get(fi);
-      if (!b) return null;
-      const e = b.edges[ei];
-      if (!e || e.geomType !== "LINE") return null;
-      return { a: vt(e.startPoint), b: vt(e.endPoint) };
-    };
-    const resolveFace = async (fi: number, fx: number) => {
-      if (!cache.has(fi)) cache.set(fi, (await buildShape(ctx.doc, fi - 1)).body);
-      const f = cache.get(fi)?.faces[fx];
-      if (!f || f.geomType !== "PLANE") return null;
-      return { origin: vt(f.center), normal: norm(vt(f.normalAt(f.center))) };
-    };
+    const { planeOf } = await bld();
     // referenční bod tvářecího nástroje (QA3-U37) – přes odkazy jádra; nevyřešený = přibližně z otisku
     const resolvePoint = (ref: unknown) => {
       try {
@@ -600,7 +585,8 @@ registerExt({
         return null;
       }
     };
-    const lay = await flatLayout(ctx.doc, resolve, ctx.index, resolveFace, resolvePoint);
+    const { kernelLayout } = await import("./sheetmetal-flat-kernel");
+    const lay = await kernelLayout(ctx.doc, ctx.index, resolvePoint);
     // co rozvin vynechal (úleva ohybu, prolisy, neplechové prvky…), ohlásí varování u prvku – ne tichý ✓ (hlásí se až po
     // vnořených stavbách výše, které hlášky průběžně vybírají)
     for (const w of lay.warnings) noteFeatureWarning(w);
@@ -614,7 +600,7 @@ registerExt({
       try {
         dr = dr.cut(toPen(h));
       } catch {
-        /* díra mimo obrys */
+        throw new Error(tr("Rozvin zastaven – otvor se do plochého dílu nepodařilo vyříznout. Zkontrolujte, že otvory leží v obrysu a nepřekrývají se."));
       }
     }
     const plane = planeOf(lay.basePlane);

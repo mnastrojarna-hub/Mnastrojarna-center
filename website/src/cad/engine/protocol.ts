@@ -245,6 +245,7 @@ const SIMILAR: Readonly<Record<string, { label: string; numbers: boolean }>> = {
   "thread.tip-tangent": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.no-reach": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.wrong-side": { label: "{0} prvků: {1} – „{2}“", numbers: false },
+  "hole.start-inside": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.pitch-nonstandard": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "feature.failed": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "drawing.warning": { label: "{0} listů: {1} – „{2}“", numbers: true },

@@ -425,12 +425,10 @@ Prvek rozšíření {0} je už zaregistrovaný.	Das Erweiterungs-Feature {0} ist
 Nejdřív vytvořte Základní plech (karta Plech).	Erstellen Sie zuerst ein Grundblech (Registerkarte Blech).
 Ohyb {0}: {1}° {2}, R{3}, BA {4} mm	Biegung {0}: {1}° {2}, R{3}, BA {4} mm
 Ohyb {0}: úhel {1}°, {2}, vnitřní R {3} mm, délka osy {4} mm, BA {5} mm	Biegung {0}: Winkel {1}°, {2}, Innen-R {3} mm, Achslänge {4} mm, BA {5} mm
-Prvek „{0}“ není plechový – v rozvinu je vynechán.	Das Feature „{0}“ ist kein Blech-Feature – in der Abwicklung wird es ausgelassen.
 Skica ohybu musí obsahovat úsečku (čáru ohybu).	Die Biegeskizze muss eine Linie (Biegelinie) enthalten.
 Skica plechu neobsahuje uzavřený profil.	Die Blechskizze enthält kein geschlossenes Profil.
 Základní plech nemá přiřazenou skicu.	Dem Grundblech ist keine Skizze zugewiesen.
 {0} - rozvin, plech t={1} mm	{0} - Abwicklung, Blech t={1} mm
-{0}: bez skici – vynechán.	{0}: ohne Skizze – ausgelassen.
 {0}: bod úlevy neleží na plechu – vynechán.	{0}: der Freistichpunkt liegt nicht auf dem Blech – ausgelassen.
 {0}: hrana neleží na rovné ploše plechu.	{0}: die Kante liegt nicht auf einer ebenen Blechfläche.
 {0}: hranu ohybu se nepodařilo určit – otevřete prvek a vyberte hranu znovu.	{0}: die Biegekante konnte nicht ermittelt werden – öffnen Sie das Feature und wählen Sie die Kante erneut.
@@ -439,7 +437,6 @@ Základní plech nemá přiřazenou skicu.	Dem Grundblech ist keine Skizze zugew
 {0}: ohyb lze založit jen na celé rovné hraně obrysu plechu (ne na oblouku ani části hrany).	{0}: eine Biegung ist nur auf einer ganzen geraden Konturkante des Blechs möglich (nicht auf einem Bogen oder Kantenteil).
 {0}: prolis se v rozvinu nezobrazuje (tvářený prvek).	{0}: die Sicke wird in der Abwicklung nicht dargestellt (Umformelement).
 {0}: vyberte skicu s čárou ohybu.	{0}: wählen Sie eine Skizze mit der Biegelinie.
-{0}: výřez neleží na rovné ploše plechu – v rozvinu vynechán.	{0}: der Ausschnitt liegt nicht auf einer ebenen Blechfläche – in der Abwicklung ausgelassen.
 {0}: výřez zasahuje mimo obrys – v rozvinu je zobrazen jako samostatná křivka.	{0}: der Ausschnitt reicht über die Kontur hinaus – in der Abwicklung als eigene Kurve dargestellt.
 {0}: čára ohybu musí ležet na ploše plechu (skica na ploše nebo rovině plechu).	{0}: die Biegelinie muss auf der Blechfläche liegen (Skizze auf der Fläche oder Ebene des Blechs).
 Žádné ohyby – díl je rovný plech.	Keine Biegungen – das Teil ist ein ebenes Blech.
