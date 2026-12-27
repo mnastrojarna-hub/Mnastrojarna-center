@@ -119,7 +119,8 @@ const step = async (name, p, fn) => {
       ok(await addH7(p), '01: tlačítko Tol. u „Ø10 skrz“ a H7 z nabídky');
       await p.waitForTimeout(2500);
       const ws = await p.locator('[data-drawing-workspace]').innerText();
-      ok(/odsunuto bez překryvu/.test(ws), `01: hláška o odsunutí popisu („${(ws.match(/[^\n]*odsunuto[^\n]*/) || [''])[0]}“)`);
+      // popis se odsouvá, jen když by se s něčím kryl; od vlny 27 se do pohledu vejde
+      ok(/odsunuto bez překryvu/.test(ws) || !(await p.locator('[data-drawing-overlap]').count()), `01: popis s H7 je bez překryvu, případné odsunutí má hlášku („${(ws.match(/[^\n]*odsunuto[^\n]*/) || [''])[0]}“)`);
       const after = await sheetText(p);
       ok(/Ø10H7 skrz/.test(after) && /\+0,015/.test(after), '01: na listu „Ø10H7 skrz (+0,015/0)“');
       ok(!(await p.locator('[data-drawing-overlap]').count()), `01: po H7 žádný ⚠ překryv na listu (${await p.locator('[data-drawing-overlap]').first().innerText().catch(() => '–')})`);

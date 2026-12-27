@@ -108,8 +108,11 @@ const drag = async (p, dy) => {
     ok((await K.feats(p)).length === 4, 'kvádr přidaný na šířku je v modelu');
     await K.run(p, 'výkres auto');
     await K.idle(p);
-    await p.locator('[data-lista-vse]').first().tap({ timeout: 60000 }); // vytížený stroj dopočítává výkres
-    await p.locator('[data-family-member="drawing"], [data-family-strip] button').filter({ hasText: /Výkres/ }).first().tap();
+    // `výkres auto` list podle nastavení rovnou otevře; jinak kartou „Výkres“ v řádku dokumentu
+    if (!(await p.locator('[data-drawing-workspace]').isVisible().catch(() => false))) {
+      await p.locator('[data-lista-vse]').first().tap({ timeout: 60000 });
+      await p.locator('[data-family-member="drawing"], [data-family-strip] button').filter({ hasText: /Výkres/ }).first().tap();
+    }
     await p.locator('[data-drawing-workspace]').waitFor();
     await p.waitForTimeout(1500);
     const d = p.locator('[data-drawing-workspace]');
