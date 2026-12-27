@@ -4,7 +4,6 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
-import { threadMarksOf } from "./w26vykres/thread-marks";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
@@ -14,6 +13,8 @@ import { buildDoc, buildShape, cachedSteps, clearBuildCache, faceInfo, type Buil
 import { faceOwner } from "./face-owner";
 import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
+import { drawingMeta } from "./drawing-meta";
+import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
@@ -37,15 +38,9 @@ import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { fileSource, type ByteSource } from "./w26vykon/byte-source";
 import { perfMark } from "./perf-log";
-import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
+import { springOnlyBodies } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
-import { asmWeldMarks } from "./asm-weld";
 import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
-import { pmiMarksOf } from "./pmi-marks";
-import { techPmi, techRowsOf } from "./w26vyroba/tech-table";
-import { springDrawTables } from "./drawing-springtable";
-import { isSpringExt } from "./springs/registry";
-import { drawingGearTables } from "./gears/data";
 import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
@@ -533,35 +528,15 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!body) throw new Error(tr("Model je prázdný."));
         // Chytré kóty: list bez zapečených kót (s místem navíc) + plán kót podle prvků jako upravitelné poznámky (cad/drawing-dims.ts)
         const smart = m.opts?.dimensions === "smart" && dd.kind !== "assembly";
-        // poznámky k plechu (křížový zlom) do patičky – z dokumentu, pokud je volající nedodal
-        let meta: DrawingMeta = m.meta.formNotes ? m.meta : { ...m.meta, formNotes: formNotesOfDoc(m.doc) };
+        let meta: DrawingMeta = m.meta;
         // značky svarů ISO 2553 z 3D svarů (stav prvků po stavbě – mezipaměť stavby) – drawing-welds.ts
         if (!meta.welds && hasWelds(dd)) meta = { ...meta, welds: weldMarksOf(dd, (await buildShape(dd)).status) };
-        // značky svarů sestavy (U12, `sestava svar` – cad/asm-weld.ts): místo spoje v souřadnicích komponenty A → svět sestavy
-        if (!meta.welds && m.doc.kind === "assembly" && m.doc.asmWelds?.length) meta = { ...meta, welds: asmWeldMarks(m.doc) };
-        // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – výkres je bere z modelu, ne z poznámek listu
-        if (!meta.pmi && m.doc.functional?.some((x) => x.kind === "note" || x.kind === "treatment")) meta = { ...meta, pmi: pmiMarksOf(m.doc) };
-        // technické podmínky (vlna 26, N19-19a): tabulka na 1. listu výkresu (nebo podle volby), k plochám odkazy „TP n“
-        if (!meta.tech && m.opts?.techTable !== false && (m.opts?.techTable || m.opts?.techOnly || m.opts?.techPlace || (meta.sheetIndex ?? 1) <= 1)) {
-          const rows = techRowsOf(m.doc);
-          if (rows.length) meta = { ...meta, tech: rows, ...(m.opts?.techOnly ? {} : { pmi: [...(meta.pmi ?? []), ...techPmi(m.doc)] }) };
-        }
-        // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
-        // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
-        if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
-        // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
-        if (dd.kind !== "assembly" && m.doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
-        // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
-        if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
-        // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)
-        if (!meta.springs && springs === "simple") {
-          const marks = springMarksOf(dd);
-          if (marks.length) meta = { ...meta, springs: marks };
-        }
-        // závity podle ISO 6410-1 (vlna 26, w26vykres/threads.ts): tenké čáry druhého průměru v pohledech i v řezu
-        if (!meta.threadMarks) {
-          const marks = threadMarksOf(m.doc);
-          if (marks.length) meta = { ...meta, threadMarks: marks };
+        // poznámky, svary sestavy, technické podmínky, tabulky a značky závitů z dokumentu (drawing-meta.ts)
+        meta = drawingMeta(m.doc, dd, meta, m.opts);
+        if (tapeRecording()) {
+          tapeBody(body);
+          for (const [id, s] of Object.entries(extra)) tapeBody(s, id);
+          taped(body, "meta.marks", () => ({ springs: meta.springs, threadMarks: meta.threadMarks }));
         }
         // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
         const bare = m.opts?.section || m.opts?.cuts?.length || m.opts?.brokenOut?.length ? withoutRibs(dd) : null;

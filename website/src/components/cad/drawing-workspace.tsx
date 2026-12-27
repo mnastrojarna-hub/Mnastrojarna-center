@@ -63,6 +63,7 @@ import { SheetAside } from "./bottom-sheet";
 import { levelExtras, levelOf, switchLevel, switchSheets, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { bomAuto } from "@/cad/w27velky/bom-auto"; // vlna 27: výkres velké sestavy
 import { BIG_SOLIDS } from "@/cad/w27velky/progress";
+import { readySheet } from "@/cad/w27ukazky/ready"; // vlna 27: hotové pohledy výkresu ukázky
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { genEditCount } from "@/cad/drawing-boxsel";
 import { TitleBlockSection } from "./drawing-title-panel";
@@ -227,6 +228,9 @@ function loadOpts(): DrawingOptions {
   }
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
+
+/** list ukázky z hotových pohledů, dokud se její model nezměnil; jinak ho spočítá jádro */
+const drawSheet = async (d: CadDoc, m: DrawingMeta, o: Partial<DrawingOptions>) => (await readySheet(d, m, o)) ?? cad.drawing(d, m, o);
 
 export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onClose, onShare, onMaterialChange, bom: bom0, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons: balloons0, bomLevel, bomAt, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText, onModelEdit }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
@@ -668,7 +672,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const sheetId = sheets[sheetIdx]?.id ?? "";
   const legend = dimLegendLines(doc, sheetId);
   const [again, setAgain] = useState(0); // promítnout znovu po Zrušit (vlna 27)
-  const computeSheet = (o: DrawingOptions = opts) => cad.drawing(doc, { ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, o);
+  const sheetMetaNow = () => ({ ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) });
+  const computeSheet = (o: DrawingOptions = opts) => drawSheet(doc, sheetMetaNow(), o);
   /** číslo výpočtu, ze kterého je `res` */
   const resSeq = useRef(0);
   /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
@@ -681,12 +686,15 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       const t0 = performance.now();
       try {
         // vlna 27: první list velké sestavy hned s nárysem a půdorysem, další pohledy a 3D náhled se doplní
-        if (!res && (bom0 ?? []).reduce((n, b) => n + b.qty, 0) >= BIG_SOLIDS) {
+        // hotové pohledy ukázky dají celý list rovnou (UK27-08)
+        const ready = res ? null : await readySheet(doc, sheetMetaNow(), opts);
+        if (id !== seq.current) return;
+        if (!res && !ready && (bom0 ?? []).reduce((n, b) => n + b.qty, 0) >= BIG_SOLIDS) {
           const d0 = await computeSheet({ ...opts, views: { front: true, top: opts.views.top, left: false, right: false, back: false, bottom: false, iso: false } });
           if (id !== seq.current) return;
           setRes(d0);
         }
-        const d = await computeSheet();
+        const d = ready ?? (await computeSheet());
         if (id !== seq.current) return;
         fresh.current = true;
         resSeq.current = id;
@@ -895,7 +903,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       const list = withGroup(sheets.map((x, k) => (k === sheetIdx ? sheetDoc() : x)));
       const i = list.findIndex((x) => x.id === sheetDoc().id);
       if (i < 0) return [...cur.warnings, ...fallback];
-      return (await renderSheet({ ...doc, drawings: list }, i, (d, m, o) => cad.drawing(d, m, o), { massKg, ...bothLevels, partDrawings })).warnings;
+      return (await renderSheet({ ...doc, drawings: list }, i, (d, m, o) => drawSheet(d, m, o), { massKg, ...bothLevels, partDrawings })).warnings;
     } catch {
       return [...cur.warnings, ...fallback];
     }
@@ -904,7 +912,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const allSheetsOut = async () => {
     const list = persistNow() ?? withGroup(sheets.map((x, k) => (k === sheetIdx ? sheetDoc() : x)));
     activeSheet.set(sheetDoc().id, false);
-    return drawingSheetsOut({ ...doc, drawings: list }, "all", (d, m, o) => cad.drawing(d, m, o), { massKg, ...bothLevels, partDrawings });
+    return drawingSheetsOut({ ...doc, drawings: list }, "all", (d, m, o) => drawSheet(d, m, o), { massKg, ...bothLevels, partDrawings });
   };
   const sheetsLabel = exportAll ? tr(" – všechny listy ({0})", sheets.length) : "";
   const printAll = async () => {

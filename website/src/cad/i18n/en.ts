@@ -17154,6 +17154,7 @@ export const EN: Record<string, string> = {
  "výkres: list „{0}“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, razítko) · ruční text: {1} rad ℹ (pravidla pro agenty, člověka neomezují)": "drawing: sheet “{0}” evaluated without findings (views, sections, Smart dimensions, title block) · manual text: {1} hints ℹ (rules for agents, they do not restrict a person)",
  "Výkres: model je prázdný – nejdřív vymodelujte díl": "Drawing: the model is empty – model a part first",
  "Výkres: promítám díl {0}/{1}": "Drawing: projecting part {0}/{1}",
+ "Výkres: promítám pohled {0}/{1}": "Drawing: projecting view {0}/{1}",
  "Výkres: připravuji díly {0}/{1}": "Drawing: preparing parts {0}/{1}",
  "Výkres: rozmisťuji pozice ({0})": "Drawing: placing item numbers ({0})",
  "Výkres: řežu díl {0}/{1}": "Drawing: cutting part {0}/{1}",

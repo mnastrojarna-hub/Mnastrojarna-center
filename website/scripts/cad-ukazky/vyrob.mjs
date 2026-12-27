@@ -1,6 +1,7 @@
 // Vlna 27 (UK27): výroba ukázkových modelů od nuly. Skript příkazů MNCADu → CLI → .mncad → soubor ukázky s předpočítanými
 // sítěmi dílů public/cad/ukazky/<název>.mnu. Nejdřív sestavte CLI: node scripts/cad-cli-build.mjs
-// Použití: node scripts/cad-ukazky/vyrob.mjs [název …] [--jen-skript] [--jen-zapect] [--slozka <pracovní složka>]
+// Sestavy dostanou i hotové pohledy výkresu <název>.mnv (první otevření výkresu bez výpočtu); --jen-pohledy = jen ty, z hotové .mnu.
+// Použití: node scripts/cad-ukazky/vyrob.mjs [název …] [--jen-skript] [--jen-zapect] [--jen-pohledy] [--slozka <pracovní složka>]
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,11 +24,20 @@ const jmena = arg.filter((a) => !a.startsWith("--"));
 const CLI = path.join(WEB, "public/cad/cli");
 const CIL = path.join(WEB, "public/cad/ukazky");
 
+async function pohledy(n) {
+  const { bakeSheetsOf } = await load("example-bake.ts");
+  const p = await bakeSheetsOf(WEB, new Uint8Array(fs.readFileSync(path.join(CIL, `${n}.mnu`))));
+  if (p.diff.length) { console.log(`${n}: přehraný list se liší od jádra:\n  ${p.diff.join("\n  ")}`); process.exit(1); }
+  fs.writeFileSync(path.join(CIL, `${n}.mnv`), p.bytes);
+  console.log(`${n}.mnv ${(p.bytes.length / 1e6).toFixed(2)} MB · jádro ${(p.ms / 1000).toFixed(0)} s · přehrání ${(p.replayMs / 1000).toFixed(2)} s`);
+}
+
 if (import.meta.main) {
   fs.mkdirSync(SLOZKA, { recursive: true });
   fs.mkdirSync(CIL, { recursive: true });
   for (const n of jmena.length ? jmena : Object.keys(UKAZKY)) {
     const txt = path.join(SLOZKA, `${n}.txt`), out = path.join(SLOZKA, n);
+    if (volba("--jen-pohledy")) { await pohledy(n); continue; }
     if (!volba("--jen-zapect")) {
       fs.writeFileSync(txt, (await UKAZKY[n]()).join("\n") + "\n");
       if (volba("--jen-skript")) continue;
@@ -47,5 +57,6 @@ if (import.meta.main) {
     const b = await bake(WEB, doc.doc ?? doc);
     fs.writeFileSync(path.join(CIL, `${n}.mnu`), b.bytes);
     console.log(`${n}.mnu ${(b.bytes.length / 1e6).toFixed(2)} MB · dílů ${b.parts.length} · instancí ${b.leaves.length || 1}`);
+    if (b.leaves.length) await pohledy(n);
   }
 }

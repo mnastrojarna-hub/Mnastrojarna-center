@@ -4,7 +4,7 @@ import { tr } from "../i18n";
 /** od kolika těles se výkres počítá po dílech (parts.ts); menší sestavy jdou celé přes jádro jako dřív */
 export const BIG_SOLIDS = 100;
 
-export type DrawStep = "parts" | "view" | "section" | "balloons" | "layout";
+export type DrawStep = "parts" | "sheet" | "view" | "section" | "balloons" | "layout";
 type Post = (step: DrawStep, done: number, total: number) => void;
 let post: Post | null = null;
 let last = 0;
@@ -28,6 +28,7 @@ export function drawStep(step: DrawStep, done: number, total: number): void {
 export function drawStepText(step: string, done: number, total: number): string {
   const n = Math.min(total, done + 1);
   if (step === "parts") return tr("Výkres: připravuji díly {0}/{1}", n, total);
+  if (step === "sheet") return tr("Výkres: promítám pohled {0}/{1}", n, total); // menší sestava: pohled po pohledu (UK27-08)
   if (step === "view") return tr("Výkres: promítám díl {0}/{1}", n, total);
   if (step === "section") return tr("Výkres: řežu díl {0}/{1}", n, total);
   if (step === "balloons") return tr("Výkres: rozmisťuji pozice ({0})", total);

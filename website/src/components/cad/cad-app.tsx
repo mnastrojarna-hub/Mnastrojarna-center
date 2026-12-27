@@ -141,6 +141,7 @@ import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSuba
 import { measureApi } from "./agent-measure-run";
 import { beginOpen, cancelOpen } from "@/cad/w26vykon/open-progress";
 import { exampleBuild, loadExampleFile } from "@/cad/w27ukazky/load";
+import { preloadSheets } from "@/cad/w27ukazky/ready";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { CloudError } from "@/cad/w26cloud/net";
@@ -4000,6 +4001,7 @@ export function CadApp() {
       const d = await loadExampleFile(ex.file!, { signal: net.signal, onBytes: (got, total) => run.step(got, undefined, total) });
       run.end();
       openExampleDoc(d);
+      preloadSheets(d);
       setExplode(ex.explode ?? 0); // obsah uvnitř (soukolí, kroky nástroje) je vidět hned; Zobrazení › Složit
     } catch (e) {
       run.end();

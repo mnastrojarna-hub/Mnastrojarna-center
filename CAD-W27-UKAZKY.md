@@ -1,4 +1,4 @@
-# Vlna 27 – ukázkové modely, které něco ukážou (UK27-01 až UK27-06)
+# Vlna 27 – ukázkové modely, které něco ukážou (UK27-01 až UK27-09)
 
 Zadání: `CAD-PLAN-VLNA-26.md`, kapitola 6.12b. Dřívější ukázky (příruba, hřídel, úhelník, madlo) vypadaly jako cvičení
 prvního ročníku. Tady je popis nových, výpočty k postupovému nástroji, postup výroby a chyby CADu, na které se při
@@ -92,6 +92,13 @@ z přibalených sítí; přesná geometrie se dopočítá, až když je potřeba
 v CLI vezme ze složky vedle programu, jinak stáhne z webu. Díl změněný po otevření se počítá normálně: síť patří jen
 k přesně stejnému obsahu dílu.
 
+**Hotové pohledy výkresu (UK27-08).** Obě sestavy mají vedle `.mnu` ještě `<název>.mnv` (nástroj 0,59 MB, převodovka
+1,03 MB): záznam všeho, co list čte z těles (průměty, řez, osy, viditelnost dílů pro pozice), a otisk geometrie modelu.
+Při otevření výkresu z nich list složí vlastní vlákno bez jádra, takže razítko, jazyk i kóty jsou vždy aktuální. Nesedí-li
+otisk nebo list chce něco navíc (jiný pohled), počítá se normálně v jádru a ukazatel hlásí krok a procenta. `vyrob.mjs`
+soubor vyrobí i zkontroluje: přehraný list se musí shodovat s listem z jádra znak po znaku. Jen pohledy: `--jen-pohledy`.
+Po změně výpočtu výkresu je nutné soubory vyrobit znovu; hlídá to `src/cad/w27ukazky/pohledy.test.ts`.
+
 ## 5. Chyby CADu nalezené při modelování
 
 Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
@@ -119,26 +126,33 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
 16. Příkaz pro sestavu varoval „posun o 0 mm“, i když se nic neposunulo.
 17. Protilehlé slepé díry na výkrese: kóta si vzala válec z druhé strany dílu.
 
-Neopravené (větší zásah):
+18. Díry zadané příkazem `díra` se v plechovém rozvinu vynechaly. Teď jsou v rozvinu i DXF; co rozvinout nejde, výstup
+    zastaví (samostatný commit, větev `claude/w27-dira-rozvin-2`).
+19. Díra začínající uvnitř materiálu bere vše až k povrchu: teď to jasně ohlásí (tentýž commit).
+20. Lem s polohou „materiál uvnitř“ měl v rozvinu délku větší o R + t (tentýž commit).
+21. Koutový svar přes víc hran končil u rohu bez obtočení a housenky ukázky přečnívaly přes hrany. Teď se v rohu spojí.
+22. Stejné slepé závity z obou čel měly popis jen v jednom pohledu, zadní čelo zůstalo bez kóty.
+23. První otevření výkresu velké ukázky trvalo minuty (viz hotové pohledy v kap. 4 a časy v kap. 6).
 
-1. `díra … v x y z` s bodem uvnitř materiálu vždy odebere i vše nad bodem až k povrchu; kapsa zdola se musí zadat
-   `směr 0 0 1`. Protokol na to neupozorní.
-2. Sjednocení závitu šneku s válcem, který do něj zasahuje, dá špatný objem (CAD to ohlásí ⚠).
-3. Patní válec ozubení shodný s válcem hřídele: po dalším řezu neplatné těleso (⚠). Obchází se `výstup zuby`.
-4. Díra v plechovém dílu zadaná jako `díra` se v rozvinu vynechá (⚠), tvářené prvky jsou v rozvinu jen značkou.
-5. Drážkování podle DIN 5480 má přibližný profil.
-6. `svar … kolem` pokračuje i po hranách, které k obvodu nepatří.
-7. Přepnutí na velký díl v sestavě nemá průběh.
-8. Celý postupový nástroj jedním během překročí výchozí mez paměti CLI 2048 MB, je potřeba `--max-mem 6000`.
-9. Výkres hřídele hlásí „vynecháno 5, 102, 204: nevešlo se čistě na list“, i když kontrola kót je úplná.
-10. Kontrola listu sestavy vyžaduje výkres každého vyráběného dílu; ukázkové sestavy ho nemají, list je proto PRACOVNÍ.
-11. Koule sjednocená s dvěma souosými kroužky v některých úhlech (šev koule přes řez): model platný, ale STEP má po načtení
-    jiný objem. Kontrola exportu soubor zadrží, model je v pořádku. Obejít jde koulí z rotace.
-12. Každý řádek `pohyb motor` přepočítá celou studii. Skript proto nejdřív nastaví 2 kroky a plný počet až na konci.
-13. První otevření výkresu velké ukázky trvá dlouho: nástroj 251 s, převodovka 447 s na zatíženém stroji. Čeká se na
-    přesná tělesa všech dílů (přibalené jsou jen sítě), samotné pohledy pak trvají 3,2 s a 1,2 s. Ukazatel celou dobu běží,
-    ale hlásí jen „Počítám pohledy výkresu“ bez procent. Pomohlo by přibalit hotové pohledy listu nebo ukázat počet dílů.
-14. V CLI se nástroj s výchozím limitem 300 s nestihne převést do STEP: `mncad run … --max-mem 6000 --timeout 900`.
+Neopravené, seřazené podle dopadu na výrobu. **P1 = může vzniknout špatný díl**, P2 = výstup chybí nebo je nutné obejít,
+P3 = zdržení:
+
+| # | Priorita | Chyba | Co se stane a co s tím do opravy |
+| --- | --- | --- | --- |
+| 1 | **P1** | Ohyb podle čáry (`sheet.bend`) zaplní ve 3D díru vyvrtanou předtím v pásu ohybu | Rozvin je správně, model a STEP díru nemají. Bez hlášení (ověřeno: Ø3 v pásu ohybu zmizí celá). Díru vrtat až po ohybu |
+| 2 | **P1** | Úleva ohybu se nekreslí do rozvinu | Pálicí DXF je bez zářezů, plech se u ohybu trhá. Hlásí se ⚠, výstup se nezastaví. Doplnit výřezem |
+| 3 | **P1** | Závit šneku sjednocený s válcem, který do něj zasahuje, má špatný objem | Zpětná kontrola STEP hlásí ⚠ rozdíl objemu, soubor se ale vydá. Válec ukončit na čele šneku |
+| 4 | P2 | Patní válec ozubení shodný s válcem hřídele dá po dalším řezu neplatné těleso | Hlásí se ⚠. Nastalo u hřídele převodovky, v jednoduchém pokusu ne. Obchází se `výstup zuby` |
+| 5 | P2 | Drážkování podle DIN 5480 MNCAD nemá, náhradní ozubení má přibližný profil | Pro obrábění odvalem stačí údaje v tabulce, podle modelu se nesmí řezat ani tisknout |
+| 6 | P2 | `svar … kolem` pokračuje i po hranách mimo obvod | Svar navíc v modelu i hmotnosti, je vidět. Vybrat hrany ručně |
+| 7 | P2 | Koule sjednocená se dvěma kroužky: STEP má po načtení jiný objem | Export soubor zadrží. Koule z rotace |
+| 8 | P2 | List sestavy vyžaduje výkres každého vyráběného dílu | PDF se bez nich nevydá, list je PRACOVNÍ |
+| 9 | P2 | Nástroj v CLI překročí mez paměti 2048 MB | `--max-mem 6000` |
+| 10 | P2 | Limit CLI 300 s nestačí na STEP nástroje | `--timeout 900` |
+| 11 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
+| 12 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
+| 13 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
+| 14 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
 
 ## 6. Ověření
 
@@ -153,7 +167,7 @@ Neopravené (větší zásah):
 | Přesná kontrola těles | 294 bez vady | 33/33 druhů bez vady |
 
 Kolize nástroje byly spočítané při otevření 0, 2, 4, 12, 16, 27 a 60 mm nad dolní úvratí, vždy 0 skutečných.
-Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (34 těles) a kryt: STEP věrný.
+Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (26 těles) a kryt: STEP věrný.
 
 Listy sestav nemají překryvy a jejich vlastní kontrola projde. Výkresy jednotlivých vyráběných dílů (nástroj 82,
 převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje, list je PRACOVNÍ a PDF z příkazové řádky se bez nich nevydá.
@@ -165,8 +179,18 @@ převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje, lis
 | Postupový nástroj | 2,2 s | 2,4 s | 2,85 MB |
 | Převodovka | 1,5 s | 1,3 s | 1,59 MB |
 
-Ostatní soubory: kryt 0,15, hřídel 0,08, svařenec 0,05 MB; přechod a čep jsou v kódu. Web narostl o 4,6 MB, ty se
+Ostatní soubory: kryt 0,15, hřídel 0,08, svařenec 0,05 MB; přechod a čep jsou v kódu. Web narostl o 6,3 MB, ty se
 stáhnou až po kliknutí. Na síti se k času připočte stažení souboru.
+
+**První otevření výkresu** (klik na Výkres → hotový list, počítač při tom sestavoval jiné větve):
+
+| Ukázka | Dřív | Teď počítač | Teď telefon | Soubor pohledů |
+| --- | --- | --- | --- | --- |
+| Postupový nástroj | 251 s | 3,8 s | 4,4 s | 0,59 MB |
+| Převodovka | 447 s | 2,1 s | 2,0 s | 1,03 MB |
+
+Soubor pohledů se stáhne na pozadí hned po otevření ukázky. Po skrytí dílu se výkres spočítal znovu a ukazatel hlásil
+krok a procenta (ověřuje `e2e/cad-w27-ukazky.e2e.cjs`, PC i telefon).
 
 **Otáčení** (stejné prostředí, procesor zatížený souběžnými úlohami; medián): nástroj počítač 532 ms, telefon 56 ms na
 snímek; převodovka 188 ms a 71 ms. S grafickou kartou ani na skutečném telefonu měřeno nebylo.

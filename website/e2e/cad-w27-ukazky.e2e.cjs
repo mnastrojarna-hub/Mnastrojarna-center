@@ -2,6 +2,7 @@
 //   KLIK      každá ukázka se stáhne až po kliknutí (předtím žádný soubor .mnu), otevře se bez chyb a varování
 //   OBRAZ     čas od kliknutí do prvního obrazu modelu; u sestav kreslí předem spočítané sítě, ne jádro
 //   OBSAH     nástroj: víc než 200 dílů, vazby, pohyb zdvihu; převodovka: víc než 50 dílů; díly: platné těleso
+//   VYKRES    první otevření výkresu sestavy z hotových pohledů do 5 s; po změně modelu ho počítá jádro a ukáže procenta
 //   STARE     příkaz `ukázka příruba` dál funguje
 //   CHYBA     nedostupný soubor = srozumitelná hláška, úvodní model zůstane
 // Spuštění: E2E_BASE=http://localhost:3141 node e2e/cad-w27-ukazky.e2e.cjs <složka>   (ONLY=pc|telefon|chyba)
@@ -76,6 +77,25 @@ const UK = [
       }
       await p.screenshot({ path: `${S}${name}-${u.id}.png` });
       ok(!p.errs.length, `${name} ${u.id}: bez chyb stránky (${p.errs[0] || ''})`);
+      if (u.dilu) {
+        // rozmístění pozic a kót listu běží mimo jádro, stavba přesných těles na něj nečeká
+        const tab = p.locator('button:has-text("1 list")').first();
+        const t1 = Date.now();
+        if (o.hasTouch) await tab.tap(); else await tab.click();
+        const list = await p.waitForFunction(() => document.querySelector('[data-sheet]')?.getAttribute('data-sheet-format'), null, { timeout: 60000, polling: 100 }).then((h) => h.jsonValue(), () => '');
+        const tL = (Date.now() - t1) / 1000;
+        ok(list && tL < 5 * (Number(process.env.E2E_SLOW) || 1), `${name} ${u.id}: výkres ${list || 'nic'} za ${tL.toFixed(1)} s`);
+        await p.screenshot({ path: `${S}${name}-${u.id}-vykres.png` });
+        await p.locator('[data-drawing-workspace] button', { hasText: /^Zavřít$/ }).first()[o.hasTouch ? 'tap' : 'click']();
+        // změna modelu: hotové pohledy už neplatí
+        const posledni = await p.evaluate(() => { const c = window.mncad.getDocument().components; return c[c.length - 1].name; });
+        const zm = String(await p.evaluate((n) => window.mncad.run(`sestava komponenta "${n}" skrýt`), posledni));
+        ok(!/✗/.test(zm.split('\n')[0]), `${name} ${u.id}: díl „${posledni}“ skrytý`);
+        await p.locator('button:has-text("1 list")').first()[o.hasTouch ? 'tap' : 'click']();
+        const pct = await p.waitForFunction(() => { const e = document.querySelector('[data-compute-pct]'); return e && /\d+\s%/.test(e.textContent) ? e.textContent : ''; }, null, { timeout: 60000, polling: 50 }).then((h) => h.jsonValue(), () => '');
+        ok(/\d+\s%/.test(pct), `${name} ${u.id}: po změně modelu se výkres počítá a ukazuje procenta (${pct.slice(0, 90)})`);
+        await p.screenshot({ path: `${S}${name}-${u.id}-vykres-prepocet.png` });
+      }
       if (u.id === 'bolt') {
         const log = String(await p.evaluate(() => window.mncad.run('ukázka příruba')));
         ok(/✓ ukázka „Příruba DN50“/.test(log), `${name}: starší název „ukázka příruba“ funguje`);
