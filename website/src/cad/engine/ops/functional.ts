@@ -18,6 +18,7 @@ import { modelRev } from "../result-key";
 import { runOf } from "../run-doc";
 import { asmHooks, coded, say, type OpCtx, type OpHandler } from "./util";
 import { techOp } from "../../w26vyroba/tech-op";
+import { collapseAlso, expandAlso } from "../../w26vyroba/tech-faces";
 import { makeAsmEnv } from "../asm-env";
 import { partFaces } from "../../asm-agent";
 import { sourceKey } from "../../assembly";
@@ -138,7 +139,7 @@ async function printOf(ctx: OpCtx, d: CadDoc, index: number): Promise<RefPrint |
 /** ⚠ functional.lost jen jednou za běh a plochu (každý příkaz výkresu po změně modelu dohledání zkusí znovu) */
 const lostSaid = new WeakMap<object, Set<string>>();
 export async function refindMarks(ctx: OpCtx, d: CadDoc): Promise<{ doc: CadDoc; refound: number; lost: number }> {
-  const ms = d.functional ?? [];
+  const ms = expandAlso(d.functional ?? []); // podmínka na víc plochách: každá plocha se dohledá zvlášť
   const rev = modelRev(d);
   const stale = ms.filter((m) => !m.feature && !m.profile && m.face && m.rev && m.rev !== rev);
   if (!stale.length || d.kind === "assembly" || d.kind === "draft") return { doc: d, refound: 0, lost: 0 };
@@ -183,7 +184,7 @@ export async function refindMarks(ctx: OpCtx, d: CadDoc): Promise<{ doc: CadDoc;
     refound++;
     coded(ctx, "functional.refound", { args: [what, `F${m.face!.index + 1}`, `F${hit.face + 1}`, hit.how === "exact" ? tr("táž plocha") : tr("táž rovina / osa, jiná velikost")] });
   }
-  return refound ? { doc: { ...d, functional: next }, refound, lost } : { doc: d, refound, lost };
+  return refound ? { doc: { ...d, functional: collapseAlso(next) }, refound, lost } : { doc: d, refound, lost };
 }
 
 /** díra (prvek historie) se stejnou osou a poloměrem jako válcová plocha */

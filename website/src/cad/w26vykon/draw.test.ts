@@ -52,18 +52,20 @@ describe("volba podrobnosti", () => {
 });
 
 describe("řízení plynulosti", () => {
-  it("pomalé snímky zvyšují stupeň a snižují rozlišení, další otáčení začne naučeným stupněm", () => {
+  it("díl a malá sestava se při otáčení nezjednodušují ani na pomalé kartě; velká sestava jen drobné díly", () => {
     const t = new MotionTuner();
     t.reset(1000);
+    for (let i = 0; i < 30; i++) t.frame(80);
+    expect(t.level).toBe(0);
     expect(t.quality(true, 1000)).toEqual(REST);
-    for (let i = 0; i < 10; i++) t.frame(80);
-    expect(t.level).toBe(3);
-    expect(t.scale).toBe(0.5);
-    expect(t.quality(false, 1000)).toEqual(REST);
-    expect(t.quality(true, 1000)).toEqual(MOTION[2]);
+    t.reset(BIG_TRIS);
+    for (let i = 0; i < 30; i++) t.frame(80);
+    expect(t.level).toBe(2);
+    expect(t.quality(false, BIG_TRIS)).toEqual(REST);
+    expect(t.quality(true, BIG_TRIS)).toEqual(MOTION[1]);
     // rychlé snímky v naučeném stupni ho nevracejí tam, kde to prokazatelně nestačilo
     for (let i = 0; i < 100; i++) t.frame(8);
-    expect(t.level).toBe(3);
+    expect(t.level).toBe(2);
   });
   it("velká sestava začne prvním stupněm; rychlá karta se po pár snímcích vrátí na plnou kvalitu", () => {
     const t = new MotionTuner();

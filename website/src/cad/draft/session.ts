@@ -7,7 +7,7 @@ import type { Box } from "./geom";
 import type { DraftModel, DraftSpace, Vec2 } from "./model";
 import { entityById, spaceEntities } from "./model";
 
-export type ZoomRequest = { kind: "extents" } | { kind: "window"; box: Box } | { kind: "center"; c: Vec2; h: number } | { kind: "scale"; k: number };
+export type ZoomRequest = { kind: "extents" } | { kind: "window"; box: Box } | { kind: "center"; c: Vec2; h: number } | { kind: "scale"; k: number } | { kind: "previous" };
 
 /** výsledek jednoho příkazu (protokol pro agenty, window.mncad.draft) */
 export type DraftCmdResult = {

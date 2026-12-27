@@ -10,6 +10,19 @@ import "./annot";
 import "./layout";
 import "./io";
 import "./cmd-ui"; // okno 2D výkresu textem: režimy stavového řádku, panel, historie (vlna 24, kolo 4)
+import "./w27vykres2d/cmd-measure"; // měření jedním klepnutím (vlna 27, DD27-04)
+import "./w27vykres2d/cmd-rescale"; // oprava měřítka podle známé míry (DD27-05)
+import "./w27vykres2d/cmd-convert"; // kontrola převodu, návrh listu, oblast tisku (DD27-06, DD27-09)
+import "./w27vykres2d/cmd-sketch"; // výkres jako skica 3D dílu (DD27-10)
+// DD27-11: schránka, výběr podobných, skupiny, vrstvy, texty, díry a tvary, tabulky a značky, tolerance a rychlé kóty, porovnání
+import "./w27vykres2d/cmd-clip";
+import "./w27vykres2d/cmd-pick";
+import "./w27vykres2d/cmd-text";
+import "./w27vykres2d/cmd-shape";
+import "./w27vykres2d/cmd-note";
+import "./w27vykres2d/cmd-dim2";
+import "./w27vykres2d/compare";
+import "./w27vykres2d/image";
 
 export * from "./model";
 export { newDraftModel, emptyDraftDoc, isDraftDoc, docHasContent, docTabKind, normalizeDraftDoc } from "./doc";

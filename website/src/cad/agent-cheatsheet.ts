@@ -17,16 +17,16 @@ const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
 CLI: \`mncad start model "Deska" --out o\` → \`mncad run a.txt --open o/Deska.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
-Spusť jako jeden skript. „Jinde:“ = samostatné příklady.
+Jeden skript, „Jinde:“ = příklady zvlášť.
 
 ## Dokumenty a záložky
 \`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: \`zavřít záložku\`
-Velká sestava: díly jako bloky \`nový díl "…"\`, pak \`vložit "…" v 100 0 0\` za instanci.
+Velká sestava: bloky \`nový díl "…"\`, pak \`vložit "…" v 100 0 0\` za instanci.
 
 ## Díl (záložka „Deska“)
 \`kvádr 100 60 12\` · \`skica XY: obdélník 30 18 roh 60 36\` · \`vazba pevně e1.c0\` · \`kóta délka e1.s0 30\` → \`vysunout 4 odebrat\`
 \`zaoblit 2 hrany svislé\` · \`srazit 1 hrany horní\` · \`materiál 1.2379\` · \`proměnná t = 12\` · úpravy: \`upravit "Zaoblení 1" radius=3\` · \`potlačit "Sražení 1"\` · \`smazat poslední\`
-Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · těleso otočit o 90 · \`strom na konec\`
+Jinde: \`nhranol 6 18 7,5\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · \`rozvin tvary\` · těleso otočit o 90, odečíst 1 2 · \`strom na konec\`
 
 ## Díry a závity
 \`díra 21 hloubka 8 dno ploché v 25 30\` · \`díra 9 skrz v 50 10\` · \`díra závit M8 hloubka 10 v 50 50\` · \`díra 6,8 skrz v 10 10 zahloubení 11 6,5\` · \`pole 2 rozteč 80 směr X\` · \`díra 16,5 skrz v 75 20\` · \`závit M18×1,5 délka 12 v 75 20 12 vnitřní\`
@@ -49,7 +49,7 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 \`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
 
 ## 2D výkres
-\`2d nový "Profil"\` · \`2d čára 0,0 100,0 @0,50\` · \`2d kružnice 50,25 20\` · \`2d export dwg\`
+\`2d nový "Profil"\` · \`2d čára 0,0 100,0\` · \`2d opravit-měřítko poměr 2\` · \`2d export dwg\`
 
 ## Kontrola proti předloze
 Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`kóta a2 doplní zákazník poloha\` · \`zadání doplnit "…"\` · \`předat\` (= predani.txt) · \`předat blokováno "…"\` · \`výkres výkresy 1\`
@@ -67,12 +67,12 @@ Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
 \`new part "Plate"\` · \`new assembly "Tool"\` · \`tabs\` · \`tab "Plate"\` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only. Elsewhere: \`close tab\`
-Large assembly: parts as blocks \`new part "…"\`, then \`insert "…" at 100 0 0\` per instance.
+Large assembly: blocks \`new part "…"\`, then \`insert "…" at 100 0 0\` per instance.
 
 ## Part (tab “Plate”)
 \`box 100 60 12\` · \`sketch XY: rect 30 18 corner 60 36\` · \`constraint fixed e1.c0\` · \`dim length e1.s0 30\` → \`extrude 4 cut\`
 \`fillet 2 edges vertical\` · \`chamfer 1 edges top\` · \`material 1.2379\` · \`variable t = 12\` · edits: \`edit "Fillet 1" radius=3\` · \`suppress "Chamfer 1"\` · \`delete last\`
-Elsewhere: \`cylinder 20 30 at 50 30 12\` · \`sketch XZ: rect 10 30 corner 0 0\` → \`revolve 360 axis Z\` · \`pattern circular 6 axis Z at 50 30 0\` · \`mirror YZ\` · \`library M8x30\` · \`spring compression d 2 De 20 L0 50 n 8\` · body: rotate by 90 around X · \`tree end\`
+Elsewhere: \`prism 6 18 7.5\` · \`sketch XZ: rect 10 30 corner 0 0\` → \`revolve 360 axis Z\` · \`pattern circular 6 axis Z at 50 30 0\` · \`mirror YZ\` · \`library M8x30\` · \`spring compression d 2 De 20 L0 50 n 8\` · \`develop shapes\` · bodies: rotate by 90 around X, subtract 1 2 · \`tree end\`
 
 ## Holes and threads
 \`hole 21 depth 8 flat bottom at 25 30\` · \`hole 9 through at 50 10\` · \`hole thread M8 depth 10 at 50 50\` · \`hole 6.8 through at 10 10 counterbore 11 6.5\` · \`pattern 2 spacing 80 direction X\` · \`hole 16.5 through at 75 20\` · \`thread M18x1.5 length 12 at 75 20 12 internal\`
@@ -95,7 +95,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere (storage): \`share days 30\` · \`export step link\`
 
 ## 2D drawing
-\`2d new "Profile"\` · \`2d line 0,0 100,0 @0,50\` · \`2d circle 50,25 20\` · \`2d export dwg\`
+\`2d new "Profile"\` · \`2d line 0,0 100,0\` · \`2d fixscale ratio 2\` · \`2d export dwg\`
 
 ## Check against a reference
 Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`
@@ -109,16 +109,16 @@ const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
 CLI: \`mncad start model "Platte" --out o\` → \`mncad run a.txt --open o/Platte.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
-Befehle als ein Skript starten. „Sonst:“ = Einzelbeispiele.
+Als ein Skript starten. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
 \`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen dazu) – Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: \`registerkarte schließen\`
-Große Baugruppe: Teile als Block \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
+Große Baugruppe: Block \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 \`quader 100 60 12\` · \`skizze XY: rechteck 30 18 ecke 60 36\` · \`bedingung fest e1.c0\` · \`bemaßung länge e1.s0 30\` → \`extrudieren 4 abziehen\`
 \`verrunden 2 kanten senkrecht\` · \`fase 1 kanten oben\` · \`werkstoff 1.2379\` · \`variable t = 12\` · Änderungen: \`bearbeiten "Verrundung 1" radius=3\` · \`unterdrücken "Fase 1"\` · \`löschen letzte\`
-Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\` → \`drehen 360 achse Z\` · \`muster kreisförmig 6 achse Z bei 50 30 0\` · \`spiegeln YZ\` · \`normteil M8x30\` · \`feder druck d 2 De 20 L0 50 n 8\` · Körper: verdrehen um 90 achse X · \`baum ans ende\`
+Sonst: \`prisma 6 18 7,5\` · \`skizze XZ: rechteck 10 30 ecke 0 0\` → \`drehen 360 achse Z\` · \`muster kreisförmig 6 achse Z bei 50 30 0\` · \`spiegeln YZ\` · \`normteil M8x30\` · \`feder druck d 2 De 20 L0 50 n 8\` · \`abwickeln formen\` · Körper: verdrehen um 90, abziehen 1 2 · \`baum ans ende\`
 
 ## Bohrungen und Gewinde
 \`bohrung 21 tiefe 8 flacher grund bei 25 30\` · \`bohrung 9 durch bei 50 10\` · \`bohrung gewinde M8 tiefe 10 bei 50 50\` · \`bohrung 6,8 durch bei 10 10 senkung 11 6,5\` · \`muster 2 abstand 80 richtung X\` · \`bohrung 16,5 durch bei 75 20\` · \`gewinde M18×1,5 länge 12 bei 75 20 12 innen\`
@@ -141,7 +141,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 \`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
 
 ## 2D-Zeichnung
-\`2d neu "Profil"\` · \`2d linie 0,0 100,0 @0,50\` · \`2d kreis 50,25 20\` · \`2d exportieren dwg\`
+\`2d neu "P"\` · \`2d linie 0,0 100,0\` · \`2d massstab-korrigieren faktor 2\` · \`2d export dwg\`
 
 ## Prüfen gegen eine Vorlage
 Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`

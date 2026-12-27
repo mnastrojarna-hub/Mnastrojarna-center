@@ -12,7 +12,7 @@ Měřeno 25. 12. 2026 na sdíleném stroji (4 jádra, 16 GB, zátěž 10–20 od
 | A1 | hotovo | sítě dílů v mezipaměti, formát MNL1 (verze, otisk dílu, úrovně detailu hrubá → plná, díly nezávislé na pořadí). Web: IndexedDB, **výchozí vypnuto** (web slibuje, že nic neukládá). CLI: `--cache DIR` / `MNCAD_CACHE` | `lite.test.ts`, `lite-kernel.test.ts` | Nastavení → Soubory → „Rychlé znovuotevření velkých sestav“; `w26vykon/cad-perf-reopen` |
 | A2 | hotovo | odlehčený díl: zobrazení, výběr, kusovník a obálka ze sítě; přesné těleso samo při měření, vazbě, kolizi, exportu; stav `[lightweight=N exact=M]` | `lite-kernel.test.ts` | značka ve stromu, souhrn nad stromem, vlastnosti → „Načíst přesně“, místní nabídka „Načíst přesné těleso“; `cad-perf-reopen` |
 | A4 | hotovo | ořez pohledem, hrubá síť, obálka pro drobné díly, řízení plynulosti | `draw.test.ts` | otáčení; `cad-perf-orbit` |
-| A6 | částečně | geometrie po kouscích ≤ 12 ms, dávky po částech, mezipaměť čte worker, shadery předem. Zbývá: řešič vazeb a stavba stromu ve workeru (v měřeních nevyčnívaly) | `slices.test.ts`, `asm-batch.test.ts` | otevření z menu; `cad-perf-open`; `cad-perf-responsive` **červená** – viz níže |
+| A6 | hotovo jinak | geometrie po kouscích ≤ 12 ms, dávky po částech, mezipaměť čte worker, shadery předem. Řešič vazeb ani strom ve workeru nejsou potřeba: zdržovalo něco jiného a je to opravené (viz „První obraz a zásek okna“) | `slices.test.ts`, `asm-batch.test.ts`, `mate-geo.test.ts` | otevření z menu; `cad-perf-open`; `cad-perf-responsive` zelená (v CI) |
 | A9 | hotovo pro sestavy | průběh otevření jako celek, odhad, „bez průběhu N s“, Zrušit ukončí i pomocná jádra a zbytek jde dočíst. CLI `--progress` chodí během výpočtu (dřív celý až na konci) a zhuštěně | `open-progress.test.ts`, `progress-thin.test.ts`, `lite-kernel.test.ts` | ukazatel dole → Zrušit; strom → „Načíst zbývající“; PC i 390×844; `cad-perf-reopen` |
 | A8 | hotovo | export STEP, zpětná i přesná kontrola velké sestavy (≥ 300 výskytů, ≥ 100 různých dílů nebo ≥ 32 MB) po dílech ve více jádrech; kontroluje se hotový soubor: strom, umístění a každý díl v čerstvém jádře. Pád jádra na paměť → jeden pokus v novém jádře → hláška „Paměť: díl …“. Menší sestavy beze změny | `asm-jobs.test.ts` | Soubor → STEP, průběh „Exportuji díl k/n“, Zrušit; `w26vykon/cad-perf-export` PC i telefon |
 | B4 | hotovo | formát sítí MNL2 (kvantizace, oktaedrické normály, rozdíly, deflate), stejný pro mezipaměť i přenos: 5,5–8,1 % velikosti STEP (cíl ≤ 30 %) | `lite.test.ts` | bez vlastního ovládání (mezipaměť v Nastavení → Soubory) |
@@ -43,11 +43,41 @@ Stejný stroj, sdílený s další stopou; syntetické sestavy.
 | CLI 300 dílů: otevření + export STEP | 58,1 s, soubor nezkontrolován | 45,8 s, kontrola v pořádku |
 | prohlížeč 300 dílů: export s kontrolou | – | 22 s (PC), 28 s (okno telefonu) |
 
-- **První obraz u 249 MB je pomalejší** (13,8 → 19,7 s): soubor se čte po blocích, ne celý do paměti. Celé otevření je dvakrát rychlejší.
+- První obraz u 249 MB (19,7 s) je opravený ve vlně 27, viz další kapitola.
 - U 2,3 GB prohlížeč ukáže jen největší díly. Zbytek čeká, protože by se na kartu ani do paměti stránky nevešel; příkaz „Přidat paměť
   a načíst“ rozpočet zvětší o polovinu. Měřeno před zvětšením vyrovnávací paměti čtení (512 stránek po 1 MB), první obraz by měl být dřív
   a špička při čtení až o 0,5 GB vyšší. Soubor byl po měření smazán.
 - Soubor z exportu jedné komponenty má doklad původu „neověřeno“. Pro zakázku se komponenta otevře (`sestava otevřít`) a exportuje jako celek.
+
+## První obraz a zásek okna (větev `claude/w27-obraz`, 26. 12. 2026)
+
+Sestava 249 MB (3 060 dílů, 4 520 výskytů), před a po na stejném stroji, střídavě.
+
+| Co | Před | Po | Běhů před / po |
+|---|---|---|---|
+| první obraz | 20,5 s (17,5–30,9) | **7,4 s (6,8–8,3)** | 9 / 11 |
+| celé otevření | 93, 93, 78 s | 59, 61, 54 s | 3 / 3 |
+| paměť prohlížeče: do prvního obrazu / špička | 1,2–1,6 / 4,0 GB | 1,0–1,2 / 4,0 GB | 3 / 3 |
+| `cad-perf-responsive`: nejdelší úloha při otevření | 255, 321, 323 ms | 81–114 ms | 3 / 6 |
+| otevření 300 dílů s 598 vazbami: nejdelší úloha | 1 298–1 975 ms | 222–272 ms | 3 / 3 |
+
+- **Kde čas byl:** 11–14 s z 15–18 s dělení souboru bylo vyřezávání dílů. Úseky dílů se četly z disku po jednom, asi 10 000 malých čtení a každé
+  v prohlížeči kolem milisekundy. V Node je čtení levné, proto to tam nebylo vidět.
+- **Oprava:** soubor, který se vejde do povolených stránek (512 / 256 / 64 MB podle paměti zařízení), se přečte jednou (16 čtení)
+  a hned po rozdělení se z paměti pustí. Větší soubor se dál čte po stránkách, krátké úseky se skládají z nich. Čísla bodů
+  a typy entit se čtou bez převodu na text. Mezipaměť už před prvním otevřením nespouští zbytečný worker.
+- **Soubor 2,32 GB** se strukturou a prvním obrazem: 201 s, 2,8 GB (jeden běh, stroj souběžně zatížený; dřív naměřeno 214 s).
+  Větší část času je čtení stromu a dílů po stránkách. Celé dočtení se neopakovalo.
+- **`cad-perf-responsive` byla červená kvůli aplikaci, ne kvůli zkoušce.** Shadery se po startu přeložily, ale strojový kód pro kartu
+  vzniká až prvním kreslením. Čtyři první kreslení po 60–175 ms proto padla do otevírání sestavy (čekání `GLES2::ReadPixels`).
+  Teď se každý druh po startu jednou nakreslí mimo záběr. Práh ani zkouška se nezmírnily; zkouška navíc hlídá úplný strom a běží v CI.
+  Měří čas na hodinách, takže na přetíženém stroji (zátěž 15 na 4 jádrech) spadne: 340 a 572 ms, při uvolnění stroje zase 108 ms.
+- **Řešič vazeb:** samotné řešení trvá 11 ms (300 dílů, 598 vazeb) a 41 ms (1 000 dílů, 1 998 vazeb). Okno stálo proto, že se kvůli každému
+  dotazu na plochu znovu rozkládala celá sestava. Teď jednou na výpočet.
+- **Strom:** obsah velkých podsestav se do stránky staví po kouscích; součiny matic a obálky pozic jsou rozepsané. Vlastní práce
+  okna v nejdelší úloze do prvního obrazu: 258–319 ms → 168 a 195 ms (3 / 2 běhy, čas procesoru, zatížený stroj).
+- Velké sestavy (miliony trojúhelníků) mají bez grafické karty dál úlohy i přes 1 s: je to čekání na softwarové vykreslení, práce stránky je v nich
+  30–45 ms. Na počítači s kartou neověřeno.
 
 ## Velikost pro šifrované ukládání do cloudu (podklad pro C1, nic se nezakládalo)
 
@@ -60,7 +90,8 @@ Platí pro sítě k prohlížení. S původním STEP uvnitř by se do 1 GB vešl
 
 ## C1 – šifrovaná cloudová mezipaměť (větev `claude/w26-cloud`, 26. 12. 2026)
 
-Stav: hotovo v programu i na serverové straně, **na ostrém serveru nezapnuto**. Dokud majitel nespustí migraci a nepřepne se `CLOUD_READY`,
+Stav: **zapnuto 26. 12. 2026** (web f6153165, verze 0.1.0-81935acf). Živě: 316 dílů uloženo za 5,5 s (1,7 MB), odkaz na zařízení o velikosti telefonu 10,5 s,
+druhé otevření 6,1 s místo 10,9 s, po smazání soubor hned nedostupný i v mezipaměti před serverem. S `CLOUD_READY = false`
 aplikace na cloud neposílá žádný požadavek a nabízí jen „tento počítač“. Postup zapnutí: `supabase-cad/README.md`.
 
 | Bod | Stav | Jak | Test | Cesta |
@@ -111,9 +142,6 @@ Přenos navíc při 20 Mb/s: 1,7 MB asi 1 s, 16,8 MB asi 7 s (výpočet, ne mě�
 
 ## Červené zkoušky
 
-- `cad-perf-responsive`: otevření má úlohu 1,1–2,5 s, mez je 200 ms. Záznam prohlížeče u úlohy 2 524 ms ukázal 9 ms práce hlavního
-  vlákna; zbytek čeká na softwarové vykreslení (`GLES2::ReadPixels`). Mez jsem neměnil. Vlastní práci hlídá `cad-perf-open`
-  (naměřeno 105–121 ms ≤ 200 ms). Rozhodne měření na počítači s grafickou kartou („Změřit výkon“).
 - `cad-perf-orbit` s prahy kolem meze 250 ms kolísá podle zátěže stroje.
 
 ## B1 – Memory64, průzkum

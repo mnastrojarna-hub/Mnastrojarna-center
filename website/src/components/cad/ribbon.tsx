@@ -1,7 +1,7 @@
 "use client";
 
 import { tr } from "@/cad/i18n";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
@@ -151,13 +151,17 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
         className="flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-11 border-b border-[#d5dbe2] bg-[#fbfcfd] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
       >
         {groups.map((g) => {
-          const big = g.items.slice(0, g.big ?? g.items.length);
-          const small = g.items.slice(g.big ?? g.items.length);
+          // osamocená malá položka by zabrala šířku celého popisku – je velká jako ostatní (LI27-01)
+          const nBig = g.big ?? g.items.length;
+          const odd = Math.max(0, g.items.length - nBig) % 2;
+          const last1 = odd ? g.items.slice(-1) : [];
+          const big = g.items.slice(0, nBig);
+          const small = g.items.slice(nBig, odd ? -1 : undefined);
           const cols: RItem[][] = [];
           for (let i = 0; i < small.length; i += 2) cols.push(small.slice(i, i + 2));
           return (
-            <div key={g.label} data-ribbon-group={g.label} className="flex shrink-0 select-none flex-col border-r border-[#d5dbe2] px-2 pt-1.5 last:border-r-0">
-              <div className="flex flex-1 items-start gap-1">
+            <div key={g.label} data-ribbon-group={g.label} className="flex shrink-0 select-none flex-col border-r border-[#d5dbe2] px-0.5 pt-1 last:border-r-0">
+              <div className="flex flex-1 items-start">
                 {big.map((it) => (
                   <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} big />
                 ))}
@@ -167,6 +171,9 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
                       <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} />
                     ))}
                   </div>
+                ))}
+                {last1.map((it) => (
+                  <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} big />
                 ))}
               </div>
               {/* název skupiny (Skica, Tvar, Vazby, Kóty…) – čitelný, ne jen šedá drobná poznámka */}
@@ -299,15 +306,16 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           className={cn(
             "group/btn rounded-md transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-40 disabled:grayscale motion-reduce:transform-none",
             big
-              ? "flex h-[calc(var(--ri-big)+var(--ri-font)*2.4+12px)] w-max min-w-[calc(var(--ri-big)+32px)] max-w-[calc(var(--ri-big)+72px)] flex-col items-center gap-0.5 px-1.5 pt-1.5 text-[length:var(--ri-font)] font-medium leading-[1.15] text-[#26303b]"
-              : "flex h-[calc((var(--ri-big)+var(--ri-font)*2.4+10px)/2)] w-full items-center gap-2 whitespace-nowrap px-1.5 text-left text-[length:var(--ri-font)] text-[#26303b] [@media(pointer:coarse)]:min-h-[48px]",
+              ? "flex h-[calc(var(--ri-big)+var(--ri-font)*2.4+12px)] w-max min-w-min max-w-[calc(var(--ri-big)+34px)] flex-col items-center gap-0.5 px-1 pt-1.5 text-[length:var(--ri-font)] font-medium leading-[1.15] text-[#26303b]"
+              : "flex h-[calc((var(--ri-big)+var(--ri-font)*2.4+10px)/2)] w-full items-center gap-1.5 whitespace-nowrap px-1 text-left text-[length:var(--ri-font)] text-[#26303b] [@media(pointer:coarse)]:min-h-[48px]",
             it.active ? "bg-[#fde3e1] ring-2 ring-brand/60" : "hover:bg-[#dfe7f0]",
           )}
         >
-          <CadIcon name={it.icon} tone={it.tone} className={cn("shrink-0 transition-transform duration-150 motion-safe:group-hover/btn:-translate-y-0.5 motion-safe:group-hover/btn:scale-105", big ? "h-[var(--ri-big)] w-[var(--ri-big)]" : "h-[var(--ri-small)] w-[var(--ri-small)]")} />
+          <CadIcon name={it.icon} tone={it.tone} className={cn("shrink-0 transition-transform duration-150 motion-safe:group-hover/btn:-translate-y-0.5 motion-safe:group-hover/btn:scale-105", big ? cn(!sp && "mx-1", "h-[var(--ri-big)] w-[var(--ri-big)]") : "h-[var(--ri-small)] w-[var(--ri-small)]")} />
           {big ? (
             <span className="line-clamp-2 max-w-full text-center">
-              {it.label}
+              {/* upřesnění v závorce na konci je v bublině; pod ikonou by se uřízlo */}
+              {it.label.replace(/ \([^()]*\)$/, "")}
               {it.menu && !sp && <span className="ml-0.5 inline-block text-[10px] text-[#4b5866]">▼</span>}
             </span>
           ) : (
@@ -327,7 +335,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           aria-label={moreLabel}
           title={moreLabel}
           onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
-          className="flex w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-12"
+          className="flex w-4 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-12"
         >
           ▼
         </button>
@@ -346,7 +354,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
 export function Dropdown({ entries, close, className, anchor, tipCtx, describe, focusFirst, keepOpen }: { entries: RMenuEntry[]; close: () => void; className?: string; anchor?: HTMLElement | null; tipCtx?: string; /** pod názvem položky jedna věta, co dělá */ describe?: boolean; focusFirst?: boolean; keepOpen?: boolean }) {
   const list = entries.map((e, i) =>
     "divider" in e ? (
-      <div key={i} className="my-1 border-t border-[#e6eaef]">
+      <div key={i} className={cn("my-1", i > 0 && "border-t border-[#e6eaef]")}>
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
@@ -551,7 +559,7 @@ function HudBtn({ it, onClose }: { it: RItem; onClose: () => void }) {
 }
 
 /** Kontextová mini lišta u kurzoru (jako v ZW3D/SolidWorks): nejčastější příkazy pro vybranou entitu na jeden klik. */
-export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
+export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /** druhý řádek (co s celým tělesem) */ below?: ReactNode; x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
   const items = entries.filter((e): e is RItem => !("divider" in e) && !e.disabled).slice(0, max);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 12, top: y + 14 });
@@ -569,7 +577,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number;
       data-cad-menu
       role="toolbar"
       aria-label={tr("Rychlé příkazy pro výběr")}
-      className="fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur"
+      className={cn("fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur", below ? "w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap" : undefined)}
       style={pos}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -579,6 +587,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number;
       <button type="button" title={tr("Další příkazy (pravé tlačítko)")} onClick={onMore} className="h-11 min-w-[40px] rounded-md px-2 text-[20px] [@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:min-w-[48px] leading-none text-[#6b7785] hover:bg-[#e3e9f0]">
         ⋯
       </button>
+      {below}
     </div>
   );
 }

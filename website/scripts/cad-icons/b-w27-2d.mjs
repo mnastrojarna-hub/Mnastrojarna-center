@@ -1,0 +1,56 @@
+/** Vlna 27, DD27: 2D výkres – zobrazení, měření, měřítko, PDF, převod, skica do 3D. [skupina, funkce, kresba] */
+import { kit } from "./b-kit.mjs";
+import { mini } from "./b-asm.mjs";
+const V = "Zobrazení 2D", Q = "Měření 2D", F = "Soubor 2D", T = "Tvary 2D", E = "Výběr 2D", K = "Kóty a tabulky 2D";
+const mk = (fn) => () => { const k = kit(); fn(k); return k; };
+const lens = (k) => { k.L("ink", 6, [[31, 31], [43, 43]]); k.C("ref", 3.6, 20, 20, 15.5); };
+const axes = (k, x, y, r) => { k.L("ref", 2, [[x - r, y], [x + r, y]], { d: "7 3" }); k.L("ref", 2, [[x, y - r], [x, y + r]], { d: "7 3" }); };
+void mini;
+export const BW27D = {
+  zoomIn: [V, "Přiblížit", mk((k) => { lens(k); k.L("add", 4, [[12, 20], [28, 20]]); k.L("add", 4, [[20, 12], [20, 28]]); })],
+  zoomOut: [V, "Oddálit", mk((k) => { lens(k); k.L("cut", 4, [[12, 20], [28, 20]]); })],
+  zoomWin: [V, "Lupa oknem", mk((k) => { k.S("ref", 2.4, "M4 5H34V27H4Z", "4 3"); k.L("ink", 5, [[36, 36], [45, 45]]); k.C("ink", 3.2, 28, 28, 11); k.L("add", 3.2, [[22.5, 28], [33.5, 28]]); k.L("add", 3.2, [[28, 22.5], [28, 33.5]]); })],
+  fit2d: [V, "Celý výkres", mk((k) => { k.S("ref", 3.4, "M4 14V4H14M34 4H44V14M44 34V44H34M14 44H4V34"); k.S("ink", 2.8, "M12 14H36V34H12Z"); k.C("ink", 2.4, 24, 24, 4.6); })],
+  meas2d: [Q, "Změřit na výkresu", mk((k) => { k.poly("ref", "left", [[3, 6], [45, 6], [45, 15], [14, 15], [14, 33], [10, 38], [3, 30]]); for (let i = 0; i < 9; i++) k.L("white", 1.3, [[17 + i * 3.1, 7], [17 + i * 3.1, i % 2 ? 9.6 : 11.4]]); k.poly("ref", "right", [[27, 4], [40, 4], [40, 18], [36, 20], [36, 32], [32, 38], [27, 32]]); k.S("add", 2.6, "M14 42H27M17.500 38.500L14 42L17.500 45.500M23.500 38.500L27 42L23.500 45.500"); })],
+  pan: [V, "Posunout výkres", mk((k) => { k.L("ref", 3.4, [[24, 5], [24, 43]]); k.L("ref", 3.4, [[5, 24], [43, 24]]); k.S("ref", 3.4, "M18 10L24 4L30 10M18 38L24 44L30 38M10 18L4 24L10 30M38 18L44 24L38 30"); })],
+  measAngle: [Q, "Změřit úhel", mk((k) => { k.L("ink", 3.4, [[44, 40], [5, 40], [36, 7]]); k.A("ref", 3, 5, 40, 15, 0, 46); k.T("ref", "45°", 35, 24, 11, 2.4); })],
+  measArea: [Q, "Změřit plochu", mk((k) => { k.S("ink", 3, "M5 8H43V40H22V26H5Z"); k.poly("ref", "right", [[9, 12], [39, 12], [39, 36], [26, 36], [26, 22], [9, 22]]); for (const [a, b] of [[[13, 21], [21, 13]], [[23, 21], [31, 13]], [[28, 26], [38, 16]], [[28, 35], [38, 25]]]) k.L("white", 1.8, [a, b]); })],
+  scaleFix: [Q, "Opravit měřítko podle známé míry", mk((k) => { k.S("grey", 2.2, "M5 26H21V42H5Z"); k.S("ref", 3.2, "M5 12H37V42H5Z"); k.V("ref", 2.4, [5, 5], [37, 5], 7, true); k.S("add", 3.4, "M31 32L36 38L46 24"); })],
+  pdf2d: [F, "PDF výkresu", mk((k) => { k.sheet(8, 2, 32, 43, 9); k.S("ink", 2, "M14 14H27V24H14Z"); k.C("ref", 1.8, 20.5, 19, 2.6); k.R("cut", "flat", 2, 27, 44, 15, 3); k.T("white", "PDF", 24, 30.8, 9.4, 2.6); })],
+  draft3d: [F, "Použít výkres jako skicu do 3D", mk((k) => { k.sheet(2, 3, 20, 27, 6); k.C("ref", 2.4, 11, 18, 5); k.S("add", 3.4, "M8 35V41H18M14 36.500L18.500 41L14 45.500"); k.poly("base", "top", [[24, 20], [35, 14], [46, 20], [35, 26]]); k.poly("base", "left", [[24, 20], [35, 26], [35, 42], [24, 36]]); k.poly("base", "right", [[35, 26], [46, 20], [46, 36], [35, 42]]); })],
+  convert2d: [F, "Převést DWG a DXF", mk((k) => { k.sheet(3, 3, 20, 25, 6); k.sheet(25, 20, 20, 25, 6); k.S("add", 3.4, "M27 9H38V17M33.500 13L38 18L42.500 13"); k.S("ref", 3.4, "M21 40H10V32M5.500 36L10 31L14.500 36"); })],
+  zoomPrev: [V, "Předchozí pohled", mk((k) => { lens(k); k.S("add", 3.6, "M27 24V18H12M17 12.500L11.500 18L17 23.500"); })],
+  bgToggle: [V, "Tmavé nebo světlé pozadí", mk((k) => { k.R("ink", "flat", 4, 7, 20, 34, 0); k.S("ref", 2.8, "M4 7H44V41H4Z"); k.L("white", 2.6, [[9, 33], [21, 15]]); k.L("ink", 2.6, [[28, 33], [40, 15]]); })],
+  hole2d: [T, "Díra s osami", mk((k) => { axes(k, 24, 24, 21); k.C("ink", 3.4, 24, 24, 12); })],
+  holeCircle2d: [T, "Díry na kružnici", mk((k) => { k.C("ref", 2, 24, 24, 15, "5 3"); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; k.C("ink", 2.8, 24 + 15 * Math.cos(a), 24 + 15 * Math.sin(a), 4.6); } })],
+  holeGrid2d: [T, "Díry v mřížce", mk((k) => { for (const y of [12, 36]) k.L("ref", 1.8, [[3, y], [45, y]], { d: "5 3" }); for (const x of [10, 24, 38]) { k.L("ref", 1.8, [[x, 4], [x, 44]], { d: "5 3" }); k.C("ink", 2.8, x, 12, 4.8); k.C("ink", 2.8, x, 36, 4.8); } })],
+  slot2d: [T, "Drážka", mk((k) => { k.L("ref", 2, [[2, 24], [46, 24]], { d: "6 3" }); k.S("ink", 3.4, "M14 14H34A10 10 0 0 1 34 34H14A10 10 0 0 1 14 14Z"); })],
+  donut2d: [T, "Plný kroužek", mk((k) => { k.C("ink", 9, 24, 24, 13); })],
+  wipeout: [T, "Zakrýt místo", mk((k) => { for (const y of [10, 19, 28, 37]) k.L("ink", 2.6, [[4, y], [44, y]]); k.R("white", "flat", 13, 7, 22, 34, 0); k.S("ref", 2.6, "M13 7H35V41H13Z", "4 3"); })],
+  breakLine: [T, "Čára přerušení", mk((k) => { k.S("ink", 2.6, "M4 12H20M4 36H20M28 12H44M28 36H44"); k.S("ref", 3, "M24 2V18L17 22L31 27L24 31V46"); })],
+  tangent2d: [T, "Tečna dvou kružnic", mk((k) => { k.C("ink", 2.8, 13, 31, 10); k.C("ink", 2.8, 36, 31, 6); k.L("add", 3.6, [[4, 19.2], [46, 26.7]]); })],
+  perp2d: [T, "Kolmice", mk((k) => { k.L("ink", 3.4, [[4, 40], [44, 40]]); k.L("add", 3.6, [[24, 40], [24, 6]]); k.S("ref", 2.2, "M24 31H33V40"); })],
+  cut2d: [E, "Vyjmout", mk((k) => { k.L("ink", 3.4, [[14, 4], [31, 32]]); k.L("ink", 3.4, [[34, 4], [17, 32]]); k.C("cut", 3.6, 13.5, 37.5, 6); k.C("cut", 3.6, 34.5, 37.5, 6); })],
+  copy2d: [E, "Kopírovat do schránky", mk((k) => { k.sheet(5, 3, 24, 30, 7); k.sheet(18, 14, 24, 31, 7); })],
+  paste2d: [E, "Vložit ze schránky", mk((k) => { k.R("wood", "flat", 6, 6, 28, 37, 3); k.R("grey", "flat", 14, 2, 12, 8, 2); k.sheet(19, 16, 23, 29, 6); })],
+  similar2d: [E, "Vybrat podobné", mk((k) => { k.C("ref", 3.4, 13, 13, 7); k.C("ref", 3.4, 35, 13, 7); k.C("ref", 3.4, 13, 35, 7); k.S("ink", 2.6, "M29 29H42V41H29Z"); k.S("add", 3, "M9.500 13L12.500 16L17 10M31.500 13L34.500 16L39 10M9.500 35L12.500 38L17 32"); })],
+  selBy: [E, "Vybrat podle míry", mk((k) => { k.C("ref", 3.4, 17, 17, 12); k.L("ref", 2.4, [[8.500, 25.500], [25.500, 8.500]]); k.S("add", 3.6, "M29 33L35 40L45 27"); })],
+  invertSel: [E, "Obrátit výběr", mk((k) => { k.R("ref", "tint", 4, 4, 17, 17, 0); k.S("ref", 2.6, "M4 4H21V21H4Z"); k.S("ink", 2.6, "M27 27H44V44H27Z", "4 3"); k.S("add", 3.2, "M28 7H39V19M34.500 15L39 20L43.500 15M20 41H9V29M4.500 33L9 28L13.500 33"); })],
+  count2d: [E, "Spočítat", mk((k) => { k.C("ink", 2.8, 11, 12, 6); k.C("ink", 2.8, 11, 35, 6); k.C("ink", 2.8, 30, 12, 6); k.T("ref", "3×", 34, 29, 14, 3); })],
+  group2d: [E, "Seskupit", mk((k) => { k.S("ref", 2.4, "M4 4H44V44H4Z", "5 3"); k.C("ink", 3, 17, 18, 7); k.S("ink", 3, "M22 25H38V38H22Z"); })],
+  ungroup2d: [E, "Zrušit skupinu", mk((k) => { k.C("ink", 3, 12, 13, 8); k.S("ink", 3, "M28 28H44V43H28Z"); k.S("cut", 3.4, "M30 7L42 19M42 7L30 19"); })],
+  layMove: [E, "Přesunout na vrstvu", mk((k) => { k.poly("ref", "top", [[24, 24], [44, 33], [24, 43], [4, 33]]); k.poly("paper", "right", [[24, 15], [44, 24], [24, 33], [4, 24]]); k.S("ink", 1.8, "M24 15L44 24L24 33L4 24Z"); k.S("add", 3.8, "M24 2V21M17.500 15L24 22L30.500 15"); })],
+  layMerge: [E, "Sloučit vrstvy", mk((k) => { k.poly("ref", "top", [[24, 28], [44, 36], [24, 45], [4, 36]]); k.S("ink", 2, "M24 3L44 11L24 19L4 11Z"); k.S("add", 3.8, "M24 13V28M17.500 23L24 30L30.500 23"); })],
+  dimTol: [K, "Tolerance kóty", mk((k) => { k.V("ref", 2.4, [4, 40], [44, 40], 9, true); k.T("ink", "20", 12, 13, 15, 3); k.T("add", "+2", 36, 6, 11, 2.6); k.T("cut", "-1", 35, 21, 11, 2.6); })],
+  qdim: [K, "Rychlé kóty", mk((k) => { k.S("ink", 3, "M12 4H44V28H12Z"); k.C("ink", 2.6, 28, 16, 5); k.V("ref", 2.2, [12, 36], [28, 36], 5, true); k.V("ref", 2.2, [28, 36], [44, 36], 5, true); k.S("ref", 2.2, "M4.500 4V28M2 7L4.500 4L7 7M2 25L4.500 28L7 25"); k.S("add", 2.4, "M12 44H44"); })],
+  dimSpace: [K, "Srovnat kóty", mk((k) => { for (const y of [12, 24, 36]) k.V("ref", 2.4, [12, y], [44, y], 6, true); k.S("add", 3, "M5 13V35M2 16L5 12L8 16M2 32L5 36L8 32"); })],
+  table2d: [K, "Tabulka", mk((k) => { k.R("ref", "tint", 4, 6, 40, 10, 0); k.S("ink", 2.4, "M4 6H44V42H4ZM4 16H44M4 25H44M4 33.500H44M16 6V42M34 6V42"); })],
+  bom2d: [K, "Kusovník", mk((k) => { k.S("ink", 2.4, "M16 6H45V42H16ZM16 18H45M16 30H45"); for (const [y, n] of [[12, "1"], [24, "2"], [36, "3"]]) { k.disk("white", "flat", 9, y, 6); k.C("ref", 2, 9, y, 5.4); k.T("ref", n, 9, y - 3, 6, 1.8); k.L("ink", 2.2, [[21, y], [39, y]]); } })],
+  balloon2d: [K, "Pozice", mk((k) => { k.C("ref", 3.4, 31, 16, 12); k.T("ref", "1", 30.5, 9.5, 13, 3.2); k.L("ink", 2.8, [[22, 25], [7, 42]]); k.D(7, 42, 3.4, "ink"); })],
+  weld2d: [K, "Značka svaru", mk((k) => { k.L("ink", 3, [[16, 26], [46, 26]]); k.L("ink", 3, [[16, 26], [4, 43]]); k.poly("ink", "flat", [[3, 45], [5, 35.500], [11, 40]]); k.poly("weld", "flat", [[25, 25], [25, 9], [40, 25]]); k.S("ink", 2.4, "M25 25V9L40 25"); })],
+  find2d: [K, "Najít a nahradit", mk((k) => { k.T("ink", "A", 11, 4, 20, 3.4); k.T("add", "B", 37, 4, 20, 3.4); k.S("ref", 3.2, "M12 31V39H35M30 34L35.500 39L30 44"); })],
+  textScale: [K, "Výška textů", mk((k) => { k.T("ink", "A", 9, 27, 14, 3); k.T("ink", "A", 26, 12, 29, 4.2); k.S("add", 2.8, "M44 14V41M40.500 18L44 13L47.500 18M40.500 37L44 42L47.500 37"); })],
+  stdPart: [K, "Díl z normy", mk((k) => { k.poly("base", "left", [[4, 12], [15, 12], [15, 36], [4, 36]]); k.S("ink", 2.4, "M4 12H15V36H4ZM4 18.500H15M4 29.500H15"); k.poly("base", "top", [[15, 17], [42, 17], [45, 20], [45, 28], [42, 31], [15, 31]]); k.S("ink", 2.4, "M15 17H42L45 20V28L42 31H15"); k.S("grey", 1.8, "M24 20.500H44M24 27.500H44"); k.L("ref", 1.8, [[1, 24], [47, 24]], { d: "6 3" }); })],
+  photo2d: [F, "Podložit fotku", mk((k) => { k.sheet(4, 6, 40, 32, 0); k.C("yel", 3.4, 14, 16, 3.4); k.poly("add", "flat", [[6, 36], [18, 22], [26, 30], [33, 24], [42, 36]]); k.S("ink", 2.4, "M4 6H44V38H4Z"); k.L("ref", 3.2, [[9, 44], [39, 44]]); })],
+  compare2d: [F, "Porovnat výkresy", mk((k) => { k.sheet(3, 4, 22, 32, 7); k.sheet(23, 12, 22, 32, 7); k.L("cut", 3.4, [[8, 20], [18, 20]]); k.L("grey", 2.6, [[8, 27], [18, 27]]); k.L("grey", 2.6, [[28, 27], [40, 27]]); k.L("add", 3.4, [[28, 35], [40, 35]]); })],
+};

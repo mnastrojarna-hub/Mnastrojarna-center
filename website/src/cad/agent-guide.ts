@@ -220,6 +220,7 @@ předat pdf step
 | \`kvádr X Y Z [střed] [v x y z] [osa …] [odebrat|průnik|nové]\` | kvádr; roh v poloze, „střed“ = poloha je střed kvádru; \`osa\` natočí osu Z kvádru |
 | \`válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]\` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | \`koule D [v x y z]\` · \`kužel D1 D2 H [v …] [osa …]\` · \`trubka D d H [v …] [osa …]\` – vše i \`[odebrat|průnik|nové]\` | další primitiva (průměry; u kužele D2 = 0 → špička) |
+| \`nhranol N S H [klíč|rohy|strana] [natočení A]\` · \`hranol 6 hran 18 7,5\` · \`jehlan N S H [nahoře T]\` · \`klín X Y Z [nahoře T]\` · \`prstenec D d\` – i \`[v …] [osa …] [odebrat|průnik|nové]\` | tvary s N hranami (3–100; S = přes plochy, \`rohy\` = přes rohy, \`strana\` = délka strany), klín se šikmou plochou k +X, prstenec (vnější Ø, Ø průřezu). \`hranol X Y Z\` bez slova \`hran\` je kvádr |
 | \`pružina D stoupání P závity N|délka L drát d [v …] [osa …]\` | šroubovitá pružina (D = střední průměr) |
 | \`… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5\` · \`… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]\` | poloha a osa **odkazem** u všech primitiv i u \`závit\` – viz „Primitiva – poloha a osa odkazem“ |
 | \`skica XY|XZ|YZ [odsazení N]: entita; entita…\` | skica na základní rovině; entity i na dalších řádcích |
@@ -257,7 +258,8 @@ předat pdf step
 | lidské zápisy | parser přijme \`kruhové pole 6\`, \`pole kruhové 6 90°\` (= úhel 90), \`kolem osy Z\`, \`1,5 rad\` (převede na °), \`rozteč 25 mm\`, \`pole 4x\`, \`rozteč -25\` (= opačný směr), \`zaoblit R2\`, \`srazit 1x45°\`, \`rotuj\`, \`zrcadli\`, \`vysuň\`, \`zaobli\`, \`sraz\`. Překlep klíčového slova (\`hlubka\`, \`kolm\`, \`rotvoat\`) = ✗ „myslíte …?“ a nic se neprovede – nikdy tiše jiný výsledek. Záporný úhel kruhového pole = opačný smysl; \`rotovat -90 osa Z\` = 90° kolem −Z, bez osy ✗. Neznámá rovina zrcadlení = ✗. Pole pole (\`pole …\` po \`pole …\`) opakuje celé předchozí pole (pole z pole, vlna 25). |
 | ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | \`zrcadlit\` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí \`prvek adv.mirrorFeatures features="Díra 1" plane=YZ\` |
 | \`text "ABC" výška 10 hloubka 1 v 0 0\` (obecně \`text "…" výška H hloubka D v x y [z] [XY|XZ|YZ] [úhel N] [gravírovat]\`) | nápis vystouplý / s \`gravírovat\` vyrytý; neznámé slovo (\`hlubka\`) = ✗ s radou |
-| \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]\` | více těles v dílu (viz níže) |
+| \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]\` | více těles v dílu (viz níže) |
+| \`vložit "Díl"\` (v dílu) · \`umístit "Čep" F3 k F12 [odsazení N] [obráceně] [natočit A]\` · \`odečíst 1 2 [vůle N] [ponechat]\` · \`pole celé N rozteč P [vynechat 2 3]\` · \`smazat těleso N\` · \`těleso aktualizovat\` | jiný díl jako těleso, usazení, odečet, pole celého tělesa (viz níže) |
 | \`prvek <typ|rozšíření> klíč=hodnota …\` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
 | \`normálie <označení> [v x y z]\` | díl z knihovny (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta |
 | \`vložit "název záložky" [v x y z] [otočení rx ry rz] [ukotvit] [jako "K48"]\` | sestava: vloží díl z otevřené záložky jako komponentu; \`jako\` (EN \`as\`, DE \`als\`) = přezdívka instance pro vazby místo #k |
@@ -637,6 +639,14 @@ měřit plocha horní  # F… rovinná plocha · normála +Z …
 
 Kvádr, válec, koule, kužel, trubka, pružina i závit mají **stejné volby jako formulář**: polohu, osu, operaci a těleso.
 
+\`\`\`
+nhranol 6 18 7,5 v 0 0 40            # šestihran klíč 18, výška 7,5 (hlava M12)
+nhranol 8 30 10 rohy                 # osmihran, 30 přes rohy
+jehlan 4 30 20 nahoře 10 v 60 0 0 nové   # komolý jehlan
+klín 40 20 15 nahoře 10 v 0 60 0 nové    # šikmá plocha padá k +X
+prstenec 40 5 v 60 60 0 nové         # vnější Ø 40, průřez Ø 5
+\`\`\`
+
 - **Poloha** čísly \`v x y z\`, nebo **odkazem** (asociativně – počítá se na tělese před prvkem, čísla jako popisky pro výběr):
   \`na V3\` (vrchol), \`na střed hrany E2\`, \`na střed kružnice E5\` (střed kruhové hrany – ústí díry, čep), \`na střed plochy F3\`
   (u válcové plochy bod na její ose), \`na začátek|konec hrany E2\`, \`na bod "Bod 1"\` (pomocný bod názvem), \`na mezi V1 V5\`
@@ -711,6 +721,16 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
   Starší JSON bez \`"pos": 1\` drží původní význam (XZ: odsazení po normále −Y).
 - \`kopie těleso Spodek posun 0 0 -30 jako Kopie\` – další těleso jako posunutá kopie.
 - \`sloučit 1 Čep [odebrat|průnik] [ponechat]\` – sjednotí (odečte, pronikne) nástrojové těleso do cílového; \`ponechat\` nástroj nezruší.
+- \`vložit "Čep" [v x y z] [otočení rx ry rz] [jako "Kolík"]\` – v otevřeném DÍLU vloží jiný otevřený díl jako další těleso; není-li
+  otevřený, hledá se v normáliích (\`vložit "šroub M8x30"\`). Díl drží stav z vložení: po změně zdroje ho převezme až
+  \`těleso aktualizovat\` (nikdy samo). STEP: nejdřív \`otevřít "díl.step"\`, pak \`vložit\`.
+- \`umístit "Čep" F3 k F12\` – posadí těleso: rovina na rovinu dosedne proti sobě, válcová plocha / kruhová hrana s válcovou se srovná do
+  osy. První z dvojice je plocha (F) nebo hrana (E) na posouvaném tělese, druhá na jiném; čísla dává \`výpis\`. Další dvojice hned za
+  sebou: \`umístit "Čep" F3 k F12 F1 k F6\` (osa a dosednutí). Volby: \`odsazení N\`, \`obráceně\`, \`natočit A\`. Prvek \`body.place\` se
+  po změně rozměru přepočítá; nejde-li splnit, je u něj ✗ s důvodem.
+- \`odečíst 1 "Čep" vůle 0,1\` (na konci může být \`ponechat\`) – od prvního tělesa odečte druhé zvětšené o vůli na každou stranu (= \`sloučit … odebrat vůle\`).
+  Neprotínající se tělesa = ⚠ s mezerou v mm.
+- \`pole celé 4 rozteč 20 směr X vynechat 2\` · \`pole celé kruhové 6 osa Z\` – pole z celého aktivního tělesa, i načteného.
 - Číslo místo názvu (\`těleso 2\`, \`kopie těleso 2\`, \`sloučit 1 2\`) = N. těleso dílu v pořadí vzniku, i když se jmenuje jinak
   (po \`rozdělit … jako Vrch\` je \`těleso 2\` = „Vrch“; protokol to řekne ℹ \`body.by-number\`). Číslo mimo rozsah = ✗ se seznamem
   těles s čísly.
@@ -1624,6 +1644,31 @@ ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na r
 po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ \`solid.invalid\` řekne, že vadu má
 vstupní soubor (\`data.source\` = \`import\`), ne prvek stromu.
 
+### Rozviny stáčených tvarů a ploch (\`rozvin …\`, EN \`develop …\`, DE \`abwickeln …\`)
+
+\`rozvin <tvar> klíč=hodnota …\` = prvek historie: skutečné těleso s tloušťkou plechu, rozvin se počítá z týchž rozměrů.
+Tvary: válec, kužel, trychtýř, výstředný, čtverec (na kruh), přechod, koleno, odbočka, kalhoty, koule, váza; klíče a výchozí
+hodnoty tvaru vypíše \`rozvin tvary kužel\`. Společné: \`t\` tloušťka, \`k\` faktor, \`ref=outer|mid|inner\` (co rozměry znamenají),
+\`seam=butt|lap|lock seamW=10\`, \`parts=2\` (rozdělit po obvodu), \`tabule=2000x1000\`. \`rozvin stav\` má řádek \`=\` s \`exact=yes|no\`,
+\`dev=\` (největší odchylka složeného tvaru v mm) a \`fits=\`. **Koule a hladká váza jsou vždy \`exact=no\`** – odchylku uveďte v odpovědi.
+\`rozvin plocha F3 [F5 …] [t=2 k=0,4]\` rozvine plochy hotového modelu i s otvory: \`exact=yes\` jen u roviny, válce a kužele, jinak
+\`stretch=\` / \`compress=\` v %. Výstupy: \`rozvin export dxf|svg|pdf [A3]\` (PDF 1:1 po listech), \`rozvin výkres\` (2D výkres s kótami).
+
+\`\`\`
+nový díl Trychtýř
+rozvin trychtýř d1=300 d2=60 h=200 h2=80 t=1 seam=lap seamW=10
+rozvin stav
+rozvin export dxf
+upravit "Trychtýř 1" d1=320        # změní těleso i rozvin
+rozvin plocha F1                   # rozvin jedné plochy hotového tělesa (čísla ploch ukáže stav)
+\`\`\`
+
+Po jednom příkladu na tvar: \`rozvin válec d=200 h=300 cut=30\` · \`rozvin výstředný d1=400 d2=200 h=300 e=100\` ·
+\`rozvin čtverec a=300 b=300 d=200 h=300\` · \`rozvin přechod p1=rect a=400 b=250 p2=poly a2=200 n2=6 h=300\` ·
+\`rozvin koleno d=200 ang=90 rs=300 seg=5\` · \`rozvin odbočka d1=250 l=500 d2=150 h=300 ang=60\` ·
+\`rozvin kalhoty d1=300 d2=180 a=360 h=350\` · \`rozvin koule d=300 method=gore n=8\` ·
+\`rozvin váza points="0 120; 80 200; 180 140; 240 90; 280 130" method=band tol=1\`.
+
 ### Plech – tvářecí nástroje a křížový zlom (\`plech …\`, EN \`sheet …\`, DE \`blech …\`)
 
 Tvářecí nástroj se umisťuje na **rovinnou plochu plechu** (bez \`plocha …\` = horní plocha základního plechu; za
@@ -2034,6 +2079,32 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Příkaz (cs · en) | Zápis |
 |---|---|
 | nový · new | \`2d nový Deska [mm / cm / m / in]\` – nová záložka s 2D výkresem |
+| Díra s osami, závit, imbus | \`2d díra M8 15,15 105,65\` |
+| Víc děr najednou | \`2d díry-na-kružnici 60,40 100 6 M8\` · \`2d díry-v-mřížce 15,15 2 2 90 50 9\` |
+| Drážka | \`2d drážka 10 20,40 60,40\` |
+| Tečna, kolmice, přerušení, tečka, zakrytí | \`2d tečna e1@10,10 e2@50,10\` · \`2d kolmice 60,40 e3\` · \`2d čára-přerušení 40,-5 40,85\` · \`2d plný-kroužek 0 4 10,10\` · \`2d zakrýt 10,10 40,25\` |
+| Obkreslit výkres z papíru | \`2d podložit-obrázek "foto.jpg" <base64 JPEG> 0,0 šířka 210 zesvětlit 40\` (leží pod čárami; do DWG / DXF se neukládá, do PDF ano) |
+| Kopírovat i do jiného výkresu | \`2d kopírovat-do-schránky e3 e5\` · \`2d vyjmout e3\` · \`2d vložit-ze-schránky 200,0\` |
+| Vybrat všechny stejné díry | \`2d vybrat-podobné e4\` · \`2d vybrat-podle průměr 8..10\` · \`2d obrátit-výběr\` |
+| Spočítat díry a díly | \`2d spočítat\` |
+| Držet prvky pohromadě | \`2d seskupit e3 e4\` · \`2d zrušit-skupinu e3\` |
+| Vidět jen obrys, uklidit vrstvy | \`2d nechat-vrstvu e3\` · \`2d vrstvy-zpět\` · \`2d na-vrstvu e3 OSY\` · \`2d sloučit-vrstvu e3 OBRYS\` · \`2d smazat-vrstvu e3\` |
+| Okótovat celý díl najednou | \`2d rychlé-kóty\` |
+| Tolerance: ±, +/+, −/−, H7 | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 bez\` |
+| Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
+| Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
+| Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |
+| Značka svaru ISO 2553 | \`2d svar koutový a5 60,40 90,70 kolem\` |
+| Změnit text všude | \`2d najít "M8" "M10"\` · \`2d výška-textů vše 5\` |
+| Šroub, matice, podložka, ložisko | \`2d normálie šroub M8x30 bok 60,40\` |
+| Co je v nové revizi jinak | \`2d porovnat "deska stará"\` |
+| Vrátit pohled, změnit pozadí | \`2d zoom zpět\` · \`2d režimy pozadí světlé\` |
+| Změřit | \`2d změřit e3\` · \`2d změřit 0,0 120,0\` · \`2d změřit plocha 60,40\` |
+| Opravit měřítko podle míry | \`2d opravit-měřítko e5 120\` · \`2d opravit-měřítko 0,0 60,0 jen-x 120\` · \`2d opravit-měřítko poměr 2 1\` |
+| Výkres jako skica do 3D | \`2d použít-jako-skicu vysunout 12\` · \`2d použít-jako-skicu pohled 2 rotovat x\` |
+| Hladina podle objektu | \`2d hladinaobjektu e3\` (nastaví aktuální) · \`2d vypnout-hladinu-objektu e3\` · \`2d zmrazit-hladinu-objektu e3\` · \`2d zamknout-hladinu-objektu e3\` |
+| Oblast tisku | \`2d oblast-tisku 0,0 120,80\` |
+| Kontrola převodu, návrh listu | \`2d ověřit-převod dwg R2010\` · \`2d navrhni-list\` |
 | čára · line (L) | \`2d čára 0,0 100,0 @0,50 @-100,0 uzavřít\` (\`zpět\` vrátí úsek) |
 | křivka · pline (PL) | \`2d křivka 0,0 100,0 oblouk 100,50 úsečka 0,50 uzavřít\` · \`šířka 2 2\` · \`oblouk druhý x,y x,y\` |
 | kružnice · circle (C) | \`2d kružnice 50,25 20\` · \`… průměr 40\` · \`3b p1 p2 p3\` · \`2b p1 p2\` · \`ttp e1@x,y e2@x,y r\` |

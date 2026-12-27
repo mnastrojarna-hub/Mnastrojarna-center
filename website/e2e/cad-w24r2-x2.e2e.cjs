@@ -73,6 +73,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await reset();
 
   // ─── U78: Esc zavře kontextovou nabídku, výběr zůstane ───
+  // panel vlastností se od vlny 27 otevírá tlačítkem v rohu výkresu
+  if (!(await p.locator('[data-props-panel]').count())) { await p.click('[data-draft-props]'); await p.waitForTimeout(300); }
   await draft('kružnice 0,0 10; zoom okno -30,-30 30,30');
   await p.waitForTimeout(300);
   await clickW(10, 0);

@@ -63,6 +63,8 @@ export const GUI_ERROR_SITES = {
   "model.sheetmetal-flat": { area: "model", file: "ext/sheetmetal-ui.tsx", line: "plech export dxf" },
   "model.sheetmetal-table": { area: "model", file: "ext/sheetmetal-ui.tsx", line: "plech tabulka" },
   "model.surface": { area: "model", file: "ext/surface-a-ui.tsx", line: "plocha kontrola" },
+  "model.shape-preview": { area: "model", file: "w27rozvin/shape-form.tsx", line: "rozvin stav" },
+  "model.unroll": { area: "model", file: "w27rozvin/face-panel.tsx", line: "rozvin plocha" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
   "model.tech": { area: "model", file: "tech-panel.tsx", line: "podmínky" },
   "model.wall": { area: "model", file: "ext/advanced-ui.tsx", line: "analýza tloušťky" },
@@ -133,6 +135,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "ask-dialog.tsx", snippet: "Zadejte číslo nebo výraz", reason: "kontrola zadaného čísla" },
   { file: "dir-vec-field.tsx", snippet: "setErr(e instanceof Error ? e.message : String(e))", reason: "kontrola zadaného směru" },
   { file: "entity-multi-pick.tsx", snippet: "setRuleErr((e as Error).message)", reason: "kontrola zadaného pravidla výběru" },
+  { file: "w27rozvin/shape-form.tsx", snippet: "setMsg({ ok: !bad.length", reason: "výstupy rozvinu jsou textový běh (rozvin export …) – hlásí běh sám" },
   // už hlášené jinou cestou (kola 2 a 3)
   { file: "cad-app.tsx", snippet: "} else flash((e as Error).message);", reason: "pád stavby hlásí guiBuildFailed v témže catch" },
   { file: "cad-app.tsx", snippet: "Soubor {0} se nepodařilo otevřít", reason: "import hlásí reportGuiAction o řádek výš" },

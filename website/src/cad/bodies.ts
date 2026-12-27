@@ -60,7 +60,10 @@ export function bodiesAt(doc: Pick<CadDoc, "features">, index = doc.features.len
     if (makesGeometry) started = true;
     if (f.type === "splitBodies") names.push(f.nameB?.trim() || nextBodyName(names));
     else if (f.type === "copyBody") names.push(f.newName?.trim() || nextBodyName(names));
-    else if (f.type === "ext") names.push(...weldBodyNames(doc.features, i, names)); // svarový kov (a podložka) = vlastní tělesa
+    else if (f.type === "ext" && f.ext === "body.delete") {
+      const gone = String(f.data?.body ?? "");
+      if (gone !== active) names = names.filter((n) => n !== gone);
+    } else if (f.type === "ext") names.push(...weldBodyNames(doc.features, i, names)); // svarový kov (a podložka) = vlastní tělesa
     else if (f.type === "combine") {
       const target = f.target?.trim() || active;
       const tool = f.tool?.trim();

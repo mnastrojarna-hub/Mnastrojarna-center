@@ -21,6 +21,8 @@ type Props = {
   onInsertComponent: (doc: CadDoc, group: string) => void;
   onClose: () => void;
   isAssembly: boolean;
+  /** vložit jako těleso do otevřeného dílu (TV27-02) */
+  asBody?: boolean;
   /** předvyplněný dotaz (např. z palety příkazů) */
   initialQuery?: string;
   /** pružiny: otevřít tabulku s výpočtem (průvodce Pružina) s hodnotami z knihovny */
@@ -50,7 +52,7 @@ const GROUP_ICON: Record<string, CadIconName> = {
 };
 
 /** Knihovna normálií – vyhledávání textem („M8x30“), kategorie, parametry, náhled a vložení. */
-export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAssembly, initialQuery = "", onOpenSprings, onOpenGears }: Props) {
+export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAssembly, asBody, initialQuery = "", onOpenSprings, onOpenGears }: Props) {
   const [q, setQ] = useState(initialQuery);
   const [group, setGroup] = useState<string | "fav" | "recent" | null>(null);
   const [famId, setFamId] = useState<string>(LIBRARY[0].id);
@@ -166,7 +168,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
             </Btn>
           )}
           <Btn onClick={() => insert(false)} disabled={!doc || !!error} primary={!isAssembly}>
-            {isAssembly ? tr("Otevřít jako nový díl") : tr("Vložit jako nový díl")}
+            {isAssembly ? tr("Otevřít jako nový díl") : asBody ? tr("Vložit do dílu jako těleso") : tr("Vložit jako nový díl")}
           </Btn>
         </>
       }

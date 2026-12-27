@@ -154,12 +154,14 @@ export const threadLabel = (name?: string) => {
 /** Popisek prvku (včetně prvků rozšíření). */
 export function featureLabel(f: Pick<Feature, "type"> & { ext?: string }): string {
   if (f.type === "ext") return tr(getExt((f as { ext: string }).ext)?.label ?? (f as { ext: string }).ext);
+  const op = f.type === "combine" ? (f as { op?: string }).op : undefined;
+  if (op === "add" || op === "cut" || op === "intersect") return op === "add" ? tr("Sloučit tělesa") : op === "cut" ? tr("Odečíst těleso") : tr("Průnik těles");
   return tr(FEATURE_LABEL[f.type]);
 }
 /** Ikona prvku pro strom a formulář. */
 export function featureIcon(f: Pick<Feature, "type"> & { ext?: string }): string {
   if (f.type === "ext") return getExt((f as { ext: string }).ext)?.icon ?? "part";
-  if (f.type === "combine") return "combine";
+  if (f.type === "combine") return { add: "body-add", cut: "body-cut", intersect: "body-common" }[(f as { op?: string }).op ?? ""] ?? "combine";
   if (f.type === "splitBodies") return "splitBodies";
   if (f.type === "copyBody") return "copyBody";
   // druhy 7. vlny (zaoblení se setbackem, eliptické, úkos s dělicí křivkou)

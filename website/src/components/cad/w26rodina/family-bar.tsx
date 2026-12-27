@@ -46,7 +46,7 @@ export type CardsProps = {
   onRenameDone: () => void;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
-  onNew: () => void;
+  newMenu: () => RMenuEntry[];
 };
 
 /** strom všech karet (PC i telefon): sestava, pod ní podsestavy a díly; u karty počet souborů k aktualizaci */
@@ -131,9 +131,9 @@ export function FamilyCards(p: CardsProps) {
           ›
         </button>
       )}
-      <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={p.onNew} className="mx-0.5 grid h-7 w-7 shrink-0 place-items-center self-center rounded text-[17px] leading-none text-white/70 hover:bg-white/10 hover:text-white">
+      <MenuButton data-family-new="1" entries={p.newMenu} title={tr("Nový díl, sestava nebo 2D výkres v nové záložce")} label={tr("Nová záložka")} className="mx-0.5 grid h-8 w-8 shrink-0 place-items-center self-center rounded text-[22px] leading-none text-white/85 hover:bg-white/15 hover:text-white">
         +
-      </button>
+      </MenuButton>
       {p.cards.length > 1 && (
         <MenuButton data-family-picker={p.cards.length} entries={() => cardEntries(p)} title={tr("Seznam otevřených dokumentů")} className="flex h-7 items-center gap-1 self-center whitespace-nowrap rounded border border-white/25 px-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/10">
           {p.cards.length} <span className="text-[8px]">▼</span>
@@ -206,6 +206,8 @@ function CardChip({ c, p, first }: { c: Card; p: CardsProps; first: boolean }) {
 }
 
 export type StripProps = {
+  /** aktivní díl do sestavy (nabídka); null = není co vložit */
+  toAsm: (() => RMenuEntry[]) | null;
   cards: Card[];
   activeId: string;
   members: Member[];
@@ -235,12 +237,12 @@ export type StripProps = {
 };
 
 /** rozbalovací nabídka pod tlačítkem (na telefonu spodní list) */
-function MenuButton({ entries, children, className, title, ...rest }: { entries: () => RMenuEntry[]; children: React.ReactNode; className?: string; title?: string } & Record<`data-${string}`, string | number | undefined>) {
+function MenuButton({ entries, children, className, title, label, ...rest }: { entries: () => RMenuEntry[]; children: React.ReactNode; className?: string; title?: string; label?: string } & Record<`data-${string}`, string | number | undefined>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   return (
     <span ref={ref} className="relative flex shrink-0">
-      <button type="button" className={className} title={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} {...rest}>
+      <button type="button" className={className} title={title} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} {...rest}>
         {children}
       </button>
       {open && <Dropdown anchor={ref.current} close={() => setOpen(false)} entries={entries()} describe focusFirst />}
@@ -317,8 +319,25 @@ function Actions({ p, phone }: { p: StripProps; phone?: boolean }) {
   const me = p.cards.find((c) => c.id === p.activeId);
   const used = (me?.usedIn ?? []).map((id) => p.cards.find((c) => c.id === id)).filter((c): c is Card => !!c);
   const h = phone ? "h-11" : "h-7";
+  const asm = p.toAsm?.();
+  const one = asm?.length === 1 && !("divider" in asm[0]) ? asm[0] : null;
+  const face = (
+    <>
+      <CadIcon name="asmInsert" className={phone ? "h-8 w-8" : "h-6 w-6"} />
+      {phone ? tr("Do sestavy") : tr("Vložit do sestavy")}
+    </>
+  );
   return (
     <>
+      {one ? (
+        <button type="button" data-to-asm="new" onClick={one.onClick} title={tr("Založí novou sestavu a vloží do ní tento díl")} className={cn(ACT, h, "flex items-center gap-1.5")}>
+          {face}
+        </button>
+      ) : asm ? (
+        <MenuButton data-to-asm="menu" entries={() => asm} title={tr("Vloží tento díl do nové nebo otevřené sestavy")} className={cn(ACT, h, "flex items-center gap-1.5")}>
+          {face} <span className="text-[8px]">▼</span>
+        </MenuButton>
+      ) : null}
       {p.parts.length > 0 && !p.context.length && (
         <MenuButton data-family-parts={p.parts.length} className={cn(ACT, h)} title={tr("Díly a podsestavy této sestavy – výběrem se díl otevře ve své kartě")} entries={() => [{ divider: true, label: tr("Díly sestavy") }, ...p.parts.map((x) => ({ id: x.id, label: x.label, icon: x.icon, active: x.open, hint: x.hint, onClick: () => p.onPart(x.id) }))]}>
           {tr("Díly")} ({p.parts.length}) <span className="text-[8px]">▼</span>
@@ -405,7 +424,7 @@ export function FamilyPhone({ c, p, outputs }: { c: CardsProps; p: StripProps; o
     if (p.todo + p.blocked) out.push({ id: "update", label: tr("Aktualizovat vše ({0})", p.todo + p.blocked), icon: "fileRefresh", onClick: p.onUpdate });
     out.push({ id: "outputs", label: tr("Přehled výstupů a exportů"), icon: "outputs", onClick: openOutputs });
     if (p.context.length) out.push({ id: "leave", label: tr("← Zpět do sestavy {0}", p.context[p.context.length - 1]), icon: "asm", onClick: p.onLeave });
-    out.push({ id: "new", label: tr("Nový díl v nové záložce"), icon: "new", tone: "create", onClick: c.onNew });
+    out.push({ divider: true, label: tr("Nový dokument") }, ...c.newMenu(), { divider: true });
     out.push({ id: "close", label: tr("Zavřít: {0}", p.name), icon: "x", onClick: () => c.onClose(p.activeId) });
     return out;
   };

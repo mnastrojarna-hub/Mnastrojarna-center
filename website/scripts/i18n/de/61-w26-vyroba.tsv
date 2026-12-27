@@ -190,7 +190,6 @@ zvětšit rádius aspoň na R{0}, nebo zmenšit hloubku	Radius mindestens auf R{
 bez tabulky technických podmínek	ohne Tabelle der technischen Vorschriften
 celá sestava	ganze Baugruppe
 celý díl	ganzes Teil
-Číslo plochy (vyberte ji v modelu, nebo číslo napište)	Flächennummer (Fläche im Modell wählen oder Nummer eingeben)
 Kontrola	Prüfung
 Kontrola (nepovinné)	Prüfung (optional)
 kontrola: {0}	Prüfung: {0}
@@ -211,7 +210,6 @@ plocha s odkazem TP {0}	Fläche mit Hinweis TP {0}
 plocha…	Fläche…
 Podmínka	Vorschrift
 podmínka „{0}“	Vorschrift „{0}“
-podmínka [F3 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	vorschrift [F3 | "Bohrung 1"] "Text" [arbeitsgang "Schleifen"] [ort "…"] [prüfung "…"] · vorschrift 2 "neuer Text" · vorschrift löschen 2|alle · vorschriften
 podmínka {0} neexistuje – podmínek je {1}	Vorschrift {0} gibt es nicht – es sind {1} Vorschriften
 podmínka: „{0}“ je moc dlouhé, nejvýš {1} znaků	Vorschrift: „{0}“ ist zu lang, höchstens {1} Zeichen
 podmínka: „{0}“ v modelu není – {1}	Vorschrift: „{0}“ gibt es im Modell nicht – {1}
@@ -252,7 +250,6 @@ výkres podmínky list: model nemá technické podmínky – nejdřív podmínka
 Výsledek	Ergebnis
 Zatím žádná. Sem patří povrch jednotlivých ploch, vyvážení, zkoušky, měření, protokoly nebo odkaz na výkres sestavy.	Noch keine. Hierher gehören Oberflächen einzelner Flächen, Wuchten, Prüfungen, Messung, Protokolle oder der Verweis auf die Baugruppenzeichnung.
 2D výkres je prázdný	die 2D-Zeichnung ist leer
-obsah DXF se liší od výkresu	der DXF-Inhalt weicht von der Zeichnung ab
 přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky	Wiederholung: die 2D-Zeichnung weicht vom Dokument ab – ein Teil entstand außerhalb des Auftragsjournals
 výstup neodpovídá přehranému 2D výkresu: {0}	die Ausgabe entspricht nicht der wiederholten 2D-Zeichnung: {0}
 ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez	ℹ Position {0}: die Bezugslinie führt über ein anderes Teil – auf dem Blatt ist kein freierer Platz; ein größeres Format, eine weitere Ansicht oder ein Schnitt hilft

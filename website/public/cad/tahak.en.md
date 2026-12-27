@@ -7,12 +7,12 @@ Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
 `new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only. Elsewhere: `close tab`
-Large assembly: parts as blocks `new part "…"`, then `insert "…" at 100 0 0` per instance.
+Large assembly: blocks `new part "…"`, then `insert "…" at 100 0 0` per instance.
 
 ## Part (tab “Plate”)
 `box 100 60 12` · `sketch XY: rect 30 18 corner 60 36` · `constraint fixed e1.c0` · `dim length e1.s0 30` → `extrude 4 cut`
 `fillet 2 edges vertical` · `chamfer 1 edges top` · `material 1.2379` · `variable t = 12` · edits: `edit "Fillet 1" radius=3` · `suppress "Chamfer 1"` · `delete last`
-Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · body: rotate by 90 around X · `tree end`
+Elsewhere: `prism 6 18 7.5` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · `develop shapes` · bodies: rotate by 90 around X, subtract 1 2 · `tree end`
 
 ## Holes and threads
 `hole 21 depth 8 flat bottom at 25 30` · `hole 9 through at 50 10` · `hole thread M8 depth 10 at 50 50` · `hole 6.8 through at 10 10 counterbore 11 6.5` · `pattern 2 spacing 80 direction X` · `hole 16.5 through at 75 20` · `thread M18x1.5 length 12 at 75 20 12 internal`
@@ -35,7 +35,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 `save` · `export step` · `export script` · `share` · `link` (address again; ⚠ share.stale → share again) · CLI `--formats step,pdf,dxf`, `--share`, `--live` (join a live session). Elsewhere (storage): `share days 30` · `export step link`
 
 ## 2D drawing
-`2d new "Profile"` · `2d line 0,0 100,0 @0,50` · `2d circle 50,25 20` · `2d export dwg`
+`2d new "Profile"` · `2d line 0,0 100,0` · `2d fixscale ratio 2` · `2d export dwg`
 
 ## Check against a reference
 Elsewhere (CLI --files): `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`

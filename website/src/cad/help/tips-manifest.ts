@@ -20,6 +20,7 @@ export const PENDING_PACKAGES: TipPackage[] = [];
 
 /** Rozsah balíků (pro přehled). */
 export const PACKAGE_SCOPE: Record<TipPackage, string> = {
+  tvary: "tvary s N hranami a práce s hotovými tělesy (vlna 27, components/cad/w27tvary)",
   job: "zakázka, předání, kontroly, seznamy děr, zdroje kót, předloha a díry na kružnici (vlna 26, components/cad/w26menu)",
   create: "karta Tvorba – vestavěné příkazy, nabídka Skica (roviny), nabídka Barva plochy",
   edit: "karty Nástroje, Zobrazení, Data a jejich nabídky (filtr, barva, pozadí, myš, export, sestava, ukázky), rychlá lišta u výběru (quick/…), karta Sestava – skupiny Vložit, Normálie, Přesun, Formy a jejich nabídky",
@@ -28,6 +29,26 @@ export const PACKAGE_SCOPE: Record<TipPackage, string> = {
 };
 
 export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
+  tvary: [
+    ["prim.prism", "Hranol", "Tvorba › Primitiva"],
+    ["prim.pyramid", "Jehlan", "Tvorba › Primitiva"],
+    ["prim.wedge", "Klín", "Tvorba › Primitiva"],
+    ["prim.torus", "Prstenec", "Tvorba › Primitiva"],
+    ["body.insert", "Vložit díl", "Tělesa › Vložit"],
+    ["menu:body.insert/body-file", "Ze souboru (.mncad, STEP, IGES, STL)…", "Tělesa › Vložit › Vložit díl ▼"],
+    ["menu:body.insert/body-library", "Šroub, čep a další normálie…", "Tělesa › Vložit › Vložit díl ▼"],
+    ["menu:body.insert/*", "* (díly otevřené v ostatních záložkách)", "Tělesa › Vložit › Vložit díl ▼"],
+    ["body.place", "Umístit k", "Tělesa › Umístit"],
+    ["body.move", "Přesunout / otočit", "Tělesa › Umístit"],
+    ["body.add", "Sloučit", "Tělesa › Spojit a odečíst"],
+    ["body.cut", "Odečíst", "Tělesa › Spojit a odečíst"],
+    ["body.intersect", "Průnik", "Tělesa › Spojit a odečíst"],
+    ["body.copy", "Kopie tělesa", "Tělesa › Další kusy"],
+    ["body.pattern", "Pole tělesa", "Tělesa › Další kusy"],
+    ["body.mirror", "Zrcadlit těleso", "Tělesa › Další kusy"],
+    ["body.scale", "Měřítko", "Tělesa › Upravit těleso"],
+    ["body.delete", "Smazat těleso", "Tělesa › Upravit těleso"],
+  ],
   job: [
     ["job.job", "Zakázka", "Data › Zakázka, Soubor › Zakázka a zadání…"],
     ["job.handover", "Předání", "Data › Zakázka, Soubor › Předání výsledku…"],
@@ -347,6 +368,8 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["sheet.unfold", "Rozvinout", "Plech › Rozvin"],
     ["sheet.dxf", "Rozvin → DXF", "Plech › Rozvin"],
     ["sheet.svg", "Rozvin → SVG", "Plech › Rozvin"],
+    ["sheet.shape", "Stáčený tvar", "Plech › Tvary a rozviny"],
+    ["sheet.unrollFace", "Rozvin plochy", "Plech › Tvary a rozviny"],
     ["sheet.table", "Tabulka ohybů", "Plech › Rozvin"],
     ["sheet.louvre", "Žaluzie", "Plech › Tvarování"],
     ["sheet.dimple", "Prolis (důlek)", "Plech › Tvarování"],

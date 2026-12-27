@@ -80,7 +80,7 @@ export function proposalPoints(doc: CadDoc): string[] {
   for (const s of list) {
     const at = list.length > 1 ? tr("List „{0}“", s.name) + ": " : "";
     const p = s.annotations.filter(isProposal);
-    if (p.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota=\"Ra …\"", at, p.map((a) => a.ra).join(", ")));
+    if (p.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota=\"Ra …\"", at, p.map((a) => a.ra).join(", ")));
     if (!asksTitle(s)) continue;
     const m = s.meta as Record<string, unknown> | undefined;
     const has = (v: unknown) => typeof v === "string" && v.trim() !== "";

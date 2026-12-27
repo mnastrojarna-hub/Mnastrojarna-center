@@ -22,6 +22,14 @@ export function rememberPrint(p: DraftPrint): void {
 }
 export const lastPrint = (name?: string): DraftPrint | null => (name ? (prints.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null) : (prints[0] ?? null));
 
+/** vlna 27 (N19-20): zadání tisku do SVG / PNG – jde do štítku původu, `ověřit-pdf` se netýká */
+const images: Omit<DraftPrint, "data">[] = [];
+export function rememberImage(p: Omit<DraftPrint, "data">): void {
+  images.unshift(p);
+  images.length = Math.min(images.length, KEEP);
+}
+export const lastImage = (name: string): PlotRequest | undefined => images.find((p) => p.name === name)?.req;
+
 /** stejné zadání tisku (panel × příkaz): bez názvu souboru a bez voleb s výchozí hodnotou */
 export const reqKey = (r: PlotRequest): string =>
   JSON.stringify(

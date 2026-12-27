@@ -1,6 +1,6 @@
 /** `2d …`: 2D výkres (cad/draft/agent.ts) – `2d nový` = nová záložka, ostatní příkazy nad otevřeným 2D výkresem. */
 import { b64ToBytes } from "../../blobs";
-import { flush, runOf } from "../run-doc";
+import { flush, runOf, startDoc } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { coded, say, type OpHandler } from "./util";
 import { isCode } from "../codes";
@@ -20,6 +20,13 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     await flush(ctx);
     r.currentBody = null;
     st = await startRunDoc(ctx, res.newDoc, { origin: "new" }); // `2d nový "A"` podruhé = záložka „A“ z dřívějšího běhu (engine/runs.ts)
+  } else if (res.into) {
+    // skica z výkresu do otevřeného dílu (DD27-10): přepne na jeho záložku, jeden krok historie
+    await flush(ctx);
+    r.currentBody = null;
+    const tab = ctx.ws.tabs().find((t) => t.kind === "part" && t.title === res.into!.from.name);
+    if (tab) await ctx.ws.activate(tab.id);
+    startDoc(ctx, res.into.doc, { openNew: !tab });
   } else if (res.changed) {
     r.doc = res.doc;
     r.changed = true;
@@ -53,7 +60,9 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     const f = x.ok ? (x.data?.file as DraftFile | undefined) : undefined;
     if (!f || (f.text === undefined && !f.base64)) continue;
     const data0 = f.text !== undefined ? new TextEncoder().encode(f.text) : b64ToBytes(f.base64!);
-    const data = origin ? stampDraftOutput(f.name, data0, origin) : data0;
+    const st = origin ? await stampDraftOutput(f.name, data0, origin) : null;
+    if (st?.note) say(ctx, `ℹ ${st.note}`);
+    const data = st?.data ?? data0;
     if (f.link) {
       await deliverFileLink(ctx, { name: f.name, mime: f.mime, data, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" }); // vlna 25 A09: `2d tisk odkaz`
       continue;
