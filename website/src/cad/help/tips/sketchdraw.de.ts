@@ -614,6 +614,19 @@ export default {
     steps: ["Kante in der Ansicht anklicken.", "Platz des Symbols anklicken und den Wert im Fenster wählen."],
     cmd: "zeichnung symbol kante -0,3 ansicht vorne bei 40 0",
   },
+  "drawing-ws/ann-arclen": {
+    what: "Gestreckte Bogenlänge mit Bogenzeichen (ISO 129-1).",
+    when: "Gebogenes Blech oder Band, bei dem die Länge am Bogen zählt.",
+    steps: ["Bogen in der Ansicht anklicken.", "Abstand, Toleranz und Text im Maßfenster einstellen."],
+    cmd: "zeichnung maß bogen ansicht vorne mitte 80 -110",
+    note: "Zurück zum Radius: Maß löschen und Radiusmaß setzen.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revisionswolke um die geänderte Stelle mit Revisionsbuchstabe.",
+    when: "Kollegen sollen in der neuen Revision sofort sehen, was sich geändert hat.",
+    steps: ["Eine Ecke des Bereichs anklicken.", "Gegenüberliegende Ecke anklicken.", "Buchstaben bei Bedarf im Fenster ändern."],
+    cmd: "zeichnung revisionswolke auf a3 revision B",
+  },
   "drawing-ws/vt-project": {
     what: "Projiziert aus einer Ansicht eine weitere – links, rechts, oben oder unten, nach der Projektionsmethode des Blatts (E oder A).",
     when: "Seitenansicht, Draufsicht oder Rückansicht fehlt.",
@@ -641,6 +654,13 @@ export default {
     steps: ["ISO-Ansicht anklicken – sie kommt an einen freien Platz.", "Im Fenster Orientierung, Drehung, Darstellung und Maßstab wählen."],
     cmd: "zeichnung ansicht iso richtung vorne-links-oben schattiert",
     note: "Die Orientierung lässt sich auch aus dem 3D-Fenster übernehmen.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Explosionsansicht: Teile entlang der Montageachse verschoben, mit Achsen verbunden und nach Stückliste nummeriert.",
+    when: "Montageblatt oder Anleitung: zeigen, was wohin gehört.",
+    steps: ["Explosionsansicht anklicken – die räumliche Ansicht wird zerlegt.", "Abstände, Richtung und Drehung im Fenster einstellen."],
+    cmd: "zeichnung ansicht iso explodieren 100",
+    note: "Die anderen Ansichten bleiben zusammengebaut.",
   },
   "drawing-ws/dw-section": {
     what: "Vollschnitt A–A durch die Teilmitte; Schnittlinie, Pfeile und Buchstabe werden selbst gesetzt.",

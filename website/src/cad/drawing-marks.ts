@@ -7,6 +7,7 @@
 import { fitOfSuffix } from "./drawing-fits";
 import { isAuxDim } from "./dim-tol";
 import { symbolText } from "./ext/weld-symbol";
+import { arcLenText, resolveArcLen } from "./w27vykres/arc-len";
 import { gdtWidth, ringText } from "./w27znacky/kresba";
 import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
@@ -67,7 +68,11 @@ export function annLabel(views: PlacedView[], a: DrawingAnnotation, sheet?: Pick
     case "roughness":
       return a.ra;
     case "gdt":
-      return `${tr(GDT_LABEL[a.symbol])} ${a.value}${a.datum ? ` ${a.datum}` : ""}`;
+      return [a, ...(a.rows ?? [])].map((r) => `${r.symbol ? `${tr(GDT_LABEL[r.symbol])} ` : ""}${r.value}${r.datum ? ` ${r.datum}` : ""}`).join(" / ");
+    case "arclen":
+      return `⌒ ${arcLenText(resolveArcLen(views, a).a)}`;
+    case "cloud":
+      return a.rev ? tr("obláček rev. {0}", a.rev) : tr("obláček");
     case "datum":
       return a.label;
     case "centerline":
@@ -421,7 +426,7 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
       case "roughness":
         return { ...(d ? { id, view, at: loc(sh(d)), leader: loc(anchor) } : { id, view, at: loc(anchor) }), ...mark };
       case "gdt":
-        return { id, view, type: "gdt", at: loc(sh(d ?? [5, -14])), leader: loc(anchor), symbol: mark.symbol, value: mark.value, ...(mark.datum ? { datum: mark.datum } : {}) };
+        return { id, view, type: "gdt", at: loc(sh(d ?? [5, -14])), leader: loc(anchor), symbol: mark.symbol, value: mark.value, ...(mark.datum ? { datum: mark.datum } : {}), ...(mark.rows ? { rows: mark.rows } : {}) };
       case "datum":
         return { id, view, type: "datum", at: loc(sh(d ?? [0, 0])), label: mark.label ?? nextDatum(anns) };
       case "text":
@@ -433,7 +438,7 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
   else {
     // první volné místo popisku (bez překryvu s texty a jinými značkami, uvnitř listu); preferovaná strana podle kóty
     const left = !!out && out[0] < -0.5;
-    const fw = mark.type === "gdt" ? gdtWidth(mark.value, mark.datum) : mark.type === "note" && mark.weld ? 32 : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
+    const fw = mark.type === "gdt" ? gdtWidth(mark.value, mark.datum, mark.rows) : mark.type === "note" && mark.weld ? 32 : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
     const R: Vec2[] = mark.type === "gdt" ? [[5, -14], [5, 6], [5, -24], [5, 16], [18, -14], [5, -34]] : mark.type === "note" ? [[8, -8], [8, 12], [8, -18], [8, 22], [20, -8], [8, -28]] : mark.type === "roughness" ? [[12, -6], [12, 10], [12, -18], [0, -18], [24, -6]] : [];
     const L: Vec2[] = R.map(([x, y]) => [-x - fw, y]);
     const cands: (Vec2 | null)[] = mark.type === "datum" || mark.type === "text" ? [null] : [...(mark.type === "roughness" && !left ? [null] : []), ...(left ? [...L, ...R] : [...R, ...L])];
@@ -520,7 +525,7 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
       throw new Error(radii.length > 1 && dim.r === undefined ? tr("v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}", fmtP(dim.c), radii.map(fmtN).join(", "), radii.map((x) => tr("výkres kóta {0} pohled {1} střed {2} r {3}", dim.kind === "radius" ? tr("poloměr") : tr("průměr"), name, `${fmtN(dim.c[0])} ${fmtN(dim.c[1])}`, fmtN(x))).join(" · ")) : tr("v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}", name, fmtP(dim.c), dim.r !== undefined ? ` R${fmtN(dim.r)}` : "", list));
     }
     const exact = arcs.find((e) => Math.abs(e.r - r!) < 1e-3)!;
-    ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...extra };
+    ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...(dim.bend ? { bend: true as const } : {}), ...extra } as DimAnn;
   } else if ("l1" in dim) {
     // vazba ramen (R4O1-19, kolo 6): "e" hrana, "x" osa, "" rameno neleží na hraně ani ose – hlášení to řekne hned při vložení
     // a pozdější ⚠ / ✗ drawing.dim-detached neříká „po změně modelu“ (model se neměnil)
@@ -753,6 +758,10 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
       if (p.prefix !== undefined) n = { ...n, prefix: opt(p.prefix) } as DimAnn;
       if (p.places !== undefined) n = { ...n, places: p.places ?? undefined };
       if (p.role !== undefined) n = withDimRole(n, p.role);
+      if (p.bend !== undefined) {
+        if (n.kind !== "radius") throw new Error(tr("zalomit jde jen kóta poloměru"));
+        n = { ...n, bend: p.bend ? true : undefined };
+      }
       return n;
     }
     case "callout":
@@ -766,22 +775,35 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
     case "roughness":
       return { ...a, ra: p.text ?? p.value ?? a.ra, ...(p.mat !== undefined ? { mat: p.mat ?? undefined } : {}), ...(p.lay !== undefined ? { lay: p.lay || undefined } : {}), ...(p.proc !== undefined ? { proc: opt(p.proc) } : {}), ...(p.around !== undefined ? { around: p.around || undefined } : {}) };
     case "gdt":
-      return { ...a, ...(p.symbol ? { symbol: p.symbol } : {}), value: ringText(p.value ?? p.text ?? a.value), datum: p.datum !== undefined ? opt(ringText(p.datum).toUpperCase().trim().replace(/[\s|]+/g, "|")) : a.datum };
+      return { ...a, ...(p.symbol ? { symbol: p.symbol } : {}), value: ringText(p.value ?? p.text ?? a.value), datum: p.datum !== undefined ? opt(ringText(p.datum).toUpperCase().trim().replace(/[\s|]+/g, "|")) : a.datum, ...(p.rows !== undefined ? { rows: p.rows.length ? p.rows : undefined } : {}) };
+    case "arclen":
+      return { ...a, ...(p.offset !== undefined ? { offset: p.offset } : {}), ...(p.text !== undefined ? { text: opt(p.text) } : {}), ...(p.prefix !== undefined ? { prefix: opt(p.prefix) } : {}), ...(p.suffix !== undefined ? { suffix: opt(p.suffix) } : {}), ...(p.places !== undefined ? { places: p.places ?? undefined } : {}) };
+    case "cloud": {
+      if (p.value !== undefined) {
+        if (p.value.trim() && !/^[a-z0-9]{1,3}$/i.test(p.value.trim())) throw new Error(tr("obláček: za slovem revize patří písmeno, např. revize B"));
+        a = { ...a, rev: p.value.trim().toUpperCase() || undefined };
+      }
+      if (!p.shift) return a;
+      const d: Vec2 = [p.shift[0] / scale, -p.shift[1] / scale];
+      return { ...a, a: [a.a[0] + d[0], a.a[1] + d[1]], b: [a.b[0] + d[0], a.b[1] + d[1]] };
+    }
     case "datum":
       return { ...a, label: (p.text ?? p.datum ?? a.label).toUpperCase() };
     case "centerline":
       return a;
   }
 }
-const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy" };
-const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
+const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy", arclen: "délky oblouku", cloud: "obláčku" };
+const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", rows: "řádky", bend: "zalomení", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "suffix", "prefix", "aux", "role", "places"],
+  dim: ["offset", "text", "suffix", "prefix", "aux", "role", "places", "bend"],
+  arclen: ["offset", "text", "suffix", "prefix", "places"],
+  cloud: ["value", "shift"],
   callout: ["suffix", "shift"],
   note: ["text", "value", "weld", "shift"],
   text: ["text", "height", "shift"],
   roughness: ["text", "value", "mat", "lay", "proc", "around", "shift"],
-  gdt: ["symbol", "value", "text", "datum", "shift"],
+  gdt: ["symbol", "value", "text", "datum", "rows", "shift"],
   datum: ["text", "datum", "shift"],
   centerline: [],
 };

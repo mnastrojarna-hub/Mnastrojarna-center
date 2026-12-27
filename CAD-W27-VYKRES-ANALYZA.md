@@ -154,10 +154,10 @@ P1 = dílna to potřebuje často, P2 = občas, P3 = výjimečně.
 | Nový výkres okótuje úhel a polohu šikmé plochy | – | **HOTOVO 27. 12.:** hned při založení, smazaná kóta se nevrací |
 | Vynesený a sklopený průřez (ISO 128-3) | – | **HOTOVO 27. 12.:** dva kliky přes díl, `výkres řez vynesený|sklopený přední x 50` |
 | Styl kót a písma podniku uložený jako šablona | – | **HOTOVO 27. 12.:** okno Vzhled kót, `výkres styl kót …`, výchozí pro nové listy, soubor |
-| Kóta délky oblouku a lomená kóta velkého poloměru | P2 | poznámka s odkazem |
-| Rozložená sestava jako pohled na listu | P2 | rozložení jen v 3D okně |
-| Složený rámeček geometrické tolerance (dvě řady, spojovací kóta) | P2 | dva samostatné rámečky |
-| Revizní obláček kolem změny | P2 | značka revize a tabulka změn |
-| Úhel a rozteč šraf po dílech ručně | P2 | program je střídá sám |
-| Hromadné zarovnání vybraných kót do řady | P2 | Uspořádat nebo tažení po jedné |
+| Kóta délky oblouku a lomená kóta velkého poloměru | – | **HOTOVO 27. 12.:** tlačítko Délka oblouku, dlaždice Zalomený v okně kóty; `výkres kóta oblouk …`, `výkres kóta poloměr zalomený …` |
+| Rozložená sestava jako pohled na listu | – | **HOTOVO 27. 12.:** tlačítko Rozložený pohled, `výkres pohled iso rozložit 100 osa auto`; díly se odsunou po ose, čerchované osy, pozice u dílů |
+| Složený rámeček geometrické tolerance (víc řad) | – | **HOTOVO 27. 12.:** okno tolerance, Přidat řádek; v příkazu řádky oddělené `/` |
+| Revizní obláček kolem změny | – | **HOTOVO 27. 12.:** dva kliky, písmeno poslední revize samo; `výkres obláček …` |
+| Úhel a rozteč šraf po řezech ručně | – | **HOTOVO 27. 12.:** okno řezu, `výkres pohled řez šrafy úhel 30 rozteč 4,5`, zpět „Podle listu“ |
+| Hromadné zarovnání vybraných kót do řady | – | **HOTOVO 27. 12.:** vybrat oknem, V jedné řadě / Řady nad sebou s roztečí; `výkres kóty zarovnat …`, `výkres kóty rozestoupit … po 7` |
 | Značky pájených a lepených spojů | P3 | poznámka s odkazem |

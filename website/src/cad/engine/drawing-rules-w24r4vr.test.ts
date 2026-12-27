@@ -398,22 +398,30 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(codes(sec.r, "drawing.output-ready").length, sec.txt).toBe(1);
   }, 600_000);
   it("M1-18 (R8): šikmá rovina (klín) – úhel stopy od osy X a poloha šikmé plochy; dokótovat → HOTOVO; úhel jinde než na šikmé ploše položku nesplní", async () => {
-    const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 40 30 0 30 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];
+    const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 50 40 0 40 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];
     // vlna 27, doplňky výkresu: nový list úhel i polohu šikmé plochy okótuje sám; smazané položky kontrola dál hlásí
     const own = await run([...WEDGE, "výkres kontrola úplnosti"]);
     expect(own.txt).toMatch(/Úplnost kót: velikosti 4\/4 · polohy 1\/1/);
     const bad = await run([...WEDGE, "výkres smazat a1 a5", "výkres kontrola úplnosti"]);
-    expect(bad.txt).toMatch(/chybí 2 \(velikosti 3\/4, polohy 0\/1\): úhel šikmé plochy F3 – 26,57° od osy X[^\n]*; poloha šikmé plochy F3 – X 40/);
+    expect(bad.txt).toMatch(/chybí 2 \(velikosti 3\/4, polohy 0\/1\): úhel šikmé plochy F3 – 45° od osy X[^\n]*; poloha šikmé plochy F3 – X 50/);
     const ok = await run([...WEDGE, "výkres smazat a5", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
-    expect(ok.txt).toMatch(/26,57° \(úhel šikmé plochy F3 – 26,57° od osy X\)/);
+    expect(ok.txt).toMatch(/45° \(úhel šikmé plochy F3 – 45° od osy X\)/);
     expect(ok.txt).toMatch(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/);
     expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);
     expect(pdfs(ok.host.files).length, ok.txt).toBe(1);
     // úhel 90° v rohu klínu (horní a levá hrana) místo úhlu šikmé plochy → ✗, export odmítnut
     // (vlna 24, kolo 6, vd2 R4O1-11: dokótovat doplní úhel až po poloze – úhlová kóta je a5)
-    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a5", "výkres kóta úhel pohled přední 0 30 40 30 0 30 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
+    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a5", "výkres kóta úhel pohled přední 0 40 50 40 0 40 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
     expect(wrong.txt).toMatch(/chybí[^\n]*úhel šikmé plochy F3/);
     expect(pdfs(wrong.host.files)).toEqual([]);
+    // vlna 27: dopočtený úhel (26,57°) s okrouhlými rohy se kótuje délkami; bez jedné z nich položka chybí
+    const LENS = WEDGE.map((l) => l.replace("80 10 50 40 0 40", "80 10 40 30 0 30"));
+    const len = await run([...LENS, "výkres kontrola úplnosti"]);
+    expect(len.txt).toMatch(/Úplnost kót: velikosti 4\/4 · polohy 1\/1/);
+    expect(len.txt).not.toMatch(/a\d+ 26,57°/);
+    const less = await run([...LENS, "výkres smazat 10", "výkres kontrola úplnosti", "výkres export pdf"]);
+    expect(less.txt).toMatch(/chybí \d[^\n]*šikmé plochy F3/);
+    expect(pdfs(less.host.files)).toEqual([]);
   }, 600_000);
   it("M1-18 (R8): kužel na čepu – vrcholový úhel (sklon k ose) a polohy konců kužele; dokótovat → HOTOVO, úhel mimo čerchovanou osu", async () => {
     const PIN = ['nový díl "Čep V42"', "skica XZ: čára 0 0 0 15 30 15 60 8 90 8 90 0 uzavřít", "rotovat osa X", ...DRAW("přední,levý")];

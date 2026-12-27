@@ -190,7 +190,7 @@ Všechny plochy kolem obrysu	All surfaces around the outline
 Vybrané místo modelu na tomto listu žádnou kótu ani značku nemá.	The selected place of the model has no dimension or symbol on this sheet.
 Vybrat na listu	Select on the sheet
 výkres najít "<prvek modelu>", např. výkres najít "Díra 1"	drawing find "<model feature>", e.g. drawing find "Hole 1"
-výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný; výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · move dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded; drawing view project front right
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · move dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hatch 30 spacing 2|auto; drawing view project front right
 výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů	drawing view project <view> right|left|up|down
 výkres pohled: čekám číslo místo „{0}“	drawing view: expected a number instead of "{0}"
 výkres pohled: nečekané „{0}“	drawing view: unexpected "{0}"
@@ -337,7 +337,7 @@ velikost šipky	arrow size
 vlastní nastavení	custom settings
 výchozí pro nové listy	default for new sheets
 Výchozí styl kót nových listů	Default dimension style of new sheets
-výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · shift dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hidden yes|no|auto · tangent thin|off|full (also drawing view all …); drawing view project front right
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …) · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · shift dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hidden yes|no|auto · tangent thin|off|full (also drawing view all …) · hatch 30 spacing 2|auto; drawing view project front right
 výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2	drawing section revolved <parent> x 50 | y 20 | points x1 y1 x2 y2
 výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne	drawing section delete <letter> – stepped, aligned or removed section (B, C…), revolved S1, S2…; section A–A is turned off by: drawing section no
 výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]	drawing section removed <parent> x 50 | y 20 | points x1 y1 x2 y2 [flip] [place x y]
@@ -356,3 +356,91 @@ skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý poh
 vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	look of the sheet dimensions and company style: save, default for new sheets, file for colleagues
 ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}	ℹ letter A belongs to section A–A – the previous A on the sheet is now {0}
 Písmeno A má řez A–A – dosavadní A na listu je teď {0}.	Letter A belongs to section A–A – the previous A on the sheet is now {0}.
+„{0}“ se na listu nekreslí – obláček není kolem čeho dát	"{0}" is not drawn on the sheet – there is nothing to put the cloud around
+✓ délka oblouku {0} (R{1})	✓ arc length {0} (R{1})
+✓ kóty v jedné řadě, posunuto: {0}	✓ dimensions in one row, moved: {0}
+✓ revizní obláček (list nemá revizi – přidejte ji: výkres revize B "popis změny")	✓ revision cloud (the sheet has no revision – add one: drawing revision B "what changed")
+✓ revizní obláček, revize {0}	✓ revision cloud, revision {0}
+✓ řady kót po {0} mm, posunuto: {1}	✓ dimension rows every {0} mm, moved: {1}
+1. klik = jeden roh, 2. klik = protější roh obláčku. ({0}/2)	1st click = one corner, 2nd click = opposite corner of the cloud. ({0}/2)
+délka oblouku se značkou oblouku a poloměr se zalomenou čárou, když je střed daleko mimo list (ISO 129-1)	arc length with the arc symbol, and a radius with a jogged line when the centre lies far off the sheet (ISO 129-1)
+Do jedné řady	Into one row
+Druhý roh dejte dál – obláček obepíná obdélník.	Place the second corner further away – the cloud encloses a rectangle.
+dva rohy kolem změněného místa, písmeno poslední revize	two corners around the changed spot, letter of the latest revision
+geometrická tolerance: rámeček má nejvýš tři řádky	geometric tolerance: the frame has at most three rows
+ℹ kóty už zarovnané jsou	ℹ the dimensions are already aligned
+klik na oblouk – rozvinutá délka se značkou oblouku	click an arc – developed length with the arc symbol
+Klikněte na oblouk v pohledu – celá kružnice délku oblouku nemá, okótujte ji průměrem.	Click an arc in the view – a full circle has no arc length, dimension it by its diameter.
+Klikněte na oblouk v pohledu.	Click an arc in the view.
+kóty {0} a {1} by se v jedné řadě překryly – použijte rozestup řad	dimensions {0} and {1} would overlap in one row – use spaced rows
+kóty {0} a {1} leží na opačných stranách – zarovnejte je zvlášť	dimensions {0} and {1} lie on opposite sides – align them separately
+kóty {0} a {1} mají jiný směr – zarovnejte je zvlášť	dimensions {0} and {1} have different directions – align them separately
+Kóty už zarovnané jsou.	The dimensions are already aligned.
+List nemá revizi – písmeno doplňte v okně obláčku nebo v tabulce revizí.	The sheet has no revision – enter the letter in the cloud window or in the revision table.
+menší rozměr blíž k dílu, stejný rozestup	smaller dimension closer to the part, equal spacing
+obláček	cloud
+Obláček	Cloud
+obláček rev. {0}	cloud rev. {0}
+obláček: dva protější rohy musí tvořit obdélník	cloud: two opposite corners must form a rectangle
+obláček: za slovem revize patří písmeno, např. revize B	cloud: the word revision needs a letter, e.g. revision B
+oblouk se středem {0} v pohledu není – oblouky: {1}	there is no arc with centre {0} in the view – arcs: {1}
+Oblouk v pohledu už není – kótu smažte nebo vložte znovu.	The arc is no longer in the view – delete the dimension or place it again.
+Odebrat řádek	Remove row
+Písmeno revize	Revision letter
+Podle listu	As on the sheet
+pohled {0} šrafy nemá – úhel a rozteč jde nastavit u řezu a u pohledu s částečným řezem	view {0} has no hatch – angle and spacing apply to a section and to a view with a partial section
+Přidat řádek	Add row
+revizní obláček kolem změněného místa s trojúhelníkem revize; bez písmene poslední revize listu	revision cloud around the changed spot with the revision triangle; without a letter the latest sheet revision
+Rovná čára	Straight line
+Rozestup řad [mm]	Row spacing [mm]
+rozestup řad: 3 až 50 mm listu	row spacing: 3 to 50 mm on the sheet
+rozteč {0} mm	spacing {0} mm
+Rozteč šraf [mm]	Hatch spacing [mm]
+rozteč šraf: 0,7 až 20 mm listu	hatch spacing: 0.7 to 20 mm on the sheet
+Řádky rámečku	Frame rows
+Řady nad sebou	Stacked rows
+Složený rámeček – značka společná s řádkem nad ním	Composite frame – symbol shared with the row above
+složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou	composite geometric tolerance frame with up to three rows: a row without a characteristic shares the symbol, a row with one is a stacked frame
+Smazat vybrané	Delete selected
+střed oblouku leží daleko mimo list	the arc centre lies far off the sheet
+šrafy	hatch
+šrafy podle listu	hatch as on the sheet
+Šrafy: úhel [°] a rozteč [mm]	Hatch: angle [°] and spacing [mm]
+šrafy: úhel a rozteč v mm listu, např. šrafy 30 rozteč 2, nebo šrafy auto	hatch: angle and spacing in sheet mm, e.g. hatch 30 spacing 2, or hatch auto
+úhel {0}	angle {0}
+úhel a rozteč šrafování zvlášť pro řez, průřez nebo detail (rozteč 0,7–20 mm na listu)	hatch angle and spacing separately for a section, cross-section or detail (spacing 0.7–20 mm on the sheet)
+Úhel šraf [°]	Hatch angle [°]
+v pohledu {0} nejsou oblouky pro kótu	view {0} has no arcs to dimension
+ve středu {0} je oblouků {1} – přidejte směr: {2}	centre {0} has {1} arcs – add a direction: {2}
+ve středu {0} jsou oblouky R {1} – přidejte poloměr, např. r {2}	centre {0} has arcs R {1} – add the radius, e.g. r {2}
+všechny na čáru té, která je od dílu nejdál	all onto the line of the one furthest from the part
+vybrané délkové kóty jedné strany do jedné řady, nebo do řad nad sebou po stejném rozestupu (menší blíž k dílu)	selected linear dimensions of one side into one row, or into stacked rows with equal spacing (smaller closer to the part)
+Vybráno: {0}	Selected: {0}
+výkres kóta oblouk pohled přední střed x y [r R] [úhel 45] [odsazení 8] – délka oblouku; střed v mm modelu v rovině pohledu	drawing dimension arc view front center x y [r R] [angle 45] [offset 8] – arc length; centre in model mm in the view plane
+výkres kóty zarovnat a1 a2 a3 (do jedné řady) · výkres kóty rozestoupit a1 a2 a3 [po 7] (řady nad sebou)	drawing dimensions align a1 a2 a3 (into one row) · drawing dimensions space a1 a2 a3 [by 7] (stacked rows)
+výkres obláček pohled přední x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 (mm listu) · výkres obláček na a3	drawing cloud view front x1 y1 x2 y2 [revision B] · drawing cloud x1 y1 x2 y2 (sheet mm) · drawing cloud on a3
+výkres upravit: zalomení=ano|ne (kóta poloměru)	drawing edit: jog=yes|no (radius dimension)
+Zalomená čára	Jogged line
+zalomit jde jen kóta poloměru	only a radius dimension can be jogged
+zarovnání potřebuje aspoň dvě délkové kóty	aligning needs at least two linear dimensions
+Zarovnat délkové kóty ({0})	Align linear dimensions ({0})
+zarovnat jdou jen délkové kóty, ne {0}	only linear dimensions can be aligned, not {0}
+délky oblouku	arc length
+obláčku	cloud
+řádky	rows
+zalomení	jog
+rozložená sestava, mezery {0} %	exploded assembly, gaps {0} %
+složená sestava	assembled
+rozložení sestavy	exploding the assembly
+rozložení sestavy: osa X, Y, Z nebo auto	exploded view: axis X, Y, Z or auto
+rozložení sestavy: mezery {0} až {1} %	exploded view: gaps {0} to {1} %
+rozložit jde jen pohled sestavy s aspoň dvěma díly	only the view of an assembly with at least two parts can be exploded
+Složená	Assembled
+Rozložená	Exploded
+díly odsunuté po ose montáže, s pozicemi	parts moved along the assembly axis, with balloons
+Mezery mezi díly [%]	Gaps between parts [%]
+Směr rozložení	Explode direction
+Sám	Auto
+podle toho, jak do sebe díly zapadají	by how the parts fit into each other
+sestava rozebraná po ose montáže s pozicemi dílů	assembly taken apart along its axis with part balloons
+rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené	exploded assembly view on the sheet: parts moved along the assembly axis with centre lines and balloons; other views stay assembled

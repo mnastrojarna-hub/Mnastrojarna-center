@@ -614,6 +614,19 @@ export default {
     steps: ["Click the edge in the view.", "Click the symbol position and pick the value in the window."],
     cmd: "drawing symbol edge -0.3 view front at 40 0",
   },
+  "drawing-ws/ann-arclen": {
+    what: "Developed arc length with the arc symbol (ISO 129-1).",
+    when: "Bent sheet or strip where the length along the arc matters.",
+    steps: ["Click the arc in the view.", "Set offset, tolerance and text in the dimension window."],
+    cmd: "drawing dimension arc view front center 80 -110",
+    note: "Back to a radius: delete it and place a radius dimension.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revision cloud around the changed spot with the revision letter.",
+    when: "Colleagues should see at once what changed in the new revision.",
+    steps: ["Click one corner of the area.", "Click the opposite corner.", "Change the revision letter in the window if needed."],
+    cmd: "drawing cloud on a3 revision B",
+  },
   "drawing-ws/vt-project": {
     what: "Projects another view from a view – left, right, up or down, following the sheet projection method (E or A).",
     when: "A side, top or rear view is missing.",
@@ -641,6 +654,13 @@ export default {
     steps: ["Click Isometric view – it goes to a free place.", "Pick orientation, rotation, look and scale in the window."],
     cmd: "drawing view iso direction front-left-top style shaded",
     note: "The orientation can also be taken from the 3D window.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Exploded view of the assembly: parts moved along the assembly axis, joined by centre lines and numbered as in the BOM.",
+    when: "Assembly sheet or manual: show what goes where.",
+    steps: ["Click Exploded view – the pictorial view comes apart.", "Set gaps, direction and rotation in the window."],
+    cmd: "drawing view iso explode 100",
+    note: "The other views of the sheet stay assembled.",
   },
   "drawing-ws/dw-section": {
     what: "Full section A–A through the middle of the part; the cutting line, arrows and letter are marked automatically.",

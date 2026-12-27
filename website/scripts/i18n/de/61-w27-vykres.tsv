@@ -190,7 +190,7 @@ Všechny plochy kolem obrysu	Alle Flächen rund um die Kontur
 Vybrané místo modelu na tomto listu žádnou kótu ani značku nemá.	Die gewählte Stelle des Modells hat auf diesem Blatt weder Maß noch Symbol.
 Vybrat na listu	Auf dem Blatt auswählen
 výkres najít "<prvek modelu>", např. výkres najít "Díra 1"	zeichnung finden "<Modellelement>", z. B. zeichnung finden "Bohrung 1"
-výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný; výkres pohled promítnout přední vpravo	zeichnung ansicht <vorne|oben|links|iso|schnitt|B> massstab 1:5|auto · versatz dx dy · ausschnitt x1 y1 x2 y2|nein · umkehren; iso: richtung vorne-links-oben, drehen 90, stil schattiert; zeichnung ansicht projizieren vorne rechts
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	zeichnung ansicht <vorne|oben|links|iso|schnitt|B> massstab 1:5|auto · versatz dx dy · ausschnitt x1 y1 x2 y2|nein · umkehren; iso: richtung vorne-links-oben, drehen 90, stil schattiert · schraffur 30 abstand 2|auto; zeichnung ansicht projizieren vorne rechts
 výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů	zeichnung ansicht projizieren <ansicht> rechts|links|oben|unten
 výkres pohled: čekám číslo místo „{0}“	zeichnung ansicht: Zahl erwartet statt „{0}“
 výkres pohled: nečekané „{0}“	zeichnung ansicht: unerwartet „{0}“
@@ -337,7 +337,7 @@ velikost šipky	Pfeilgröße
 vlastní nastavení	eigene Einstellung
 výchozí pro nové listy	Standard für neue Blätter
 Výchozí styl kót nových listů	Standardmaßstil neuer Blätter
-výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo	zeichnung ansicht <vorne|oben|links|iso|schnitt|B> maßstab 1:5|auto · verschieben dx dy · ausschnitt x1 y1 x2 y2|nein · umkehren; iso: richtung vorne-links-oben, drehen 90, stil schattiert · verdeckt ja|nein|auto · tangential dünn|aus|voll (auch zeichnung ansicht alle …); zeichnung ansicht projizieren vorne rechts
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …) · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	zeichnung ansicht <vorne|oben|links|iso|schnitt|B> maßstab 1:5|auto · verschieben dx dy · ausschnitt x1 y1 x2 y2|nein · umkehren; iso: richtung vorne-links-oben, drehen 90, stil schattiert · verdeckt ja|nein|auto · tangential dünn|aus|voll (auch zeichnung ansicht alle …) · schraffur 30 abstand 2|auto; zeichnung ansicht projizieren vorne rechts
 výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2	zeichnung schnitt umgeklappt <Hauptansicht> x 50 | y 20 | punkte x1 y1 x2 y2
 výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne	zeichnung schnitt löschen <Buchstabe> – abgesetzter, gedrehter oder herausgezogener Schnitt (B, C…), umgeklappter S1, S2…; Schnitt A–A abschalten: zeichnung schnitt nein
 výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]	zeichnung schnitt herausgezogen <Hauptansicht> x 50 | y 20 | punkte x1 y1 x2 y2 [umkehren] [platzieren x y]
@@ -356,3 +356,91 @@ skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý poh
 vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	Maßdarstellung des Blatts und Firmenstil: speichern, Standard für neue Blätter, Datei für Kollegen
 ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}	ℹ Buchstabe A gehört dem Schnitt A–A – das bisherige A auf dem Blatt ist jetzt {0}
 Písmeno A má řez A–A – dosavadní A na listu je teď {0}.	Buchstabe A gehört dem Schnitt A–A – das bisherige A auf dem Blatt ist jetzt {0}.
+„{0}“ se na listu nekreslí – obláček není kolem čeho dát	„{0}“ wird auf dem Blatt nicht gezeichnet – die Wolke hat nichts zu umschließen
+✓ délka oblouku {0} (R{1})	✓ Bogenlänge {0} (R{1})
+✓ kóty v jedné řadě, posunuto: {0}	✓ Maße in einer Reihe, verschoben: {0}
+✓ revizní obláček (list nemá revizi – přidejte ji: výkres revize B "popis změny")	✓ Revisionswolke (das Blatt hat keine Revision – hinzufügen: zeichnung revision B "Änderung")
+✓ revizní obláček, revize {0}	✓ Revisionswolke, Revision {0}
+✓ řady kót po {0} mm, posunuto: {1}	✓ Maßreihen im Abstand {0} mm, verschoben: {1}
+1. klik = jeden roh, 2. klik = protější roh obláčku. ({0}/2)	1. Klick = eine Ecke, 2. Klick = gegenüberliegende Ecke der Wolke. ({0}/2)
+délka oblouku se značkou oblouku a poloměr se zalomenou čárou, když je střed daleko mimo list (ISO 129-1)	Bogenlänge mit Bogenzeichen und Radius mit geknickter Linie, wenn der Mittelpunkt weit außerhalb des Blatts liegt (ISO 129-1)
+Do jedné řady	In eine Reihe
+Druhý roh dejte dál – obláček obepíná obdélník.	Zweite Ecke weiter weg setzen – die Wolke umschließt ein Rechteck.
+dva rohy kolem změněného místa, písmeno poslední revize	zwei Ecken um die geänderte Stelle, Buchstabe der letzten Revision
+geometrická tolerance: rámeček má nejvýš tři řádky	Geometrische Toleranz: der Rahmen hat höchstens drei Zeilen
+ℹ kóty už zarovnané jsou	ℹ die Maße sind bereits ausgerichtet
+klik na oblouk – rozvinutá délka se značkou oblouku	Bogen anklicken – gestreckte Länge mit Bogenzeichen
+Klikněte na oblouk v pohledu – celá kružnice délku oblouku nemá, okótujte ji průměrem.	Bogen in der Ansicht anklicken – ein voller Kreis hat keine Bogenlänge, mit dem Durchmesser bemaßen.
+Klikněte na oblouk v pohledu.	Bogen in der Ansicht anklicken.
+kóty {0} a {1} by se v jedné řadě překryly – použijte rozestup řad	Maße {0} und {1} würden sich in einer Reihe überdecken – Reihen mit Abstand verwenden
+kóty {0} a {1} leží na opačných stranách – zarovnejte je zvlášť	Maße {0} und {1} liegen auf gegenüberliegenden Seiten – getrennt ausrichten
+kóty {0} a {1} mají jiný směr – zarovnejte je zvlášť	Maße {0} und {1} haben verschiedene Richtungen – getrennt ausrichten
+Kóty už zarovnané jsou.	Die Maße sind bereits ausgerichtet.
+List nemá revizi – písmeno doplňte v okně obláčku nebo v tabulce revizí.	Das Blatt hat keine Revision – Buchstaben im Wolkenfenster oder in der Revisionstabelle ergänzen.
+menší rozměr blíž k dílu, stejný rozestup	kleineres Maß näher am Teil, gleicher Abstand
+obláček	Wolke
+Obláček	Wolke
+obláček rev. {0}	Wolke Rev. {0}
+obláček: dva protější rohy musí tvořit obdélník	Wolke: zwei gegenüberliegende Ecken müssen ein Rechteck bilden
+obláček: za slovem revize patří písmeno, např. revize B	Wolke: nach dem Wort Revision folgt ein Buchstabe, z. B. revision B
+oblouk se středem {0} v pohledu není – oblouky: {1}	in der Ansicht gibt es keinen Bogen mit Mitte {0} – Bögen: {1}
+Oblouk v pohledu už není – kótu smažte nebo vložte znovu.	Der Bogen ist nicht mehr in der Ansicht – Maß löschen oder neu setzen.
+Odebrat řádek	Zeile entfernen
+Písmeno revize	Revisionsbuchstabe
+Podle listu	Wie Blatt
+pohled {0} šrafy nemá – úhel a rozteč jde nastavit u řezu a u pohledu s částečným řezem	Ansicht {0} hat keine Schraffur – Winkel und Abstand gelten für Schnitte und Ansichten mit Teilschnitt
+Přidat řádek	Zeile hinzufügen
+revizní obláček kolem změněného místa s trojúhelníkem revize; bez písmene poslední revize listu	Revisionswolke um die geänderte Stelle mit Revisionsdreieck; ohne Buchstaben die letzte Revision des Blatts
+Rovná čára	Gerade Linie
+Rozestup řad [mm]	Reihenabstand [mm]
+rozestup řad: 3 až 50 mm listu	Reihenabstand: 3 bis 50 mm auf dem Blatt
+rozteč {0} mm	Abstand {0} mm
+Rozteč šraf [mm]	Schraffurabstand [mm]
+rozteč šraf: 0,7 až 20 mm listu	Schraffurabstand: 0,7 bis 20 mm auf dem Blatt
+Řádky rámečku	Rahmenzeilen
+Řady nad sebou	Gestaffelte Reihen
+Složený rámeček – značka společná s řádkem nad ním	Zusammengesetzter Rahmen – Symbol gemeinsam mit der Zeile darüber
+složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou	zusammengesetzter Toleranzrahmen mit bis zu drei Zeilen: eine Zeile ohne Merkmal teilt das Symbol, eine Zeile mit Merkmal ist ein gestapelter Rahmen
+Smazat vybrané	Auswahl löschen
+střed oblouku leží daleko mimo list	der Bogenmittelpunkt liegt weit außerhalb des Blatts
+šrafy	Schraffur
+šrafy podle listu	Schraffur wie Blatt
+Šrafy: úhel [°] a rozteč [mm]	Schraffur: Winkel [°] und Abstand [mm]
+šrafy: úhel a rozteč v mm listu, např. šrafy 30 rozteč 2, nebo šrafy auto	Schraffur: Winkel und Abstand in Blatt-mm, z. B. schraffur 30 abstand 2, oder schraffur auto
+úhel {0}	winkel {0}
+úhel a rozteč šrafování zvlášť pro řez, průřez nebo detail (rozteč 0,7–20 mm na listu)	Schraffurwinkel und -abstand getrennt für Schnitt, Querschnitt oder Einzelheit (Abstand 0,7–20 mm auf dem Blatt)
+Úhel šraf [°]	Schraffurwinkel [°]
+v pohledu {0} nejsou oblouky pro kótu	Ansicht {0} hat keine Bögen zum Bemaßen
+ve středu {0} je oblouků {1} – přidejte směr: {2}	Mitte {0} hat {1} Bögen – Richtung ergänzen: {2}
+ve středu {0} jsou oblouky R {1} – přidejte poloměr, např. r {2}	Mitte {0} hat Bögen R {1} – Radius ergänzen, z. B. r {2}
+všechny na čáru té, která je od dílu nejdál	alle auf die Linie des Maßes, das am weitesten vom Teil liegt
+vybrané délkové kóty jedné strany do jedné řady, nebo do řad nad sebou po stejném rozestupu (menší blíž k dílu)	ausgewählte Längenmaße einer Seite in eine Reihe oder in gestaffelte Reihen mit gleichem Abstand (kleinere näher am Teil)
+Vybráno: {0}	Ausgewählt: {0}
+výkres kóta oblouk pohled přední střed x y [r R] [úhel 45] [odsazení 8] – délka oblouku; střed v mm modelu v rovině pohledu	zeichnung maß bogen ansicht vorne mitte x y [r R] [winkel 45] [abstand 8] – Bogenlänge; Mitte in Modell-mm in der Ansichtsebene
+výkres kóty zarovnat a1 a2 a3 (do jedné řady) · výkres kóty rozestoupit a1 a2 a3 [po 7] (řady nad sebou)	zeichnung maße ausrichten a1 a2 a3 (in eine Reihe) · zeichnung maße verteilen a1 a2 a3 [um 7] (gestaffelte Reihen)
+výkres obláček pohled přední x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 (mm listu) · výkres obláček na a3	zeichnung revisionswolke ansicht vorne x1 y1 x2 y2 [revision B] · zeichnung revisionswolke x1 y1 x2 y2 (Blatt-mm) · zeichnung revisionswolke auf a3
+výkres upravit: zalomení=ano|ne (kóta poloměru)	zeichnung bearbeiten: knick=ja|nein (Radiusmaß)
+Zalomená čára	Geknickte Linie
+zalomit jde jen kóta poloměru	nur ein Radiusmaß lässt sich knicken
+zarovnání potřebuje aspoň dvě délkové kóty	Ausrichten braucht mindestens zwei Längenmaße
+Zarovnat délkové kóty ({0})	Längenmaße ausrichten ({0})
+zarovnat jdou jen délkové kóty, ne {0}	nur Längenmaße lassen sich ausrichten, nicht {0}
+délky oblouku	Bogenlänge
+obláčku	Wolke
+řádky	Zeilen
+zalomení	Knick
+rozložená sestava, mezery {0} %	zerlegte Baugruppe, Abstände {0} %
+složená sestava	zusammengebaut
+rozložení sestavy	Explosion der Baugruppe
+rozložení sestavy: osa X, Y, Z nebo auto	Explosionsansicht: Achse X, Y, Z oder auto
+rozložení sestavy: mezery {0} až {1} %	Explosionsansicht: Abstände {0} bis {1} %
+rozložit jde jen pohled sestavy s aspoň dvěma díly	zerlegen lässt sich nur die Ansicht einer Baugruppe mit mindestens zwei Teilen
+Složená	Zusammengebaut
+Rozložená	Zerlegt
+díly odsunuté po ose montáže, s pozicemi	Teile entlang der Montageachse verschoben, mit Positionen
+Mezery mezi díly [%]	Abstände zwischen Teilen [%]
+Směr rozložení	Zerlegerichtung
+Sám	Auto
+podle toho, jak do sebe díly zapadají	danach, wie die Teile ineinandergreifen
+sestava rozebraná po ose montáže s pozicemi dílů	Baugruppe entlang der Montageachse zerlegt, mit Positionen
+rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené	Explosionsansicht auf dem Blatt: Teile entlang der Montageachse mit Achsen und Positionen; andere Ansichten bleiben zusammengebaut

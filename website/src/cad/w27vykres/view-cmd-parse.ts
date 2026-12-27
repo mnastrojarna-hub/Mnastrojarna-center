@@ -2,10 +2,11 @@
 import type { RawTok, ViewRef } from "../agent-drawing";
 import { tr } from "../i18n";
 import type { Vec2, Vec3 } from "../types";
+import { EXPLODE_LIM } from "./explode";
 import { ISO_PRESETS, type IsoStyle, type TangentMode } from "./view-geom";
 
 export type ViewSetCmd =
-  | { op: "view"; view: ViewRef; scale?: number | "auto"; move?: Vec2; crop?: [Vec2, Vec2] | null; dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; flip?: boolean; /** skryté hrany pohledu (auto = podle listu) */ hidden?: boolean | "auto"; tangent?: TangentMode | "full" }
+  | { op: "view"; view: ViewRef; scale?: number | "auto"; move?: Vec2; crop?: [Vec2, Vec2] | null; dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; /** rozložit sestavu (null = složit) */ explode?: { pct?: number; axis?: "X" | "Y" | "Z" | "auto" } | null; flip?: boolean; /** skryté hrany pohledu (auto = podle listu) */ hidden?: boolean | "auto"; tangent?: TangentMode | "full"; /** šrafy řezu: úhel proti směru hodin [°] a rozteč [mm listu]; null = podle listu */ hatch?: { angle?: number; step?: number } | null }
   /** skryté a tečné hrany všech pohledů listu najednou */
   | { op: "edges"; hidden?: boolean | "auto"; tangent?: TangentMode | "full" }
   | { op: "project"; from: ViewRef; to: "l" | "r" | "t" | "b" };
@@ -21,6 +22,8 @@ const W = {
   scale: ["meritko", "scale", "massstab"], move: ["posun", "move", "shift", "verschieben", "versatz"], crop: ["vyrez", "crop", "ausschnitt"],
   dir: ["smer", "direction", "richtung"], up: ["nahoru", "up", "oben"], rot: ["otocit", "otoceni", "rotate", "rotation", "drehen", "drehung"], flip: ["otocit", "obratit", "flip", "umkehren", "rotate", "drehen"],
   style: ["styl", "style", "stil"], section: ["rez", "section", "schnitt"], aux: ["pomocny", "aux", "hilfsansicht"], project: ["promitnout", "project", "projizieren"], view: ["pohled", "view", "ansicht"], all: ["vse", "vsechny", "all", "alle"],
+  explode: ["rozlozit", "rozlozeny", "rozlozene", "explode", "exploded", "explodieren", "explosion"], collapse: ["slozit", "slozeny", "collapse", "assembled", "zusammensetzen", "zusammenfugen"], axis: ["osa", "axis", "achse"],
+  hatch: ["srafy", "srafovani", "hatch", "hatching", "schraffur"], step: ["roztec", "spacing", "pitch", "abstand"], angle: ["uhel", "angle", "winkel"],
   hidden: ["skryte", "hidden", "verdeckt", "verdeckte"], tangent: ["tecne", "tangent", "tangents", "tangenten"], thin: ["tence", "tenke", "tenka", "thin", "dunn"], full: ["plne", "obrys", "full", "solid", "voll", "ano", "yes", "ja"], yes: ["ano", "yes", "ja", "on", "an", "carkovane", "dashed", "gestrichelt"],
 };
 const STYLES: Record<string, IsoStyle> = { hrany: "edges", edges: "edges", kanten: "edges", skryte: "hidden", hidden: "hidden", verdeckt: "hidden", stinovany: "shaded", stinovane: "shaded", shaded: "shaded", schattiert: "shaded" };
@@ -28,7 +31,7 @@ const DIRS: Record<string, "l" | "r" | "t" | "b"> = { vpravo: "r", right: "r", r
 const NO = ["ne", "no", "nein", "zrusit", "cely"];
 const OFF = ["ne", "no", "nein", "off", "aus", "vypnout"];
 
-export const VIEW_SET_USAGE = () => tr("výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo");
+export const VIEW_SET_USAGE = () => tr("výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …) · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo");
 
 /** text za `výkres` → povel; null = jiný příkaz (pomocný pohled, volba pohledů) */
 export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
@@ -115,6 +118,23 @@ export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
         if (Math.abs(cmd.crop[0][0] - cmd.crop[1][0]) < 1e-6 || Math.abs(cmd.crop[0][1] - cmd.crop[1][1]) < 1e-6) throw new Error(tr("výřez: dva protější rohy x1 y1 x2 y2 (mm modelu v rovině pohledu)"));
         i += 5;
       }
+    } else if (W.hatch.includes(t)) {
+      i++;
+      if (["auto", ...NO].includes(w[i])) {
+        cmd.hatch = null;
+        i++;
+        continue;
+      }
+      const h: { angle?: number; step?: number } = {};
+      for (; i < rt.length; ) {
+        if (W.angle.includes(w[i])) h.angle = num(++i);
+        else if (W.step.includes(w[i])) h.step = num(++i);
+        else if (isNum(i)) h[h.angle === undefined ? "angle" : "step"] = num(i);
+        else break;
+        i++;
+      }
+      if (h.angle === undefined && h.step === undefined) throw new Error(tr("šrafy: úhel a rozteč v mm listu, např. šrafy 30 rozteč 2, nebo šrafy auto"));
+      cmd.hatch = checkHatch(h);
     } else if (W.dir.includes(t)) {
       isoOnly(tr("směr"));
       const p = ISO_PRESETS.find((x) => x.words.includes(w[i + 1]));
@@ -126,6 +146,26 @@ export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
         if (Math.hypot(...cmd.dir) < 1e-9) throw new Error(tr("směr ISO pohledu nesmí být nulový"));
         i += 4;
       } else throw new Error(tr("směr ISO pohledu: {0}, nebo tři čísla dx dy dz", ISO_PRESETS.map((x) => x.words[0]).join(", ")));
+    } else if (W.explode.includes(t) || W.collapse.includes(t)) {
+      isoOnly(tr("rozložení sestavy"));
+      i++;
+      if (W.collapse.includes(t) || OFF.includes(w[i])) {
+        cmd.explode = null;
+        if (OFF.includes(w[i])) i++;
+        continue;
+      }
+      const x: { pct?: number; axis?: "X" | "Y" | "Z" | "auto" } = {};
+      for (; i < rt.length; i++) {
+        if (W.axis.includes(w[i])) {
+          const a = w[++i];
+          if (!["x", "y", "z", "auto"].includes(a)) throw new Error(tr("rozložení sestavy: osa X, Y, Z nebo auto"));
+          x.axis = a === "auto" ? "auto" : (a.toUpperCase() as "X" | "Y" | "Z");
+        } else if (/^\d+([.,]\d+)?\s*%$/.test(rt[i].s)) x.pct = num0(rt[i].s.replace("%", "").trim());
+        else if (isNum(i)) x.pct = num(i);
+        else if (rt[i].s !== "%") break;
+      }
+      if (x.pct !== undefined && !(x.pct >= EXPLODE_LIM.min && x.pct <= EXPLODE_LIM.max)) throw new Error(tr("rozložení sestavy: mezery {0} až {1} %", EXPLODE_LIM.min, EXPLODE_LIM.max));
+      cmd.explode = x;
     } else if (iso && W.up.includes(t)) {
       cmd.up = [num(i + 1), num(i + 2), num(i + 3)];
       i += 4;
@@ -144,6 +184,11 @@ export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
     } else throw new Error(`${tr("výkres pohled: nečekané „{0}“", rt[i].s)} – ${VIEW_SET_USAGE()}`);
   }
   return cmd;
+}
+/** meze šraf: rozteč, která se dá vytisknout i vidět */
+export function checkHatch(h: { angle?: number; step?: number }): { angle?: number; step?: number } {
+  if (h.step !== undefined && !(h.step >= 0.7 && h.step <= 20)) throw new Error(tr("rozteč šraf: 0,7 až 20 mm listu"));
+  return { ...(h.angle !== undefined ? { angle: (((Math.round(h.angle * 100) / 100) % 180) + 180) % 180 } : {}), ...(h.step !== undefined ? { step: h.step } : {}) };
 }
 const num0 = (s: string) => Number(s.replace(",", "."));
 

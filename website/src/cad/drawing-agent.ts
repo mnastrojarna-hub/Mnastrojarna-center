@@ -30,6 +30,7 @@ import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
+import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
@@ -1226,6 +1227,18 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       for (const v of o.dimFunctional ?? []) if (!rep.functional?.some((x) => x === v)) issue("other", tr("! funkční rozměr {0}: na listu není délková kóta s touto hodnotou (hodnoty kót: výkres stav)", fmtN3(v)));
       for (const s of rep.skipped) issue("dims-skipped", tr("! vynecháno: {0}", s));
       return done({ changed: true, open: true });
+    }
+    case "extra": {
+      const r = await applyExtra({ sheet, put, compute: computeSheet, uid }, cmd);
+      log.push(...r.log);
+      if (r.ann?.type === "arclen") {
+        const res = await computeSheet();
+        const list = sheet().annotations;
+        const over = overlappingTexts(res, list.slice(0, -1), r.ann);
+        if (over.length) issue("overlap", tr("! text kóty se překrývá s „{0}“ – změňte odsazení: výkres upravit {1} odsazení=…", over.join("“, „"), shortId(list.length - 1, list)), r.ann);
+        if (outsideFrame(res, r.ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(list.length - 1, list)), r.ann);
+      }
+      return done({ changed: r.changed, open: r.changed });
     }
     case "feedback": {
       const r = await applyFeedback({ doc, sheet, put, compute: computeSheet }, cmd);

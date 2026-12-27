@@ -130,6 +130,14 @@ function moveAnnotation0(views: PlacedView[], a: DrawingAnnotation, d: Vec2): Dr
     case "centerline":
       // značka středu je svázaná se středem oblouku (R16) – posunem se nemění
       return a.mark ? a : { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
+    case "arclen": {
+      const v = views.find((x) => x.key === a.view);
+      if (!v) return a;
+      const mid = a.a0 + a.da / 2;
+      return { ...a, offset: r2(a.offset + d[0] * Math.cos(mid) + d[1] * Math.sin(mid)) };
+    }
+    case "cloud":
+      return { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
     case "dim": {
       if (isRadialDim(a)) {
         const v = views.find((x) => x.key === a.view);

@@ -3,6 +3,7 @@
  * natočení a styl ISO pohledu. Čistá geometrie bez jádra; na list ji dává cad/drawing.ts.
  */
 import type { Vec2, Vec3 } from "../types";
+import type { ExplodeOpt } from "./explode";
 
 /** nastavení jednoho pohledu na listu (klíč front, top…, iso, section, aux:B, cut:C) */
 export type ViewOpt = {
@@ -16,11 +17,13 @@ export type ViewOpt = {
   hidden?: boolean;
   /** tečné hrany (přechody zaoblení): tenkou čarou (ISO 128-2, 01.1) / nekreslit; bez hodnoty jako obrys */
   tangent?: TangentMode;
+  /** šrafy řezu: úhel [°, proti směru hodin] a rozteč [mm listu]; bez hodnoty podle listu */
+  hatch?: { angle?: number; step?: number };
 };
 export type TangentMode = "thin" | "off";
 export type IsoStyle = "edges" | "hidden" | "shaded";
 /** natočení a vzhled ISO pohledu: směr k pozorovateli (a svislice u natočení z 3D okna), otočení na listu, styl */
-export type IsoOpt = { dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle };
+export type IsoOpt = { dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; /** rozložený pohled sestavy: velikost mezer [%] a směr (explode.ts) */ explode?: ExplodeOpt };
 
 export type IsoCam = { d: Vec3; x: Vec3 };
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
