@@ -100,6 +100,7 @@ export const GUI_ERROR_SITES = {
   "open.cloud": { area: "open", file: "cad-app.tsx", line: "mezipaměť odkaz" },
   "open.example": { area: "open", file: "cad-app.tsx", line: "ukázka" },
   "share.cloud": { area: "share", file: "w26-cloud.tsx", line: "mezipaměť uložit" },
+  "share.billing": { area: "share", file: "w28tarify/parts.tsx", line: "nastavení stav" }, // vlna 28: závada serveru tarifů
   "open.exact-body": { area: "open", file: "w26vykon-light.tsx", line: "otevřít sestava díl" },
   "model.perf-measure": { area: "model", file: "w26vykon-sample.tsx", line: "sestava kolize" },
   "share.perf-send": { area: "share", file: "w26vykon-sample.tsx", line: "nahlásit" },

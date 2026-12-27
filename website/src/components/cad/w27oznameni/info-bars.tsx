@@ -29,12 +29,12 @@ export function InfoBars({ children }: { children: React.ReactNode }) {
 }
 
 /** jeden řádek: název, krátká informace (uřízne se), tlačítka; zbytek pod „Podrobnosti“ */
-export function InfoBar({ icon, title, short, buttons, details, onClose, className, ...rest }: { icon: "share" | "cloud"; title: string; short?: React.ReactNode; buttons?: React.ReactNode; details: React.ReactNode; onClose: () => void } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">) {
+export function InfoBar({ icon, title, short, buttons, details, onClose, className, ...rest }: { icon: "share" | "cloud" | "tarif"; title: string; short?: React.ReactNode; buttons?: React.ReactNode; details: React.ReactNode; onClose: () => void } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">) {
   const [open, setOpen] = useState(false);
   return (
     <div {...rest} className={cn("cad-pruh-info", className)} data-info-bar={icon}>
       <div className="cad-pruh-radek" role="status">
-        <CadIcon name={icon === "share" ? "share" : "asmCache"} className="h-4 w-4 shrink-0 text-brand" />
+        <CadIcon name={icon === "share" ? "share" : icon === "tarif" ? "info" : "asmCache"} className="h-4 w-4 shrink-0 text-brand" />
         <p>
           <strong>{title}</strong>
           {short}

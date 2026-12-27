@@ -1,0 +1,213 @@
+0 = bez zkoušky, nejvýš 90	0 = no trial, 90 at most
+8 číslic, nepovinné	8 digits, optional
+bez ceny se nedá prodat	cannot be sold without a price
+Bez firmy	No company
+bez správného symbolu, částka sedí na firmu {0}	no matching symbol, the amount fits {0}
+Bude jí zase platit to, co má zaplacené.	It gets back everything it has paid for.
+cena aspoň jednoho tarifu	the price of at least one plan
+Cena tarifu {0} v Kč	Price of the {0} plan in CZK
+Ceny a zapnutí	Prices and switch
+Ceny tarifů za měsíc bez DPH	Plan prices per month without VAT
+Co je zdarma dnes, zůstává zdarma i bez přihlášení. Tarif přidává věci, které běží na našem serveru.	What is free today stays free, even without signing in. A plan adds things that run on our server.
+Částka	Amount
+částka nesedí s výzvou	the amount does not match the request
+Částka nesedí. Přesto přiřadit?	The amount does not match. Assign anyway?
+Částka: {0}	Amount: {0}
+čeká {0}	awaiting {0}
+číslo účtu	account number
+Číslo účtu	Account number
+Číslo účtu nesedí. Zkontrolujte ho; zapisuje se i s kódem banky za lomítkem.	The account number is not valid. Check it; include the bank code after the slash.
+Číslo účtu pro platby	Account number for payments
+Číslo účtu zatím chybí.	The account number is not available yet.
+Číslo účtu: {0}	Account number: {0}
+Dát zkušební dobu	Give a trial
+Dejte mu vědět: stačí, když se tady přihlásí tímto e-mailem. Pozvánku program sám neposílá.	Let them know: they just sign in here with this e-mail. The program does not send an invitation.
+dluží {0}	owes {0}
+DPH %	VAT %
+důvod: {0}	reason: {0}
+E-mail	E-mail
+E-mail kolegy	Colleague's e-mail
+E-mail správce firmy	E-mail of the company manager
+Firma ji přestane vidět. Když na ni přesto zaplatí, platba se nespáruje sama.	The company will no longer see it. If it pays anyway, the payment will not be matched automatically.
+Firma s tímto IČO nebo člověk s tímto e-mailem už v evidenci je.	A company with this ID or a person with this e-mail already exists.
+Firmu založíme my. Správce firmy se přihlásí svým e-mailem, uvidí výzvu k platbě a přidá kolegy.	We set up the company. Its manager signs in with their e-mail, sees the payment request and adds colleagues.
+Firmy	Companies
+Heslo nepotřebujete. Na e-mail vám přijde číselný kód. Modelovat jde dál i bez přihlášení.	No password needed. We send a numeric code to your e-mail. You can keep modelling without signing in.
+Hotovo. Spárováno {0}, k ručnímu přiřazení {1}, nahráno už dřív {2}.	Done. Matched {0}, to assign by hand {1}, uploaded earlier {2}.
+Chcete tarif pro firmu, nebo k ní patříte? O pozvání požádejte správce své firmy.	Want a plan for your company, or already part of one? Ask your company manager to add you.
+Chybí {0}.	{0} is missing.
+IČO	Company ID
+Jak to funguje	How it works
+Ještě chybí: {0}.	Still missing: {0}.
+Jiný e-mail	Different e-mail
+jmeno@firma.cz	name@company.com
+Jste správce tarifů: firmy, platby a ceny.	You manage the plans: companies, payments and prices.
+Jste správce tarifů. Tarify jsou zatím vypnuté a nikdo jiný je nevidí.	You manage the plans. They are still switched off and nobody else sees them.
+K úhradě	To pay
+K úhradě {0} včetně DPH	To pay {0} including VAT
+Každou změnu potvrdíte. Vypnout jde kdykoli, nic se nesmaže.	You confirm every change. You can switch off any time, nothing is deleted.
+Když období skončí, vše ještě chvíli běží a program na platbu upozorní. Potom se vypnou jen placené věci, o data nepřijdete.	When the period ends, everything keeps running for a while and the program reminds you to pay. Then only the paid things stop; you do not lose your data.
+Kód jsme poslali na {0}. Přijde do několika minut, podívejte se i do nevyžádané pošty.	We sent the code to {0}. It arrives within a few minutes; check your spam folder too.
+Kód nesedí nebo už neplatí. Zkontrolujte ho, nebo si nechte poslat nový.	The code is wrong or has expired. Check it or request a new one.
+Kód z e-mailu	Code from the e-mail
+Kopírovat pro e-mail	Copy for e-mail
+Lidé ve firmě	People in the company
+Lidé ve firmě ({0} z {1})	People in the company ({0} of {1})
+lidí: {0}	people: {0}
+Měsíců	Months
+měsíců: {0}	months: {0}
+Modelování, výkresy i výstupy fungují jako dosud, bez placení.	Modelling, drawings and exports work as before, free of charge.
+Na tento e-mail se kód nepodařilo poslat. Zkontrolujte adresu.	The code could not be sent to this e-mail. Check the address.
+Napište celý e-mail, třeba jmeno@firma.cz.	Enter the full e-mail, for example name@company.com.
+Napište důvod.	Enter the reason.
+Napište nám	Contact us
+Naskenujte kód v bankovní aplikaci, nebo údaje opište. Bez variabilního symbolu platbu nepoznáme. Tarif se zapne, jakmile platbu zpracujeme.	Scan the code in a Czech banking app or copy the details. We cannot recognise the payment without the variable symbol. The plan starts as soon as we process the payment.
+Název firmy	Company name
+nejspíš k tarifům nepatří	probably not for a plan
+Nepatří sem	Not for a plan
+nepřečtených řádků {0}, zkontrolujte je ve výpisu	unreadable rows {0}, check them in the statement
+Nespárované platby	Unmatched payments
+Nezaplaceno	Unpaid
+nezaplaceno od {0}	unpaid since {0}
+Nikdo neuvidí tarify ani platby a placené věci se zastaví i firmám, které mají zaplaceno. Všechny údaje zůstanou uložené.	Nobody will see plans or payments, and the paid things stop even for companies that have paid. All records stay saved.
+Nová firma	New company
+období skončilo {0}, ještě běží	the period ended {0}, still running
+Objednaný: {0}.	Ordered: {0}.
+Od dneška; platí pro tarif vybraný výše	From today; for the plan selected above
+Odblokovat	Unblock
+Odblokovat firmu {0}?	Unblock {0}?
+Odebrat {0} z firmy?	Remove {0} from the company?
+Odeslat platby ({0})	Send payments ({0})
+Odhlásit se	Sign out
+Opište celý číselný kód z e-mailu.	Enter the whole numeric code from the e-mail.
+placené věci jsou vypnuté	paid things are switched off
+Placené věci jsou vypnuté. Důvod: {0}. Vaše data zůstávají.	The paid things are switched off. Reason: {0}. Your data stays.
+Placené věci jsou vypnuté. Vaše data zůstávají.	The paid things are switched off. Your data stays.
+Placené věci se jí hned vypnou, data zůstanou. Důvod firma uvidí.	Its paid things stop at once, the data stays. The company will see the reason.
+Platba {0} k tarifům nepatří?	Payment {0} is not for a plan?
+Platby	Payments
+Platby ({0})	Payments ({0})
+Platí se převodem. Jakmile platbu zpracujeme, tarif se zapne; vy už nic nezadáváte.	You pay by bank transfer. The plan starts once we process the payment; you do not enter anything else.
+Platí tarif {0}.	Current plan: {0}.
+Po splatnosti	Overdue
+Po splatnosti celkem {0}.	Overdue in total {0}.
+Po splatnosti není nic.	Nothing is overdue.
+Posílám…	Sending…
+Poslat kód	Send code
+Poslat nový kód	Send a new code
+Poslat nový kód (za {0} s)	Send a new code (in {0} s)
+pozván, ještě se nepřihlásil	invited, not signed in yet
+Přebývá {0}.	{0} too much.
+Přesto přiřadit	Assign anyway
+Přihlásit se	Sign in
+přihlášen	signed in
+Přihlášen: {0}	Signed in: {0}
+Přihlášené firmy uvidí svůj tarif a platby. Program zdarma se pro ostatní nezmění.	Signed-in companies will see their plan and payments. The free program does not change for anyone else.
+Přihlášení firmy	Company sign-in
+Přihlášení skončilo. Přihlaste se znovu.	Your session has ended. Sign in again.
+Přihlášení zůstane v tomto prohlížeči, dokud se neodhlásíte. Na cizím počítači se odhlaste.	You stay signed in in this browser until you sign out. Sign out on a shared computer.
+Přihlašuji…	Signing in…
+příchozích plateb {0}, odchozích a v cizí měně {1}	incoming payments {0}, outgoing or in a foreign currency {1}
+Přijde o firemní tarif. Jeho soubory mu zůstanou.	They lose the company plan. They keep their files.
+Příliš mnoho pokusů za sebou. Počkejte minutu a zkuste to znovu.	Too many attempts. Wait a minute and try again.
+Přišlo {0}, výzva je na {1}.	{0} arrived, the request is for {1}.
+QR kód k platbě najdete po přihlášení: {0}	Find the payment QR code after signing in: {0}
+QR kód pro platbu	Payment QR code
+Server neodpovídá. Zkontrolujte připojení a zkuste to znovu.	The server does not respond. Check your connection and try again.
+Server požadavek nezpracoval. Zkuste to znovu.	The server did not process the request. Try again.
+Skrýt ostatní platby	Hide other payments
+Soubor nejde přečíst.	The file cannot be read.
+splatnost {0}	due {0}
+splatnost byla {0}	was due {0}
+Splatnost: {0}	Due: {0}
+Spotřeba minut	Minutes used
+Správa tarifů	Plan administration
+Správa tarifů…	Plan administration…
+správce firmy	company manager
+Stáhněte z banky pohyby na účtu (CSV nebo GPC) a vyberte soubor. Čte se jen ve vašem počítači; na server jdou jen platby, které níže zaškrtnete: číslo pohybu, den, částka a symbol. Jména ani čísla účtů plátců ne.	Download the account transactions from your bank (CSV or GPC) and choose the file. It is read only on your computer; only the payments you tick below go to the server: transaction number, day, amount and symbol. Never the payers' names or account numbers.
+symbol {0}	symbol {0}
+symbol patří firmě {0}, ale částka má být {1}	the symbol belongs to {0}, but the amount should be {1}
+Tarif	Plan
+tarif {0}, měsíců: {1}	plan {0}, months: {1}
+Tarif dovoluje nejvýš {0} lidí	The plan allows at most {0} people
+Tarif ještě nemá cenu. Zadejte ji v části Ceny a zapnutí.	The plan has no price yet. Enter it under Prices and switch.
+Tarif se zapne po zaplacení. Do té doby platí tarif Zdarma.	The plan starts after payment. Until then the Free plan applies.
+Tarif si zkoušíte zdarma do {0}. Potom se bez zaplacení vrátí tarif Zdarma.	You are trying the plan for free until {0}. Without payment the Free plan returns afterwards.
+Tarify jsou vypnuté	Plans are switched off
+Tarify jsou vypnuté. Firmy, výzvy i ceny si tu můžete v klidu připravit, nikdo jiný je nevidí. Zapnou se v části Ceny a zapnutí.	Plans are switched off. You can prepare companies, requests and prices here at your own pace; nobody else sees them. Switch them on under Prices and switch.
+Tarify jsou zapnuté	Plans are switched on
+Tarify na serveru ještě nejsou připravené.	Plans are not ready on the server yet.
+Tarify zatím neběží. Program používejte jako dosud, zdarma.	Plans are not running yet. Keep using the program as before, for free.
+Text s platebními údaji, vložte ho do e-mailu firmě	Text with the payment details; paste it into an e-mail to the company
+tímto se přihlásí	used to sign in
+Ukázat i ostatní platby ({0})	Show other payments too ({0})
+Uložit QR kód	Save QR code
+Uvidí ho jen firma, která má nezaplacenou výzvu.	Only a company with an unpaid request sees it.
+V souboru jsem nenašel platby. Stáhněte si z banky výpis nebo pohyby jako CSV nebo GPC (ABO).	No payments found in the file. Download a statement or transactions from your bank as CSV or GPC (ABO).
+V telefonu ho pak otevřete v bankovní aplikaci z obrázků	On a phone, open it from your pictures in the banking app
+Variabilní symbol	Variable symbol
+Variabilní symbol: {0}	Variable symbol: {0}
+Víc lidí tarif, který teď platí, nedovoluje.	The current plan does not allow more people.
+vše běží do {0}	everything runs until {0}
+Vyberte výzvu…	Choose a request…
+Vybrat výpis…	Choose statement…
+Vypnout tarify?	Switch plans off?
+Výpočet na serveru tento měsíc: {0} minut, bez omezení	Server computing this month: {0} minutes, unlimited
+Výpočet na serveru tento měsíc: {0} z {1} minut	Server computing this month: {0} of {1} minutes
+Vystavit výzvu	Issue request
+Výzva {0}	Request {0}
+výzva byla zrušená	the request was cancelled
+Výzva k platbě	Payment request
+Výzva k platbě není daňový doklad. Fakturu dostanete zvlášť.	A payment request is not an invoice. You receive the invoice separately.
+Výzva k platbě za MNCAD, tarif {0}, měsíců: {1}	Payment request for MNCAD, plan {0}, months: {1}
+výzva s tímto symbolem není	there is no request with this symbol
+výzva s tímto symbolem už není otevřená	the request with this symbol is no longer open
+Výzva se i tak označí za celou zaplacenou a zpět to nejde.	The request will still be marked as fully paid and this cannot be undone.
+výzva už byla zaplacená	the request has already been paid
+Výzva, kterou platba zaplatila	Request this payment covers
+Zablokováno	Blocked
+Zablokovat firmu {0}? Napište důvod:	Block {0}? Enter the reason:
+Zablokovat…	Block…
+Založit firmu	Create company
+Zaplacené období skončilo {0}. Placené věci jsou vypnuté, vaše data zůstávají. Po zaplacení se vše samo zapne.	The paid period ended {0}. The paid things are switched off, your data stays. Everything switches back on after payment.
+Zaplacené období skončilo {0}. Vše běží dál do {1}, potom se placené věci vypnou.	The paid period ended {0}. Everything keeps running until {1}, then the paid things switch off.
+Zaplaceno	Paid
+zaplaceno do {0}	paid until {0}
+Zaplaceno do {0}.	Paid until {0}.
+zaplatí výzvu firmy {0}	pays the request of {0}
+Zaplatit {0}	Pay {0}
+Zapnout tarify?	Switch plans on?
+zatím nezaplatila	has not paid yet
+Zatím tu není žádná firma.	No companies yet.
+Zavřít novou firmu	Close new company
+Zdarma	Free
+Zkontrolujte vyplněné údaje: název, e-mail a IČO (8 číslic).	Check the details: name, e-mail and company ID (8 digits).
+zkouší do {0}	trial until {0}
+Zkouška, dní	Trial, days
+Zkušební doba	Trial
+Zkušební doba (dní)	Trial (days)
+Změna platí pro nové výzvy. Vystavené výzvy se nemění.	Changes apply to new requests. Issued requests stay the same.
+Zmizí ze seznamu a příště se už nenabídne.	It disappears from the list and will not be offered again.
+Zrušit výzvu	Cancel request
+Zrušit výzvu {0} na {1}?	Cancel request {0} for {1}?
+Žádná platba nečeká na přiřazení.	No payment is waiting to be assigned.
+Žádná výzva není otevřená	No request is open
+Žádná z plateb nevypadá jako platba tarifu.	None of the payments looks like a plan payment.
+#!dynamic
+Firma	Company
+Firma Výkon	Company Power
+Lidi ve firmě spravuje její správce	Only the company manager can change people
+Sebe odebrat nejde	You cannot remove yourself
+Tento e-mail už někam patří	This e-mail already belongs to a company
+Jen pro správce tarifů	For the plan administrator only
+Takový placený tarif není	There is no such paid plan
+Firma není	The company does not exist
+Neplatná sazba DPH	Invalid VAT rate
+Tarif nemá určenou cenu	The plan has no price
+Výzva není, je zaplacená, nebo už zrušená	The request does not exist, is paid or already cancelled
+Výzva není, je zaplacená, nebo zrušená	The request does not exist, is paid or cancelled
+Čekám nejvýš 5000 pohybů	At most 5,000 payments at once
+Nespárovaná platba není	There is no such unmatched payment
+Zkušební doba je 1 až 90 dní placeného tarifu	A trial is 1 to 90 days of a paid plan
+Firma má zaplaceno, zkušební dobu nepotřebuje	The company has paid and does not need a trial
+Číslo účtu nesedí, zkontrolujte ho	The account number is not valid, check it
