@@ -80,7 +80,7 @@ export function MoldPanel({
   );
 
   return (
-    <FloatPanel title={tr("Formařské nástroje")} icon="layers" tone="create" onClose={onClose} width={300}>
+    <FloatPanel winId="moldtools" title={tr("Formařské nástroje")} icon="layers" tone="create" onClose={onClose} width={300}>
       <Segmented
         size="sm"
         value={tab}

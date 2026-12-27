@@ -649,11 +649,11 @@ html[data-mncad-theme="dark"] .cad-proc > span {
     font-size: 16px;
   }
   .cad-stitek {
-    min-height: 36px;
+    min-height: 44px;
   }
   .cad-stitek > button {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .cad-dialog-pozadi {
     padding: 0;
@@ -861,9 +861,9 @@ html[data-cad-vis] [data-soft-toolbar] {
     flex: 0 1 auto;
   }
   .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-jmeno {
-    flex: 1 1 40px;
-    width: 40px;
-    min-width: 0;
+    flex: 1 1 44px;
+    width: 44px;
+    min-width: 44px;
     margin: 0;
   }
 }
@@ -949,4 +949,84 @@ html[data-cad-vis] [data-soft-toolbar] {
 /* sbalený panel: jen hlavička (jiné okno potřebovalo jeho místo) */
 .cad-panel[data-mini] > :is(.cad-panel-obsah, .cad-panel-pata) {
   display: none;
+}
+/* telefon: vidět je jediný list, ostatní otevřená okna jsou záložky v jeho hlavičce (sheet-tabs.tsx) */
+@media (max-width: 639px) {
+  .cad-okno[data-list-zakryty],
+  .cad-panel[data-list-zakryty] {
+    display: none;
+  }
+  .cad-listy {
+    display: flex;
+    flex-shrink: 0;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--cad-okno-soft);
+  }
+  .cad-listy::-webkit-scrollbar {
+    display: none;
+  }
+  .cad-okno > .cad-listy {
+    padding: 0 8px;
+  }
+  .cad-okno-hlava[data-zalozky] {
+    align-items: stretch;
+    gap: 0;
+    padding: 0 4px 0 8px;
+    background: var(--cad-okno-soft);
+  }
+  .cad-okno-hlava[data-zalozky] > .cad-listy {
+    flex: 1;
+  }
+  .cad-okno-hlava[data-zalozky] > :is(.cad-okno-ikona, .cad-okno-titul) {
+    display: none;
+  }
+  .cad-okno-hlava[data-zalozky] > button {
+    align-self: center;
+  }
+  .cad-list-zal {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 44px;
+    max-width: 210px;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 0 12px 0 8px;
+    border-radius: 10px 10px 0 0;
+    color: var(--cad-okno-ink2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .cad-list-zal > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cad-list-zal[aria-selected="true"] {
+    background: var(--cad-okno);
+    color: var(--cad-okno-ink);
+    font-weight: 700;
+    box-shadow: inset 0 3px 0 #c92e26;
+  }
+}
+/* telefon: i vnitřní ovládání oken má plochu pro prst (naměřeno 27. 12. na všech oknech) */
+@media (max-width: 639px) {
+  :is(.cad-okno, .cad-okno-telo) :is(button, summary, select) {
+    min-height: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) :is(select, .cad-seg-btn, .cad-stitek > button, .cad-okno-jmeno) {
+    min-width: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) input[type="range"] {
+    height: 44px;
+  }
+  .cad-dialog a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

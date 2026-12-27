@@ -4,6 +4,7 @@
 //  + převod více souborů najednou s kontrolou. Výkresy si zkouška vyrobí sama (vlastní deska 120 × 80 s Ø30, blok, list, české texty, písmo SHX).
 // Spuštění: E2E_BASE=http://localhost:3471 [W27_JEN=pc-dxf,tel-dwg] node e2e/cad-w27-vykres2d.e2e.cjs <složka na snímky>
 const { chromium } = require('./lib/ribbon.cjs');
+const { citelnost } = require('./lib/citelnost.cjs');
 const fs = require('fs');
 const zlib = require('zlib');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -90,7 +91,10 @@ function pdfLines(buf) {
     const view = async () => JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view'));
     const at = async (X, Y) => { const v = await view(); const r = await p.locator('[data-draft-canvas]').boundingBox(); return [r.x + (X - v.cx) * v.scale + v.w / 2, r.y + v.h / 2 - (Y - v.cy) * v.scale]; };
     const hit = async (X, Y) => { clicks++; const [x, y] = await at(X, Y); if (tel) await p.touchscreen.tap(x, y); else { await p.mouse.move(x, y); await p.mouse.click(x, y); } await p.waitForTimeout(300); };
-    const shot = (n) => p.screenshot({ path: `${S}w27-${id}-${n}.png` });
+    const shot = async (n) => {
+      if (await p.locator('[data-draft-win]').count()) { const c = await citelnost(p, '[data-draft-win]', tel); ok(!c.kontrast.length && !c.dotyk.length, `${id}: okno „${n}“ je čitelné ${JSON.stringify([...c.kontrast, ...c.dotyk].slice(0, 4)).replace('[]', '')}`); }
+      await p.screenshot({ path: `${S}w27-${id}-${n}.png` });
+    };
     const ents = () => p.evaluate(() => window.mncad.getDocument().draft.entities);
     const value = () => p.textContent('[data-measure-value]', { timeout: 5000 }).catch(() => '');
     const width = async () => { const l = (await ents()).filter((e) => e.type === 'line'); const x = l.flatMap((e) => [e.a[0], e.b[0]]); return Math.max(...x) - Math.min(...x); };
@@ -102,6 +106,19 @@ function pdfLines(buf) {
       await pick(files[key], () => tap(p.locator('[role="menu"] button', { hasText: 'Otevřít DWG / DXF' }).first()));
       await p.waitForFunction((n) => window.mncad.getDocument().name === n, key, { timeout: 60000 });
       await p.waitForTimeout(700);
+    };
+    /** celý výkres je vidět na plátně, mimo otevřené okno (DD27, prohlídka 27. 12.: po opravě měřítka zůstaly jen dlouhé čáry) */
+    const cely = async (co) => {
+      const l = (await ents()).filter((e) => e.type === 'line').flatMap((e) => [e.a, e.b]);
+      const X = l.map((q) => q[0]), Y = l.map((q) => q[1]);
+      const k = await p.evaluate(() => window.__fitk ?? 1);
+      const c = await Promise.all([[Math.min(...X), Math.min(...Y)], [Math.max(...X), Math.max(...Y)]].map(([x, y]) => at(x * k, y * k)));
+      const r = await p.evaluate(() => { const b = (e) => { const q = e?.getBoundingClientRect(); return q && q.width ? [q.left, q.top, q.right, q.bottom] : null; }; return { platno: b(document.querySelector('[data-draft-workspace] canvas')), okno: b(document.querySelector('.cad-panel[data-draft-win]')) }; });
+      const [x0, x1] = [c[0][0], c[1][0]], [y0, y1] = [c[1][1], c[0][1]];
+      const uvnitr = x0 >= r.platno[0] - 1 && x1 <= r.platno[2] + 1 && y0 >= r.platno[1] - 1 && y1 <= r.platno[3] + 1;
+      const kryte = r.okno && x0 < r.okno[2] && x1 > r.okno[0] && y0 < r.okno[3] && y1 > r.okno[1];
+      const vyplni = Math.max((x1 - x0) / (r.platno[2] - r.platno[0]), (y1 - y0) / (r.platno[3] - r.platno[1])) > 0.25;
+      ok(uvnitr && !kryte && vyplni, `${id}: ${co} je celý výkres vidět vedle okna (${[x0, y0, x1, y1].map(Math.round)}; plátno ${r.platno.map(Math.round)}${r.okno ? `; okno ${r.okno.map(Math.round)}` : ''})`);
     };
     const main = `deska-${fmt}-${fmt === 'dxf' ? 'R2000' : 'R2018'}`;
 
@@ -208,18 +225,22 @@ function pdfLines(buf) {
 
     await task('c', 'měřítko v palcích', async () => {
       await openMore(`palce-${fmt}`);
+      await cely('po otevření v palcích');
       clicks = 0;
       ok(near(await width(), 120 / 25.4, 1e-3), `${id} (c): výkres je opravdu v palcích (${(await width()).toFixed(3)})`);
-      await rib('scaleFix');
+      await rib('scaleFix'); await p.waitForTimeout(150);
+      await cely('s otevřeným oknem měřítka');
       await hit(40 / 25.4, 0);
       await css('[data-scale-real]').click(); clicks++;
       await p.keyboard.type('120');
       await p.waitForSelector('[data-scale-size]');
       ok(/palcích/.test(await p.textContent('[data-scale-guess]')), `${id} (c): pozná palce (${await p.textContent('[data-scale-guess]')})`);
       await p.waitForTimeout(400);
+      await p.evaluate(() => { window.__fitk = 25.4; }); await cely('v náhledu opravy'); await p.evaluate(() => { window.__fitk = 1; });
       await shot('c-meritko');
       await tap(css('[data-scale-ok]'));
       await p.waitForTimeout(500);
+      await cely('po opravě měřítka');
       ok(near(await width(), 120, 1e-6), `${id} (c): šířka po opravě ${await width()}`);
       await rib('meas');
       await hit(30, -24);

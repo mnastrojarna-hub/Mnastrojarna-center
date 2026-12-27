@@ -214,6 +214,7 @@ import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { CommandHead, CommandOk, CommandWindow } from "./w27okna/command-window";
 import { FilterRow, FilterStatus } from "./w27okna/filter-pick";
+import { Notice } from "./w27okna/notice";
 import { VisBar, type VisBarProps } from "./w27okna/vis-bar";
 import { usePickFilter } from "./w27okna/use-pick-filter";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -5340,6 +5341,7 @@ export function CadApp() {
             {/* Měření */}
             {measure && (
               <FloatPanel
+                winId="measure"
                 title={tr("Měření")}
                 icon="measure"
                 onClose={toggleMeasure}
@@ -5387,7 +5389,7 @@ export function CadApp() {
             )}
             {/* Inspektor entity */}
             {inspect && inspectOk && inspectOpen && !measure && !sketch && (
-              <FloatPanel end title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
+              <FloatPanel winId="info" tab={tr("Údaje")} end title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
                 {inspect.info.rows.map(([k, v], i) => (
                   <Row key={i} k={k} v={v} />
                 ))}
@@ -5412,7 +5414,7 @@ export function CadApp() {
 
             {/* Řez */}
             {section && !sketch && (
-              <FloatPanel title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} className="max-h-[calc(100%-96px)] overflow-y-auto">
+              <FloatPanel winId="section" tab={tr("Řez")} title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} className="max-h-[calc(100%-96px)] overflow-y-auto">
                 <SectionControls section={section} onChange={setSection} mesh={result?.mesh ?? null} assembly={isAsm ? asmViews : undefined} selection={selection} />
               </FloatPanel>
             )}
@@ -5480,7 +5482,7 @@ export function CadApp() {
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {techOpen && (
-              <FloatPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
+              <FloatPanel winId="techCond" title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
                   <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} sel={isAsm ? undefined : selFaces} />
                 </div>
@@ -5529,7 +5531,7 @@ export function CadApp() {
               />
             )}
             {isAsm && explode > 0 && (
-              <FloatPanel title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
+              <FloatPanel winId="explode" title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
                 <input type="range" title={tr("Jak daleko se díly sestavy od sebe rozestoupí")} min={0} max={3} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} className="w-full accent-[#E03930]" />
                 <Row k={tr("Rozložení")} v={`${Math.round(explode * 100)} %`} />
               </FloatPanel>
@@ -5542,12 +5544,12 @@ export function CadApp() {
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {isAsm && <LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} />}
             {bigAsm && <SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} />}
-            {toast && <div data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
+            {toast && <Notice base={56} watch={toast} data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</Notice>}
             {exportChk && (
-              <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
+              <Notice base={96} watch={exportChk} data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
                 <span>{exportChk.text}</span>
                 <button type="button" aria-label={tr("Zavřít")} className="ml-1 shrink-0 opacity-60 hover:opacity-100" onClick={() => setExportChk(null)}>×</button>
-              </div>
+              </Notice>
             )}
 
             {!sketch && prefs.showChips && (
@@ -5612,7 +5614,7 @@ export function CadApp() {
 
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
-            <CommandWindow over expand={mate?.compId === asmSel} onClose={() => setAsmSel(null)}>
+            <CommandWindow sheet={{ title: tr("Komponenta"), icon: "cube", tone: "create" }} over expand={mate?.compId === asmSel} onClose={() => setAsmSel(null)}>
               <CommandHead icon="cube" tone="create" title={tr("Komponenta")} name={doc.components.find((c) => c.id === asmSel)!.name} onClose={() => setAsmSel(null)} />
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <AsmProps
@@ -5659,7 +5661,7 @@ export function CadApp() {
             </CommandWindow>
           )}
           {(active || (sketch && sketchSel && tool === "select")) && ( /* při kreslení a úpravách skici okno entity nezavazí */
-            <CommandWindow over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
+            <CommandWindow sheet={{ title: active ? featureLabel(active) : tr("Entita skici"), icon: active ? featureIcon(active) : "sketch", tone: ((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone }} over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
               <CommandHead icon={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} title={active ? featureLabel(active) : tr("Entita skici")} name={active?.name} onName={(name) => active && updateFeature(active.id, { name })} onClose={() => (active ? cancelEdit() : setSketchSel(null))} peek={active ? formPeek !== null : undefined} onPeek={() => setFormPeek(formPeek === null ? "" : null)}>
                 {active && (refPick || formPeek !== null) && <CommandOk small onOk={okEdit} missing={!!featureMissingInput(active)} wait={okWait === active.id} />}
               </CommandHead>

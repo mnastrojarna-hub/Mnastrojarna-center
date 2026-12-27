@@ -131,7 +131,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
   };
   const field = "w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[12.5px]";
   return (
-    <FloatPanel title={tr("Značka svaru – sestava")} icon="weld-symbol" tone="ref" width={phone ? Math.min(360, window.innerWidth - 16) : 360} onClose={onClose}>
+    <FloatPanel winId="asm-weld" title={tr("Značka svaru – sestava")} icon="weld-symbol" tone="ref" width={phone ? Math.min(360, window.innerWidth - 16) : 360} onClose={onClose}>
       <div data-asm-weld data-weld-compact={compact ? "1" : undefined} className="max-h-[62vh] space-y-2.5 overflow-y-auto text-[12px]">
         <p className={compact ? "hidden" : "text-[11.5px] text-[#4a5664]"}>{tr("1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.")}</p>
         <div className="grid grid-cols-1 gap-1.5">

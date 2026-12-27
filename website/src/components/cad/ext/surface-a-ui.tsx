@@ -117,7 +117,7 @@ export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface, curv 
   }, [res]);
   const btn = "rounded border border-[#cfd6de] px-2 py-1 text-[11.5px] font-medium hover:bg-[#eef2f6] disabled:opacity-40";
   return (
-    <FloatPanel title={tr("Návaznost a křivost hran")} icon="surf-analysis" tone="view" width={330} onClose={() => setSurfPanel(false)}>
+    <FloatPanel winId="surf-analysis" title={tr("Návaznost a křivost hran")} icon="surf-analysis" tone="view" width={330} onClose={() => setSurfPanel(false)}>
       <div data-surf-analysis className="space-y-2 text-[12px]">
         <p className="text-[11px] leading-snug text-[#6b7785]">{tr("Vyberte hrany v modelu (nebo nic = všechny). G0 = mezera ≤ 0,01 mm, G1 = úhel normál ≤ 0,1°, G2 = rozdíl křivostí ≤ 5 %.")}</p>
         <div className="flex flex-wrap gap-1.5">

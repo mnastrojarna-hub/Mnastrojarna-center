@@ -696,7 +696,7 @@ export function MotionPanel({
     <>
     {/* kompaktní režim (vlna 22, bod 14): jen lišta přehrávání dole ve 3D okně, plný panel skrytý */}
     {!compact && (
-    <FloatPanel title={tr("Pohybová studie")} icon="transform" tone="pattern" width={352} onClose={onClose} dock={dockTarget} extra={<MotionDockButton />}>
+    <FloatPanel winId="motion" tab={tr("Pohyb")} title={tr("Pohybová studie")} icon="transform" tone="pattern" width={352} onClose={onClose} dock={dockTarget} extra={<MotionDockButton />}>
       <div data-motion-panel data-motion-state={state} data-motion-verdict={verdict} data-motion-doc={doc.name} data-motion-key={live?.key ?? ""} className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-[12px]">
         {liveViews}
         {/* kinematika (motory) / dynamika (síly pružin, gravitace – cad/motion-dynamic.ts) */}

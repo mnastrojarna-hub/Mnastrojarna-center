@@ -11,6 +11,7 @@ import { freeSpot, freeSpotEnd, type Box } from "@/cad/w27okna/place";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 import { useRootFlag } from "./root-flag";
+import { SheetTabs, useSheet } from "./sheet-tabs";
 
 const KEY = "mncad.w27.panels";
 type Pos = { x: number; y: number };
@@ -94,7 +95,8 @@ export function WinPanel({
   dock,
   extra,
   end,
-  winId,
+  winId: id,
+  tab,
   zIndex,
   attrs,
   footer,
@@ -113,8 +115,10 @@ export function WinPanel({
   extra?: React.ReactNode;
   /** otevřít vpravo dole místo vlevo nahoře */
   end?: boolean;
-  /** klíč zapamatovaného místa (jinak ikona) */
-  winId?: string;
+  /** klíč zapamatovaného místa; každé okno má svůj (hlídá okna.test) */
+  winId: string;
+  /** krátký název do záložky na telefonu (jinak název okna) */
+  tab?: string;
   zIndex?: number;
   /** atributy navíc na kořen okna */
   attrs?: Record<string, string>;
@@ -140,7 +144,7 @@ export function WinPanel({
     ref.current?.toggleAttribute("data-mini", v);
     setMiniState(v);
   };
-  const id = winId ?? String(icon);
+  const sheet = useSheet({ title: tab ?? title, icon, tone, quiet: end, off: !!dock });
   const area = () => (ref.current?.offsetParent as HTMLElement | null) ?? null;
   const clamp = (p: Pos): Pos => {
     const a = area();
@@ -279,6 +283,7 @@ export function WinPanel({
     <div
       className="cad-okno-hlava"
       data-panel-head
+      data-zalozky={(!dock && sheet.many) || undefined}
       onPointerDown={dock ? undefined : down}
       onDoubleClick={(e) => {
         if (dock || (e.target as HTMLElement).closest("button")) return;
@@ -287,7 +292,8 @@ export function WinPanel({
         place();
       }}
     >
-      <CadIcon name={icon} tone={tone} className="h-8 w-8 shrink-0" />
+      {!dock && <SheetTabs current={sheet.key} />}
+      <CadIcon name={icon} tone={tone} className="cad-okno-ikona h-8 w-8 shrink-0" />
       <p className="cad-okno-titul">{title}</p>
       {!mini && extra}
       {mini && (
@@ -311,6 +317,7 @@ export function WinPanel({
       ref={ref}
       data-okno-panel={id}
       data-mini={mini ? "" : undefined}
+      data-list-zakryty={sheet.covered || undefined}
       {...attrs}
       className={cn("cad-panel cad-okno-telo absolute z-20", className)}
       style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, "--win-h": pos?.h ? `${pos.h}px` : "100%", visibility: pos ? undefined : "hidden", zIndex: zIndex ?? z } as React.CSSProperties}

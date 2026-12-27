@@ -62,7 +62,7 @@ export function DfmPanel({ doc, prefs, onPrefs, onPick, onClose }: { doc: CadDoc
   const shown = rep?.tech ?? (tech === "auto" ? "machining" : tech);
   const own = limitsOfTech(shown).some((k) => limits[k] !== DFM_LIMITS[k].def);
   return (
-    <FloatPanel title={tr("Vyrobitelnost")} icon="dfm" tone="tool" onClose={onClose} width={size.w}>
+    <FloatPanel winId="dfm" title={tr("Vyrobitelnost")} icon="dfm" tone="tool" onClose={onClose} width={size.w}>
       <div data-dfm-panel data-dfm-state={busy ? "busy" : err ? "error" : stale ? "stale" : rep ? "done" : "empty"} data-dfm-findings={rep?.findings.length} data-dfm-tech={shown} className={phone ? "max-h-[34vh] overflow-y-auto" : "max-h-[66vh] overflow-y-auto"}>
         <label className="flex items-center justify-between gap-2 text-[12px]">
           <span className="text-[#5b6776]">{tr("Technologie")}</span>
@@ -82,7 +82,7 @@ export function DfmPanel({ doc, prefs, onPrefs, onPick, onClose }: { doc: CadDoc
           </div>
         )}
         {rep && !busy && (
-          <div className={stale ? "opacity-50" : undefined}>
+          <div className={stale ? "saturate-0" : undefined}>
             <p data-dfm-verdict className="mt-2 text-[12.5px] font-semibold">{verdictText(rep)}</p>
             <ul className="mt-1 space-y-1">
               {rep.findings.map((f) => {

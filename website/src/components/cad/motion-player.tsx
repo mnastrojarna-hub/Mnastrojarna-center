@@ -244,7 +244,7 @@ export function MotionPlayer({
           <button type="button" data-player-compact aria-pressed={compact} title={compact ? tr("Zobrazit plný panel studie") : tr("Skrýt panel studie (jen lišta)")} onClick={() => onCompact(!compact)} className={btn}>
             {compact ? tr("Panel ▴") : tr("Lišta ▾")}
           </button>
-          <button type="button" data-player-close aria-label={tr("Zavřít")} onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#eef2f6]">
+          <button type="button" data-player-close aria-label={tr("Zavřít")} onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#eef2f6] [&>svg]:mx-auto">
             <CadIcon name="x" className="h-3.5 w-3.5" />
           </button>
         </div>

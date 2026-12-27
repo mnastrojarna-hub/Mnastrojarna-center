@@ -167,7 +167,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
     return <polyline points={pts.join(" ")} fill="none" stroke={dash ? "#9aa7b5" : "#E03930"} strokeWidth={dash ? 1 : Math.max(1, s.d * k)} strokeDasharray={dash ? "3 2" : undefined} />;
   };
   return (
-    <FloatPanel title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={380} onClose={onCancel}>
+    <FloatPanel winId="spring-between" title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={380} onClose={onCancel}>
       <div data-spring-between className="max-h-[72vh] space-y-2.5 overflow-y-auto p-3 text-[12px]">
         <p className="text-[11.5px] text-[#4a5664]">
           {tr("A: „{0}“ {1} → B: „{2}“ {3} · vzdálenost dosedacích ploch {4} mm{5}", nm(a.compId), a.kind === "cylinder" ? tr("díra Ø{0}", fmt(2 * (a.radius ?? 0))) : tr("rovina"), nm(b.compId), b.kind === "cylinder" ? tr("díra Ø{0}", fmt(2 * (b.radius ?? 0))) : tr("rovina"), fmt(lay.seat, 3), "")}
@@ -324,7 +324,7 @@ function FacePicker({ doc, step, exclude, chosen, faceRows, onPick, onCancel }: 
   const list = (rows ?? []).filter((r) => r.kind === "cylinder" || r.kind === "plane").sort((x, y) => (x.kind === y.kind ? (x.kind === "plane" ? (y.area ?? 0) - (x.area ?? 0) : (y.radius ?? 0) - (x.radius ?? 0)) : x.kind === "cylinder" ? -1 : 1));
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
   return (
-    <FloatPanel title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={330} onClose={onCancel}>
+    <FloatPanel winId="spring-between" title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={330} onClose={onCancel}>
       <div data-spring-pick={step} className="space-y-2 p-3 text-[12px]">
         <p className="text-[11.5px] text-[#4a5664]">{step === "a" ? tr("1/2 Dosedací plocha A – díra / kapsa, ve které pružina sedí, nebo rovinná plocha. Klikněte do modelu nebo vyberte ze seznamu.") : tr("2/2 Protější plocha B jiného dílu (pružinu stlačuje).")}</p>
         {chosen && (

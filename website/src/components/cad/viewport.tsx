@@ -754,7 +754,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const t = tipRef.current;
       if (!t || t.style.display === "none") return;
       const o = el.getBoundingClientRect();
-      const keep = [...(labelsRef.current?.children ?? [])].map((c) => c.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }));
+      const keep = [...(labelsRef.current?.children ?? [])].map((c) => c.getBoundingClientRect()).filter((r) => r.width).concat([...document.querySelectorAll("[data-viewcube], [data-visbar], [data-okno-pevne], [data-okno-panel], [data-command-window]")].map((c) => c.getBoundingClientRect()).filter((r) => r.width)).map((r) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }));
       const p = tipSpot(tipAt, { w: t.offsetWidth, h: t.offsetHeight }, { w: el.clientWidth, h: el.clientHeight }, keep);
       t.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     };
@@ -2687,7 +2687,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e03930]" />
           <span className="absolute bottom-0.5 right-1 rounded bg-white/85 px-1 text-[9.5px] font-semibold text-[#92400e]">{tr("Lupa 4×")}</span>
         </div>
-        <div ref={tipRef} style={{ display: "none" }} className="absolute left-0 top-0 max-w-[340px] whitespace-nowrap rounded border border-[#f59e0b]/60 bg-white/95 px-1.5 py-0.5 text-[11px] font-medium text-[#1f2933] shadow" />
+        <div ref={tipRef} style={{ display: "none" }} className="absolute left-0 top-0 w-max max-w-[min(340px,calc(100%-16px))] rounded border border-[#f59e0b]/60 max-sm:max-w-[250px] bg-white/95 px-1.5 py-0.5 text-[11px] font-medium text-[#1f2933] shadow" />
       </div>
       {/* popisky kót měření */}
       <div ref={labelsRef} className="pointer-events-none absolute inset-0 overflow-hidden">

@@ -26,7 +26,7 @@ export function Btn({ children, onClick, primary, danger, disabled, title, class
 
 export function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 py-1.5">
+    <label className="flex cursor-pointer items-start gap-3 py-1.5 max-sm:min-h-[44px] max-sm:py-2.5">
       <span className={cn("relative mt-0.5 inline-block h-[18px] w-[32px] shrink-0 rounded-full transition", checked ? "bg-brand" : "bg-[#c9d1da]")}>
         <input type="checkbox" className="sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className={cn("absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition", checked ? "left-[16px]" : "left-[2px]")} />
