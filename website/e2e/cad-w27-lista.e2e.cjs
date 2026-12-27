@@ -1,7 +1,10 @@
 // Vlna 27 (LI27): hustší lišta, nová sestava na viditelných místech a cesta dílu do sestavy – klikáním jako člověk.
 //   E2E_BASE=… node e2e/cad-w27-lista.e2e.cjs   (E2E_WHO=PC|telefon, E2E_SHOTS=složka na obrázky)
 /** telefon: po prvním příkazu je hlavička schovaná – šipka „Ukázat všechny lišty“ ji vytáhne */
-const vse = async (p) => { const b = p.locator('[data-lista-vse]').first(); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(400); } };
+const vse = async (p) => {
+  const cil = p.locator('[data-to-asm]').first(), b = p.locator('[data-lista-vse]').first();
+  for (let i = 0; i < 40 && !(await cil.isVisible().catch(() => false)); i++) { if (await b.isVisible().catch(() => false)) await b.click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(400); }
+};
 const { chromium } = require('playwright');
 const path = require('path');
 const { startCad } = require('./w26vykon/start.cjs');

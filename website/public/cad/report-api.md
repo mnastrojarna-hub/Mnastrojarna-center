@@ -6,7 +6,7 @@ When a CAD operation fails, stalls or requires an unexpected workaround, keep th
 
 ## Request
 
-Send `POST https://qoquknfrhhahlmwznvff.supabase.co/rest/v1/rpc/cad_agent_submit_report` with `Content-Type: application/json` and `apikey: sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B`. The publishable key is for submitting reports. Maintainers read the queue using separate credentials.
+Send `POST https://www.mnastrojarna.cz/cad/report/` with `Content-Type: application/json`. No key is needed. `GET` on the same address says who runs it and what it receives. The site passes the report to the MNCAD database and stores nothing itself; the caller's address is not passed on, only a daily fingerprint for the per-source limit. Maintainers read the queue using separate credentials.
 
 ```json
 {

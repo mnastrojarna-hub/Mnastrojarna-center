@@ -100,4 +100,11 @@ html[data-mncad-theme] [role="tablist"] {
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+  /* úchyt lišt: plocha pro prst jen dolů a uprostřed – nahoře jsou tlačítka pásu, vpravo kostka */
+  html[data-mncad-theme] [data-pas-skryt][data-tap="wide"]::after {
+    top: 0;
+    width: 50%;
+    height: 44px;
+    transform: translate(-50%, 0);
+  }
 }

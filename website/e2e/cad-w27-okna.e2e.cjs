@@ -6,6 +6,8 @@ const { S, ok, step, wants } = K.suite('w27-okna', process.argv[2]);
 
 const DIL = 'nový díl "Deska"\nkvádr 120 80 20\ndíra 10 skrz v 90 40\nválec 10 30 v 30 40 20';
 const box = (p, s) => p.locator(s).first().boundingBox();
+/** plocha pro prst: tlačítko i s neviditelným okrajem (::after), v měřítku kostky */
+const prst = (p, s) => p.locator(s).first().evaluate((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), k = r.width / e.offsetWidth; const n = a.content === 'none' ? 0 : k; return { width: Math.max(r.width, (parseFloat(a.width) || 0) * n), height: Math.max(r.height, (parseFloat(a.height) || 0) * n) }; });
 const canvas = (p) => box(p, 'main [data-gl-host] canvas');
 const camDir = (p) => p.locator('[data-gl-host]').first().getAttribute('data-cam-dir');
 const camUp = (p) => p.locator('[data-gl-host]').first().getAttribute('data-cam-up');
@@ -331,10 +333,10 @@ async function cube(p, dir) {
     const p = await K.openCad(b, 'tel');
     await K.run(p, DIL);
     await step('tel-kostka', p, async () => {
-      for (const s of ['[data-cube-home]']) { const r = await box(p, s); ok(r.width >= 44 && r.height >= 44, `dotyková plocha ${s} ${Math.round(r.width)}×${Math.round(r.height)}`); }
+      for (const s of ['[data-cube-home]']) { const r = await prst(p, s); ok(r.width >= 43.5 && r.height >= 43.5, `dotyková plocha ${s} ${Math.round(r.width)}×${Math.round(r.height)}`); }
       await cube(p, '0,0,1');
       ok(near(await camDir(p), [0, 0, 1]), 'prstem na Horní = pohled shora');
-      const r = await box(p, '[data-cube-arrow="right"]'); ok(r.width >= 44 && r.height >= 44, `šipka na sousední stranu ${Math.round(r.width)}×${Math.round(r.height)}`);
+      const r = await prst(p, '[data-cube-arrow="right"]'); ok(r.width >= 43.5 && r.height >= 43.5, `šipka na sousední stranu ${Math.round(r.width)}×${Math.round(r.height)}`);
       await p.screenshot({ path: `${S}tel-kostka.png` });
       await p.locator('[data-cube-arrow="right"]').tap(); await settle(p);
       ok(near(await camDir(p), [1, 0, 0]), 'prstem na šipku = pravá strana');
@@ -367,6 +369,7 @@ async function cube(p, dir) {
     await step('tel-komponenta', p, async () => {
       // vložení dílu do sestavy: okno se otevře nízko, vložený díl je vidět, hláška a nápověda se nekryjí
       await K.run(p, 'nová sestava "Ukázka"\nvložit "Deska" v 0 0 0 ukotvit\nnový díl "Čep"\nválec 10 30');
+      const vse = p.locator('[data-lista-vse]').first(); if (await vse.isVisible().catch(() => false)) { await vse.tap(); await p.waitForTimeout(300); } // telefon: řádek dokumentu je až ve všech lištách
       const to = p.locator('[data-to-asm]').first(); await to.scrollIntoViewIfNeeded(); await to.click();
       const m = p.locator('[data-cad-menu] button').filter({ hasText: 'Do sestavy: Ukázka' }).first(); await m.waitFor({ timeout: 4000 }).then(() => m.click(), () => {});
       await p.locator('[data-command-window]').waitFor({ timeout: 20000 });

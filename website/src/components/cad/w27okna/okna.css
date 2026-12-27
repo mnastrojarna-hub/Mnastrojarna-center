@@ -1376,6 +1376,15 @@ html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].tex
     transform: scale(0.8);
     transform-origin: 100% 0;
   }
+  /* zmenšená kostka má kolem tlačítek dál plochu pro prst 44 px */
+  [data-viewcube] .cad-cube-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50%;
+    width: 56px;
+    height: 56px;
+    transform: translate(-50%, -50%);
+  }
   /* štítky pod modelem na jeden řádek; „platné“ se ukáže, až když platné není */
   [data-info-chips] {
     flex-wrap: nowrap;
@@ -1437,6 +1446,14 @@ html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].tex
   [data-viewcube] {
     transform: scale(0.7);
     transform-origin: 100% 0;
+  }
+  [data-viewcube] .cad-cube-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50%;
+    width: 64px;
+    height: 64px;
+    transform: translate(-50%, -50%);
   }
   /* rychlé příkazy pro výběr: jen ikony, název řekne podržení */
   [role="toolbar"][data-cad-menu] > div > button > span {

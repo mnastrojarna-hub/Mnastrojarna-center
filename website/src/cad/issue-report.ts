@@ -4,7 +4,13 @@ import { devCopyBlock, DEV_COPY_REASON } from "./w25hlaseni19/dev-copy-state";
 
 export const CAD_ISSUE_PROJECT = LIVE_DEFAULT_URL;
 export const CAD_ISSUE_PUBLISHABLE_KEY = LIVE_DEFAULT_KEY;
-export const CAD_ISSUE_ENDPOINT = `${CAD_ISSUE_PROJECT}/rest/v1/rpc/cad_agent_submit_report`;
+/**
+ * Příjem hlášení na webu, ze kterého uživatel program má (public/cad/report/index.php předá hlášení databázi). Prostředí
+ * agentů neznámou adresu databáze blokují jako odesílání dat na cizí server – hlášení pak nedošla.
+ */
+export const CAD_ISSUE_ENDPOINT = "https://www.mnastrojarna.cz/cad/report/";
+/** databáze přímo – jen když web odpoví, ale hlášení nepředá */
+export const CAD_ISSUE_DIRECT = `${CAD_ISSUE_PROJECT}/rest/v1/rpc/cad_agent_submit_report`;
 
 export const CAD_ISSUE_LIMITS = {
   version: 120,
@@ -90,12 +96,15 @@ export function parseCadIssue(input: unknown): CadIssueRequest {
 /** cíl a `fetch` odeslání: výchozí je veřejný příjem; automatické hlášení (auto-report.ts) předá místní náhradu v testech */
 export type CadIssueTransport = { endpoint?: string; fetch?: typeof fetch; timeoutMs?: number };
 
+const refusedByIntake = (r: Response): Promise<boolean> => r.clone().json().then((j: unknown) => (j as { error?: unknown } | null)?.error === "intake", () => false);
+
 export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransport = {}): Promise<{ id: string }> {
   const request = parseCadIssue(input);
   const fetcher = via.fetch ?? fetch;
   // kolo 19 (hlaseni, N19-01): poslední pojistka – vývojová kopie (checkout, vitest se skutečným fetch) nikdy na výchozí příjem
-  if (!via.fetch && (via.endpoint ?? CAD_ISSUE_ENDPOINT) === CAD_ISSUE_ENDPOINT && devCopyBlock()) throw new Error(`MNCAD ${DEV_COPY_REASON}`);
-  const response = await fetcher(via.endpoint ?? CAD_ISSUE_ENDPOINT, {
+  const endpoint = via.endpoint ?? CAD_ISSUE_ENDPOINT;
+  if (!via.fetch && (endpoint === CAD_ISSUE_ENDPOINT || endpoint === CAD_ISSUE_DIRECT) && devCopyBlock()) throw new Error(`MNCAD ${DEV_COPY_REASON}`);
+  const send = (url: string) => fetcher(url, {
     method: "POST",
     redirect: "error",
     headers: {
@@ -106,6 +115,9 @@ export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransp
     body: JSON.stringify(request),
     signal: AbortSignal.timeout(via.timeoutMs ?? 12_000),
   });
+  let response = await send(endpoint);
+  // odmítnutí samotným příjmem ({ error: "intake" }) platí; cokoli jiného je porucha cesty přes web (chybějící skript, ochrana hostingu)
+  if (endpoint === CAD_ISSUE_ENDPOINT && !response.ok && !(await refusedByIntake(response))) response = await send(CAD_ISSUE_DIRECT);
   if (!response.ok) throw new Error(`MNCAD issue intake returned HTTP ${response.status}.`);
   const receipt: unknown = await response.json();
   if (object(receipt).id !== request.p_request_id) throw new Error("MNCAD issue intake did not confirm the requested ID.");

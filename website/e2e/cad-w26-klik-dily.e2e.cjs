@@ -166,6 +166,8 @@ async function flow(b, k) {
         const inner = [100 + s45 + 30 * s45, 0, 3 - s45 + 30 * s45];
         for (const [at, d] of [[[0, 0, 2], 8], [inner, 12]]) {
           await L.tab(p, 'Tvorba'); await L.ribbon(p, 'hole');
+          // příruba 45° je v izometrii na telefonu přesně na hraně – člověk si díl natočí shora kostkou
+          if (at === inner && k === 'tel') { await L.peek(p, true); await L.cubeTop(p); }
           await L.pick(p, 'face', await faceAt(p, at)); await L.peek(p, false);
           await L.field(p, 'Průměr', d); await L.okBtn(p);
         }

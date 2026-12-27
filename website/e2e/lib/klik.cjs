@@ -131,6 +131,13 @@ async function pick(p, kind, test) {
   return h;
 }
 
+/** pohled shora klepnutím na horní stranu kostky */
+async function cubeTop(p) {
+  const at = await p.evaluate(() => { for (const e of document.querySelectorAll('[data-cube-dir="0,0,1"]')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && document.elementFromPoint(x, y)?.getAttribute('data-cube-dir') === '0,0,1') return [x, y]; } return null; });
+  if (!at) throw new Error('horní strana kostky není vidět');
+  await pressAt(p, at[0], at[1]); await p.waitForTimeout(900);
+}
+
 /** stažení souboru kliknutím `act`; vrátí název a bajty */
 async function download(p, act, timeout = 120000) {
   const [d] = await Promise.all([p.waitForEvent('download', { timeout }), act()]);
@@ -189,4 +196,4 @@ function read3mf(b) {
   return meshOf(pts, tri);
 }
 
-module.exports = { chromium, GL, DEVICES, BASE, suite, showBar, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };
+module.exports = { cubeTop, chromium, GL, DEVICES, BASE, suite, showBar, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };

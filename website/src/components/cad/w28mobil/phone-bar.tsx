@@ -122,12 +122,12 @@ export function BarHandle({ bar }: { bar: PhoneBar }) {
     <button
       type="button"
       data-pas-skryt
-      data-tap="uchyt"
+      data-tap="wide"
       data-stupen={bar.level}
       aria-expanded={bar.shown}
       title={what}
       aria-label={what}
-      className="relative z-10 flex h-5 w-full shrink-0 cursor-grab touch-none select-none items-center justify-center border-b border-[#c9d1da] bg-[#dfe5eb] after:absolute after:inset-x-0 after:-bottom-3 after:top-0 after:content-['']"
+      className="relative z-10 flex h-5 w-full shrink-0 cursor-grab touch-none select-none items-center justify-center border-b border-[#c9d1da] bg-[#dfe5eb] after:absolute after:inset-x-1/4 after:-bottom-6 after:top-0 after:content-['']"
       onPointerDown={(e) => {
         from.current = { y: e.clientY, level: bar.level, moved: false };
         e.currentTarget.setPointerCapture(e.pointerId);

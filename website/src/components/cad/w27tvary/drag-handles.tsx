@@ -27,6 +27,8 @@ export type DragHandle = {
   color?: string;
   /** rozměr řídí proměnná – táhlo jen ukazuje číslo */
   locked?: boolean;
+  /** popisek kolmo vedle šipky (nad řadu kusů pole) – ve směru tažení by zakryl číslo sousedního kusu */
+  aside?: boolean;
 };
 type Spot = { x: number; y: number; ux: number; uy: number; ppm: number };
 
@@ -130,6 +132,8 @@ export function DragHandles({ handles, vp, box, onDrag, onDone }: { handles: Dra
         const ang = (Math.atan2(s.uy, s.ux) * 180) / Math.PI;
         const val = drag?.id === x.id ? drag.v : x.value;
         const [ox, oy] = [s.x + s.ux * 18, s.y + s.uy * 18];
+        // kolmo ke směru tažení, vždy nahoru
+        const [nx, ny] = s.ux >= 0 ? [s.uy, -s.ux] : [-s.uy, s.ux];
         return (
           <div key={x.id}>
             <button
@@ -154,7 +158,7 @@ export function DragHandles({ handles, vp, box, onDrag, onDone }: { handles: Dra
                 {flat ? <circle r="7" fill="#fff" stroke={x.color ?? "#E03930"} strokeWidth="3.5" /> : <path d="M-13 -4H1V-10L14 0L1 10V4H-13Z" fill={x.color ?? "#E03930"} stroke="#fff" strokeWidth="2" strokeLinejoin="round" />}
               </svg>
             </button>
-            <div className="absolute" style={{ left: ox + (s.ux >= -0.2 ? 16 : -16), top: oy - 12, transform: s.ux >= -0.2 ? undefined : "translateX(-100%)" }}>
+            <div className="absolute" style={x.aside && !flat ? { left: ox + nx * 46, top: oy + ny * 46, transform: "translate(-50%, -50%)" } : { left: ox + (s.ux >= -0.2 ? 16 : -16), top: oy - 12, transform: s.ux >= -0.2 ? undefined : "translateX(-100%)" }}>
               {edit === x.id ? (
                 <span className="pointer-events-auto flex items-center gap-1 rounded border border-brand bg-white px-1.5 py-1 text-[13px] shadow-lg">
                   <span className="text-[11px] text-[#6b7785]">{x.label}</span>
