@@ -9,7 +9,10 @@ import { asksTitle } from "@/cad/w26vykres/proposals";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { cadLocale, tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice"; // B10d: upozornění listu radí tlačítka / panely místo textových příkazů
-import { saveFile } from "@/lib/save-file";
+import { pickSaveTarget } from "@/lib/save-file";
+import { queueOp } from "@/cad/w27oznameni/ops";
+import { saveOp } from "./w27oznameni/save-op";
+import { Toast } from "./w27oznameni/slot";
 import { savedText } from "@/cad/save-text";
 import { isAutomation } from "@/lib/automation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -178,6 +181,9 @@ const OPTS_KEY = "mn-cad-drawing-opts-v2";
 const OPTS_KEY_V1 = "mn-cad-drawing-opts-v1";
 
 // ---------- kóty: čísla a odsazení ----------
+/** výpočty jádra, které patří k exportu výkresu (jeden řádek průběhu) */
+const KERNEL = ["drawing", "build", "asmParts", "clearance"];
+const MIMES: Partial<Record<DrawingExportFormat, string>> = { pdf: "application/pdf", dwg: "application/acad", dxf: "application/dxf", svg: "image/svg+xml", csv: "text/csv;charset=utf-8" };
 const fmtN = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
 // kolo 18 gui: i vzorec (15-5, 2*12,5, (40-2)/2, proměnné modelu)
 const parseNum = (t: string): number | null => {
@@ -988,67 +994,49 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const sheetsLabel = exportAll ? tr(" – všechny listy ({0})", sheets.length) : "";
   const printAll = async () => {
     if (!exportAll) return out && printSvg(out.svg, out.sheet.w, out.sheet.h);
-    try {
-      flash(tr("Připravuji tisk (listů: {0})…", sheets.length));
-      printSheets((await allSheetsOut()).map((x) => ({ svg: x.out.svg, w: x.out.sheet.w, h: x.out.sheet.h })));
-    } catch (e) {
-      flash((e as Error).message);
-      reportGuiError("print.sheets", e);
-    }
+    await queueOp("drawing", { title: tr("Tisk (listů: {0})", sheets.length), kernel: KERNEL }, async (_h, alive) => {
+      const list = await live.current.allSheetsOut();
+      alive();
+      printSheets(list.map((x) => ({ svg: x.out.svg, w: x.out.sheet.w, h: x.out.sheet.h })));
+    }).catch((e) => reportGuiError("print.sheets", e));
   };
-  const exportPdf = async () => {
-    if (!out) return;
-    try {
-      const saved = await saveFile(`${base}_vykres.pdf`, async () => {
-        flash(exportAll ? tr("Generuji PDF (listů: {0})…", sheets.length) : tr("Generuji PDF…"));
-        return new Blob([(await fileOf("pdf")).data as BlobPart], { type: "application/pdf" });
-      }, "application/pdf");
-      if (saved) {
-        flash(savedText("PDF", saved) + tolNote() + staleNote() + gateNote() + ovExportNote());
-        noteExport("pdf", saved.name);
-      }
-    } catch (e) {
-      flash((e as Error).message || tr("PDF se nepodařilo vytvořit."));
-      reportGuiAction({ action: "drawing", phase: "export", format: "pdf" });
-    }
-  };
-
-  const exportDwg = async () => {
-    if (!out) return;
-    try {
-      const saved = await saveFile(exportAll ? `${base}_vykres_dwg_listy.zip` : `${base}_vykres.dwg`, async () => {
-        flash(tr("Generuji DWG ({0})…", dwgVer));
-        const f = await fileOf("dwg");
-        return new Blob([f.data as BlobPart], { type: f.mime });
-      }, exportAll ? "application/zip" : "application/acad");
-      if (saved) {
-        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote() + gateNote() + ovExportNote());
-        noteExport("dwg", saved.name);
-      }
-    } catch (e) {
-      flash((e as Error).message || tr("DWG se nepodařilo vytvořit."));
-      reportGuiAction({ action: "drawing", phase: "export", format: "dwg" });
-    }
-  };
-  /** DXF / SVG / kusovník CSV (textové soubory) */
-  const exportText = (f: DrawingExportFormat) => {
+  /**
+   * Soubor výkresu (OK27-08): cíl se vybere hned, výroba čeká ve frontě a má svůj řádek. Čekající export bere list a funkce
+   * z okamžiku, kdy na něj přijde řada – ne staré z kliknutí (`live`).
+   */
+  const exportFile = async (f: DrawingExportFormat) => {
     if (!out && f !== "csv") return;
-    void fileOf(f)
-      .then(async (x) => {
-        // do evidence výstupů jméno, které uživatel v dialogu potvrdil (B133 – dřív výchozí „…_vykres.svg“); zrušení = bez záznamu
-        const saved = await saveFile(x.name, new Blob([x.data as BlobPart], { type: x.mime }), x.mime);
-        if (!saved) return;
-        noteExport(f, saved.name);
-        const note = (f !== "csv" ? tolNote() + staleNote() + ovExportNote() : "") + gateNote();
-        if (note) flash(note.replace(/^ · /, ""));
-      })
-      .catch((e) => {
-        flash((e as Error).message);
-        reportGuiAction({ action: "drawing", phase: "export", format: f });
-      });
+    const many = exportAll && f !== "pdf" && f !== "csv";
+    const mime = many ? "application/zip" : (MIMES[f] ?? "application/octet-stream");
+    const what = f === "dwg" ? `DWG ${dwgVer}` : f.toUpperCase();
+    let written = false;
+    try {
+      const target = await pickSaveTarget(f === "csv" ? `${base}_kusovnik.csv` : many ? `${base}_vykres_${f}_listy.zip` : `${base}_vykres.${f}`, mime);
+      if (!target) return;
+      await saveOp(
+        { lane: "drawing", what, target, mime, kernel: KERNEL },
+        async () => (await live.current.fileOf(f)).data as BlobPart,
+        () => {
+          written = true;
+          const n = live.current;
+          const note = (f === "csv" ? "" : n.tolNote() + n.staleNote() + n.ovExportNote()) + n.gateNote();
+          n.noteExport(f, target.name);
+          reportDrawingMessage(savedText(what, target) + note);
+          return { text: note.replace(/^ · /, "") || savedText(what, target), warn: note.includes("✗") };
+        },
+      );
+    } catch (e) {
+      if (!written) reportGuiAction({ action: "drawing", phase: "export", format: f });
+      reportDrawingMessage((e as Error).message);
+    }
   };
+  const exportPdf = () => exportFile("pdf");
+  const exportDwg = () => exportFile("dwg");
+  const exportText = (f: DrawingExportFormat) => void exportFile(f);
   /** export dílu bez nepředepsaných tolerancí – upozornění jako u window.mncad.exportDrawing (drawing-export.ts) */
   const tolNote = () => (generalTolWarnings(doc, (exportAll ? sheets.map((x, k) => ({ name: x.name, meta: (k === sheetIdx ? meta : x.meta) as unknown as DrawingMeta })) : [{ name: sheetName, meta }])).length ? tr(" · ⚠ výkres nemá nepředepsané tolerance") : "");
+  const live = useRef({ fileOf, allSheetsOut, noteExport, tolNote, staleNote, ovExportNote, gateNote });
+  live.current = { fileOf, allSheetsOut, noteExport, tolNote, staleNote, ovExportNote, gateNote };
 
   // ---------- náhled: zoom & posun ----------
   const canvas = useRef<HTMLDivElement>(null);
@@ -2628,7 +2616,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               )}
             </div>
           )}
-          {toast && <div className="absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[13px] text-white shadow-xl">{toast}</div>}
+          <Toast text={toast} />
 
           {narrow && selWin && (
             <div

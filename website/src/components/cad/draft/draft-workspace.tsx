@@ -45,7 +45,7 @@ import { ConvertWin } from "./w27vykres2d/convert-win";
 import { HintBar } from "./w27vykres2d/hint-bar";
 import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card";
 import { PdfWin } from "./w27vykres2d/pdf-win";
-import { dismissDone, openDraftFile } from "./ui-io";
+import { dismissDone, DraftOpened, openDraftFile } from "./ui-io";
 import { tableOf } from "@/cad/draft/w27vykres2d/table";
 import { DimTolWin } from "./w27vykres2d/dimtol-win";
 import { TableWin } from "./w27vykres2d/table-win";
@@ -56,6 +56,7 @@ import { setDraftDocs } from "@/cad/draft/w27vykres2d/compare";
 import { SketchWin } from "./w27vykres2d/sketch-win";
 import { ScaleWin } from "./w27vykres2d/scale-win";
 import { ZoomBar } from "./w27vykres2d/zoom-bar";
+import { takeDraftExport } from "../w27oznameni/draft-save";
 import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
@@ -221,19 +222,18 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       openPanel: (p) => setPanel(p),
       flash: onFlash,
       // U104: výsledek dialogu uložení – „připraveno“ z příkazu doplní potvrzení uložení, nebo zpráva o zrušení
-      download: (name, data, mime) =>
+      download: (name, data, mime) => {
         // vlna 27 (N19-20): soubor uložený klikáním nese týž štítek původu jako z textové cesty
-        void saveFile(
-          name,
-          async () => {
-            const st = await (await import("@/cad/w26vyroba/draft-origin")).stampDraftFile(docRef.current, name, data);
-            if (st.note) log({ text: `ℹ ${st.note}` });
-            return st.data as BlobPart;
-          },
-          mime,
-        )
+        const make = async () => {
+          const st = await (await import("@/cad/w26vyroba/draft-origin")).stampDraftFile(docRef.current, name, data);
+          if (st.note) log({ text: `ℹ ${st.note}` });
+          return st.data as BlobPart;
+        };
+        if (takeDraftExport(make)) return; // export z karty Výstup: cíl už je vybraný a průběh má svůj řádek
+        void saveFile(name, make, mime)
           .then((f) => log(f ? { text: tr("✓ soubor „{0}“ uložen", f.name || name), kind: "ok" } : { text: tr("✗ uložení „{0}“ zrušeno – soubor nevznikl", name), kind: "err" }))
-          .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" })),
+          .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" }));
+      },
       pickFile: () => fileInput.current?.click(),
       docName: () => docRef.current.name,
       measured: (m) => setMeasured(m),
@@ -884,6 +884,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           </div>
         }
       />
+      <DraftOpened />
       <div className="relative flex min-h-0 flex-1">
         <main className="relative min-w-0 flex-1 overflow-hidden" data-draft-main>
           <DraftCanvas

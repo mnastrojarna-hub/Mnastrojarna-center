@@ -334,13 +334,17 @@ const start = async (p, url) => {
     const menuExport = async (name, blocked = false) => {
       await g.getByRole('button', { name: 'Soubor', exact: true }).click();
       await g.waitForTimeout(400);
+      const job = () => document.querySelector('[data-export-check][data-export-format]')?.closest('[data-export-job]')?.dataset.exportJob ?? '';
+      const before = await g.evaluate(job);
       const downloads = [];
       const onDownload = (d) => downloads.push(d);
       if (blocked) g.on('download', onDownload);
       const [d] = await Promise.all([blocked ? Promise.resolve(null) : g.waitForEvent('download', { timeout: 120000 }), g.getByRole('button', { name }).first().click()]);
-      await g.waitForSelector('[data-export-check][data-export-format]', { timeout: 120000 });
+      await g.waitForFunction((b) => { const j = document.querySelector('[data-export-check][data-export-format]')?.closest('[data-export-job]')?.dataset.exportJob; return !!j && j !== b; }, before, { timeout: 120000 });
       if (blocked) g.off('download', onDownload);
-      return { file: d?.suggestedFilename(), downloads: downloads.length, level: await g.locator('[data-export-check][data-export-format]').getAttribute('data-export-check'), text: ((await g.locator('[data-export-check][data-export-format]').innerText()) || '').replace(/×\s*$/, '').trim() };
+      // vlna 27 (OK27-08): každý export má svůj řádek s výsledkem a nejnovější je nahoře (dřív druhý export přepsal výsledek prvního)
+      const chk = g.locator('[data-export-check][data-export-format]').first();
+      return { file: d?.suggestedFilename(), downloads: downloads.length, level: await chk.getAttribute('data-export-check'), text: ((await chk.innerText()) || '').replace(/×\s*$/, '').trim() };
     };
     await g.evaluate((t) => window.mncad.run(t), SHELL);
     await g.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length >= 7 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });

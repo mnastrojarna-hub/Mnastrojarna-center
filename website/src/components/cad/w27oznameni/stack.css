@@ -1,0 +1,375 @@
+/* Společný zásobník průběhů a oznámení a nízké pruhy (vlna 27, OK27-07 až 10). Barvy oken: w27okna/okna.css. */
+.cad-zasobnik {
+  position: fixed;
+  z-index: 60;
+  right: 8px;
+  bottom: 8px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+  visibility: hidden;
+  color: var(--cad-okno-ink);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+/* rozměry a hmotnost dílu na širší ploše uhnou vlevo, ať řádky kvůli nim neposkakují */
+html[data-zas-vpravo] [data-info-chips] {
+  right: 364px;
+}
+.cad-zas-misto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cad-zas-misto:empty {
+  display: none;
+}
+.cad-zas-misto > * {
+  pointer-events: auto;
+}
+/* karty, které se do zásobníku vkládají (odlehčení, uložení sestavy), si nesou starou plovoucí polohu */
+.cad-zas-misto > :is([data-slow-card], [data-cloud-card], [data-light-bar]) {
+  position: static;
+  width: auto;
+  max-width: none;
+  transform: none;
+  border-color: var(--cad-okno-line);
+  border-radius: 12px;
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  box-shadow: none;
+}
+/* otázka je vždy jen jedna; další počká, až na ni člověk odpoví. V tísni se posouvá otázka, průběh pod ní zůstane vidět */
+.cad-zas-otazka {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* odpovědi zůstanou vidět, i když se text otázky musí posouvat */
+.cad-zas-otazka > * > .flex-wrap {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 4px 0;
+  background: var(--cad-okno);
+}
+.cad-zas-otazka:has(> *) ~ .cad-zas-otazka {
+  display: none;
+}
+.cad-zas-hlaska,
+.cad-hlaska.cad-zas-hlaska {
+  align-self: flex-end;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #272425;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.cad-zas-poznamka,
+.cad-zas-karta {
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 12px;
+  background: var(--cad-okno);
+}
+.cad-zas-poznamka {
+  padding: 10px 12px;
+}
+.cad-zas-poznamka details p {
+  max-height: 112px;
+  overflow: auto;
+}
+.cad-zas-karta {
+  flex: 0 1 auto;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.cad-zas-karta:has(.cad-zas-seznam):has(.cad-zas-hlava) {
+  min-height: 90px;
+}
+.cad-zasobnik .cad-zas-karta:not(:has(.cad-zas-seznam)) {
+  min-height: 0;
+}
+.cad-zas-hlava {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 2px 6px 2px 4px;
+  background: var(--cad-okno-head);
+}
+.cad-zas-shrnuti {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-align: left;
+}
+.cad-zas-shrnuti:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-zas-shrnuti em {
+  font-style: normal;
+  color: #c02b22;
+}
+.cad-zas-seznam {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cad-zas-radek {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 8px 8px 10px;
+}
+.cad-zas-radek + .cad-zas-radek,
+.cad-zas-hlava + .cad-zas-seznam {
+  border-top: 1px solid var(--cad-okno-soft);
+}
+.cad-zas-znak {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #6c6d6f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+[data-stav="run"] > .cad-zas-znak {
+  background: none;
+  border: 2px solid var(--cad-okno-line);
+  border-top-color: #e03930;
+}
+[data-stav="done"] > .cad-zas-znak {
+  background: #15803d;
+}
+[data-stav="warn"] > .cad-zas-znak {
+  background: #a35400;
+}
+[data-stav="error"] > .cad-zas-znak {
+  background: #c02b22;
+}
+.cad-zas-text {
+  flex: 1;
+  min-width: 0;
+}
+.cad-zas-nazev {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.cad-zas-krok {
+  display: flex;
+  gap: 6px;
+  color: var(--cad-okno-ink2);
+  font-size: 12px;
+}
+.cad-zas-krok > b {
+  flex: none;
+  font-weight: 600;
+  color: var(--cad-okno-ink);
+  font-variant-numeric: tabular-nums;
+}
+.cad-zas-krok > div {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cad-zas-radek.je-cely .cad-zas-krok > div,
+.cad-zas-radek:has(.cad-zas-akce):not([data-stav="run"], [data-stav="wait"]) .cad-zas-krok > div {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cad-zas-akce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 30px;
+  margin-top: 6px;
+}
+.cad-zas-prave {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+}
+.cad-zas-tl {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 8px;
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cad-zas-tl:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-zas-tl:disabled {
+  opacity: 0.6;
+}
+.cad-zas-tl.je-smazat {
+  color: #c02b22;
+}
+.cad-zas-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--cad-okno-ink2);
+}
+.cad-zas-x:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-zasobnik :is(button, summary, input):focus-visible,
+.cad-pruh-info button:focus-visible {
+  outline: 2px solid #e03930;
+  outline-offset: -2px;
+}
+.cad-zas-pruh {
+  position: absolute;
+  inset: auto 10px 3px 10px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--cad-okno-soft);
+}
+.cad-zas-pruh > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: #e03930;
+  transform-origin: 0 50%;
+  transition: transform 0.2s;
+}
+.cad-zas-pruh.je-neznamy > i {
+  transform: scaleX(0.3) !important;
+  opacity: 0.5;
+}
+html[data-mncad-theme="dark"] :is(.cad-zas-shrnuti em, .cad-zas-tl.je-smazat) {
+  color: #ff8f87;
+}
+html[data-mncad-theme="dark"] .cad-zas-hlaska {
+  background: #ecebeb;
+  color: #272425;
+}
+
+/* ── nízké pruhy (sdílený dokument, sestava z cloudu) ── */
+.cad-pruh-info {
+  border-bottom: 1px solid var(--cad-okno-line);
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-size: 12.5px;
+}
+.cad-pruh-radek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+}
+.cad-pruh-radek > p {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cad-pruh-radek .cad-zas-tl {
+  min-height: 26px;
+}
+.cad-pruh-radek .cad-zas-x {
+  height: 26px;
+}
+.cad-pruh-vic {
+  max-height: min(40vh, 260px);
+  overflow-y: auto;
+  padding: 4px 12px 10px 36px;
+  line-height: 1.5;
+}
+.cad-pruh-vic > * + * {
+  margin-top: 6px;
+}
+
+@media (max-width: 639px) {
+  .cad-zas-hlava,
+  .cad-zas-shrnuti,
+  .cad-zas-tl,
+  .cad-zas-x {
+    min-height: 44px;
+  }
+  .cad-zas-hlava {
+    padding: 0 4px;
+  }
+  .cad-zas-karta {
+    min-height: 62px;
+  }
+  .cad-zas-karta:has(.cad-zas-seznam):has(.cad-zas-hlava) {
+    min-height: 108px;
+  }
+  .cad-zas-otazka > * > .flex-wrap {
+    gap: 4px;
+  }
+  .cad-zas-otazka > * > .flex-wrap > button {
+    padding-inline: 9px;
+  }
+  .cad-zas-x {
+    width: 44px;
+  }
+  .cad-zas-radek {
+    min-height: 60px;
+    padding: 8px 4px 8px 10px;
+  }
+  .cad-zas-prave {
+    min-height: 44px;
+  }
+  .cad-pruh-radek {
+    height: 44px;
+    gap: 4px;
+    padding: 0 0 0 8px;
+  }
+  .cad-pruh-radek .cad-zas-tl {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .cad-pruh-radek .cad-zas-x {
+    height: 44px;
+  }
+  .cad-pruh-vic {
+    padding: 4px 12px 10px;
+  }
+}

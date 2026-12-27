@@ -130,46 +130,54 @@ export const consoleRuns = new RunOutputs();
 
 /* ───────────────────────── uložit / export / sdílet čekají na dokončený stav ───────────────────────── */
 
-export type GateState = { what: string; since: number } | null;
+export type GateWait = { id: string; what: string; label: string; since: number; cancel: () => void };
 
 /**
- * Brána výstupů: akce (uložit, export, sdílet) počká, až doběhne fronta běhů a stavba modelu, a mezitím ukáže chip
- * „Čekám na dokončení výpočtu…“ se Zrušit. Zrušení = akce se neprovede (vrací false).
+ * Brána výstupů: akce (uložit, export, sdílet) počká, až doběhne fronta běhů a stavba modelu; mezitím má řádek „Čekám na
+ * dokončení výpočtu…“ se Zrušit. Zrušení = akce se neprovede (vrací false). Čekat může víc různých akcí naráz (OK27-08 – dřív
+ * třetí export zrušil druhý); jen táž akce znovu (dvojklik na Uložit) nahradí svou dřívější.
  */
 export class OutputGate {
-  state: GateState = null;
-  private cancelFn: (() => void) | null = null;
+  private waits: GateWait[] = [];
+  private seq = 0;
+  version = 0;
   private readonly subs = new Set<() => void>();
   subscribe(f: () => void) {
     this.subs.add(f);
     return () => void this.subs.delete(f);
   }
   private emit() {
+    this.version++;
     this.subs.forEach((f) => f());
   }
-  /** `busy()` = je na co čekat; `ready()` = slib dokončení (fronta + stavba) */
-  async wait(what: string, busy: () => boolean, ready: () => Promise<void>): Promise<boolean> {
+  list(): readonly GateWait[] {
+    return this.waits;
+  }
+  /** nejnovější čekající akce */
+  get state(): GateWait | null {
+    return this.waits[this.waits.length - 1] ?? null;
+  }
+  /** `busy()` = je na co čekat; `ready()` = slib dokončení (fronta + stavba); `title` = popis řádku (formát a soubor) */
+  async wait(what: string, busy: () => boolean, ready: () => Promise<void>, title?: string): Promise<boolean> {
     if (!busy()) return true;
-    if (this.state) this.cancelFn?.(); // novější akce nahradí čekající (dvojklik na Uložit)
+    const label = title ?? what;
+    this.waits.find((w) => w.label === label)?.cancel();
     let cancel!: () => void;
     const cancelled = new Promise<false>((r) => (cancel = () => r(false)));
-    this.cancelFn = cancel;
-    this.state = { what, since: Date.now() };
+    const me: GateWait = { id: `g${++this.seq}`, what, label, since: Date.now(), cancel };
+    this.waits = [...this.waits, me];
     this.emit();
     try {
       return await Promise.race([ready().then(() => true as const), cancelled]);
     } finally {
-      if (this.cancelFn === cancel) {
-        this.state = null;
-        this.cancelFn = null;
-        this.emit();
-      }
+      this.waits = this.waits.filter((w) => w !== me);
+      this.emit();
     }
   }
+  /** zruší nejnovější čekající akci */
   cancel(): boolean {
-    if (!this.cancelFn) return false;
-    this.cancelFn();
-    return true;
+    this.state?.cancel();
+    return !!this.state;
   }
 }
 export const outputGate = new OutputGate();
@@ -279,7 +287,7 @@ export const API_PLAIN = new Set(["version", "lang", "missing", "guide", "comman
  * Obalí `window.mncad`: každé volání nejdřív zapíše rozepsané změny (bariéra, 22e/22f); výstupy (uložit, export, sdílet,
  * skript) navíc počkají na dokončený stav (bod 12) – zrušené čekání (chip Zrušit) = chyba s důvodem, nic se nezapíše.
  */
-export function guardApi<T extends object>(api: T, o: { flush: (why: string) => void; wait: (what: string) => Promise<boolean> }): T {
+export function guardApi<T extends object>(api: T, o: { flush: (why: string) => void; wait: (what: string, title?: string) => Promise<boolean> }): T {
   const out: Record<string, unknown> = { ...(api as Record<string, unknown>) };
   for (const [k, v] of Object.entries(api as Record<string, unknown>)) {
     if (typeof v !== "function" || API_PLAIN.has(k)) continue;
@@ -287,7 +295,8 @@ export function guardApi<T extends object>(api: T, o: { flush: (why: string) => 
     out[k] = API_WAIT.has(k)
       ? async (...a: unknown[]) => {
           o.flush(`api:${k}`);
-          if (!(await o.wait(k))) throw new Error(tr("{0}: neprovedeno – čekání na dokončení výpočtu bylo zrušeno", k));
+          // dva různé exporty naráz čekají oba (OK27-08)
+          if (!(await o.wait(k, typeof a[0] === "string" && a[0].length < 9 ? `${k} ${a[0]}` : undefined))) throw new Error(tr("{0}: neprovedeno – čekání na dokončení výpočtu bylo zrušeno", k));
           return fn(...a);
         }
       : (...a: unknown[]) => {
