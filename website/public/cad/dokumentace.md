@@ -867,6 +867,8 @@ Sekce Další modely na listu přidá na tentýž list pohled jiného modelu: u 
 
 Kapsy, výřezy a osazení: ověřte velikost i polohu prvku. U slepé kapsy zkontrolujte také hloubku. Chytré kóty zpracují i obrysy z úseček a oblouků; u elips, spline a mnohoúhelníků počítejte s ručními kótami. Souměrné osazení může mít polohu vyjádřenou osou souměrnosti. Pokud položka chybí, otevřete Kontrolu kót a použijte Doplnit vše nebo výkres dokótovat.
 
+Úhel, nebo délka: šikmou plochu s celým nebo půlstupňovým úhlem (45°, 7,5°) program kótuje úhlem. Vyjde-li úhel nezaokrouhlený (30,96°) a délky jsou okrouhlé, kótuje délky a úhel vynechá. Drážka souměrná k ose hřídele dostane jednu kótu šířky.
+
 Nový výkres se kótuje automaticky podle prvků modelu, ne podle každé promítnuté čáry. Každý funkční rozměr je na listu jen jednou, kóty stojí v úhledných řadách mimo obrys (první 8 mm od obrysu, další po 7 mm, kratší blíž dílu) a texty se čtou zdola nebo zprava. Co se na list čistě nevejde, se nekreslí přes sebe, ale ohlásí se ve stavu výkresu.
 
 - Soustružené díly: průměry osazení naskládané po straně (nejmenší nejblíž dílu), délky osazení v jedné řetězové řadě, celková délka ve vnější řadě; nejdelší článek řetězu je pomocná kóta v závorce, aby řetězec nebyl uzavřený. Zápich šířkou a průměrem, vnější závit označením (M20×1,5) a délkou, sražení a zaoblení jedním popisem s počtem (1,5×45°, 2× R1).

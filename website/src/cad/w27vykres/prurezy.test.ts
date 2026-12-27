@@ -31,12 +31,12 @@ it("vynesený a sklopený průřez: text cs/en/de, geometrie listu, skript, smaz
   const r = await run([...HRIDEL, "výkres řez vynesený přední x 60,5", "drawing section revolved front x 90.5", "zeichnung schnitt herausgezogen vorne punkte 120 -20 120 20", "výkres dokótovat", "výkres ověřit výstup pdf", "výkres ověřit výstup dxf", "výkres ověřit výstup dwg"]);
   expect(r.errors.map((e) => e.text)).toEqual([]);
   expect(r.txt).not.toMatch(/nevyužit/);
-  expect(cutsOf(r).map((c) => [c.label, c.form])).toEqual([["B", "removed"], ["S1", "revolved"], ["C", "removed"]]);
+  expect(cutsOf(r).map((c) => [c.label, c.form])).toEqual([["A", "removed"], ["S1", "revolved"], ["B", "removed"]]);
   for (const f of ["PDF", "DXF", "DWG"]) expect(r.txt).toMatch(new RegExp(`${f}[^\n]*ověřen`));
 
   const res = await computeDrawing(r.ws.present(), META, { ...(sheet(r).options as object), dimensions: "none" } as never);
   const front = res.views.find((v) => v.key === "front")!;
-  const [b, s] = ["cut:B", "cut:S1"].map((k) => res.extraViews!.find((x) => x.key === k)!);
+  const [b, s] = ["cut:A", "cut:S1"].map((k) => res.extraViews!.find((x) => x.key === k)!);
   // vynesený: jen řezná plocha Ø40 s drážkou 12 nahoře (20 + √(20² − 6²) = 39,08), mimo pohled; sklopený: tentýž kruh uvnitř pohledu, na jeho ose
   expect([b.w, b.h]).toEqual([expect.closeTo(40, 1), expect.closeTo(39.08, 1)]);
   expect(b.y >= front.py + front.h || b.y + b.h <= front.py || b.x >= front.px + front.w || b.x + b.w <= front.px).toBe(true);

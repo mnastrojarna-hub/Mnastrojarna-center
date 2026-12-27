@@ -354,3 +354,5 @@ Zakončení čáry	Linienenden
 průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou	Querschnitt an einer Stelle (nur Schnittfläche, ISO 128-3): herausgezogen neben der Ansicht, umgeklappt in der Ansicht mit dünner Linie
 skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled	verdeckte Kanten (gestrichelt) und Tangentialkanten der Rundungen je Ansicht
 vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	Maßdarstellung des Blatts und Firmenstil: speichern, Standard für neue Blätter, Datei für Kollegen
+ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}	ℹ Buchstabe A gehört dem Schnitt A–A – das bisherige A auf dem Blatt ist jetzt {0}
+Písmeno A má řez A–A – dosavadní A na listu je teď {0}.	Buchstabe A gehört dem Schnitt A–A – das bisherige A auf dem Blatt ist jetzt {0}.

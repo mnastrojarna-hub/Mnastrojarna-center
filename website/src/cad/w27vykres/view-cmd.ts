@@ -64,7 +64,7 @@ export function withCutForm(o: DrawingOptions, label: string, form: CutSectionOp
   if (!c || c.pts.length !== 2 || c.kind !== "stepped") return null;
   const f = form === "cut" ? undefined : form;
   const rest = { ...o, cuts: o.cuts!.filter((x) => x !== c) };
-  const to = (c.form === "revolved") === (f === "revolved") ? label : f === "revolved" ? nextRevolvedLabel(rest) : nextViewLetter(rest);
+  const to = (c.form === "revolved") === (f === "revolved") ? label : f === "revolved" ? nextRevolvedLabel(rest) : nextViewLetter(rest, f === "removed");
   const { form: _f, at: _at, ...base } = c;
   void _f;
   const n: CutSectionOpt = { ...base, label: to, ...(f ? { form: f } : {}), ...(f === "revolved" || !_at ? {} : { at: _at }) };
@@ -122,7 +122,7 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
     log.push(tr("✓ všechny pohledy: {0}", edgesText(cmd).join(" · ")), ...chk.warnings.filter((x) => !res.warnings.includes(x)).map((x) => `⚠ ${x}`));
     return { log, changed: true, open: true };
   }
-  const key = cmd.view;
+  const key = cmd.view === "section" && !o().section && o().cuts?.some((c) => c.label === "A") ? "cut:A" : cmd.view;
   if (key === "iso" ? !o().views?.iso : !res.views.some((v) => v.key === key)) {
     if (key === "iso") set({ views: { ...(o().views as DrawingOptions["views"]), iso: true } });
     else throw new Error(tr("pohled {0} na listu není", viewTitle(key)));

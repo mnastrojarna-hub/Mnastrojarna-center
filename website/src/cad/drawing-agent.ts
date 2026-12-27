@@ -16,6 +16,7 @@ import { bomAuto } from "./w27velky/bom-auto";
 import { posCheckLine } from "./w27velky/pos-check";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
+import { yieldSectionLetter } from "./w27vykres/section-letter";
 import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem } from "./drawing";
 import { type SmartDims, type SmartReport } from "./drawing-dims";
 import { dimDuplicates } from "./drawing-dimdup";
@@ -1022,6 +1023,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         doc.drawings = sw.list;
         if (sw.dropped) summary = [...summary, tr("ruční posuny, zámky a přiřazení pozic zrušeny ({0}) – čísla teď patří jiným položkám", sw.dropped)];
       }
+      const hadSection = !!sheetOptions(sheet()).section;
       const o = relayout(sheetOptions(sheet()), cmd.opts);
       if (cmd.opts.section?.auto) {
         // Q26-14a: `řez ano` – rovina řezu z geometrie (osa rotačního prvku, jinak střed obálky); protokol řekne, kterou vzal
@@ -1053,7 +1055,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         void _e;
         o.section = rest;
       }
-      put({ ...sheet(), options: o as unknown as Record<string, unknown> });
+      const letter = o.section && !hadSection ? yieldSectionLetter(o, sheet().annotations) : null;
+      put({ ...sheet(), options: { ...o, ...(letter?.patch ?? {}) } as unknown as Record<string, unknown>, ...(letter ? { annotations: letter.anns } : {}) });
+      if (letter) log.push(tr("ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}", letter.to));
       log.push(tr("✓ výkres: {0}", summary.join(", ") || tr("beze změny voleb")));
       // výpočet listu: řez mimo těleso a „pohledy se nevejdou“ jdou do protokolu (✗ / ⚠) a do `issues`
       const res = await computeSheet();

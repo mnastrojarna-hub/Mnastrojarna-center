@@ -9,6 +9,7 @@ import { boxesOverlap, calloutLines, calloutTexts, symbolsAsGeometry, textBox, t
 import type { DrawingAnnotation, Vec2 } from "./types";
 import { ordinateGeom, spreadOrdinates } from "./drawing-ordinate";
 import { dimTextSize, setDimLook } from "./w27vykres/dim-look";
+import { rowScale } from "./w27vykres/rows-outside";
 import { onEdgeCorridor } from "./w25drw/overall-corridor"; // vlna 25 kolo 11 (drw): místo pro celkové kóty
 
 export type Side = "top" | "bottom" | "left" | "right";
@@ -141,7 +142,7 @@ export class DimLayout {
     if (!r) return null;
     const A = this.S(req.view, req.a);
     const B = this.S(req.view, req.b);
-    const dist = ROW0 + ROW_STEP * row;
+    const dist = (ROW0 + ROW_STEP * row) * rowScale();
     if (req.dir === "h") {
       if (side !== "top" && side !== "bottom") return null;
       const y = side === "bottom" ? r.y1 + dist : r.y0 - dist;
@@ -209,7 +210,7 @@ export class DimLayout {
     for (const side of req.sides) {
       if ((req.dir === "h") !== (side === "top" || side === "bottom")) continue;
       for (let row = 0; row < MAX_ROWS; row++) {
-        const dist = ROW0 + ROW_STEP * row;
+        const dist = (ROW0 + ROW_STEP * row) * rowScale();
         const rowC = side === "bottom" ? r.y1 + dist : side === "top" ? r.y0 - dist : side === "left" ? r.x0 - dist : r.x1 + dist;
         // bod každé hodnoty nejblíž řadě (nejkratší vynášecí čára)
         const reps = vals.map((x) => x.pts.reduce((m, p) => (Math.abs(this.S(req.view, p)[across] - rowC) < Math.abs(this.S(req.view, m)[across] - rowC) ? p : m)));

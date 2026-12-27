@@ -18,6 +18,7 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
 import { gearProfile } from "./gears/data";
 import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
@@ -482,6 +483,14 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
         }
       }
     }
+    // drážka / plošky souměrné k ose hřídele: šířka přes oba boky, souměrnost nese osa (ISO 129-1) – ne dvě stejné kóty od
+    // protilehlých povrchových přímek; boky musí ležet v témže úseku hřídele
+    if (from === undefined && host) {
+      const mirror = 2 * host.p[e.k] - e.c;
+      const t = (p: V3) => dot(sub(p, host.p), host.dir);
+      const other = Math.abs(e.c - host.p[e.k]) > 1e-3 ? nodes.get(`${e.k}:${fmt(mirror)}`) : undefined;
+      if (other && Math.abs(t(other.p) - t(e.p)) < 0.05) from = mirror;
+    }
     // čep (vnější válec) – až když rovina nepatří k drážce v díře (náboj s drážkou leží uvnitř vnějšího válce náboje)
     if (from === undefined && host) from = host.p[e.k] + (e.c > host.p[e.k] ? -host.r : host.r);
     reqs.push({ id: `brep:plane:${e.k}:${fmt(e.c)}`, kind: "pos", label: tr("poloha plochy {0} – {1} {2}", facesText(e.faces), AXN[e.k], fmt(e.c)), source: SRC(), dim: "lin", value: e.c, axis: e.k, at: [e.c], point: e.p, entity: { t: "plane", faces: e.faces }, ...(from !== undefined ? { from } : {}), status: "missing" });
@@ -582,7 +591,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       const ends = traceEnds(p);
       return ends ? [{ coords: ends.flatMap((V) => ends.ks.map((k) => ({ k, c: V[k] }))) }] : [];
     });
-    reqs.push({ id: `brep:obl:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: alts.length ? { ...q, alts } : q, ...(angAlt.length ? { angAlt } : {}), status: "missing" });
+    const byLen = derivedAngle(angNominal(q).value) ? roundCorners(ps.map(traceEnds), bbox) : [];
+    reqs.push({ id: `brep:obl:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: alts.length ? { ...q, alts } : q, ...(angAlt.length ? { angAlt } : {}), ...(byLen.length ? { byLen } : {}), status: "missing" });
   }
   // poloha šikmé roviny (M1-18): stopa v pohledu podél hrany je úsečka mezi dvěma rohy obálky plochy; s úhlem ji určí kóta, která
   // končí v souřadnici rohu UVNITŘ dílu (kde šikmá plocha začíná – „40“, nebo výška konce „10“); roh v kraji dílu určují celkové
@@ -794,6 +804,10 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
     if (ax) axes.push({ k: ax.k, c: c[0] * ax.s });
     if (up) axes.push({ k: up.k, c: -c[1] * up.s });
   }
+  // osa hřídele okótované Ø z boku: šířka drážky / plošek souměrná k ní určuje oba boky stejně jako u díry výš
+  for (const q of sizes)
+    if (q.status === "ok" && q.dim === "dia")
+      for (const c of q.brepGeom?.cyls ?? []) if (c.ext && isFull(c)) for (const k of [0, 1, 2] as const) if (Math.abs(c.dir[k]) < 1e-6 && !axes.some((x) => x.k === k && eq(x.c, c.p[k]))) axes.push({ k, c: c.p[k] });
   for (let it = 0; it < 4; it++)
     for (const cl of axes) {
       const cs = [...(coords.get(cl.k) ?? [])];

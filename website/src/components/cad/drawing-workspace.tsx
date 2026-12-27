@@ -30,6 +30,7 @@ import { gearTablesOf } from "@/cad/gears/data";
 import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
 import { GearTablesAll } from "./gear-tables-all";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
+import { yieldSectionLetter } from "@/cad/w27vykres/section-letter";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
 import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
@@ -733,7 +734,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
 
   const set = <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => {
     markDirty();
-    setOpts((o) => ({ ...o, [k]: v }));
+    // řez A–A zapnutý po průřezu / detailu A: ten dostane další volné písmeno
+    const letter = k === "section" && v && !opts.section ? yieldSectionLetter(opts, ann) : null;
+    if (letter) setAnn(letter.anns);
+    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), [k]: v }));
+    if (letter) flash(tr("Písmeno A má řez A–A – dosavadní A na listu je teď {0}.", letter.to));
   };
   // zaškrtnutí pohledu je změna listu jako formát (dřív bez markDirty – u listu bez Chytrých kót se neuložilo vůbec; 22f)
   const setView = (k: ViewKey | "iso", v: boolean) => {

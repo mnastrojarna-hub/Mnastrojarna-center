@@ -2924,7 +2924,10 @@ pixely v 3D okně:
   prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. **Úhel určený délkami** (kolo 6,
   R4O1-11) je alternativní úplné okótování: klín – obě souřadnice konců stopy šikmé plochy (výšky obou konců a délka, kde
   začíná) jsou kótami na listu; kužel – Ø obou konců a polohy obou konců (s úhlem kužele stačí poloha jednoho konce – druhý
-  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. Úhel **i** všechny délky zároveň = předurčení:
+  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. **Úhel, nebo délka:** úhel v celých a půl stupních
+  (45°, 7,5°) se kótuje úhlem; vyjde-li mimo (30,96°) a délky rohů jsou okrouhlé (po 0,1 mm), kótujte délky (výšku a délku
+  zkosení), ne dopočtený úhel – Chytré kóty i dokótovat to dělají samy. Drážka a plošky souměrné k ose hřídele = jedna šířka
+  (12) přes osu, ne dvě polohy od okrajů; poloha od okraje jen u nesouměrné. Úhel **i** všechny délky zároveň = předurčení:
   ⚠ `drawing.dim-chain-closed` (R18b, PRACOVNÍ) „… – úhel je určen i délkami na listu“ – úhel nebo jednu z délek dejte
   do závorky (`výkres upravit a7 pomocná=ano`). Ruční kóta úhlu:
   `výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4` (dvě úsečky v mm pohledu, rameno smí ležet na čerchované ose).
@@ -3569,7 +3572,7 @@ výkres stav
 
 Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině pohledu** (y nahoru – rozsahy pohledů ukáže
 `výkres stav`), umístění na listu v mm listu od levého dolního rohu. Nové pohledy dostanou písmeno (B, C… – A patří
-řezu A–A) a značky na ně míří jako na ostatní pohledy: `pohled B v x y` (pomocný), `řez B v x y` (řez lomenou čarou).
+řezu A–A; bez něj ho dostane první vynesený průřez a řez A–A zapnutý později si ho vezme zpět, protokol řekne nové písmeno) a značky na ně míří jako na ostatní pohledy: `pohled B v x y` (pomocný), `řez B v x y` (řez lomenou čarou).
 
 | Příkaz | Význam |
 | --- | --- |
@@ -3578,7 +3581,7 @@ Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině
 | `výkres pohled pomocný plocha F7` · `výkres pohled pomocný směr 0,5 0 0,87` | směr podle rovinné plochy (číslo F z `měřit`) nebo vektoru k pozorovateli; rodič se vybere sám (pohled, ve kterém je plocha vidět z boku) |
 | `výkres řez zalomený horní body -70 -10 -20 -10 -20 10 70 10` | **zalomený řez** (ŘEZ B–B): rovnoběžné úseky spojené skoky; skoky se v řezu nekreslí, šrafy jen v rovinách úseků |
 | `výkres řez natočený horní body 60 0 0 0 -30 52` | **natočený řez**: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena – šikmé rameno se otočí do roviny hlavního (příruby, rozteče děr) |
-| `výkres řez vynesený přední x 50` · `… y 20` · `… body 50 -20 50 20` · `… umístit 330 200` | **vynesený průřez** (B–B, ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en `removed`, de `herausgezogen` |
+| `výkres řez vynesený přední x 50` · `… y 20` · `… body 50 -20 50 20` · `… umístit 330 200` | **vynesený průřez** (první popsaný řez listu = A–A, další B, C…; ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en `removed`, de `herausgezogen` |
 | `výkres řez sklopený přední x 50` · `výkres řez smazat S1` | **sklopený průřez** přímo v pohledu tenkou čarou (jméno S1 se na listu nepíše, slouží ke smazání); en `revolved`, de `umgeklappt` |
 | `… otočit` · `výkres řez smazat B` | pohled na řez z druhé strany (šipky obráceně) · smazání |
 | `výkres řez částečný přední body -25 5 25 5 25 45 -25 45 hloubka 30 křivka` | **částečný řez**: v oblasti pohledu se odebere materiál do hloubky od přední strany, řezná plocha se šrafuje, hranice tenkou čarou od ruky (`křivka` = hladká) · `výkres řez částečný smazat 1|vše` |

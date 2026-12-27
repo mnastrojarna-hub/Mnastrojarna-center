@@ -1026,7 +1026,7 @@ function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
   if (!t.q && SECTION_W.has(f) && cutL) return [`cut:${cutL[1].toUpperCase()}`, 2];
   if (!t.q && ["pomocny", "aux", "auxiliary", "hilfsansicht"].includes(f) && /^[a-z]$/i.test(rt[i + 1]?.s ?? "")) return [`aux:${rt[i + 1].s.toUpperCase()}`, 2];
   if (!t.q && /^[b-z]$/i.test(t.s)) return [`aux:${t.s.toUpperCase()}`, 1];
-  if (!t.q && SECTION_W.has(f)) return ["section", /^a-?a$/i.test(rt[i + 1]?.s ?? "") ? 2 : 1];
+  if (!t.q && SECTION_W.has(f)) return ["section", /^a(?:[-–]?a)?$/i.test(rt[i + 1]?.s ?? "") ? 2 : 1];
   if (!t.q && DETAIL_W.has(f)) {
     const l = rt[i + 1];
     if (!l || !/^[a-z]$/i.test(l.s)) throw new Error(tr("detail: zadejte písmeno detailu, např. pohled detail A v 2 3"));

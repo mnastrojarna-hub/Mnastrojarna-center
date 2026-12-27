@@ -25,9 +25,13 @@ const LETTERS = "BCDEFGHJKLMNPRSTUVWXYZ".split("");
 const PRINCIPAL = new Set(["front", "top", "left", "right", "back", "bottom"]);
 const showName = (v: FitShow) => (v === "code" ? tr("značka") : v === "dev" ? tr("úchylky") : tr("mezní rozměry"));
 
-/** další volné písmeno pro pomocný pohled / řez (unikátní na listu včetně detailů) */
-export function nextViewLetter(o: Partial<DrawingOptions>): string {
+/**
+ * další volné písmeno pro pomocný pohled / řez (unikátní na listu včetně detailů); vynesený průřez (`first`) je bez řezu A–A
+ * prvním popsaným řezem listu, dostane tedy A – sklopený průřez písmeno nemá a žádné nespotřebuje
+ */
+export function nextViewLetter(o: Partial<DrawingOptions>, first = false): string {
   const used = new Set([...(o.aux ?? []).map((x) => x.label), ...(o.cuts ?? []).map((x) => x.label), ...(o.details ?? []).map((x) => x.label)]);
+  if (first && !o.section && !used.has("A")) return "A";
   return LETTERS.find((l) => !used.has(l)) ?? "Z";
 }
 
@@ -140,7 +144,7 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
       const res = await ctx.compute();
       const v = findView(res, o(), cmd.parent);
       if (!v.cam) throw new Error(tr("pohled {0} nemá směr promítání", cmd.parent));
-      const label = cmd.form === "revolved" ? nextRevolvedLabel(o()) : nextViewLetter(o());
+      const label = cmd.form === "revolved" ? nextRevolvedLabel(o()) : nextViewLetter(o(), cmd.form === "removed");
       const e = viewExtent(v);
       const pts: Vec2[] = cmd.across ? (cmd.across.axis === "x" ? [[cmd.across.at, e.y0], [cmd.across.at, e.y1]] : [[e.x0, cmd.across.at], [e.x1, cmd.across.at]]) : cmd.pts;
       const entry: CutSectionOpt = { id: uid(), label, parent: v.key, kind: cmd.kind, pts: pts.map(agentToView), ...(cmd.form ? { form: cmd.form } : {}), ...(cmd.flip ? { flip: true } : {}), ...(cmd.place ? { at: cmd.placeTop ? cmd.place : agentToSheet(res.sheet.h, cmd.place) } : {}) };

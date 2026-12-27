@@ -354,3 +354,5 @@ Zakončení čáry	Line ends
 průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou	cross-section at one spot (cut face only, ISO 128-3): removed beside the view, revolved inside the view in thin line
 skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled	hidden edges (dashed) and tangent fillet edges separately for each view
 vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	look of the sheet dimensions and company style: save, default for new sheets, file for colleagues
+ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}	ℹ letter A belongs to section A–A – the previous A on the sheet is now {0}
+Písmeno A má řez A–A – dosavadní A na listu je teď {0}.	Letter A belongs to section A–A – the previous A on the sheet is now {0}.

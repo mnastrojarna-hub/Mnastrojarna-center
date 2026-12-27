@@ -569,6 +569,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
 
   // pomocné pohledy, řezy lomenou čarou a detaily: nejdřív pohled, na který se odkazuje; písmena jako v dokumentu, jde-li to
   type It = { kind: "aux"; v: AuxViewOpt; base?: string } | { kind: "cut"; v: CutSectionOpt; base?: string } | { kind: "detail"; v: DetailView; base?: string };
+  const isProfile = (it: It) => it.kind === "cut" && it.v.form === "removed";
   const keyOf = (it: It) => `${it.kind}:${it.v.label}`;
   const whatOf = (it: It) => (it.kind === "aux" ? tr("pomocný pohled {0}", it.v.label) : it.kind === "cut" ? tr("řez {0}–{0}", it.v.label) : tr("detail {0}", it.v.label));
   let pending: It[] = [
@@ -583,7 +584,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     const ud = new Set<string>();
     const secA = !!opts.section;
     return {
-      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
+      next: (detail: boolean, profile = false) => (profile && !secA && !uv.has("A") && !ud.has("A") ? "A" : detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
       use: (detail: boolean, l: string) => (detail ? ud : uv).add(l),
     };
   };
@@ -595,13 +596,13 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   while (pending.length) {
     const ready = pending.filter((it) => !it.base || onSheet.has(it.base));
     if (!ready.length) break;
-    let it = ready.find((x) => x.v.label === lt.next(x.kind === "detail"));
+    let it = ready.find((x) => x.v.label === lt.next(x.kind === "detail", isProfile(x)));
     if (!it) {
       it = ready[0];
       renamed = true;
     }
     pending = pending.filter((x) => x !== it);
-    const given = lt.next(it.kind === "detail");
+    const given = lt.next(it.kind === "detail", isProfile(it));
     const key = keyOf(it);
     let ok: string | null = null;
     if (it.kind === "aux") {
@@ -665,7 +666,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   const kinds = ["aux", "cut", "detail"];
   let rest = [...planned].sort((a, b) => kinds.indexOf(a.it.kind) - kinds.indexOf(b.it.kind));
   while (rest.length) {
-    const p = rest.find((x) => (!x.it.base || on2.has(x.it.base)) && x.given === lt2.next(x.it.kind === "detail"));
+    const p = rest.find((x) => (!x.it.base || on2.has(x.it.base)) && x.given === lt2.next(x.it.kind === "detail", isProfile(x.it)));
     if (!p) break;
     rest = rest.filter((x) => x !== p);
     lt2.use(p.it.kind === "detail", p.given);

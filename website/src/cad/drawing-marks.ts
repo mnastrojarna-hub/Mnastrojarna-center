@@ -171,7 +171,8 @@ export function findView(res: Pick<DrawingResult, "views">, o: Partial<DrawingOp
     const m = o.models?.find((x) => x.name.toLowerCase() === name);
     key = m ? modelViewKey(m.id) : ref;
   }
-  const v = res.views.find((x) => x.key === key);
+  // „řez A“: bez řezu A–A je to první vynesený průřez, který písmeno A dostal
+  const v = res.views.find((x) => x.key === key) ?? (key === "section" ? res.views.find((x) => x.key === "cut:A") : undefined);
   if (v) return v;
   const list = res.views.map((x) => NAME(x.key, o)).join(", ") || "—";
   if (ref === "iso") throw new Error(tr("izometrie nemá souřadnice pro značky a kóty – použijte pravoúhlý pohled ({0}) nebo místo na listu", list));
