@@ -40,7 +40,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
     }
   };
   const closeConsole = async () => {
-    const modal = p.locator('div.fixed.inset-0.grid.place-items-center').filter({ has: input });
+    const modal = p.locator('[data-modal-backdrop]').filter({ has: input });
     for (let i = 0; i < 3 && (await modal.count()) > 0; i++) {
       await modal.first().getByRole('button', { name: 'Zavřít', exact: true }).first().click({ timeout: 5000 }).catch(() => {});
       await p.waitForTimeout(500);
@@ -101,7 +101,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
 
   // ── člověk v GUI: nástroj Text, dlouhá věta – bez blokace, jen rada ──
   const LONG = 'Ruční poznámka: díl po tepelném zpracování zkontrolovat, pokud není uvedeno jinak, a předat do expedice.';
-  await p.locator('[data-drawing-workspace] aside').getByRole('button', { name: 'Text', exact: true }).first().click();
+  await p.locator('[data-drawing-workspace] [data-ann-tool="text"]').click();
   const svg = p.locator('[data-sheet] > div svg').first();
   const box = await svg.boundingBox();
   await p.mouse.click(box.x + box.width * 0.12, box.y + box.height * 0.62);

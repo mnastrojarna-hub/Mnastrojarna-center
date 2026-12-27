@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import { controlHelp, type ControlInfo, type ControlKind } from "@/cad/w26gui/control-help";
-import { MicroTipLayer, hideTip, hideTipOf, microTipsEnabled, showTip } from "./micro-tip";
+import { MicroTipLayer, ghostHover, hideTip, hideTipOf, lastWasTouch, microTipsEnabled, showTip } from "./micro-tip";
 
 const SEL = "button, input, select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=option]";
 const DELAY = 350;
@@ -75,12 +75,15 @@ export function HelpLayer() {
     let cur: HTMLElement | null = null;
     let held = false;
     let start = { x: 0, y: 0 };
+    /** místo posledního stisku myši, dokud se ukazatel nepohne: tlačítko, které se tam teprve objevilo, vysvětlivku samo neukáže */
+    let rest: { x: number; y: number } | null = null;
     const stop = () => clearTimeout(timer);
     const leave = () => {
       stop();
       if (cur) hideTipOf(cur); // tlačítko pásu, na které se právě přejelo, už svou bublinu odpočítává
       cur = null;
     };
+    let key = "";
     const show = (el: HTMLElement) => {
       const own = el.title || el.closest<HTMLElement>("[title]")?.title;
       const info = controlInfo(el);
@@ -89,18 +92,23 @@ export function HelpLayer() {
       showTip(() => ({ id: "control", ctx: "help", label: h.title, hint: own && own !== h.title ? own : h.text, place: el.closest("[data-cad-menu]") ? "side" : "below" }), el);
       return true;
     };
-    const over = (e: PointerEvent) => {
+    /** prvek najel pod stojící myš – vysvětlí se, jakmile se myš opravdu pohne */
+    let ghost = false;
+    const over = (e: PointerEvent, moved?: true) => {
       if (e.pointerType === "touch" || !microTipsEnabled()) return;
       const el = target(e.target);
-      if (el === cur) return;
+      ghost = !!el && !moved && ghostHover(e);
+      if (el === cur || ghost || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
       leave();
       if (!el || e.buttons || (document.querySelector("[data-cad-menu][role=menu]") && !el.closest("[data-cad-menu]"))) return;
       cur = el;
       timer = setTimeout(() => cur === el && show(el), DELAY);
     };
+    const hover = (e: PointerEvent) => over(e);
     const down = (e: PointerEvent) => {
       stop();
       held = false;
+      rest = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY };
       if (e.pointerType !== "touch" || !microTipsEnabled()) return hideTip();
       const el = target(e.target, true);
       if (!el || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
@@ -108,6 +116,16 @@ export function HelpLayer() {
       timer = setTimeout(() => (held = show(el)), HOLD);
     };
     const move = (e: PointerEvent) => {
+      if (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) >= 4) {
+        rest = null;
+        ghost = true; // prvek, který se po zavření okna objevil pod myší, vysvětlí se až po pohybu
+      }
+      if (ghost && Math.hypot(e.movementX, e.movementY) > 0) {
+        ghost = false;
+        if (!cur) over(e, true);
+      }
+      // vlna 27: bublina z klávesnice (fokus se po zavření okna vrátil na prvek) zmizí i odjetím myší
+      if (e.pointerType !== "touch" && cur && !cur.contains(e.target as Node) && target(e.target) !== cur && Math.hypot(e.movementX, e.movementY) > 0) leave();
       if (e.pointerType === "touch" && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop();
     };
     const up = (e: PointerEvent) => e.pointerType === "touch" && stop();
@@ -118,13 +136,16 @@ export function HelpLayer() {
       e.stopPropagation();
     };
     const focus = (e: FocusEvent) => {
-      if (!microTipsEnabled()) return;
+      if (!microTipsEnabled() || lastWasTouch()) return;
       const el = target(e.target);
+      if (key !== "Tab" && !key.startsWith("Arrow")) return; // fokus vrácený po Esc nebo Enteru bublinu neukáže
       if (!el || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || !el.matches(":focus-visible")) return; // u psaní by bublina překážela
       cur = el;
       show(el);
     };
-    document.addEventListener("pointerover", over, true);
+    const keys = (e: KeyboardEvent) => (key = e.key);
+    document.addEventListener("keydown", keys, true);
+    document.addEventListener("pointerover", hover, true);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerup", up, true);
@@ -135,7 +156,8 @@ export function HelpLayer() {
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       stop();
-      document.removeEventListener("pointerover", over, true);
+      document.removeEventListener("keydown", keys, true);
+      document.removeEventListener("pointerover", hover, true);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerup", up, true);

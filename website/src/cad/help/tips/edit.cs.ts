@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "V sestavě vybere kliknutím jednotlivý díl (komponentu).",
     when: "Přesun, vazby, vlastnosti nebo odebrání jednoho dílu sestavy.",
-    steps: ["Zvolte Komponenta.", "Klikněte na díl – vpravo se otevře panel komponenty; Ctrl+klik přidá další."],
+    steps: ["Zvolte Komponenta.", "Klikněte na díl – vedle stromu se otevře okno komponenty; Ctrl+klik přidá další."],
     note: "Jen v sestavě.",
   },
   "menu:filter/subasm": {
@@ -252,6 +252,13 @@ export default {
     steps: ["Klikněte na barvu – změna se uloží, Ctrl+Z ji vrátí."],
     cmd: "barva #b9c2cc",
     note: "Jen vzhled – materiál pro hmotnost se volí zvlášť (Hmotnost, levý panel).",
+  },
+  light: {
+    what: "Velká sestava plynuleji: při otáčení se kreslí jen největší díly, normálie jde skrýt a zobrazit jen vybranou podsestavu.",
+    when: "Otáčení nebo práce s velkou sestavou se seká.",
+    steps: ["Otevřete nabídku Odlehčit a zapněte, co potřebujete.", "Po zastavení otáčení jsou vidět zase všechny díly.", "Pruh dole ve 3D okně má tlačítko Ukázat vše."],
+    cmd: "zobraz odlehčit pohyb",
+    note: "Mění se jen obrazovka – sestava, kusovník i export zůstávají celé.",
   },
   bg: {
     what: "Změní pozadí 3D okna: podle motivu aplikace, modrošedý přechod, světlé, grafitové nebo bílé.",

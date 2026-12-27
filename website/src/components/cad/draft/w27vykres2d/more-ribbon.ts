@@ -43,6 +43,14 @@ export const MORE: Record<string, [() => string, CadIconName, string, string[]?]
   find2d: [() => tr("Najít a nahradit"), "find2d", "FIND"],
   textScale: [() => tr("Výška textů"), "textScale", "TEXTSCALE"],
   stdPart: [() => tr("Díl z normy"), "stdPart", "STDPART"],
+  mass2d: [() => tr("Hmotnost plechu"), "mass2d", "PLATEMASS"],
+  dline2d: [() => tr("Dvojitá čára"), "dline2d", "DLINE"],
+  dimBreak: [() => tr("Přerušit kótu"), "dimBreak", "DIMBREAK"],
+  views2d: [() => tr("Uložené pohledy"), "views2d", "VIEW"],
+  layStates: [() => tr("Stavy vrstev"), "layStates", "LAYERSTATE"],
+  xref2d: [() => tr("Připojené výkresy"), "xref2d", "XREF"],
+  pdfLines: [() => tr("PDF jako čáry"), "pdfLines", "PDFIMPORT"],
+  ctb2d: [() => tr("Tabulka tisku"), "ctb2d", "PLOTTABLE"],
   compare2d: [() => tr("Porovnat výkresy"), "compare2d", "COMPARE"],
 };
 
@@ -56,13 +64,13 @@ export const moreUi: DraftUiExt = {
     const g = (label: string, ids: string[], big = 0) => ({ label, items: ids.map(b), ...(big ? { big } : {}) });
     const dark = draftPrefs().dark;
     return {
-      home: [{ label: "", items: [b("zoomPrev"), { id: "bgToggle", label: dark ? tr("Světlé pozadí") : tr("Tmavé pozadí"), icon: "bgToggle", onClick: () => void setDraftPrefs({ dark: !dark }) }] }],
-      draw: [g(tr("Díry a drážky"), ["hole2d", "slot2d", "holeCircle2d", "holeGrid2d"], 2), g(tr("Pomocné"), ["tangent2d", "perp2d", "breakLine", "donut2d", "wipeout", "photo2d"])],
+      home: [{ label: "", items: [b("zoomPrev"), b("views2d"), { id: "bgToggle", label: dark ? tr("Světlé pozadí") : tr("Tmavé pozadí"), icon: "bgToggle", onClick: () => void setDraftPrefs({ dark: !dark }) }] }],
+      draw: [g(tr("Díry a drážky"), ["hole2d", "slot2d", "holeCircle2d", "holeGrid2d"], 2), g(tr("Pomocné"), ["tangent2d", "perp2d", "dline2d", "breakLine", "donut2d", "wipeout", "photo2d"])],
       modify: [g(tr("Schránka"), ["copy2d", "paste2d", "cut2d"], 2), g(tr("Výběr"), ["similar2d", "selBy", "invertSel", "count2d", "group2d", "ungroup2d"], 1)],
-      layers: [g(tr("Vrstva prvku"), ["layIso", "layUniso", "layMove", "layMerge", "layDel"], 3)],
-      annotate: [g(tr("Kóty najednou"), ["qdim", "dimTol", "dimSpace"], 2), g(tr("Tabulky a značky"), ["table2d", "balloon2d", "bom2d", "weld2d"], 2), g(tr("Texty najednou"), ["find2d", "textScale"])],
-      blocks: [g(tr("Knihovna"), ["stdPart"], 1)],
-      output: [g(tr("Kontrola"), ["compare2d"], 1)],
+      layers: [g(tr("Vrstva prvku"), ["layIso", "layUniso", "layMove", "layMerge", "layDel", "layStates"], 3)],
+      annotate: [g(tr("Kóty najednou"), ["qdim", "dimTol", "dimSpace", "dimBreak"], 2), g(tr("Tabulky a značky"), ["table2d", "balloon2d", "bom2d", "weld2d"], 2), g(tr("Texty najednou"), ["find2d", "textScale"])],
+      blocks: [g(tr("Knihovna"), ["stdPart", "xref2d"], 2)],
+      output: [g(tr("Kontrola"), ["compare2d", "mass2d"], 2), g(tr("PDF a tisk"), ["pdfLines", "ctb2d"], 1)],
     };
   },
   context: (api) => {

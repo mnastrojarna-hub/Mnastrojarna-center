@@ -64,7 +64,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   const waitSheetHas = (s, ms = 180000) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => (t.textContent || '').includes(s)), s, { timeout: ms }).then(() => true, () => false);
   /** zavře konzoli (modální okno nad výkresem) jejím tlačítkem Zavřít – Esc by zavřel i výkresové prostředí */
   const closeConsole = async () => {
-    const modal = p.locator('div.fixed.inset-0.grid.place-items-center').filter({ has: p.getByLabel('Textové příkazy nebo JSON') });
+    const modal = p.locator('[data-modal-backdrop]').filter({ has: p.getByLabel('Textové příkazy nebo JSON') });
     for (let i = 0; i < 3 && (await modal.count()) > 0; i++) {
       await modal.first().getByRole('button', { name: 'Zavřít', exact: true }).first().click({ timeout: 5000 }).catch(() => {});
       await p.waitForTimeout(500);

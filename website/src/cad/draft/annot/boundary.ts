@@ -115,9 +115,10 @@ export type BoundaryResult = { loops: Loop[]; ids: string[] };
  *
  * Výpočet je místní: řeší se jen entity, jejichž obálka zasahuje do okna kolem bodu, a okno se zvětšuje (×4), dokud
  * nalezená oblast neleží celá uvnitř okna (pak ji žádná entita mimo okno nemůže rozdělit ani v ní být ostrovem) nebo
- * okno nepokryje celý výkres. Čas výběru tak závisí na okolí bodu, ne na velikosti výkresu.
+ * okno nepokryje celý výkres. Čas výběru tak závisí na okolí bodu, ne na velikosti výkresu. `max` = víc entit v okně se
+ * už neřeší (vrátí null) – pro automatiku, na kterou uživatel nemá čekat.
  */
-export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: Vec2, islands = true): BoundaryResult | null {
+export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: Vec2, islands = true, max = Infinity): BoundaryResult | null {
   const ctx: KindCtx = { model };
   const ents: DraftEntity[] = [];
   const boxes: (Box | null)[] = [];
@@ -142,6 +143,7 @@ export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: V
     const w: Box = { x0: p[0] - half, y0: p[1] - half, x1: p[0] + half, y1: p[1] + half };
     const covers = w.x0 <= all.x0 && w.y0 <= all.y0 && w.x1 >= all.x1 && w.y1 >= all.y1;
     const sub2 = covers ? ents : ents.filter((_, i) => !boxes[i] || (boxes[i]!.x0 <= w.x1 && boxes[i]!.x1 >= w.x0 && boxes[i]!.y0 <= w.y1 && boxes[i]!.y1 >= w.y0));
+    if (sub2.length > max) return null;
     const r = sub2.length ? solve(sub2, ctx, p, islands, all) : null;
     if (covers) return r;
     if (r) {

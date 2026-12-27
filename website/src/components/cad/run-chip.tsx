@@ -53,7 +53,7 @@ export function RunWaitChip() {
       role="status"
       aria-live="polite"
       data-run-wait={st.what}
-      className="pointer-events-auto fixed bottom-24 left-1/2 z-[71] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
+      className="cad-okno-telo cad-male pointer-events-auto fixed bottom-24 left-1/2 z-[71] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
     >
       <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-500" />
       <span className="min-w-0 truncate">
@@ -131,7 +131,7 @@ export function ExportList() {
   if (!shown.length) return null;
   if (folded) return null; // sbalený seznam je v pruhu souborů pod tlačítkem „Přehled“ (R26, ExportHistory)
   return (
-    <div data-export-list className="pointer-events-auto fixed bottom-12 right-3 z-[69] w-[min(380px,calc(100vw-24px))] rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12px] text-[#1f2933] shadow-lg">
+    <div data-export-list className="cad-okno-telo cad-male pointer-events-auto fixed bottom-12 right-3 z-[69] w-[min(380px,calc(100vw-24px))] rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12px] text-[#1f2933] shadow-lg">
       <div className="mb-1 flex items-center justify-between">
         <span className="font-semibold">{tr("Exporty")}</span>
         <button type="button" data-export-list-close onClick={() => setHidden(Math.max(...list.map((e) => (isFinal(e.state) ? e.seq : 0))))} className="text-[#8a95a3] hover:text-brand" aria-label={tr("Skrýt dokončené exporty")}>

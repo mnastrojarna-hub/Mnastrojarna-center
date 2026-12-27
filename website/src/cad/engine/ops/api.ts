@@ -50,6 +50,7 @@ function apiLabel(c: ApiCmd): string {
     case "snap":
       return tr("uchopení ve skicáři – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek");
     case "viewPref":
+    case "lightView":
       return tr("volby zobrazení");
     case "pickFilter":
       return tr("filtr výběru");
@@ -69,7 +70,7 @@ function apiLabel(c: ApiCmd): string {
   }
 }
 /** příkazy, které jen mění zobrazení / výběr ve 3D okně */
-const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap", "viewPref", "pickFilter"]);
+const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap", "viewPref", "pickFilter", "lightView"]);
 
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   // nastavení … (vlna 24 r4, SET* / KSET): engine stejně v aplikaci i v CLI, aplikace jen použije výsledek (engine/ops/settings.ts)

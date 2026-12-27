@@ -395,7 +395,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // vazba Kontakt kliknutím: plocha pohyblivé komponenty, pak plocha cílové
   ({ rx, lx, ry } = await boxes());
   await clickAt(rx, ry);
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   await panel.locator('[data-mate-mode="mate"]').click();
   await p.waitForTimeout(400);
   ok((await p.locator('[data-soft-viewport]').getAttribute('data-soft-pick')) === 'asmFace', 'vazba: náhled čeká na klik na plochu komponenty');

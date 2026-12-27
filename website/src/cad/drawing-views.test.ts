@@ -64,6 +64,18 @@ describe("pomocný pohled (ISO 128-30)", () => {
     expect(() => neighborCam(front, [0, 1, 0])).toThrow(/shodný se směrem/);
   });
 
+  it("VM27-02: pomocný pohled umístěný klikem u kraje nevyjede z rámu listu", () => {
+    const shape = wedge();
+    const edge: [Vec2, Vec2] = [[40, -50], [100, -(50 - 60 * T30)]];
+    const d = makeDrawing(shape, meta, { views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false }, aux: [{ id: "a1", at: [5, 5] as [number, number], label: "B", parent: "front", edge }], dimensions: "none" });
+    const a = view(d, "aux:B")!;
+    // přes nárys se nepoloží
+    const f = view(d, "front")!;
+    expect(a.px < f.px + f.w * f.s && f.px < a.px + a.w * a.s && a.py < f.py + f.h * f.s && f.py < a.py + a.h * a.s).toBe(false);
+    expect(a.px).toBeGreaterThanOrEqual(20);
+    expect(a.py).toBeGreaterThanOrEqual(20);
+  });
+
   it("šikmá plocha 30° z hrany v předním pohledu: skutečná délka 69,28 × 40, šipka a POHLED B", () => {
     const shape = wedge();
     // hrana šikmé plochy v předním pohledu (u = x, v = −z)

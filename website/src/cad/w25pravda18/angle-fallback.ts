@@ -24,6 +24,7 @@ const distLine = (p: P2, s: Seg) => {
  * první). Vrací [l1, l2] v souřadnicích pohledu (y dolů) orientované k ostrému úhlu, nebo null.
  */
 export function angleArmsFallback(own: Seg, segs: readonly Seg[], axes: readonly P2[]): [[P2, P2], [P2, P2]] | null {
+  const L = Math.hypot(own.b[0] - own.a[0], own.b[1] - own.a[1]);
   for (const w of axes) {
     let best: { e: Seg; V: P2; d: number } | null = null;
     for (const e of segs) {
@@ -32,7 +33,7 @@ export function angleArmsFallback(own: Seg, segs: readonly Seg[], axes: readonly
       if (!m || !par(m, w)) continue;
       // roh šikmé hrany nejblíž přímce hrany (u společného rohu 0); viditelná hrana má přednost před skrytou
       const V = [own.a, own.b].sort((p, q) => distLine(p, e) - distLine(q, e))[0];
-      const d = distLine(V, e) + (e.hidden ? 1e3 : 0);
+      const d = distLine(V, e) + (e.hidden ? 1.5 * L : 0); // vlna 27: vzdálená viditelná hrana dala vrchol úhlu mimo pohled a ramena přes celý list
       if (!best || d < best.d - 1e-6) best = { e, V, d };
     }
     if (!best) continue;

@@ -60,6 +60,8 @@ export type ApiCmd =
   | SnapCmd
   /** a2 (kolo 4): volby karty Zobrazení – promítání, pozadí, ovládání myši (uloží se do Nastavení jako tlačítko pásu) */
   | { kind: "viewPref"; patch: ViewPrefPatch }
+  /** vlna 27 (VS27-03): odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit); bez volby = výpis stavu */
+  | { kind: "lightView"; cmd: LightCmd }
   /** a2 (kolo 4): filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby = výpis stavu */
   | { kind: "pickFilter"; filter?: PickFilter; through?: boolean }
   /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
@@ -68,6 +70,8 @@ export type ApiCmd =
   | { kind: "catalog"; cmd: CatalogCmd }
   /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
   | SettingsCmd;
+/** co odlehčit: pohyb (jen velké díly), normálie, jen jedna komponenta, vše vypnout */
+export type LightCmd = { what: "status" | "motion" | "std" | "focus" | "off"; on?: boolean; name?: string };
 /** pozadí 3D okna (Zobrazení ▸ Pozadí) */
 export type ViewBg = "auto" | "blue" | "light" | "dark" | "white";
 /** ovládání myši (Zobrazení ▸ Ovládání myši) */
@@ -218,6 +222,10 @@ const SHRINK_HEADS = set("smrštění", "smrsteni", "smrštit", "smrstit", "shri
 const ORTHO_WORDS = set("pravoúhlá", "pravouhla", "pravoúhlé", "pravouhle", "pravoúhlý", "pravouhly", "ortho", "orthographic", "orthogonal", "orthografisch", "orthogonale", "parallel", "parallelprojektion");
 const PERSP_WORDS = set("perspektiva", "perspektivní", "perspektivni", "perspektivu", "perspective", "persp", "perspektive", "perspektivisch");
 const PROJ_FILLER = set("promítání", "promitani", "projekce", "projection", "projektion", "kamera", "camera");
+const LIGHT_HEADS = set("odlehčit", "odlehčené", "lighten", "light-view", "entlasten");
+const LIGHT_MOTION = set("pohyb", "otáčení", "motion", "rotation", "bewegung", "drehen");
+const LIGHT_STD = set("normálie", "standard", "standards", "fasteners", "normteile");
+const LIGHT_ONLY = set("jen", "only", "nur");
 const BG_HEADS = set("pozadí", "pozadi", "background", "hintergrund");
 const BG_WORDS: [Set<string>, ViewBg][] = [
   [set("motiv", "motivu", "auto", "automaticky", "theme", "motif", "thema"), "auto"],
@@ -492,6 +500,15 @@ function parseViewPref(rest: string[]): ApiCmd | null {
   if (!w.length) return null;
   if (w.length === 1 && ORTHO_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: true } };
   if (w.length === 1 && PERSP_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: false } };
+  if (LIGHT_HEADS.has(w[0])) {
+    const [, a, b] = w;
+    if (!a) return { kind: "lightView", cmd: { what: "status" } };
+    if (w.length === 2 && (OFF_WORDS.has(a) || a === "zrusit")) return { kind: "lightView", cmd: { what: "off" } };
+    if (LIGHT_ONLY.has(a) && b) return { kind: "lightView", cmd: { what: "focus", name: rest.slice(rest.findIndex((x) => foldWord(x) === a) + 1).join(" ").replace(/^["„“”']+|["„“”']+$/g, "") } };
+    const what = LIGHT_MOTION.has(a) ? "motion" : LIGHT_STD.has(a) ? "std" : null;
+    if (what && w.length <= 3 && (!b || ON_WORDS.has(b) || OFF_WORDS.has(b))) return { kind: "lightView", cmd: { what, on: !b || ON_WORDS.has(b) } };
+    throw new Error(tr("zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen \"název\" nebo #číslo, vyp"));
+  }
   if (BG_HEADS.has(w[0])) {
     const opts = w.slice(1);
     const hit = BG_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));

@@ -21,7 +21,7 @@ import type { PlaneDef, Ref } from "./refs";
 import type { CadDoc, ComponentSource, ExportFormat, Feature, Vec3 } from "./types";
 import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
-import { fatalKernelText } from "./kernel-errors";
+import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -71,6 +71,8 @@ export class CadCancelled extends Error {
     this.name = "CadCancelled";
   }
 }
+/** jádro se nestáhlo (výpadek sítě při načítání) – po obnovení připojení stačí zkusit znovu */
+export class CadKernelOffline extends Error {}
 export const isCancelled = (e: unknown): e is CadCancelled => e instanceof CadCancelled;
 
 /** nejvíc dat dílů ze souboru v jednom požadavku na jádro (strop haldy WASM je 4 GB) */
@@ -145,8 +147,10 @@ export function makeKernelClient(t: KernelTransport) {
     inst = null;
     emitProgress(null);
     perfMark("kernel.crash", 0, { error: raw.slice(0, 160) });
-    for (const p of waiting) p.reject(new Error(text));
-    for (const l of restartListeners) l(text, raw);
+    // první start bez sítě: nic se „nespustilo znovu“, stav ukáže okno (chyba požadavku `init`)
+    const start = isKernelLoadError(raw) && waiting.some((p) => p.op === "init");
+    for (const p of waiting) p.reject(start ? new CadKernelOffline(text) : new Error(text));
+    if (!start) for (const l of restartListeners) l(text, raw);
   }
 
   function onMessage(m: KernelMsg) {
@@ -172,6 +176,7 @@ export function makeKernelClient(t: KernelTransport) {
   }
 
   function onError(message: string) {
+    if (isKernelLoadError(message)) return crashed(message);
     // nezachycená chyba v jádře: před prvním načtením = jádro se nenačetlo, později = pád (jádro se spustí znovu)
     if (generation > 1 || pending.size > 1 || [...pending.values()].some((p) => p.op !== "init" && p.op !== "lang")) return crashed(message || "worker error");
     for (const p of pending.values()) p.reject(new Error(tr("CAD jádro se nepodařilo načíst: ") + (message || "")));
@@ -384,6 +389,16 @@ export function makeKernelClient(t: KernelTransport) {
       inst?.terminate();
       inst = null;
       for (const p of waiting) p.reject(new CadCancelled());
+    },
+    /**
+     * Vymění nečinné jádro za nové: paměť WASM jen roste, po velké sestavě by jádro drželo stovky MB až do zavření okna. Zdroje
+     * dílů zná klient, přesné těleso si nové jádro postaví samo. Když jádro něco počítá, nestane se nic (false).
+     */
+    recycle: (): boolean => {
+      if (t.cancellable === false || !inst || pending.size) return false;
+      inst.terminate();
+      inst = null;
+      return true;
     },
     interference: (doc: CadDoc, opts?: ClashOpts) => call({ op: "interference", doc, ...(opts ? { opts } : {}) }),
     /** přesná obálka sestavy z těles listových dílů v jejich umístění (OCCT, ne síť) – řádek „Sestava: … obálka“ ve stavu */

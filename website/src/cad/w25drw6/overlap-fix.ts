@@ -31,8 +31,9 @@ export async function withSheetIds(ov: SheetOverlaps, stored: readonly Ann[]): P
   if (!ids.size) return ov;
   let changed = false;
   const hits = ov.hits.map((h) => {
-    if (h.kind !== "text-dim") return h;
-    const what = h.what.replace(/(\S+)$/, (m) => {
+    if (!["text-dim", "text-ext", "mark-dim", "dim-view"].includes(h.kind)) return h;
+    // číslo kóty stojí na konci nálezu, u „kóta <id> × pohled“ (vlna 27) před křížkem
+    const what = h.what.replace(/(\S+)(?=$| × )/g, (m) => {
       const r = ids.get(m);
       if (!r) return m;
       changed = true;

@@ -25,11 +25,14 @@ const names = (src: string) => [...src.replace(/[!=]==\s*"[^"]*"/g, "").matchAll
 
 /** Táž funkce na více místech (pás, kontextová nabídka, paleta příkazů, úvodní obrazovka, skica × 2D výkres). */
 const SAME: Record<string, string[]> = {
+  "weld-symbol": ['"asmWeld"', '"weld"'],
   openTab: ['"osubTab"', '"ownTab"', '"openPart"', '"open"'],
   fileRefresh: ['"update"', '"upd"', '"files"'],
   "fmt-step": ['"load"', '"swap"', '"step"'],
   showComp: ['"hide"', '"hd"', '"v-show"', '"b-eye"'],
-  hideComp: ['"hide"', '"hd"', '"b-eye"'],
+  hideComp: ['"hide"', '"hd"', '"b-eye"', '"lv-std"'],
+  isolate: ['"iso"', '"lv-focus"'],
+  asmLight: ['"light"', '"lv-motion"', '"lv-ask"'], // vlna 27: volby téže nabídky Odlehčit
   trash: ['"del"', '"delete"', '"f-del"'],
   colorReset: ['"c-reset"', '"reset"'],
   props: ['"props"', '"inspect"', '"pr"'],
@@ -78,7 +81,7 @@ const SAME: Record<string, string[]> = {
   shareOpen: ['"p.sharecode"', '"sharecode"'],
   liveStart: ['"p.livestart"', '"live-start"'],
   liveJoin: ['"p.livejoin"', '"live-join"'],
-  asmCache: ['"p.cloud"', '"cloud"'],
+  asmCache: ['"lv-disk"', '"p.cloud"', '"cloud"'],
   terminal: ['"p.agent"', '"agent"', '"agent-run"'],
   hintTags: ['"p.hints"', '"hints"'],
   new2d: ['"new2d"', '"draft"'],

@@ -1,0 +1,1300 @@
+/* Okna, kostka a lišta zobrazení (vlna 27, OK27). Barvy z logomanuálu: antracit #272425, šedá #6C6D6F, červená #E03930. */
+
+html[data-mncad-theme] {
+  --cad-okno: #ffffff;
+  --cad-okno-head: #f6f5f5;
+  --cad-okno-line: #d3cfd0;
+  --cad-okno-soft: #e7e4e5;
+  --cad-okno-ink: #272425;
+  --cad-okno-ink2: #5a5859;
+  --cad-okno-hover: #eeecec;
+  --cad-okno-on: #ecebeb;
+}
+html[data-mncad-theme="dark"] {
+  --cad-okno: #211f20;
+  --cad-okno-head: #292728;
+  --cad-okno-line: #474345;
+  --cad-okno-soft: #363334;
+  --cad-okno-ink: #ecebeb;
+  --cad-okno-ink2: #b9b4b6;
+  --cad-okno-hover: #323031;
+  --cad-okno-on: #3b3839;
+}
+
+/* ── okno příkazu ── */
+.cad-okno {
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  background: var(--cad-okno);
+}
+@media (min-width: 640px) {
+  .cad-okno {
+    position: absolute;
+    left: 60px;
+    top: 12px;
+    width: 320px;
+    max-height: calc(100% - 24px);
+    border: 1px solid var(--cad-okno-line);
+    border-radius: 12px;
+    box-shadow: var(--cad-pop);
+    overflow: hidden;
+  }
+  .cad-okno [data-sheet-grip] {
+    cursor: move;
+    user-select: none;
+  }
+  .cad-okno[data-command-window="free"] {
+    left: var(--win-x);
+    top: var(--win-y);
+    z-index: 31;
+    max-height: calc(100% - var(--win-y) - 8px);
+  }
+}
+@media (min-width: 1024px) {
+  /* domácí místo: sloupec hned za stromem historie; v dokumentu zůstává za kreslicí plochou kvůli pořadí klávesou Tab */
+  .cad-okno[data-command-window="home"] {
+    position: static;
+    order: -1;
+    flex-shrink: 0;
+    max-height: none;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 639px) {
+  .cad-okno {
+    position: absolute;
+    inset: auto 0 0;
+    max-height: min(58vh, 66%);
+    border-top: 1px solid var(--cad-okno-line);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px -8px rgb(39 36 37 / 0.35);
+  }
+}
+@media (min-width: 1024px) {
+  .cad-okno[data-command-window="home"][data-over] {
+    position: absolute;
+    left: 270px;
+    top: 0;
+    max-height: 100%;
+    border-width: 0 1px 1px 0;
+    border-radius: 0 0 12px 0;
+    box-shadow: var(--cad-pop);
+  }
+}
+/* ── pohledová kostka ── */
+.cad-cube-face:hover {
+  background: var(--cad-cube);
+  border-color: var(--cad-cube-line);
+}
+.cad-cube-cell.is-hot {
+  background: #c92e26;
+}
+.cad-cube-cell:focus-visible {
+  outline: 2px solid #c92e26;
+  outline-offset: -2px;
+}
+.cad-cube-label {
+  color: var(--cad-cube-ink);
+}
+.cad-cube-label.is-hot {
+  color: #fff;
+}
+.cad-cube-btn {
+  color: var(--cad-cube-ink);
+  opacity: 0.72;
+  transition: background-color 0.12s, color 0.12s, opacity 0.12s;
+}
+.cad-cube-btn:hover,
+.cad-cube-btn:focus-visible {
+  opacity: 1;
+  background: #c92e26;
+  color: #fff;
+}
+
+/* ── volba velkými obrázky (filtr, operace, druh díry…) ── */
+.cad-volby {
+  display: flex;
+  gap: 4px;
+}
+.cad-volba {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 5px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--cad-okno-ink2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+.cad-volba:hover {
+  background: var(--cad-okno-hover);
+  color: var(--cad-okno-ink);
+}
+.cad-volba[aria-pressed="true"] {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno-on);
+  color: var(--cad-okno-ink);
+  font-weight: 700;
+}
+.cad-zamek {
+  color: var(--cad-okno-ink2);
+}
+.cad-zamek:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-zamek[aria-pressed="true"] {
+  color: #c92e26;
+}
+html[data-mncad-theme="dark"] .cad-zamek[aria-pressed="true"] {
+  color: #ff8a80;
+}
+
+/* ── společný základ oken ── */
+.cad-okno,
+.cad-okno-telo {
+  --cad-okno-red: #c92e26;
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-size: 13px;
+}
+html[data-mncad-theme="dark"] .cad-okno,
+html[data-mncad-theme="dark"] .cad-okno-telo {
+  --cad-okno-red: #ff8a80;
+}
+.cad-okno-hlava {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--cad-okno-soft);
+  background: var(--cad-okno-head);
+}
+.cad-okno-titul {
+  min-width: 0;
+  flex: 1;
+  color: var(--cad-okno-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.cad-okno-jmeno {
+  display: block;
+  width: 100%;
+  margin-left: -5px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cad-okno-ink2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  outline: none;
+}
+input.cad-okno-jmeno:hover {
+  border-color: var(--cad-okno-line);
+}
+input.cad-okno-jmeno:focus {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+}
+.cad-okno-btn {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--cad-okno-ink2);
+}
+.cad-okno-btn:hover,
+.cad-okno-btn[aria-pressed="true"] {
+  background: var(--cad-okno-hover);
+  color: var(--cad-okno-ink);
+}
+.cad-okno-pata {
+  display: flex;
+  flex-shrink: 0;
+  order: 2;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--cad-okno-soft);
+  background: var(--cad-okno-head);
+}
+.cad-stav {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 4px 0;
+}
+.cad-okno-ok,
+.cad-okno-hlavni {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #15803d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cad-okno-ok:hover {
+  background: #126a33;
+}
+.cad-okno-ok[aria-disabled="true"] {
+  background: var(--cad-okno-soft);
+  color: var(--cad-okno-ink2);
+}
+.cad-okno-hlavni {
+  flex: 1;
+  background: #c92e26;
+}
+.cad-okno-hlavni:hover {
+  background: #a9241d;
+}
+.cad-okno-hlavni:disabled {
+  background: var(--cad-okno-soft);
+  color: var(--cad-okno-ink2);
+}
+.cad-okno-storno {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 8px;
+  background: var(--cad-okno);
+  font-size: 14px;
+  font-weight: 500;
+}
+.cad-okno-storno:hover {
+  background: var(--cad-okno-hover);
+}
+
+/* panel nad modelem */
+.cad-panel {
+  position: absolute;
+  z-index: 20;
+  left: var(--win-x);
+  top: var(--win-y);
+  display: flex;
+  flex-direction: column;
+  width: min(var(--win-w), calc(100% - 16px));
+  max-height: min(calc(100% - var(--win-y) - 8px), var(--win-h, 100%));
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 12px;
+  box-shadow: var(--cad-pop);
+  overflow: hidden;
+}
+.cad-panel .cad-okno-hlava {
+  min-height: 46px;
+  cursor: move;
+  user-select: none;
+}
+.cad-panel-pata {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--cad-okno-soft);
+  background: var(--cad-okno-head);
+}
+.cad-panel-obsah {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 12px;
+}
+.cad-panel-obsah > * {
+  max-height: none;
+}
+.cad-dialog-pozadi {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+  background: rgb(27 25 26 / 0.45);
+}
+.cad-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-height: 88vh;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 14px;
+  box-shadow: var(--cad-pop);
+  overflow: hidden;
+}
+.cad-dialog-obsah {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* údaj: popisek – hodnota */
+.cad-radek {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cad-okno-soft);
+}
+.cad-radek:last-child {
+  border-bottom: 0;
+}
+.cad-radek > :first-child {
+  flex-shrink: 0;
+  color: var(--cad-okno-ink2);
+}
+.cad-radek > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 500;
+}
+.cad-radek[data-strong] > :last-child {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* popisky a pole v oknech: čitelně, bez verzálek */
+:is(.cad-okno, .cad-okno-telo) .uppercase {
+  color: var(--cad-okno-ink2);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cad-okno :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .cad-okno-jmeno), select),
+.cad-panel [data-num-formula] {
+  min-height: 36px;
+  font-size: 14px;
+}
+:is(.cad-okno, .cad-okno-telo) [data-num-formula],
+.cad-okno input.font-mono:not([type="checkbox"], .cad-okno-jmeno) {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+:is(.cad-okno, .cad-okno-telo) [data-num-unit],
+:is(.cad-okno, .cad-okno-telo) [data-num-box] > span:last-child {
+  color: var(--cad-okno-ink2);
+  font-family: inherit;
+  font-size: 13px;
+}
+:is(.cad-okno, .cad-okno-telo) :is(input[type="checkbox"], input[type="radio"]) {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+/* pole se vždy vejdou na šířku (fieldset jinak drží šířku svého nejdelšího řádku) */
+:is(.cad-okno, .cad-okno-telo) :is(fieldset, .grid > *, .flex > input, .flex > select) {
+  min-width: 0;
+}
+
+/* přepínač s textem */
+.cad-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--cad-okno-soft);
+}
+.cad-seg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+}
+.cad-seg-btn {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 6px;
+  border-radius: 7px;
+  color: var(--cad-okno-ink2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cad-seg-sm {
+  padding: 4px 6px;
+  font-size: 12.5px;
+}
+.cad-seg-btn:hover {
+  color: var(--cad-okno-ink);
+}
+.cad-seg-btn:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+html[data-mncad-theme="dark"] .cad-seg-btn:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: #57524f;
+}
+.cad-volby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
+}
+.cad-volba-dalsi {
+  position: relative;
+}
+.cad-volba-dalsi[data-on] {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno-on);
+  color: var(--cad-okno-ink);
+  font-weight: 700;
+}
+.cad-okno .cad-volba-dalsi select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.cad-volba-dalsi:focus-within {
+  outline: 2px solid var(--cad-okno-red);
+}
+
+/* rozbalovací oddíl */
+.cad-oddil {
+  border-top: 1px solid var(--cad-okno-soft);
+}
+.cad-oddil > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  color: var(--cad-okno-ink);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.cad-oddil > summary::-webkit-details-marker {
+  display: none;
+}
+.cad-oddil > summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border: solid var(--cad-okno-ink2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.12s;
+}
+.cad-oddil[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* vybrané plochy a hrany */
+.cad-vyber {
+  padding: 10px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 10px;
+}
+.cad-vyber[data-empty] {
+  border: 2px dashed var(--cad-okno-red);
+}
+.cad-stitky {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cad-stitek {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 99px;
+  background: var(--cad-okno-on);
+  color: var(--cad-okno-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+button.cad-stitek {
+  padding-right: 9px;
+}
+.cad-stitek > button {
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  color: var(--cad-okno-ink2);
+  font-size: 15px;
+  line-height: 1;
+}
+.cad-stitek > button:hover {
+  background: #c92e26;
+  color: #fff;
+}
+.cad-tise {
+  color: var(--cad-okno-ink2);
+  font-weight: 400;
+}
+
+/* vysvětlivky */
+.cad-info {
+  display: flex;
+  gap: 7px;
+  color: var(--cad-okno-ink2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.cad-info > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cad-info.is-open > span {
+  white-space: normal;
+}
+.cad-info > i,
+.cad-proc > button {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid currentColor;
+  border-radius: 99px;
+  color: var(--cad-okno-ink2);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+.cad-proc {
+  position: relative;
+}
+.cad-proc > span {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 40;
+  width: max-content;
+  max-width: 230px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #272425;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: var(--cad-pop);
+  visibility: hidden;
+  opacity: 0;
+}
+html[data-mncad-theme="dark"] .cad-proc > span {
+  background: #ecebeb;
+  color: #272425;
+}
+.cad-proc:hover > span,
+.cad-proc[data-on] > span {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* telefon: spodní list, prvky pod prst */
+@media (max-width: 639px) {
+  .cad-panel {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: min(52vh, 58%);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px -8px rgb(39 36 37 / 0.35);
+  }
+  .cad-okno-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .cad-okno-ok,
+  .cad-okno-hlavni,
+  .cad-okno-storno,
+  :is(.cad-okno, .cad-okno-telo) :is(.cad-btn, .cad-seg-btn, .cad-oddil > summary) {
+    min-height: 44px;
+  }
+  .cad-okno :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .cad-okno-jmeno), select),
+  :is(.cad-panel, .cad-dialog) :is([data-num-formula], select) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .cad-stitek {
+    min-height: 44px;
+  }
+  .cad-stitek > button {
+    width: 44px;
+    height: 44px;
+  }
+  .cad-dialog-pozadi {
+    padding: 0;
+    place-items: end center;
+  }
+  .cad-dialog {
+    max-width: none;
+    max-height: 92vh;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .cad-dialog-obsah {
+    padding: 12px;
+  }
+}
+
+/* ── lišta zobrazení nad modelem ── */
+.cad-vis-kde {
+  position: absolute;
+  inset: 6px 0 auto;
+  z-index: 19;
+  display: flex;
+  justify-content: center;
+  /* v úzkém okně uhne kostce vpravo */
+  padding: 0 clamp(0px, calc((760px - 100%) * 99), 176px) 0 12px;
+  pointer-events: none;
+}
+.cad-vis {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 11px;
+  background: var(--cad-okno);
+  box-shadow: 0 2px 8px -2px rgb(39 36 37 / 0.35);
+  pointer-events: auto;
+}
+.cad-vis-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 8px;
+  color: var(--cad-okno-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cad-vis-btn:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-vis-btn[aria-pressed="true"] {
+  background: var(--cad-okno-on);
+  box-shadow: inset 0 0 0 1px var(--cad-okno-ink2);
+}
+.cad-vis-btn:disabled {
+  opacity: 0.4;
+}
+.cad-vis-sipka {
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0 1px;
+  border: solid var(--cad-okno-ink2);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+.cad-vis-sipka.is-up {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.cad-vis-vzorek {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--cad-okno);
+  border-radius: 99px;
+  box-shadow: 0 0 0 1px var(--cad-okno-ink2);
+}
+.cad-vis-cara {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--cad-okno-line);
+}
+.cad-vis-zamek {
+  width: 30px;
+  height: 36px;
+}
+@media (max-width: 1023px) {
+  .cad-vis-text {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .cad-vis-kde {
+    inset: 12px auto auto 60px;
+    padding: 0;
+  }
+  .cad-vis {
+    flex-wrap: wrap;
+    max-width: 148px;
+  }
+  .cad-vis-btn,
+  .cad-vis-zamek {
+    width: 46px;
+    height: 44px;
+  }
+  .cad-vis-cara,
+  .cad-vis-btn .cad-vis-sipka:not(.is-up) {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .cad-okno .sm\:hidden {
+    display: none;
+  }
+}
+/* průběh výpočtu dole uprostřed nesmí zakrýt OK v okně u stromu */
+@media (min-width: 1024px) {
+  html[data-cad-okno] [data-compute],
+  html[data-cad-okno] [data-run-wait] {
+    left: calc(50% + 295px);
+    max-width: calc(100vw - 620px);
+  }
+}
+@media (max-width: 639px) {
+  .cad-okno.max-sm\:hidden,
+  .cad-okno .max-sm\:hidden {
+    display: none;
+  }
+}
+
+.cad-volby + .cad-radek {
+  margin-top: 8px;
+}
+
+/* menší okna, hlášky a štítky: stejný povrch, okraj a stín jako ostatní okna (umístění a šířku si drží samy) */
+.cad-okno-telo.cad-male {
+  border-color: var(--cad-okno-line);
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  box-shadow: var(--cad-pop);
+}
+@media (min-width: 640px) {
+  .cad-okno-telo.cad-male {
+    border-radius: 12px;
+  }
+}
+.cad-okno-ok.cad-okno-pozor {
+  background: #c92e26;
+}
+.cad-okno-ok.cad-okno-pozor:hover {
+  background: #a9241d;
+}
+
+/* ── výkres: pás nástrojů a okno vybraného pohledu / značky (vlna 27, VM27-09) ── */
+.cad-dw-strip,
+.cad-dw-nastroj {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.cad-dw-strip {
+  flex-shrink: 0;
+  height: 36px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--cad-okno-line);
+  scrollbar-width: none;
+}
+.cad-dw-strip p {
+  font-size: 12.5px;
+}
+@media (max-width: 1023px) {
+  .cad-dw-strip > p:only-child {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+.cad-dw-hotovo {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: #15803d;
+  color: #fff;
+  font-weight: 700;
+}
+.cad-dw-okno {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  max-height: 80%;
+  border-right: 1px solid var(--cad-okno-line);
+  border-bottom: 3px solid var(--cad-okno-red);
+}
+.cad-dw-dlazdice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 4px;
+}
+.cad-dw-dlazdice > .cad-volba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 2px;
+  gap: 1px;
+}
+.cad-dw-dlazdice > .cad-volba > span:last-child {
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+.cad-dw-radek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 6px;
+}
+.cad-dw-radek > span {
+  color: var(--cad-okno-ink2);
+  font-size: 12.5px;
+}
+.cad-dw-radek > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.cad-dw-radek-pod {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.cad-dw-radek-pod > div {
+  display: block;
+}
+.cad-dw-pole {
+  min-height: 30px;
+  padding: 2px 6px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-size: 13px;
+}
+.cad-dw-sipka {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.cad-dw-sipka:hover,
+.cad-dw-akce:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-dw-akce-rada {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+.cad-dw-akce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cad-dw-akce.is-danger {
+  color: var(--cad-okno-red);
+}
+.cad-dw-znamenko {
+  width: 34px;
+  min-height: 32px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cad-dw-znamenko[aria-pressed="true"] {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno-on);
+}
+.cad-dw-hodnota {
+  flex: 1;
+  font-size: 20px;
+}
+.cad-dw-hodnota + .cad-dw-akce {
+  width: auto;
+}
+.cad-dw-zaskrt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.cad-dw-chyba {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #fdeceb;
+  color: #a3211b;
+  font-size: 12.5px;
+}
+html[data-mncad-theme="dark"] .cad-dw-chyba {
+  background: #4a2422;
+  color: #ffb4ab;
+}
+.cad-dw-chyba button {
+  margin-left: 8px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.cad-dw-obr {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  gap: 1px;
+}
+.cad-dw-obr b {
+  font-size: 14px;
+}
+.cad-dw-obr i {
+  display: flex;
+  flex-direction: column;
+  font-size: 9px;
+  line-height: 1.05;
+}
+.cad-dw-obr em {
+  font-style: normal;
+}
+.cad-tise {
+  color: var(--cad-okno-ink2);
+  font-size: 12px;
+}
+@media (max-width: 639px) {
+  .cad-dw-strip {
+    height: 40px;
+  }
+  .cad-dw-hotovo {
+    min-height: 36px;
+  }
+  .cad-dw-pole,
+  .cad-dw-sipka,
+  .cad-dw-akce,
+  .cad-dw-znamenko,
+  .cad-dw-zaskrt,
+  .cad-dw-dlazdice > .cad-volba {
+    min-height: 44px;
+  }
+  .cad-dw-znamenko {
+    width: 44px;
+  }
+}
+
+/* náhled bez WebGL má vlastní tlačítka nahoře – o řádek níž, pod lištu zobrazení */
+html[data-cad-vis] [data-soft-toolbar] {
+  top: 56px;
+}
+/* a jeho upozornění uhne otevřenému panelu (řez, měření) vlevo */
+@media (min-width: 1024px) {
+  html[data-cad-panel] [data-soft-note] {
+    left: 330px;
+  }
+}
+/* telefon: 3D obraz končí nad spodním listem (výšku hlásí useSheetInset); hlavička listu na jeden řádek, ať zbude místo na model */
+@media (max-width: 639px) {
+  .cad-obraz {
+    bottom: var(--cad-list, 0px);
+  }
+  /* nad listem je místa málo: kostka uhne modelu zmenšením */
+  html[data-cad-list] [data-viewcube] {
+    transform: scale(0.68);
+    transform-origin: 100% 0;
+  }
+  /* zmenšená tlačítka kolem kostky mají dál plochu pro prst 44 px */
+  html[data-cad-list] [data-viewcube] .cad-cube-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50%;
+    width: 65px;
+    height: 65px;
+    transform: translate(-50%, -50%);
+  }
+  .cad-okno .cad-stav.h-\[3\.75rem\] {
+    height: 42px;
+  }
+  /* klidný stav („v pořádku“, „náhled ukazuje model před prvkem“) na telefonu místo nebere – patří rozměrům; hláška si vezme
+     svou výšku zdola, pole nahoře se neposunou */
+  .cad-okno .cad-stav:is([data-form-status="ok"], [data-form-status="pending"]):not(:has([data-form-ok-wait])) {
+    display: none;
+  }
+  /* výstraha a chyba (i s tlačítkem nápravy) musí být čitelná celá; OK je pod ní a nehne se */
+  .cad-okno .cad-stav.h-\[3\.75rem\]:is([data-form-status="warning"], [data-form-status="error"]) {
+    height: auto;
+    min-height: 42px;
+    max-height: 96px;
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-titul {
+    flex: 0 1 auto;
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-jmeno {
+    flex: 1 1 44px;
+    width: 44px;
+    min-width: 44px;
+    margin: 0;
+  }
+}
+/* lišta kláves pro vzorec (telefon, w26pohyb/num-keys) nesmí zakrýt patičku s OK */
+@media (max-width: 639px) {
+  /* klepnutí na OK zavře klávesy hned při dotyku: list se vrátí dolů až po něm, jinak by tlačítko ujelo pod prstem */
+  .cad-dialog-pozadi,
+  .cad-okno,
+  .cad-panel {
+    transition: padding-bottom 0s 0.6s, bottom 0s 0.6s;
+  }
+  html[data-cad-klavesy] :is(.cad-dialog-pozadi, .cad-okno, .cad-panel) {
+    transition-delay: 0s;
+  }
+  html[data-cad-klavesy] .cad-dialog-pozadi {
+    padding-bottom: 57px;
+  }
+  html[data-cad-klavesy] .cad-okno,
+  html[data-cad-klavesy] .cad-panel {
+    bottom: 14px;
+  }
+}
+/* telefon: nízké okno = hlavička a patička, obsah až po rozbalení; hláška stojí nad listem a nápovědě ustoupí */
+@media (max-width: 639px) {
+  .cad-okno[data-low] > .overflow-y-auto:not(:has([data-vystraha], [role="alert"])) {
+    display: none;
+  }
+  /* nízké okno: z obsahu zůstanou jen chyby a varování i s tlačítky, která k nim patří */
+  .cad-okno[data-low] > .overflow-y-auto {
+    max-height: 32vh;
+    padding: 8px 12px;
+  }
+  .cad-okno[data-low] > .overflow-y-auto :not([data-vystraha], [role="alert"], :is([data-vystraha], [role="alert"]) *, :has([data-vystraha], [role="alert"])) {
+    display: none;
+  }
+  .cad-hlaska {
+    width: max-content;
+    max-width: calc(100% - 24px);
+  }
+  html[data-cad-list] .cad-hlaska {
+    bottom: calc(var(--cad-list) + 10px);
+  }
+  html[data-cad-tip] .cad-hlaska {
+    opacity: 0;
+  }
+}
+/* krátká hláška je jen text – nesmí vzít klik tomu, co je pod ní */
+.cad-hlaska[data-toast] {
+  pointer-events: none;
+}
+/* lišta přehrávání pohybu (dole nad modelem): panely končí nad ní, okno příkazu jí uhne stranou, na telefonu stojí nad listem */
+@media (min-width: 640px) {
+  html[data-cad-prehravac] .cad-panel {
+    max-height: min(calc(100% - var(--win-y) - var(--cad-prehravac, 78px) - 20px), var(--win-h, 100%));
+  }
+}
+@media (min-width: 1024px) {
+  html[data-cad-okno-nad] [data-motion-player] {
+    left: calc(50% + 160px);
+    width: min(860px, calc(100% - 344px));
+  }
+}
+@media (max-width: 639px) {
+  html[data-cad-list] [data-motion-player] {
+    bottom: calc(var(--cad-list) + 8px);
+  }
+}
+/* telefon: pruh s ovládáním (přesun tělesa, počet kusů) stojí nad spodním listem, ne přes kostku a model */
+@media (max-width: 639px) {
+  .cad-pruh.cad-pruh {
+    top: auto;
+    bottom: 8px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+  }
+  html[data-cad-list] .cad-pruh.cad-pruh {
+    bottom: calc(var(--cad-list) + 8px);
+  }
+  .cad-pruh button {
+    white-space: nowrap;
+  }
+  /* při přesunu tělesa stojí nad listem ještě pruh s „Hotovo“: list ustoupí, ať pruh nezakryje kostku pohledů */
+  html:has([data-gizmo-bar]) .cad-okno {
+    max-height: min(58vh, 62%);
+  }
+}
+/* velké okno s náhledem (2D výkres) */
+.cad-okno-velke {
+  border: 1px solid var(--cad-okno-line);
+  box-shadow: var(--cad-pop);
+}
+.cad-okno-velke > .cad-okno-hlava {
+  flex-shrink: 0;
+}
+/* sbalený panel: jen hlavička (jiné okno potřebovalo jeho místo) */
+.cad-panel[data-mini] > :is(.cad-panel-obsah, .cad-panel-pata) {
+  display: none;
+}
+/* telefon: vidět je jediný list, ostatní otevřená okna jsou záložky v jeho hlavičce (sheet-tabs.tsx) */
+@media (max-width: 639px) {
+  .cad-okno[data-list-zakryty],
+  .cad-panel[data-list-zakryty] {
+    display: none;
+  }
+  .cad-listy {
+    display: flex;
+    flex-shrink: 0;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--cad-okno-soft);
+  }
+  .cad-listy::-webkit-scrollbar {
+    display: none;
+  }
+  .cad-okno > .cad-listy {
+    padding: 0 8px;
+  }
+  .cad-okno-hlava[data-zalozky] {
+    align-items: stretch;
+    gap: 0;
+    padding: 0 4px 0 8px;
+    background: var(--cad-okno-soft);
+  }
+  .cad-okno-hlava[data-zalozky] > .cad-listy {
+    flex: 1;
+  }
+  .cad-okno-hlava[data-zalozky] > :is(.cad-okno-ikona, .cad-okno-titul) {
+    display: none;
+  }
+  .cad-okno-hlava[data-zalozky] > button {
+    align-self: center;
+  }
+  .cad-list-zal {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 44px;
+    max-width: 210px;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 0 12px 0 8px;
+    border-radius: 10px 10px 0 0;
+    color: var(--cad-okno-ink2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .cad-list-nazev {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cad-list-zal[aria-selected="true"] {
+    background: var(--cad-okno);
+    color: var(--cad-okno-ink);
+    font-weight: 700;
+    box-shadow: inset 0 3px 0 #c92e26;
+  }
+}
+/* telefon: i vnitřní ovládání oken má plochu pro prst (naměřeno 27. 12. na všech oknech) */
+@media (max-width: 639px) {
+  :is(.cad-okno, .cad-okno-telo) :is(button, summary, select) {
+    min-height: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) :is(select, .cad-seg-btn, .cad-stitek > button, .cad-okno-jmeno) {
+    min-width: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) input[type="range"] {
+    height: 44px;
+  }
+  .cad-dialog a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+html[data-mncad-theme="dark"] body [data-bom-notes] {
+  color: #e9b44c !important;
+}
+/* rozbalovací pole bez vlastní barvy by dostalo šedou od prohlížeče */
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) select {
+  background-color: var(--cad-okno);
+}
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].text-\[\#0e7490\] {
+  color: #5fd0ec !important;
+}
+/* značka chyby / varování ve sbalené hlavičce a na záložce listu */
+.cad-znacka {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cad-znacka[data-okno-znacka="chyba"] {
+  background: #c92e26;
+}
+/* telefon: při klepání do modelu je formulář sbalený – chyba a varování prvku zůstanou vidět */
+@media (max-width: 639px) {
+  .cad-okno .cad-stav.max-sm\:hidden:has([data-vystraha]) {
+    display: block;
+  }
+}

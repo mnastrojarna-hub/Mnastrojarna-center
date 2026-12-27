@@ -35,6 +35,7 @@ Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 12000 mm³ · těleso platné – 30 × 40 × 10 mm, new, roh [0; 0; 0]
 === run 3 ===
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
+Změna modelu na listu (1): 60 → 30 – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (3, z toho vygenerovaných 3):
   přední: 30 · 10
@@ -87,6 +88,7 @@ Prvky:
 === run 4 ===
 → list „List 1“ vydán jako rev. B z modelu r·? (?.?.????) · do tabulky revizí přidána revize B „změna modelu r·? → r·?“ – výsledek po vyhodnocení listu níže
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
+Změna modelu na listu (1): 60 → 30 – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (3, z toho vygenerovaných 3):
   přední: 30 · 10

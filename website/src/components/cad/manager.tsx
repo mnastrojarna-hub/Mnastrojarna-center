@@ -77,6 +77,7 @@ export function Manager({
   bodyHidden,
   onToggleBody,
   onMarkProfile,
+  onShowInDrawing,
   onRoll,
   busy,
 }: {
@@ -90,6 +91,8 @@ export function Manager({
   busy?: boolean;
   /** „Označit profil jako funkční“ u skici / prvku ze skici (vlna 22, bod 18 – kolo 7b): text `funkční profil "…"` přes engine */
   onMarkProfile?: (f: Feature) => void;
+  /** vlna 27 (VM27-08): vybrat na výkrese kóty, které prvek řídí */
+  onShowInDrawing?: (f: Feature) => void;
   /** řízená záložka (bez ní si ji správce drží sám) */
   tab?: Tab;
   onTab?: (t: Tab) => void;
@@ -233,6 +236,7 @@ export function Manager({
     { id: "rename", label: tr("Přejmenovat"), icon: "rename", onClick: () => setRenaming(f.id) },
     { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "suppress", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
     ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "functional" as const, onClick: () => onMarkProfile(f) }] : []),
+    ...(onShowInDrawing ? [{ id: "in-drw", label: tr("Ukázat na výkrese"), icon: "drawing" as const, onClick: () => onShowInDrawing(f) }] : []),
     { id: "dup", label: tr("Duplikovat"), icon: "duplicate", onClick: () => {
       const i = doc.features.findIndex((x) => x.id === f.id);
       const copy = { ...structuredClone(f), id: uid(), name: `${f.name} (kopie)` } as Feature;

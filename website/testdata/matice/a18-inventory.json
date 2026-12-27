@@ -862,7 +862,7 @@
   "výkres značka": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "výkres skryté": {
    "cat": "výkres",
@@ -872,7 +872,7 @@
   "výkres upravit": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "výkres smazat": {
    "cat": "výkres",
@@ -897,7 +897,7 @@
   "výkres detail": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 1
+   "rows": 2
   },
   "výkres model": {
    "cat": "výkres",
@@ -905,6 +905,26 @@
    "rows": 1
   },
   "výkres pohled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres uspořádat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres změny": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres ukázat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres najít": {
    "cat": "výkres",
    "scenarios": [],
    "rows": 1
@@ -1291,6 +1311,11 @@
    "rows": 1
   },
   "zobraz myš": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zobraz odlehčit": {
    "cat": "zobrazení",
    "scenarios": [],
    "rows": 1
@@ -2089,6 +2114,7 @@
   "DIMANGULAR",
   "DIMARC",
   "DIMBASELINE",
+  "DIMBREAK",
   "DIMCONTINUE",
   "DIMDIAMETER",
   "DIMLINEAR",
@@ -2099,6 +2125,7 @@
   "DIMTOL",
   "DIST",
   "DIVIDE",
+  "DLINE",
   "DONUT",
   "DRAWORDER",
   "DSETTINGS",
@@ -2127,6 +2154,7 @@
   "JOIN",
   "LAYDEL",
   "LAYER",
+  "LAYERSTATE",
   "LAYFRZ",
   "LAYISO",
   "LAYLCK",
@@ -2156,11 +2184,14 @@
   "PAGESETUP",
   "PANEL",
   "PASTECLIP",
+  "PDFIMPORT",
   "PEDIT",
   "PERPLINE",
+  "PLATEMASS",
   "PLINE",
   "PLOT",
   "PLOTAREA",
+  "PLOTTABLE",
   "POINT",
   "POLYGON",
   "PROPERTIES",
@@ -2201,11 +2232,13 @@
   "UNITS",
   "USESKETCH",
   "VERIFYPDF",
+  "VIEW",
   "VPLAYER",
   "WBLOCK",
   "WELD",
   "WIPEOUT",
   "XLINE",
+  "XREF",
   "ZOOM"
  ],
  "controls": {
@@ -2775,6 +2808,11 @@
    "cat": "zobrazení",
    "where": "Zobrazení › Styl zobrazení",
    "cmd": "zobraz průhledný"
+  },
+  "light": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera",
+   "cmd": "zobraz odlehčit pohyb"
   },
   "fit": {
    "cat": "zobrazení",
@@ -3513,6 +3551,51 @@
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
    "cmd": "výkres značka středu pohled horní střed 40 0"
+  },
+  "drawing-ws/ann-weld": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka svar koutový a5 pohled přední v 40 0"
+  },
+  "drawing-ws/ann-edge": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka hrana -0,3 pohled přední v 40 0"
+  },
+  "drawing-ws/vt-project": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled promítnout přední vpravo"
+  },
+  "drawing-ws/vt-crop": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled přední výřez 0 0 40 30"
+  },
+  "drawing-ws/vt-dwin": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres detail přední v 45 10 okno 30 20 měřítko 2:1"
+  },
+  "drawing-ws/dw-iso": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled iso směr přední-levý-horní styl stínovaný"
+  },
+  "drawing-ws/dw-section": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez XZ 0"
+  },
+  "drawing-ws/dw-half": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez XZ 0 poloviční"
+  },
+  "drawing-ws/dw-arrange": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres uspořádat"
   },
   "drawing-ws/vt-aux": {
    "cat": "výkres",
@@ -4449,12 +4532,15 @@
   "copy",
   "copy2d",
   "count2d",
+  "ctb2d",
   "cur",
   "cut2d",
+  "dimBreak",
   "dimSpace",
   "dimTol",
   "dist",
   "divide",
+  "dline2d",
   "donut2d",
   "draworder",
   "ellipse",
@@ -4479,6 +4565,7 @@
   "layIso",
   "layMerge",
   "layMove",
+  "layStates",
   "layUniso",
   "lengthen",
   "lfrz",
@@ -4513,6 +4600,7 @@
   "lts",
   "lunl",
   "lwt",
+  "mass2d",
   "matchprop",
   "mcur",
   "meas",
@@ -4527,6 +4615,7 @@
   "pan",
   "paste2d",
   "pdf2d",
+  "pdfLines",
   "pedit",
   "perp2d",
   "photo2d",
@@ -4559,9 +4648,11 @@
   "trim",
   "ungroup2d",
   "use3d",
+  "views2d",
   "weld2d",
   "wipeout",
   "xline",
+  "xref2d",
   "zoomFit",
   "zoomPrev",
   "zoomWin"

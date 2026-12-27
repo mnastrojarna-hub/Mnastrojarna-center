@@ -267,7 +267,7 @@ export function UnderlayPanel(p: {
   const on = "border-[#2563eb] bg-[#dbeafe] text-[#1d4ed8]";
   const scale = u ? pdfScaleLabel(u, (v) => num(v, 3)) : null;
   return (
-    <div data-sketch-underlay className="absolute right-3 top-3 z-20 w-[290px] rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
+    <div data-sketch-underlay className="cad-okno-telo cad-male absolute right-3 top-3 z-20 w-[290px] rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
       <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
         <CadIcon name="layers" tone="file" className="h-4 w-4" />
         {tr("Podklad skici")}
@@ -349,7 +349,7 @@ export function UnderlayPanel(p: {
                   </button>
                 </div>
               )}
-              <button type="button" data-ul-convert disabled={!!p.busy} onClick={p.convert} className="w-full rounded bg-[#2563eb] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40" title={tr("Úsečky, oblouky a křivky stránky PDF se vloží jako entity skici v aktuálním měřítku a poloze podkladu")}>
+              <button type="button" data-ul-convert disabled={!!p.busy} onClick={p.convert} className="w-full rounded bg-[#15803d] px-2.5 py-1 text-[11.5px] font-semibold text-white disabled:opacity-40" title={tr("Úsečky, oblouky a křivky stránky PDF se vloží jako entity skici v aktuálním měřítku a poloze podkladu")}>
                 {tr("Převést čáry na entity skici")}
               </button>
               <label className="flex cursor-pointer items-center gap-1.5 text-[#6b7785]">
@@ -367,7 +367,7 @@ export function UnderlayPanel(p: {
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <button type="button" data-ul-pick disabled={!!p.busy} onClick={p.pick} className={cn(btn, !u && "border-[#2563eb] bg-[#2563eb] font-semibold text-white hover:bg-[#1d4ed8]")}>
+        <button type="button" data-ul-pick disabled={!!p.busy} onClick={p.pick} className={cn(btn, !u && "border-[#15803d] bg-[#15803d] font-semibold text-white hover:bg-[#166534]")}>
           {u ? tr("Vyměnit…") : tr("Vložit obrázek / PDF…")}
         </button>
         {u && (

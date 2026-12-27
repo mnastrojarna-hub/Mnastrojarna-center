@@ -125,3 +125,7 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - Sloupec kusovníku na listu se jmenuje „Hmotnost/ks“ (dřív „Hmotnost“, hodnota byla vždy na 1 kus).
 - `výkresy dílů` zakládá i listy podsestav; `výkres připojit díly` a `výkres auto` sestavy připojí i je.
 - Řádek podsestavy na listu nese jen název, druh „podsestava“ je ve sloupci materiálu.
+- Vlna 27 (VM27-01 až 09): výkres má pás s velkými ikonami a klik na pohled, kótu nebo značku otevře jeho nastavení. Pohledy mají vlastní
+  měřítko, posun a výřez, ISO natočení a vzhled, detail i oknem. Kóta má druh, tvar tolerance se znaménkem na klik a počet míst;
+  ručně jde vložit svar a stav hrany. Změny modelu jsou na listu označené. Přehled je v `CAD-W27-VYKRES-ANALYZA.md`.
+- Ručně umístěný pomocný pohled nevyjede z rámu listu a po změně měřítka nezůstane ležet přes jiný pohled.

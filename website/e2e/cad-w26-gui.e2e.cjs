@@ -191,6 +191,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
           if (e.t) continue; // `title` ukáže prohlížeč
           await p.mouse.move(e.x, e.y); let i = null; const t0 = Date.now();
           while (!(i = await tip(p)) && Date.now() - t0 < 900) await p.waitForTimeout(40);
+          // prvek na spodní hraně posuvného dialogu mohl mezitím zajet pod patičku (změna textu nad ním) – pak pod myší není on
+          if (!i && where.startsWith('Nastavení') && !(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.cad-dialog-obsah'), [e.x, e.y]))) continue;
           if (!i || i.text.trim().length < 8) miss.push(`${where}: ${e.l} ${e.html}`);
           await p.mouse.move(2, 700); await p.waitForTimeout(60);
         }

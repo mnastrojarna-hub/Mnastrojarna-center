@@ -2086,7 +2086,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | nový · new | \`2d nový Deska [mm / cm / m / in]\` – nová záložka s 2D výkresem |
 | Díra s osami, závit, imbus | \`2d díra M8 15,15 105,65\` |
 | Víc děr najednou | \`2d díry-na-kružnici 60,40 100 6 M8\` · \`2d díry-v-mřížce 15,15 2 2 90 50 9\` |
-| Drážka | \`2d drážka 10 20,40 60,40\` |
+| Drážka | \`2d drážka 10 20,40 60,40\` (díra, drážka, kružnice, obdélník a mnohoúhelník uvnitř obrysu mají jeho hladinu, dokud aktuální nenastavíš) |
 | Tečna, kolmice, přerušení, tečka, zakrytí | \`2d tečna e1@10,10 e2@50,10\` · \`2d kolmice 60,40 e3\` · \`2d čára-přerušení 40,-5 40,85\` · \`2d plný-kroužek 0 4 10,10\` · \`2d zakrýt 10,10 40,25\` |
 | Obkreslit výkres z papíru | \`2d podložit-obrázek "foto.jpg" <base64 JPEG> 0,0 šířka 210 zesvětlit 40\` (leží pod čárami; do DWG / DXF se neukládá, do PDF ano) |
 | Kopírovat i do jiného výkresu | \`2d kopírovat-do-schránky e3 e5\` · \`2d vyjmout e3\` · \`2d vložit-ze-schránky 200,0\` |
@@ -2103,6 +2103,14 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Změnit text všude | \`2d najít "M8" "M10"\` · \`2d výška-textů vše 5\` |
 | Šroub, matice, podložka, ložisko | \`2d normálie šroub M8x30 bok 60,40\` |
 | Co je v nové revizi jinak | \`2d porovnat "deska stará"\` |
+| Hmotnost plechu | \`2d hmotnost 10 ocel 60,40\` · \`2d hmotnost 5 1.4301 60,40 200,40\` (data.mass.kg) |
+| Trubka, profil, stěna | \`2d dvojitá-čára 20 0,0 100,0 100,60\` · \`2d dvojitá-čára 20 s-osou 0,0 100,0 100,60 uzavřít\` |
+| Kóty se kříží | \`2d přerušit-kótu e5\` · \`2d přerušit-kótu e5 prvek e2\` · \`2d přerušit-kótu e5 zrušit-přerušení\` |
+| Vracet se k detailu | \`2d pohledy uložit "Detail A" 0,0 40,30\` · \`2d pohledy "Detail A"\` · \`2d pohledy smazat "Detail A"\` |
+| Jiné vrstvy pro výrobu a pro zákazníka | \`2d stavy-vrstev uložit Výroba\` · \`2d stavy-vrstev Výroba\` |
+| DWG hlásí chybějící připojené výkresy (XREF) | \`2d připojené-výkresy\` · \`2d připojené-výkresy "motor.dwg"\` (soubor z příloh nebo otevřený výkres téhož názvu; obsah i v base64 za názvem) |
+| Mám jen PDF z CADu | \`2d pdf-jako-čáry "deska.pdf"\` |
+| Tisknout podle tabulky CTB | \`2d tabulka-tisku "dilna.ctb"\` · \`2d tisk model pdf ctb\` |
 | Vrátit pohled, změnit pozadí | \`2d zoom zpět\` · \`2d režimy pozadí světlé\` |
 | Změřit | \`2d změřit e3\` · \`2d změřit 0,0 120,0\` · \`2d změřit plocha 60,40\` |
 | Opravit měřítko podle míry | \`2d opravit-měřítko e5 120\` · \`2d opravit-měřítko 0,0 60,0 jen-x 120\` · \`2d opravit-měřítko poměr 2 1\` |
@@ -2699,6 +2707,7 @@ Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, \
 \`\`\`
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
 zobraz pozadí bílé          # motiv | modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz odlehčit pohyb       # velká sestava: při otáčení jen největší díly; normálie [vyp] | jen "Podsestava" | vyp (Zobrazení ▸ Odlehčit)
 zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
 filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
 filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav
@@ -3336,6 +3345,15 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres upravit a3 pomocná=ano|ne\` (\`aux=yes|no\` · \`hilfsmass=ja|nein\`) | kóta v závorce \`(100)\` = **pomocná** odvozená kóta (ISO 129-1); \`ne\` závorku odebere. Funkční / tolerovaná kóta v závorce být nesmí (R18a), uzavřený řetězec potřebuje právě jednu pomocnou kótu (R18b) |
 | \`výkres smazat a3 a5\` · \`výkres smazat "Ra 1,6"\` · \`výkres smazat vlastní\` · \`výkres smazat vše\` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
 | \`výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]\` · \`výkres detail A měřítko 5:1\` · \`výkres detail smazat A\` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; \`umístit 330 97 odshora\` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en \`from-top\`, de \`von-oben\`) |
+| \`výkres pohled přední měřítko 1:5\` · \`… měřítko auto\` · \`… posun 10 -5\` · \`výkres pohled horní výřez 0 -40 50 0\` · \`… výřez ne\` · \`výkres pohled řez otočit\` | nastavení jednoho pohledu (vlna 27): vlastní měřítko se napíše k pohledu, posun v mm listu, výřez = dva rohy v mm modelu, řez z druhé strany; en \`drawing view front scale 1:5\`, de \`zeichnung ansicht vorne massstab 1:5\` |
+| \`výkres pohled promítnout přední vpravo\` | další základní pohled z daného pohledu podle metody promítání listu (ISO E / A); šikmý směr = pomocný pohled |
+| \`výkres pohled iso směr přední-levý-horní otočit 90 styl hrany|skryté|stínovaný měřítko 1:2\` | natočení ISO pohledu (rohem nebo vektorem \`dx dy dz\`), otočení na listu, vzhled a měřítko |
+| \`výkres detail přední v 45 10 okno 30 20 měřítko 2:1\` | detail obdélníkovou oblastí (šířka × výška v mm modelu) |
+| \`výkres upravit a3 druh=teoretický|kontrolní|pomocný|běžný místa=2 předpona="4× "\` · \`výkres tolerance a3 -0,1 -0,3\` | druh kóty (rámeček / ovál / závorka), desetinná místa; úchylky se znaménky i +/+ a −/−; horní < dolní = ✗ |
+| \`výkres značka drsnost Ra 1,6 s úběrem způsob "broušeno" směr ⊥ dokola pohled přední v 80 10\` · \`výkres značka tolerance poloha Ø0,1(M) A B(M) C …\` | úplná značka drsnosti a rámeček s Ø, Ⓜ / Ⓛ a až třemi základnami |
+| \`výkres značka svar koutový a5 délka 50 počet 3 rozteč 100 kolem metoda 135 pohled přední v 0 30\` · \`výkres značka hrana -0,3 pohled přední v 80 50\` | svar ISO 2553 a stav hrany ISO 13715 přímo na hranu pohledu |
+| \`výkres uspořádat\` | pohledy, kóty a značky přes sebe postaví na volná místa; nová značka nebo pohled si volné místo najde i bez příkazu; en \`drawing arrange\`, de \`zeichnung anordnen\` |
+| \`výkres změny\` · \`výkres změny hotovo\` · \`výkres ukázat a3\` · \`výkres najít "Díra 1"\` | co na listu změnila změna modelu (jiná hodnota, nová, zaniklá), místo kóty v modelu a rozměr, který ji řídí, kóty prvku; en \`drawing changes / show / find\`, de \`zeichnung modelländerungen / zeigen / finden\` |
 | \`výkres model "Hřídel" [pohled horní] [měřítko 1:2]\` · \`výkres model smazat "Hřídel"\` | další model na listu: komponenta sestavy nebo otevřená záložka |
 | \`výkres stav list 2\` · \`výkres stav vše\` | stav zvoleného / všech listů (přehled listů, souřadnice, id, razítko, revize) |
 
@@ -4113,6 +4131,13 @@ nepočítá v OCCT. Bez zadání se nic neukládá, obsah je šifrovaný otiskem
 zobrazení, výběr, kusovník a obálka jedou ze sítě, přesné těleso si jádro načte samo při měření, vazbě, kolizi nebo exportu – není
 třeba nic dělat. Stav sestavy to říká řádkem \`[lightweight=N exact=M]\` (v JSON \`detail\`). Obálka odlehčených dílů je ze sítě
 (odchylka do tolerance sítě); přesnou dá \`měř\`. Zrušené otevření nechá v sestavě načtené díly a strom nabídne „Načíst zbývající“.
+
+**Velká sestava se seká (vlna 27).** Otáčení se počítá a kreslí v počítači uživatele, po síti při něm nic nejde. Když nestíhá
+grafika, pomůže \`zobraz odlehčit pohyb\` (při otáčení jen největší díly, po zastavení zase všechny, obraz zůstává ostrý),
+\`zobraz odlehčit normálie\` nebo \`zobraz odlehčit jen "Podsestava"\`; \`zobraz odlehčit vyp\` vrátí vše, \`zobraz odlehčit\` vypíše stav.
+Mění se jen 3D okno, model, kusovník ani export ne. \`mezipaměť uložit počítač\` uloží zobrazení sestavy na disk počítače: příští
+otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. \`mezipaměť smazat počítač\` uložené smaže, \`mezipaměť stav\`
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
 
 **Velká sestava v cloudu (vlna 26).** \`mezipaměť uložit cloud [dní N]\` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. \`mezipaměť odkaz\` vypíše odkaz pro jiné zařízení – klíč je jeho

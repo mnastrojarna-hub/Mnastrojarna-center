@@ -58,6 +58,8 @@ const run = async (text: string) => {
 describe("příkaz mezipaměť", () => {
   it("rozbor cs / en / de a chyba zápisu", () => {
     expect(parseCloudLine("mezipaměť")).toEqual({ op: "status" });
+    expect(parseCloudLine("mezipaměť smazat počítač")).toEqual({ op: "delete", all: true, local: true });
+    expect(parseCloudLine("cache delete local")).toEqual({ op: "delete", all: true, local: true });
     expect(parseCloudLine("mezipaměť uložit cloud dní 5")).toEqual({ op: "save", to: "cloud", days: 5 });
     expect(parseCloudLine("cache save local")).toEqual({ op: "save", to: "local" });
     expect(parseCloudLine("cache delete all")).toEqual({ op: "delete", all: true });

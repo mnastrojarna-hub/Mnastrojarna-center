@@ -47,7 +47,7 @@ export type TitleLogo = {
 export type LogoTrace = { cols: number; rows: number; color: string; rects: number[] };
 
 /** Obrázek na listu (logo): obdélník v mm listu, zdroj a obrys. */
-export type SheetImage = { x: number; y: number; w: number; h: number; src: string; trace?: LogoTrace; /** vektorové logo (data URL SVG) – SVG / PDF výkresu ho vloží místo bitmapy */ svg?: string };
+export type SheetImage = { x: number; y: number; w: number; h: number; src: string; trace?: LogoTrace; /** vektorové logo (data URL SVG) – SVG / PDF výkresu ho vloží místo bitmapy */ svg?: string; /** stínovaný ISO pohled (vlna 27): jen SVG, PDF a obrázek; DXF a DWG ho nekreslí */ shade?: true };
 
 /** Nepředepsané tolerance: třída ISO 2768-1 (délky f/m/c/v) + ISO 2768-2 (geometrie H/K/L), tabulka podle desetinných míst, nebo volný text. */
 export type GeneralTol =

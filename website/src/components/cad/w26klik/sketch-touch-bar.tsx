@@ -40,7 +40,7 @@ export function SketchTouchBar({ fields, onText, onConfirm, actions }: { fields:
         </label>
       ))}
       {fields.length > 0 && (
-        <button type="button" title={tr("Potvrdit zadaná čísla")} disabled={!fields.some((f) => f.text.trim())} onClick={onConfirm} className="flex h-10 items-center gap-1 rounded bg-[#2563eb] px-3 text-[13px] font-semibold text-white disabled:opacity-40">
+        <button type="button" title={tr("Potvrdit zadaná čísla")} disabled={!fields.some((f) => f.text.trim())} onClick={onConfirm} className="flex h-10 items-center gap-1 rounded bg-[#15803d] px-3 text-[13px] font-semibold text-white disabled:opacity-40">
           <CadIcon name="check" className="h-4 w-4" /> {tr("Zadat")}
         </button>
       )}

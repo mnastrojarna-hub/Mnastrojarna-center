@@ -55,7 +55,7 @@ export function DimValueDialog({ doc, kind, value, label, issued, onModel, onTex
           e.stopPropagation();
           if (e.key === "Escape") onClose();
         }}
-        className="w-[min(420px,100%)] rounded-lg bg-white p-4 text-[13px] text-[#1f2933] shadow-2xl"
+        className="cad-okno-telo cad-male w-[min(420px,100%)] rounded-xl border p-5 text-[13px] text-[#1f2933] shadow-2xl"
       >
         <h2 className="mb-2 text-[15px] font-bold">{tr("Změnit rozměr {0}", label)}</h2>
         <label className="flex items-center gap-2">

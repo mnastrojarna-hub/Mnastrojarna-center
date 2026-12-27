@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "In an assembly a click selects a single part (component).",
     when: "Moving, mating, inspecting or removing one part of the assembly.",
-    steps: ["Choose Component.", "Click a part – the component panel opens on the right; Ctrl+click adds more."],
+    steps: ["Choose Component.", "Click a part – the component window opens next to the tree; Ctrl+click adds more."],
     note: "Assembly only.",
   },
   "menu:filter/subasm": {
@@ -252,6 +252,13 @@ export default {
     steps: ["Click the colour – the change is saved, Ctrl+Z undoes it."],
     cmd: "color #b9c2cc",
     note: "Appearance only – the material for the mass is chosen separately (Mass, left panel).",
+  },
+  light: {
+    what: "Makes a large assembly smoother: only the largest parts are drawn while rotating, standard parts can be hidden and only the selected subassembly shown.",
+    when: "Rotating or working with a large assembly stutters.",
+    steps: ["Open the Lighten menu and turn on what you need.", "When you stop rotating, all parts are visible again.", "The bar at the bottom of the 3D window has a Show all button."],
+    cmd: "view lighten motion",
+    note: "Only the screen changes – the assembly, BOM and exports stay complete.",
   },
   bg: {
     what: "Changes the 3D window background: by the application theme, blue-grey gradient, light, graphite or white.",

@@ -240,8 +240,9 @@ const sorted = (a) => [...a].sort();
   ok(J(await ssel()) === J(sorted([L2, C2])), `skica: Ctrl + okno přidá (${J(await ssel())})`);
   await dragS([35, 2], [65, 25], { mods: ['Control', 'Shift'] });
   ok(J(await ssel()) === J([L2]), `skica: Ctrl+Shift + okno odebere (${J(await ssel())})`);
-  await dragS([-5, 2], [65, 25], { esc: true });
+  await dragS([65, 25], [20, 2], { esc: true }); // od pravého okraje – vlevo leží okno vybrané úsečky (OK27-01)
   ok(J(await ssel()) === J([L2]), `skica: Esc během tažení zruší okno, výběr zůstane (${J(await ssel())})`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); // zrušit výběr, ať okno úsečky uvolní levý okraj
   // nález W20-2d: klik s modifikátory jako ve 2D výkresu – Ctrl/Shift přepne, Ctrl+Shift / Alt jen odebere (i na úchopu)
   const clickS = async (X, Y, mods = []) => { const [x, y] = await sat(X, Y); await clickPx(x, y, mods, 700); };
   const d45 = 5 / Math.SQRT2;
@@ -355,8 +356,8 @@ const sorted = (a) => [...a].sort();
   const sheetOpts = async () => (await p.evaluate(() => window.mncad.getDocument())).drawings?.[0]?.options || {};
   const T100 = await tpos('100');
   ok(!!T100, 'výkres sestavy: kóta celkového rozměru „100“ je na listu');
-  // křížení začíná v prázdnu nad kótou (stisk na kótě by ji táhl – posun) a končí na jejím textu
-  await dragPx(T100.x + 30, T100.y - 25, T100.x - 30, T100.y + 2, { shot: 'w20-asm-crossing.png' });
+  // křížení začíná v prázdnu nad kótou, ještě na listu (vedle listu tah posouvá pohled; stisk na kótě by ji táhl – posun) a končí na jejím textu
+  await dragPx(T100.x + 30, T100.y - 16, T100.x - 30, T100.y + 2, { shot: 'w20-asm-crossing.png' });
   const g1 = await gsel();
   ok(g1.length === 1 && /^gen:dim:/.test(g1[0]) && !(await sheetOpts()).genEdit, `výkres sestavy: křížení přes text kóty „100“ ji vybere, nic se neposune (${J(g1)})`);
   await clickPx(T100.x, T100.y);
@@ -384,7 +385,7 @@ const sorted = (a) => [...a].sort();
   const B1c = await ball(1);
   ok(!(await sheetOpts()).genEdit && !!(await tpos('100')) && B1c && Math.abs(B1c.x - B1.x) < 3, 'výkres sestavy: Obnovit vrátí kótu i balónek na výchozí místo');
   // okno kolem balónku vybere jen balónek (odkazová čára se do tvaru nepočítá)
-  await dragPx(B1c.x - 22, B1c.y - 22, B1c.x + 22, B1c.y + 22);
+  await dragPx(B1c.x - 14, B1c.y - 14, B1c.x + 14, B1c.y + 14);
   ok(J(await gsel()) === J(['gen:pos:1']), `výkres sestavy: okno kolem balónku 1 vybere jen jeho (${J(await gsel())})`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 

@@ -116,7 +116,7 @@ export function moveAnnotation(views: PlacedView[], a: DrawingAnnotation, d: Vec
   if (!d[0] && !d[1]) return a;
   const m = moveAnnotation0(views, a, d);
   // vygenerovaná kóta / popis posunutý ručně: poloha přežije přegenerování po změně modelu (vlna 22, bod 17)
-  return m !== a && a.auto ? ({ ...m, placed: "user" } as DrawingAnnotation) : m;
+  return m !== a && (a.auto || (a.type !== "dim" && a.type !== "centerline")) ? ({ ...m, placed: "user" } as DrawingAnnotation) : m;
 }
 function moveAnnotation0(views: PlacedView[], a: DrawingAnnotation, d: Vec2): DrawingAnnotation {
   switch (a.type) {

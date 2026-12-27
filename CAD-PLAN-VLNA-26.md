@@ -411,12 +411,12 @@ Majitel: dnešní ukázky „vypadají, jako když se to učil kreslit prvák“
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| UK27-01 | **Složitý postupový nástroj:** pás plechu a aspoň 10 skutečných kroků (hledáček, děrování, nástřih, tažení, kalibrace, lem a závit, ražení, ohyby, boční střih klínem, oddělení), stojánek, sloupky, pružiny, šrouby, kolíky. Pohyb zdvihu s kontrolou kolizí, kusovník, výkres sestavy s pozicemi. | Z pásu je vidět vznik dílu krok po kroku; nástroj se otevře a zavře bez skutečné kolize. | P1 |
-| UK27-02 | **Svařenec** místo jednoduchého úhelníku: svary viditelné v modelu a značky na výkrese. | Housenky svarů jsou vidět na první pohled. | P1 |
-| UK27-03 | **Hřídel jako z převodovky:** osazení, zápichy, drážky pro pera, závit, drážkování nebo ozubení, čepy s tolerancí a drsností, výkres. | Nástrojař v ní vidí skutečný díl. | P1 |
-| UK27-04 | **Plechový díl** s ohyby, žaluziemi, prolisy, lemy a rozvinem; po dokončení RZ27 i ukázka složitého rozvinu (přechod čtverec na kruh, váza). | Model i rozvin na jeden klik. | P1 |
-| UK27-05 | **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
-| UK27-06 | **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
+| UK27-01 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Složitý postupový nástroj:** pás plechu a aspoň 10 skutečných kroků (hledáček, děrování, nástřih, tažení, kalibrace, lem a závit, ražení, ohyby, boční střih klínem, oddělení), stojánek, sloupky, pružiny, šrouby, kolíky. Pohyb zdvihu s kontrolou kolizí, kusovník, výkres sestavy s pozicemi. | Z pásu je vidět vznik dílu krok po kroku; nástroj se otevře a zavře bez skutečné kolize. | P1 |
+| UK27-02 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Svařenec** místo jednoduchého úhelníku: svary viditelné v modelu a značky na výkrese. | Housenky svarů jsou vidět na první pohled. | P1 |
+| UK27-03 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Hřídel jako z převodovky:** osazení, zápichy, drážky pro pera, závit, drážkování nebo ozubení, čepy s tolerancí a drsností, výkres. | Nástrojař v ní vidí skutečný díl. | P1 |
+| UK27-04 | **[27. 12.: plechový díl hotový na větvi `claude/w27-ukazky-2`; chybí ukázka složitého rozvinu]** **Plechový díl** s ohyby, žaluziemi, prolisy, lemy a rozvinem; po dokončení RZ27 i ukázka složitého rozvinu (přechod čtverec na kruh, váza). | Model i rozvin na jeden klik. | P1 |
+| UK27-05 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
+| UK27-06 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
 
 ### 6.12c Práce s 3D tvary, lišta a cesta do sestavy (požadavek majitele 26. 12. 2026, celé PŘED serverem MCP)
 
@@ -441,12 +441,12 @@ Majitel: „Horní menu jsi vylepšil. Teď potřebuju UI a UX všech ostatních
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| OK27-01 | **Okno příkazu vlevo:** Vysunout, Tažení a všechny další se otevřou vlevo hned vedle stromu historie (dnes vpravo). Jde přesunout, místo si pamatuje. | Všechny příkazy stejně, nezakrývá strom ani kostku. | P1 |
-| OK27-02 | **Nový vzhled všech oken:** formuláře příkazů, měření, údaje o ploše, hmotnost, kolize, řez, proměnné, nastavení, export, knihovna, dotazy. Jednotné, přehledné, velké ikony, málo textu, hlavní volby nahoře, zbytek rozbalit. | Seznam všech oken se snímkem před a po; stejné na PC i telefonu. | P1 |
-| OK27-03 | **Kostka pohledů:** klik i na hrany, rohy a sousední strany; i při pohledu shora jde jedním klikem na pravý, levý, přední; šipky pro otočení o 90° a pootočení v rovině. | Z každého pohledu se jde na sousední jedním klikem. | P1 |
-| OK27-04 | **Vizuální lišta uprostřed nahoře pod pásem:** barva dílu a plochy, styl zobrazení, řez, průhlednost, skrýt/ukázat, přizpůsobit, filtr výběru. | Na jeden klik, nezakrývá model, na telefonu se sbalí. | P1 |
-| OK27-05 | **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
-| OK27-06 | **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
+| OK27-01 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Okno příkazu vlevo:** Vysunout, Tažení a všechny další se otevřou vlevo hned vedle stromu historie (dnes vpravo). Jde přesunout, místo si pamatuje. | Všechny příkazy stejně, nezakrývá strom ani kostku. | P1 |
+| OK27-02 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Nový vzhled všech oken:** formuláře příkazů, měření, údaje o ploše, hmotnost, kolize, řez, proměnné, nastavení, export, knihovna, dotazy. Jednotné, přehledné, velké ikony, málo textu, hlavní volby nahoře, zbytek rozbalit. | Seznam všech oken se snímkem před a po; stejné na PC i telefonu. | P1 |
+| OK27-03 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Kostka pohledů:** klik i na hrany, rohy a sousední strany; i při pohledu shora jde jedním klikem na pravý, levý, přední; šipky pro otočení o 90° a pootočení v rovině. | Z každého pohledu se jde na sousední jedním klikem. | P1 |
+| OK27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Vizuální lišta uprostřed nahoře pod pásem:** barva dílu a plochy, styl zobrazení, řez, průhlednost, skrýt/ukázat, přizpůsobit, filtr výběru. | Na jeden klik, nezakrývá model, na telefonu se sbalí. | P1 |
+| OK27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
+| OK27-06 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
 
 ### 6.12e Ostrý obraz a práce s 2D výkresem DWG/DXF (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
 
@@ -473,15 +473,15 @@ Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohl
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| VM27-01 | **Analýza:** co všechno se na dílenském výkresu nastavuje (ISO 128, 129, 1101, 21920/1302, 286, 2553, 13715, 7200; proti ZW3D, SolidWorks, Inventor): umíme a je vidět / umíme a je schované / neumíme. | Úplná tabulka, každá řádka P1/P2 má výsledek. | P1 |
-| VM27-02 | **Pohledy:** nárys, bokorys zleva i zprava, půdorys, zespodu, zezadu, ISO; promítnutý tažením z jiného pohledu; pomocný pohled kolmo na šikmou plochu; částečný, přerušený; metoda 1 / 3. | Každý klikem i textem, na PC i telefonu. | P1 |
-| VM27-03 | **ISO pohled:** výběr ze čtyř a více natočení, vlastní natočení podle 3D okna, otočení na listu, styl (hrany, stínovaný, skryté hrany), vlastní měřítko. | Náhled před vložením. | P1 |
-| VM27-04 | **Řez a detail:** celý, poloviční, lomený, rotovaný, částečný (vytržení); detail kruhem i oknem s vlastním měřítkem; **okótovat detail i řez**. Označení (A–A, B 2:1, šipky, písmena) se dělá samo a drží při každé změně, bez kolize písmen. | Přidání, smazání i přesun pohledu označení opraví. | P1 |
-| VM27-05 | **Měřítko:** listu i pohledu, normalizovaná řada, vlastní, automatické; zapsané v razítku a u pohledu. | Změna přepočte vzhled, míry ne. | P1 |
-| VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. | P1 |
-| VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. | P1 |
-| VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. | P1 |
-| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. | P1 |
+| VM27-01 | **Analýza:** co všechno se na dílenském výkresu nastavuje (ISO 128, 129, 1101, 21920/1302, 286, 2553, 13715, 7200; proti ZW3D, SolidWorks, Inventor): umíme a je vidět / umíme a je schované / neumíme. | Úplná tabulka, každá řádka P1/P2 má výsledek. **HOTOVO:** [CAD-W27-VYKRES-ANALYZA.md](CAD-W27-VYKRES-ANALYZA.md) | P1 |
+| VM27-02 | **Pohledy:** nárys, bokorys zleva i zprava, půdorys, zespodu, zezadu, ISO; promítnutý tažením z jiného pohledu; pomocný pohled kolmo na šikmou plochu; částečný, přerušený; metoda 1 / 3. | Každý klikem i textem, na PC i telefonu. **HOTOVO** | P1 |
+| VM27-03 | **ISO pohled:** výběr ze čtyř a více natočení, vlastní natočení podle 3D okna, otočení na listu, styl (hrany, stínovaný, skryté hrany), vlastní měřítko. | Náhled před vložením. **HOTOVO:** náhled je obrázek natočení a hned vložený pohled na listu | P1 |
+| VM27-04 | **Řez a detail:** celý, poloviční, lomený, rotovaný, částečný (vytržení); detail kruhem i oknem s vlastním měřítkem; **okótovat detail i řez**. Označení (A–A, B 2:1, šipky, písmena) se dělá samo a drží při každé změně, bez kolize písmen. | Přidání, smazání i přesun pohledu označení opraví. **HOTOVO** | P1 |
+| VM27-05 | **Měřítko:** listu i pohledu, normalizovaná řada, vlastní, automatické; zapsané v razítku a u pohledu. | Změna přepočte vzhled, míry ne. **HOTOVO** | P1 |
+| VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. **HOTOVO:** zpětné čtení PDF, DXF i DWG ve zkoušce | P1 |
+| VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. **HOTOVO** | P1 |
+| VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. **HOTOVO** | P1 |
+| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. **HOTOVO:** 12, 20 a 13 kliků; „před“ jen spočítáno z rozložení. Druhé kolo: pás stejný jako u modelu, nic na listu přes nic (`výkres uspořádat`), měřítko 1:1 přednostně | P1 |
 
 ### 6.12h Velká sestava z disku počítače a pomoc při sekání (požadavek majitele 26. 12. 2026, před verzí do počítače)
 
@@ -491,11 +491,19 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| VS27-01 | **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
-| VS27-02 | **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
-| VS27-03 | **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
-| VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
-| VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
+| VS27-01 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
+| VS27-02 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
+| VS27-03 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
+| VS27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
+| VS27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
+
+Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
+
+- **VS27-01 hotovo:** uměle vyvolaná pomalá grafika, výpočet i plná paměť určeny správně, PC i telefon.
+- **VS27-02 hotovo, s jednou výjimkou:** 3 000 dílů z disku 63–66 → 11 s, špička paměti 3,8–4,0 → 1,3 GB. 30 000 šroubů (2 různé díly) to nezrychlí, program to tam nenabízí. Díly se čtou z disku při otevření všechny, ne až podle potřeby (kreslí se všechny); z paměti se pouštějí jen kopie vrcholů (3 000 dílů 0,22 GB).
+- **VS27-03 hotovo:** otáčení 30 000 dílů 1,7–1,8 → 24–25 snímků/s v plném rozlišení (kreslí procesor, bez grafické karty).
+- **VS27-04 hotovo:** jednou, „Už se neptat“, Zobrazení → Odlehčit; PC i telefon klikáním (`e2e/cad-w27-velke.e2e.cjs`).
+- **VS27-05 hotovo:** 300 / 3 000 / 6 000 / 30 000 dílů přeměřeno, čísla opravena.
 
 ### 6.12i MG27 – nálezy z velké sestavy kreslené agentem (26. 12. 2026)
 
@@ -508,7 +516,7 @@ Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vlo
 | MG27-03 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), ověřeno testy a místním měřením]** Sestava z vlastních `.mncad` má `origin=imported` | **Platí.** `otevřít "x.mncad"` se v deníku počítá jako import (`provenance.ts` replayLine/lineImports). Rozlišit: vlastní dokument s ověřeným deníkem = nativní řetězec; vlastní bez důkazu = neověřeno; cizí STEP/BREP = s importem. Nesmí jít podvrhnout |
 | MG27-04 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), živě ověřeno PC i telefon]** Sklo, OSB, smrk, překližka s hustotou oceli; vlastní hustotu nejde zadat | **Platí.** Doplnit materiály (dřevo, desky, sklo, beton, pryž, izolace…), vlastní hustotu a ruční hmotnost kusu (i nakupované díly) textem i v okně; neznámý materiál = hmotnost neznámá, ne tichá ocel; součet označit jako neúplný |
 | MG27-05 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), živě ověřeno PC i telefon]** Změna podsestavy se nepromítne do sestavy | Částečně: `sestava obnovit vše` a tlačítko Obnovit z dílů existují, agent je nenašel. Ověřit podsestavy ze souborů a vnořené, upozornit na novější verzi, volitelně obnovovat samo |
-| MG27-06 | **[27. 12.: částečně nasazeno (0.1.0-8ebf42a4): malé sestavy s podsestavami ano; list sestavy kolem 1 900 těles se nespočítá, řeší `claude/w27-velky-vykres`]** Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
+| MG27-06 | **[27. 12.: ✅ nasazeno (0.1.0-b144f973), klikací zkouška živě 10/10 na PC i v zobrazení pro telefon (syntetická sestava); skutečná sestava 1 895 těles místně: první list 31 s PC / 24 s telefon, CLI 58 s. Zbývá: rozmístění pohledů na A0, řez neukazuje 4 díry Ø64]** Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
 | MG27-07 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), ověřeno testy a místním měřením]** Počty dílů (48 / 262 / 221 / 1 895) bez vysvětlení, co se počítá | U každého součtu uvést jednotku: vložení, různé díly, výskyty, tělesa |
 | MG27-08 | **[27. 12.: nasazeno (0.1.0-8ebf42a4), ověřeno testy a místně; skutečné uložení odkazu živě nezkoušeno]** Agent nemá výsledek ve webovém MNCADu | Po dokončení nabídnout uložení k odkazu a QR; k ověření otevření výsledku na webu (PC i telefon) |
 | MG27-09 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |
