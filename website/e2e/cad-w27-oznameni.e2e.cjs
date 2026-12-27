@@ -182,8 +182,9 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
     });
 
     if (kind === 'pc') await step('pc-vypocet', p, async () => {
-      // export stojí v zápisu a člověk mezitím změní hloubku závitu: výpočet má vlastní řádek
-      await K.run(p, 'nový díl "Zavit"\nválec 20 30\nprvek surf.helixSweep profile=thread60 radius=9 depth=0.8 pitch=1.5 turns=12 mode=cut');
+      // export stojí v zápisu a člověk mezitím změní hloubku závitu: výpočet má vlastní řádek; závit je dlouhý, aby výpočet trval vteřiny
+      // (krátký byl hotový za 0,8 s a na pomalém stroji ho zkouška nestihla zahlédnout)
+      await K.run(p, 'nový díl "Zavit"\nválec 20 90\nprvek surf.helixSweep profile=thread60 radius=9 depth=0.8 pitch=1.5 turns=48 mode=cut');
       await drz(p, true);
       await soubor(p, /^STL/);
       await p.waitForFunction(() => window.__fs.fronta.length > 0, null, { timeout: 60000 });

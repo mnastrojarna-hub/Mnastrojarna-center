@@ -111,15 +111,23 @@ const save = (p, key, name) => SHOTS && p.evaluate((k) => { const d = window.__o
         const c = await p.locator('main canvas').first().boundingBox();
         await settle(p);
         await grab(p, 'bez');
-        // výběr myší: kus po kuse, dokud se obraz po odjetí myší nezmění
-        for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.55], [0.55, 0.45], [0.4, 0.5], [0.6, 0.5], [0.5, 0.4], [0.5, 0.6], [0.35, 0.6], [0.65, 0.4], [0.42, 0.42], [0.58, 0.58]]) {
+        // výběr myší jen tam, kde nějaký díl je (mezi díly jsou mezery, po otočení pokaždé jinde), od středu okna
+        const spots = await p.evaluate(() => {
+          const { width: w, height: h, data } = window.__obraz.bez;
+          const full = (x, y) => [[0, 0], [-4, 0], [4, 0], [0, -4], [0, 4]].every(([i, j]) => data[((y + j) * w + x + i) * 4 + 3] === 255);
+          const all = [];
+          for (let y = Math.round(h * 0.2); y < h * 0.8; y += 6) for (let x = Math.round(w * 0.1); x < w * 0.9; x += 6) if (full(x, y)) all.push([x / w, y / h, Math.hypot(x - w / 2, y - h / 2)]);
+          all.sort((a, z) => a[2] - z[2]);
+          return Array.from({ length: 11 }, (_, i) => all[Math.floor((i * all.length) / 11)]).filter(Boolean);
+        });
+        for (const [fx, fy] of spots) {
           await p.mouse.click(c.x + c.width * fx, c.y + c.height * fy);
           await p.mouse.move(5, 5);
           await settle(p);
           await grab(p, 'vyber');
           if ((await diff(p, 'bez', 'vyber')).n) return;
         }
-        ok(false, `${name}: díl se nepodařilo vybrat`);
+        ok(false, `${name}: díl se nepodařilo vybrat (míst s dílem ${spots.length})`);
       });
       await check('po změně velikosti okna', async () => { size = { ...size, width: 1010, height: 690 }; await resize(size); await redraw(); });
       const w = await p.evaluate(`(${main})().width`);
