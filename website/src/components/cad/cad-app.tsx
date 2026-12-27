@@ -5906,7 +5906,7 @@ export function CadApp() {
               rows={bom}
               assumed={assumedDensityParts(doc)}
               notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null, (n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null))}
-              onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
+              onRefresh={() => void runAgentRef.current(doc.drawings?.length ? `přepočítat vše` : `sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}
               onCsv={() => download(`${safeName(doc.name)}_kusovnik.csv`, bomCsv(bom), "text/csv;charset=utf-8")}

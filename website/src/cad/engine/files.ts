@@ -656,7 +656,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     // DXF / DWG 2D výkresu píše stejný exportér jako `2d export …` (běží i v Node); tisk PDF / SVG rozvržení je jen v aplikaci
     if ((fmt === "dxf" || fmt === "dwg") && d.draft) {
       // MG27-13: ručně kreslený výkres modelu se nevydá ani volbou --formats
-      const hd = await handDrawn(d as Parameters<typeof handDrawn>[0], ws.listDocs().map((x) => x.doc), () => nearModel(host));
+      const hd = await handDrawn(d as Parameters<typeof handDrawn>[0], ws.listDocs().map((x) => x.doc), () => nearModel(host as Partial<EngineHost>));
       if (hd) {
         note({ code: MANUAL_CODE, text: tr("výstup odmítnut – {0}", handText(hd)), level: "error" });
         return [];
