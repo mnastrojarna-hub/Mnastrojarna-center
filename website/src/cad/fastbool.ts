@@ -309,9 +309,9 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       work = copy!.Shape() as typeof work;
       copied = work;
     }
-    const unify = (concat: boolean, keepEdges: { wrapped: unknown }[] = []) => {
+    const unify = (concat: boolean, keepEdges: { wrapped: unknown }[] = [], edges = true) => {
       u?.delete();
-      u = new oc.ShapeUpgrade_UnifySameDomain(work, true, true, concat);
+      u = new oc.ShapeUpgrade_UnifySameDomain(work, edges, true, concat);
       u!.SetSafeInputMode(true);
       u!.SetAngularTolerance(0.001);
       if (fuzzy > 0) u!.SetLinearTolerance(fuzzy);
@@ -341,7 +341,13 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
         simple = unify(false, keep);
       }
     }
-    if (seamBroken(simple, out)) return out;
+    if (seamBroken(simple, out)) {
+      // Spojit jen plochy a hrany nechat: těleso je platné a nezůstane rozdrobené (řez šikmou dírou by jinak neměl čitelnou osu).
+      simple.delete();
+      simple = null;
+      simple = unify(false, [], false);
+      if (seamBroken(simple, out)) return out;
+    }
     if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
