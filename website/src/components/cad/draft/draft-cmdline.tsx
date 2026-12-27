@@ -129,7 +129,7 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
   const shown = open ? history.slice(-200) : history.slice(-3);
   return (
     <div data-draft-cmdline className={cn("relative shrink-0 border-t text-[12px]", dark ? "border-white/10 bg-[#1b2128] text-white/85" : "border-[#d5dbe2] bg-[#f6f8fa] text-[#1f2933]")}>
-      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "max-h-[54px]")} data-draft-log data-open={open ? "1" : "0"}>
+      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "h-[54px] max-sm:h-[20px] max-sm:py-0")} data-draft-log data-open={open ? "1" : "0"}>
         {shown.map((h, i) => (
           <div key={i} className={cn("whitespace-pre-wrap break-words", h.kind === "err" ? "text-[#f87171]" : h.kind === "ok" ? (dark ? "text-[#86efac]" : "text-[#15803d]") : h.kind === "cmd" ? (dark ? "text-white/60" : "text-[#6b7785]") : "")}>
             {h.text}
@@ -140,8 +140,8 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
         <button type="button" onClick={() => setOpen((v) => !v)} title={tr("Rozbalit historii příkazového řádku (F2)")} className={cn("rounded px-1 font-mono text-[11px]", dark ? "text-white/50 hover:bg-white/10" : "text-[#6b7785] hover:bg-black/5")}>
           {open ? "▾" : "▸"}
         </button>
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-brand">{running ? `${running}:` : ""}</span>
-        <span className="min-w-0 max-w-[62%] shrink whitespace-normal break-words font-mono text-[11.5px] leading-[1.35]" data-draft-prompt title={prompt ? promptText(prompt) : ""}>
+        <span className="shrink-0 font-mono text-[11px] font-semibold text-brand max-sm:hidden">{running ? `${running}:` : ""}</span>
+        <span className={cn("min-w-0 max-w-[62%] shrink whitespace-normal break-words font-mono text-[11.5px] leading-[1.35]", !(prompt?.k === "text" && (prompt.file || prompt.choices?.length)) && "max-sm:hidden")} data-draft-prompt title={prompt ? promptText(prompt) : ""}>
           {prompt ? (
             <>
               {prompt.msg}

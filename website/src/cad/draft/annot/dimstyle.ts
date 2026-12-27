@@ -222,8 +222,9 @@ function tolText(value: number, st: DimStyleVars, angular: boolean): { main: str
     return { main: "", tol: H(`\\S${up}^${lo};`) };
   }
   if (Math.abs(st.dimtp - st.dimtm) < 1e-12) return { main: "", tol: `%%p${f(st.dimtp)}` };
-  const sgn = (x: number, pos: boolean) => (Math.abs(x) < 1e-12 ? f(0) : pos ? `+${f(x)}` : `-${f(x)}`);
-  return { main: "", tol: H(`\\S${sgn(st.dimtp, true)}^${sgn(st.dimtm, false)};`) };
+  // skutečná znaménka: i obě úchylky plus (+0,3 / +0,1) nebo obě minus (-0,1 / -0,3)
+  const sgn = (x: number) => (Math.abs(x) < 1e-12 ? f(0) : `${x > 0 ? "+" : "-"}${f(Math.abs(x))}`);
+  return { main: "", tol: H(`\\S${sgn(st.dimtp)}^${sgn(-st.dimtm)};`) };
 }
 
 /** naměřená hodnota kóty jako MTEXT (předpona R / Ø, DIMPOST, přepis textu „<>“, tolerance) */

@@ -41,6 +41,7 @@ export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, 
   const model0 = d.model;
   const cmdItem = (id: string, label: string, icon: CadIconName, cmd: string, pre: string[] = [], hint?: string, kbd?: string): RItem => ({ id, label, icon, tone: "sketch", hint, kbd, onClick: () => d.command(cmd, pre), active: !!d.activeCmd && d.activeCmd === findCommand(cmd)?.id });
   return {
+    home: [],
     draw: [
       {
         label: tr("Kreslit"),

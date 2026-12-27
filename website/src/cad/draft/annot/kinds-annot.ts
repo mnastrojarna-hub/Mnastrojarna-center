@@ -601,7 +601,7 @@ registerKind<"hatch">({
     const hc = hatchCalc(e, ctx);
     const rings = hc.act.map((i) => hc.polys[i]);
     if (e.gradient) return gradientPrims(e, hc);
-    if (e.solid || isSolidName(e.pattern)) return [{ k: "fill", rings }];
+    if (e.solid || isSolidName(e.pattern)) return [{ k: "fill", rings, ...(e.mask ? { mask: true } : {}) }];
     if (hc.dense || !hc.lines) return rings.map((r) => ({ k: "path" as const, segs: [{ k: "P" as const, pts: r.length ? [...r, r[0]] : r }] }));
     return hc.segs.map(([a, b]) => (a[0] === b[0] && a[1] === b[1] ? ({ k: "mark", p: a } as Prim) : ({ k: "path", segs: [{ k: "L", a, b }] } as Prim)));
   },
