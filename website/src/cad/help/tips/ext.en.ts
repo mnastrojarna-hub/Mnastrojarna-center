@@ -352,7 +352,7 @@ export default {
     when: "Checking the blank, sizes for laser cutting, basis for a flat pattern drawing.",
     steps: ["Click Flatten – the feature is added to the end of the history.", "Suppress the Flatten feature to get the bent shape back."],
     cmd: "feature sheet.unfold",
-    note: "Features outside the Sheet metal tab (e.g. Hole) and bend reliefs are skipped in the flat pattern with a warning. Make openings with Cut-out.",
+    note: "Openings made with Hole or Extrude are in the right place. What cannot be unfolded (a blind or slanted hole) stops the flat pattern. Bend reliefs are only reported.",
   },
   "sheet.dxf": {
     what: "Saves the flat pattern as DXF: outline, openings, bend lines and the bend table.",
