@@ -117,7 +117,7 @@ export function HelpLayer() {
         if (!cur) over(e); // prvek, který se po zavření okna objevil pod myší, vysvětlí se až po pohybu
       }
       // vlna 27: bublina z klávesnice (fokus se po zavření okna vrátil na prvek) zmizí i odjetím myší
-      if (e.pointerType !== "touch" && cur && !cur.contains(e.target as Node) && Math.hypot(e.movementX, e.movementY) > 0) leave();
+      if (e.pointerType !== "touch" && cur && !cur.contains(e.target as Node) && target(e.target) !== cur && Math.hypot(e.movementX, e.movementY) > 0) leave();
       if (e.pointerType === "touch" && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop();
     };
     const up = (e: PointerEvent) => e.pointerType === "touch" && stop();

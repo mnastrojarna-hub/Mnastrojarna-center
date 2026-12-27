@@ -80,12 +80,12 @@ async function list(b, name, opts, tap, dil) {
   if (dil === 'drzak') {
     // pohled tažený přes jiný zůstane, kde ho uživatel nechal; Uspořádat ho postaví zpět
     const v0 = await views(p);
-    await click(p, 'top', 0.8, 0.2, tap);
-    for (let i = 0; i < 9; i++) await press(p, '[data-dw-move] [data-by="0 -5"]', tap);
+    await click(p, 'front', 0.6, 0.5, tap);
+    for (let i = 0; i < 9; i++) await press(p, '[data-dw-move] [data-by="5 0"]', tap);
     await calc(p);
     const v1 = await views(p);
-    const y = (l) => l.find((v) => v.key === 'top').py;
-    ok(y(v1) < y(v0) - 30, `${name}: pohled posunutý uživatelem zůstal na místě (${y(v0).toFixed(0)} → ${y(v1).toFixed(0)})`);
+    const y = (l) => l.find((v) => v.key === 'front').px;
+    ok(y(v1) > y(v0) + 30, `${name}: pohled posunutý uživatelem zůstal na místě (${y(v0).toFixed(0)} → ${y(v1).toFixed(0)})`);
     await close(p, tap);
     ok(!!(await prekryv(p)), `${name}: překryv po ručním posunu svítí`);
     await press(p, '[data-drawing-arrange]', tap);

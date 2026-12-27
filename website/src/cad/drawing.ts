@@ -2346,6 +2346,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
         for (const q of fixed) if (q.y < top + ext.h && q.y + q.h > top) shift = Math.min(shift, q.x - 3 - (ext.x + off[0] + ext.w));
         if (shift > 0) off[0] += shift;
       }
+      // vlna 27: s malým okrajem pro kóty (sestavy) ležel text horní kóty těsně u rámu – je-li výška, řada se posune až o 6 mm
+      if (fits && room < 6 && ext.h < area.h) off[1] += Math.min(6, (area.h - ext.h) / 2);
       // vlna 26 (`výkres auto`): vyvážený list – poloha s rezervou od rámu, razítka a tabulek co nejblíž středu volné plochy
       const balance = (): Vec2 | null => {
         let bc = -Infinity;

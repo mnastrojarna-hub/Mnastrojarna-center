@@ -249,9 +249,9 @@ let b;
   const changedTitleKeys = [...new Set([...Object.keys(firstTitle), ...Object.keys(replayedTitle)])].filter((k) => stable(firstTitle[k]) !== stable(replayedTitle[k]));
   ok(changedTitleKeys.length === 0 && (e1.d2.props || {}).number === 'D-7', `E1: list 1 a číslo dokumentu beze změny (${J(e1.d2.props)}), rozdíly: ${J(changedTitleKeys.map((k) => [k, firstTitle[k], replayedTitle[k]]))}`);
   ok(/^výkres razítko šablona=iso7200 číslo="" revize="" (?:datum="" )?zákazník="" polotovar="" nepředepsané="ISO 2768-mK" úhly="" geometrie=""$/m.test(e1.sc), `E1: skript na listu 2 vyprázdní zděděná pole a vrátí výchozí nepředepsané (${(e1.sc.match(/^výkres razítko šablona=iso7200.*$/m) || [''])[0]})`);
-  // E2: automatický formát, který při čtení roste (A4 → A3) – umístěný řez zůstane na místě
-  const e2 = await trip(['nový díl "E2 auto"', 'kvádr 300 40 30', 'válec 60 80 v 150 20 0', 'výkres pohledy přední,horní', 'výkres řez zalomený horní body -10 20 150 20 150 60 310 60 umístit 150 30', 'výkres pohled pomocný přední směr 0,5 0 0,87'], 'E2 auto');
-  ok(!notR8(e2.e2).length && sameR8(e2.e2, e2.e1) && /umístit 150 180 odshora$/m.test(e2.sc), `E2: skript píše umístění od levého horního rohu (${(e2.sc.match(/^výkres řez zalomený.*$/m) || [''])[0]}) ${J(e2.e2)}`);
+  // E2: automatický formát, který při čtení roste (A4 → A3; díl do 1:1 na A4 – delší dostane od vlny 27 rovnou A3) – umístěný řez zůstane na místě
+  const e2 = await trip(['nový díl "E2 auto"', 'kvádr 120 24 15', 'válec 24 30 v 60 12 0', 'výkres pohledy přední,horní', 'výkres řez zalomený horní body -10 12 60 12 60 24 130 24 umístit 100 30', 'výkres pohled pomocný přední směr 0,5 0 0,87'], 'E2 auto');
+  ok(!notR8(e2.e2).length && sameR8(e2.e2, e2.e1) && /umístit 100 180 odshora$/m.test(e2.sc), `E2: skript píše umístění od levého horního rohu (${(e2.sc.match(/^výkres řez zalomený.*$/m) || [''])[0]}) ${J(e2.e2)}`);
   ok(J(e2.d2.drawings[0].options.cuts[0].at) === J(e2.d1.drawings[0].options.cuts[0].at), `E2: řez je po přečtení na stejném místě ${J(e2.d1.drawings[0].options.cuts[0].at)} → ${J(e2.d2.drawings[0].options.cuts[0].at)}`);
   // E3: kóty skryté MYŠÍ, pak pohled vypnut – skript zapíše jen kótu, která na listu je (žádné ✗)
   log = await runIn(p, ['nový díl "E3 stale"', 'kvádr 100 60 40', 'výkres A3 pohledy přední,horní,levý', 'kótovat celkově'].join('\n'));

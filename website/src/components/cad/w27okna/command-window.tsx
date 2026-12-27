@@ -45,6 +45,10 @@ export function CommandWindow({ onClose, className, children, over, expand, ...r
   }, [expand]);
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
+  // upozornění „starší než zdroj“ se v nízkém okně neschová
+  useEffect(() => {
+    if (win()?.querySelector("[data-copy-stale]")) setLow(false);
+  }, []);
   useSheetInset(win);
   useRootFlag("data-cad-okno", !pos);
   useRootFlag("data-cad-okno-nad", !pos && !!over);

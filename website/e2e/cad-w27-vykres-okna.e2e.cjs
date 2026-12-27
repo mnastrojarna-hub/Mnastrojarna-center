@@ -129,7 +129,7 @@ async function flow(b, name, opts, tap) {
   });
   // 05 změna modelu a vazba na 3D
   await part('05', async () => {
-  await run(p, 'upravit "Kvádr 1" size=100;40;50'); await calc(p);
+  await run(p, 'upravit "Kvádr 1" size=100;40;50'); await calc(p); await p.waitForTimeout(1200); await calc(p); // list se po změně modelu počítá dvakrát (model, značky)
   const rc = p.locator('[data-drawing-recompute], [data-outdated-recompute], button:has-text("Přepočítat výkres")').filter({ visible: true }).first();
   if (await rc.isVisible().catch(() => false)) { if (tap) await rc.tap(); else await rc.click(); await calc(p); }
   ok(await p.locator('[data-sheet-changes]').isVisible().catch(() => false) && /80 → 100|80.*→.*100/s.test(await p.locator('[data-sheet-changes]').innerText()), `${name}: změna modelu 80 → 100 je na listu označená`);
