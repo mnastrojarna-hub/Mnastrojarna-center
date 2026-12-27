@@ -408,12 +408,12 @@ export function makeKernelClient(t: KernelTransport) {
     /** hrana / vrchol dílu nebo jemná síť plochy („mesh“) pro pokročilé vazby sestavy */
     mateEnt: (key: string, index: number, ent: "edge" | "vertex" | "mesh") => call({ op: "mateEnt", key, index, ent }),
     cylFace: (key: string, radius: number) => call({ op: "cylFace", key, radius }),
-    inspect: (src: ShapeSrc, ref: EntRef, density?: number) => call({ op: "inspect", src, ref, density }),
+    inspect: (src: ShapeSrc, ref: EntRef, density?: number | null) => call({ op: "inspect", src, ref, density }),
     /** filtr výběru Prvek: prvek historie, který vytvořil plochu `index` dílu, a všechny jeho plochy */
     faceOwner: (doc: CadDoc, index: number, point?: Vec3) => call({ op: "faceOwner", doc, index, point }),
     measureEnt: (a: { src: ShapeSrc; ref: EntRef }, b: { src: ShapeSrc; ref: EntRef } | null) => call({ op: "measureEnt", a, b }),
     /** měření pro příkaz „měřit“ / window.mncad.measure (measure.ts): `doc` = díl, který se postaví a změří; `sources` = díly komponent sestavy */
-    measure: (q: MeasureQuery, o: { doc?: CadDoc; density?: number; sources?: { key: string; source: ComponentSource }[] } = {}) => call({ op: "measure", q, ...o }),
+    measure: (q: MeasureQuery, o: { doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] } = {}) => call({ op: "measure", q, ...o }),
     drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta, opts }),
     /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body plochy (surf-query.ts); `doc` = postavit nejdřív tento díl */
     surfA: (q: SurfQuery, doc?: CadDoc) => call({ op: "surfA", q, doc }),

@@ -206,3 +206,15 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
 - Podle caniuse umí Memory64 Chrome od 133 a Firefox od 134, Safari ne. Safari by zůstalo na 32bitovém jádru.
 - Balíček `replicad-opencascadejs` má jen 32bitové sestavení. Vlastní wasm64 = přeložit OCCT i vazby; zde není emscripten.
 - Doporučení: A5 a A8 jsou hotové, wasm64 zatím nic neodblokuje. Na 500 MB strop 4 GB jednoho jádra nenarazil, narazila paměť celé stránky.
+
+### Obraz kreslený stranou, čas procesoru a příčina sekání (oprava před nasazením)
+
+- **Obraz:** `e2e/cad-w27-obraz-stranou.e2e.cjs` porovnává bod po bodu obraz stranou s přímým (3 sestavy × 7 stavů, dvojí přímé
+  kreslení jako kontrola rozptylu). Meze není: jediný jiný bod = chyba. Porovnává se až po ustálení (`data-settled` u plátna).
+- **Dojezd pohledu:** zbytek setrvačnosti se po zastavení doráží najednou; dřív posouval pohled o tisíciny bez překreslení.
+- **Zastaralý obraz:** změní-li se scéna během kreslení stranou, rozdělaný výsledek se zahodí (nejvýš jednou za sebou, mimo načítání).
+- **Hustota bodů:** plátno sleduje i její změnu (přiblížení stránky, přetažení na jiný monitor); dřív zůstal obraz hrubý.
+- **Odezva při otevření:** `cad-perf-responsive` hlídá čas procesoru v jedné úloze hlavního vlákna, mez 120 ms. Naměřeno 62 až 82 ms
+  (4 jádra až 1 jádro), s vloženým výpočtem 250 ms v otevření 251 až 326 ms a zkouška padá. Skutečný čas (119 až 190 ms) se vypisuje.
+- **Příčina sekání:** hlášení o práci stránky chodí o několik snímků později; přiřazuje se podle času (`ScriptClock`). Grafika se
+  hlásí jen do 35 % vlastní práce, výpočet nad 50 %, mezi tím je příčina nejistá a nic se nenabízí.

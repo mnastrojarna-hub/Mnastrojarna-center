@@ -10,7 +10,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { perfMark } from "@/cad/perf-log";
 import { lightView, lightViewOff, onLightView, setLightView, type LightView } from "@/cad/w26vykon/light-view";
 import { liteEnabled } from "@/cad/w26vykon/lite-idb";
-import { helpFor, SlowWatch, type SlowCause, type SlowHelp } from "@/cad/w26vykon/slow-cause";
+import { helpFor, ScriptClock, SlowWatch, type SlowCause, type SlowHelp } from "@/cad/w26vykon/slow-cause";
 import { CadIcon } from "../cad-icons";
 import { scriptOwnsBuild } from "../gui-auto-report-browser";
 import { Btn } from "../ui";
@@ -21,27 +21,17 @@ export const useLightView = (): LightView => useSyncExternalStore(onLightView, l
 let feed: ((dt: number, draw: number) => void) | null = null;
 export const motionFrame = (dt: number, draw: number) => feed?.(dt, draw);
 
-type Loaf = PerformanceEntry & { scripts?: { duration: number }[] };
-/** práce stránky mimo kreslení mezi snímky (Long Animation Frames); null = prohlížeč ji neměří (Safari, Firefox) */
-function scriptMeter(): { take: (dt: number, draw: number) => number | null; stop: () => void } {
+type Loaf = PerformanceEntry & { scripts?: { startTime: number; duration: number }[] };
+/** práce stránky mezi snímky (Long Animation Frames); null = prohlížeč ji neměří (Safari, Firefox) */
+function scriptMeter(): { clock: ScriptClock; stop: () => void } | null {
   const type = "long-animation-frame";
-  if (typeof PerformanceObserver === "undefined" || !PerformanceObserver.supportedEntryTypes?.includes(type)) return { take: () => null, stop: () => undefined };
-  // hlášení přichází o snímek později než kreslení – proto běžný účet, ne párování po snímcích
-  let acc = 0;
+  if (typeof PerformanceObserver === "undefined" || !PerformanceObserver.supportedEntryTypes?.includes(type)) return null;
+  const clock = new ScriptClock();
   const o = new PerformanceObserver((l) => {
-    for (const e of l.getEntries() as Loaf[]) for (const s of e.scripts ?? []) acc += s.duration;
+    for (const e of l.getEntries() as Loaf[]) clock.report(e.startTime + e.duration, e.scripts ?? []);
   });
   o.observe({ type });
-  return {
-    take: (dt, draw) => {
-      if (dt < 50) return (acc = 0); // krátké snímky se nehlásí, ani jejich kreslení se neodečítá
-      acc -= draw;
-      const n = Math.max(0, Math.min(dt, acc));
-      acc = Math.max(-dt, acc - n);
-      return n;
-    },
-    stop: () => o.disconnect(),
-  };
+  return { clock, stop: () => o.disconnect() };
 }
 const memFill = (): number | null => {
   const m = (performance as unknown as { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
@@ -78,7 +68,7 @@ export function SlowCard(p: Props) {
     const tell = (c: SlowCause | null) => {
       const q = cur.current;
       if (!c || asked.current.has(q.docKey) || scriptOwnsBuild()) return;
-      perfMark("ui.slow.cause", 0, { cause: c });
+      perfMark("ui.slow.cause", 0, { cause: c, own: Math.round(w.own * 100) });
       const busy = cad.busy();
       if (!helpFor(c, { motion: lightView().motion, std: lightView().std ? 0 : q.std, focus: !!q.pick, disk: liteEnabled(), busy }).length) return;
       // jen jedna karta naráz: dokud visí otázka na uložení, počká se na další pomalé otáčení
@@ -87,12 +77,14 @@ export function SlowCard(p: Props) {
       setCause(c);
     };
     feed = (dt, draw) => {
-      if (document.visibilityState === "visible") tell(w.frame({ dt, draw, script: meter.take(dt, draw), busy: cad.busy() }));
+      if (document.visibilityState !== "visible") return;
+      const f = { dt, draw, busy: cad.busy() };
+      for (const x of meter ? meter.clock.push({ ...f, end: performance.now() }) : [{ ...f, script: null }]) tell(w.frame(x));
     };
     const t = setInterval(() => tell(w.memory({ fill: memFill(), held: cur.current.held })), 5000);
     return () => {
       feed = null;
-      meter.stop();
+      meter?.stop();
       clearInterval(t);
     };
   }, [p.active, p.docKey, view.ask]);

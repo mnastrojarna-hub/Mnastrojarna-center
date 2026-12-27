@@ -7,7 +7,7 @@ import type { AgentOp } from "../agent";
 import { appendJournal, jobOf, type JobLogEntry, type JobResult } from "../job";
 import type { CadDoc } from "../types";
 import type { Entry } from "./protocol-types";
-import { recordedReplay } from "../w25replay/replay-record";
+import { recordedOwn, recordedReplay } from "../w25replay/replay-record";
 
 const RANK: Record<JobResult, number> = { ok: 0, note: 1, warn: 2, error: 3, stop: 4 };
 
@@ -28,7 +28,8 @@ export function journalRows(ops: readonly AgentOp[], entries: readonly Entry[], 
     if (stopped && stopped.line === line) result = "stop";
     // vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-record.ts)
     const rec = result === "error" || result === "stop" ? undefined : recordedReplay(entries, line);
-    return { line, at, cmd: (srcLines[line - 1] ?? "").trim(), result, ...(codes.size ? { codes: [...codes] } : {}), ...(rec ? { rec } : {}) };
+    const own = result === "error" || result === "stop" ? undefined : recordedOwn(entries, line);
+    return { line, at, cmd: (srcLines[line - 1] ?? "").trim(), result, ...(codes.size ? { codes: [...codes] } : {}), ...(rec ? { rec } : {}), ...(own ? { own } : {}) };
   });
 }
 

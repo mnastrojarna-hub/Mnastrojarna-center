@@ -12,21 +12,20 @@
  */
 import { sheetOverlapsOf } from "./sheet-eval";
 import { flattenLeaves } from "../asm-flatten";
-import { sourceKey } from "../assembly";
 import { clashStale } from "../clash-class";
 import { entryCounts } from "../clash-report";
 import { docHasContent } from "../draft/doc";
 import { featureCounts } from "../feature-levels";
 import { tr } from "../i18n";
+import { asmCountFields } from "./kv";
 import type { CadDoc } from "../types";
-import { MATERIALS } from "@/lib/mesh-metrics";
 import { cachedPartBuild } from "./asm-env";
 import { asmStatus } from "./asm-status";
 import { codeEntry, featureWarnCode, type Code, type CodeEntryInit } from "./codes";
 import { validityOf } from "./validity-store";
 import { reportInvalidSolid } from "./solid-verdict";
 import type { EngineHost } from "./host";
-import { matesCount, springsCount } from "./kv";
+import { massOf, matesCount, springsCount } from "./kv";
 import { checkClashes, clashFindings } from "./ops/clash";
 import type { ReportBuilder } from "./protocol";
 import type { DocSummary } from "./protocol-types";
@@ -96,17 +95,17 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     if (ov !== null) s.overlaps = ov;
   }
   if (s.kind === "assembly") {
-    s.components = d.components?.length ?? 0;
-    s.parts = new Set((d.components ?? []).map((c) => sourceKey(c.source))).size;
+    Object.assign(s, asmCountFields(d));
     // ztracená dosedací plocha pružiny je vlastnost dokumentu (jako ztracená reference vazby) – `springs.lost=N` (vlna 22, bod 20)
     const sp = springsCount(d);
     if (sp) s.springs = sp;
-    if (ws && s.components > 0)
+    if (ws && (s.components ?? 0) > 0)
       try {
         // stav vazeb a kolize pod klíčem dokumentu záložky (přejmenování ho nezmění); chybějící stav vazeb se přepočítá
         const st = await asmStatus(ws, kernel, d, key !== undefined ? { key } : {});
         if (st?.volume != null) s.volume_mm3 = st.volume;
         if (st?.massKg != null) s.mass_kg = st.massKg;
+        if (st?.massUnknown) s.mass_unknown = st.massUnknown;
         // obálka přesně z jádra (asmStatus → engine/asm-box.ts; zkouška 959: rohy lokálních obálek natočených dílů ji zvětšily o 3 mm)
         if (st?.bbox) s.bbox = st.bbox;
         reportLeafParts(d, ws, rb);
@@ -175,11 +174,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
         s.valid = exact.valid;
         s.validCheck = "exact";
       }
-      const mt = MATERIALS.find((m) => m.id === d.material);
-      if (mt) {
-        s.density = mt.density;
-        if (!noSolid) s.mass_kg = (res.metrics.volume / 1e6) * mt.density;
-      }
+      if (!noSolid) massOf(s, d, res.metrics.volume);
     }
     const error = s.features.error;
     const built = !!res.metrics && error === 0 && !(res.paramErrors?.length);

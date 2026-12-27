@@ -42,7 +42,16 @@ const brakes = () => {
     if (window.__slowGl && now !== last) { last = now; spin(window.__slowGl); }
     return clear.apply(this, a);
   };
-  const raf = (t) => { if (window.__slowJs) spin(window.__slowJs); requestAnimationFrame(raf); };
+  // práce stránky převažuje na každém stroji: aspoň __slowJs a dvojnásobek toho, co ve snímku zabere všechno ostatní
+  let at = 0, spun = 0;
+  const raf = () => {
+    const now = performance.now();
+    const rest = Math.min(700, now - at - spun);
+    at = now;
+    spun = window.__slowJs ? Math.max(window.__slowJs, 2 * rest) : 0;
+    if (spun) spin(spun);
+    requestAnimationFrame(raf);
+  };
   requestAnimationFrame(raf);
   const real = Object.getOwnPropertyDescriptor(Performance.prototype, 'memory');
   Object.defineProperty(Performance.prototype, 'memory', { configurable: true, get() { const m = real.get.call(this); return window.__fullMem ? { usedJSHeapSize: 0.93 * m.jsHeapSizeLimit, jsHeapSizeLimit: m.jsHeapSizeLimit, totalJSHeapSize: m.totalJSHeapSize } : m; } });

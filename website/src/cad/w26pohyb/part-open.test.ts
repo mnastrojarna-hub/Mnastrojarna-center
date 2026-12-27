@@ -30,9 +30,12 @@ describe("Q26-07 otevřené body dílů v předání sestavy", () => {
   });
   it("předat v sestavě: díl čeká na potvrzení materiálu → předání není HOTOVO a bod jmenuje díl", async () => {
     const ws = new MemoryWorkspace();
-    const r = await runReal(['nový díl "Lišta"', "kvádr 60 20 10", "materiál ?", 'nová sestava "Celek"', 'vložit "Lišta"', 'zakázka začít model "Celek"', 'zadání "Sestava z jedné lišty 60 × 20 × 10."', "předat"].join("\n"), {}, ws);
+    const r = await runReal(['zakázka začít model "Celek"', 'nový díl "Lišta"', "kvádr 60 20 10", "materiál ?", 'nová sestava "Celek"', 'vložit "Lišta"', 'zadání "Sestava z jedné lišty 60 × 20 × 10."', "předat"].join("\n"), {}, ws);
     const t = texts(r).join("\n");
     expect(t).toMatch(/otevřené body \(2\):.*K POTVRZENÍ.*\[díl „Lišta“\]/);
     expect(t).not.toMatch(/stav HOTOVO/);
+    // vlna 27 (MG27-03): zakázka začatá až po vložení dílů sestavu nedokládá (dřív se porovnal jen počet prvků 0 × 0 → NATIVNÍ)
+    const late = texts(await runReal(['nový díl "Lišta"', "kvádr 60 20 10", 'nová sestava "Celek"', 'vložit "Lišta"', 'zakázka začít model "Celek"', "zakázka ověřit"].join("\n"), {}, new MemoryWorkspace())).join("\n");
+    expect(late).toMatch(/deník neobsahuje vložení dílů/);
   }, 120_000);
 });

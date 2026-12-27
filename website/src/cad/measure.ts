@@ -62,7 +62,7 @@ export type MeasurePair = {
   /** vzdálenost středů (kružnice, válcové plochy – střed úseku osy, koule) */
   centerDistance?: number;
 };
-export type MeasureBody = { label: string; bbox: [Vec3, Vec3]; size: Vec3; volume: number; area: number; mass: number; density: number; com?: Vec3; faces: number; edges: number; vertices: number; solids: number };
+export type MeasureBody = { label: string; bbox: [Vec3, Vec3]; size: Vec3; volume: number; area: number; /** kg a g/cm³; chybí = materiál s neznámou hustotou (cad/mass-model.ts) */ mass?: number; density?: number; com?: Vec3; faces: number; edges: number; vertices: number; solids: number };
 /** Díra nebo vnější válec (souosé válcové plochy stejného průměru sloučené do jednoho úseku). */
 export type MeasureCyl = {
   diameter: number;
@@ -296,7 +296,7 @@ export function measurePair(sa: Shape, ra: EntRef, la: string, sb: Shape, rb: En
 }
 
 /* ───────────── těleso ───────────── */
-export function measureBody(shape: Shape, label: string, density = 7.85): MeasureBody {
+export function measureBody(shape: Shape, label: string, density: number | null = 7.85): MeasureBody {
   const solids = subShapes(shape, "SOLID");
   const nSolids = solids.length;
   for (const s of solids) (s as { delete(): void }).delete();
@@ -317,8 +317,7 @@ export function measureBody(shape: Shape, label: string, density = 7.85): Measur
     size: qv(sub(bb[1], bb[0])),
     volume: q6(volume),
     area: q6(area),
-    density,
-    mass: q6((volume / 1e6) * density),
+    ...(density === null ? {} : { density, mass: q6((volume / 1e6) * density) }),
     com,
     faces: shape.faces.length,
     edges: shape.edges.length,
@@ -483,7 +482,7 @@ export function measureCylinders(shape: Shape, holes: boolean, o: { bottom?: boo
 
 /* ───────────── dotaz z UI ───────────── */
 /** Provede dotaz měření; `get` vrací těleso pro zdroj (díl / komponenta sestavy), `density` v g/cm³ (hmotnost tělesa). */
-export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQuery, density?: number): MeasureReport {
+export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQuery, density?: number | null): MeasureReport {
   const need = (src: ShapeSrc) => {
     const s = get(src);
     if (!s) throw new Error(src.kind === "part" ? tr("žádné těleso – nejdřív vytvořte tvar (kvádr, vysunutí…)") : tr("těleso komponenty není načtené – otevřete sestavu a zopakujte měření"));

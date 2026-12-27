@@ -9,7 +9,7 @@ import { balloonItemsOf } from "../w26vykres/asm-items";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
 import { tr } from "../i18n";
-import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
+import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { sourceKey, transformPoint } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
@@ -18,7 +18,8 @@ import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
 import type { AsmComponent, BuildResult, CadDoc, Vec3 } from "../types";
 import { asmMass } from "../w26vykres/asm-mass";
-import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { staleIn } from "../w25asm17/stale-guard";
+import { pieceMass } from "../mass-model";
 import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
 import { asmWorldBox } from "./asm-box";
@@ -146,6 +147,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
   const vis = all.filter((l) => !l.hidden);
   let volume = 0;
   let mass = 0;
+  let massUnknown = 0; // výskyty s neznámou hmotností (materiál bez hustoty) – součet je neúplný
   let known = vis.length > 0;
   for (const l of vis) {
     const v = cache.get(l.key)?.metrics?.volume;
@@ -154,7 +156,9 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
       continue;
     }
     volume += v;
-    mass += partInfo(cache, l.comp).massKg ?? 0;
+    const kg = partInfo(cache, l.comp).massKg;
+    if (kg === undefined) massUnknown++;
+    else mass += kg;
   }
   const clash = ws.asm.clash.get(key);
   // zařazené dvojice po pravidlech dokumentu (vlna 22, bod 5): závady s instancí a místem, šrouby v závitu jen počtem
@@ -165,6 +169,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
     bbox: leavesBox(cache, vis),
     volume: known ? volume : undefined,
     massKg: known ? mass : undefined,
+    ...(known && massUnknown ? { massUnknown } : {}),
     clash: clash ? { count: clash.res.length, pairs: statusPairs(cls, doc), classes: countClasses(cls), at: clash.at, ...(clashStale(clash, doc) ? { stale: true } : {}) } : null,
     mates: ws.asm.mateStatus.get(key),
     // stav vazeb spočítaný pro jiný stav sestavy (nebo pro polohy po přepočtu, které dokument nemá) – nikdy jako platný
@@ -226,11 +231,11 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   if (doc.kind === "draft") return {};
   if (doc.kind !== "assembly") {
     const r = cachedPartBuild(ws, kernel, doc, o.onRestart) ?? await kernel.build(doc).catch(() => null);
-    const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
+    const kg = pieceMass(doc, r?.metrics?.volume);
     // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
     const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);
     const open = (await import("../w25shdx17/feature-open")).featureOpenPoints(doc, r?.status); // kolo 17 (S17-11)
-    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined, ...(r?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(r.metrics.volume, mat.density) } : {}), ...(failed.length ? { failed } : {}), ...(open.length ? { open } : {}) };
+    return { massKg: r?.metrics && densityConfirmed(doc) ? kg : undefined, ...(r?.metrics && !densityConfirmed(doc) && kg !== undefined ? { massAssumedKg: kg } : {}), ...(failed.length ? { failed } : {}), ...(open.length ? { open } : {}) };
   }
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;
@@ -253,7 +258,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)
   const partOf: PartLookup = (n, w) => ws.findPart(n, w);
   const partDrawings = [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k);
-  const stale = staleCopies(doc, partOf).map((sc) => staleCopyText(sc));
+  const stale = staleIn(doc, ws).map((sc) => staleCopyText(sc));
   // značky svarů sestavy: pravidla dat + dotyk komponent spoje v poloze dokumentu (vlna 24, kolo 6 – R4O2-5, R4O2-6)
   const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
   const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];

@@ -4,7 +4,8 @@
  *
  * Snímek pohybu trvá `dt`. Z toho `draw` je kreslení (volání karty), `script` ostatní práce stránky (Long Animation Frames; null =
  * prohlížeč ji neumí změřit). Co zbude, je čekání na kartu. `busy` = běží výpočet v jádře (bere procesor i grafice bez karty).
- * Rozhoduje se až z několika sekund pohybu, jeden zásek nestačí.
+ * Rozhoduje se až z několika sekund pohybu, jeden zásek nestačí. Bez grafické karty kreslí tentýž procesor, který počítá, a příčiny
+ * se mísí: nabídka musí stát na jasné převaze, jinak se neříká nic.
  */
 
 export type SlowCause = "graphics" | "compute" | "memory";
@@ -19,10 +20,45 @@ const NEED_SHARE = 0.7;
 const NEED_FRAMES = 6;
 /** delší snímek se počítá nejvýš takhle – jednotlivý zásek (přepnutí okna, úklid paměti) nikdy nerozhodne sám */
 const CAP_MS = 700;
+/** grafika jen tehdy, když práce stránky a výpočet zabraly nejvýš tolik z pomalých snímků; výpočet od poloviny; mezi tím = nejisté */
+const GRAPHICS_MAX = 0.35;
 /** zaplnění paměti, od kterého hrozí pád karty prohlížeče */
 const FULL = 0.85;
 
+/**
+ * Práce stránky po snímcích. Prohlížeč ji hlásí se zpožděním několika snímků (na vytíženém stroji i přes sekundu), proto snímek
+ * čeká, až přijde hlášení o době po jeho konci, a práce se k němu přiřadí podle času – ne podle toho, kdy hlášení dorazilo.
+ */
+export class ScriptClock {
+  private frames: { end: number; dt: number; draw: number; busy: boolean }[] = [];
+  private scripts: { start: number; end: number }[] = [];
+  private known = 0;
+
+  /** hlášení: do kdy sahá a úseky práce stránky v něm */
+  report(until: number, scripts: { startTime: number; duration: number }[]) {
+    this.known = Math.max(this.known, until);
+    for (const s of scripts) this.scripts.push({ start: s.startTime, end: s.startTime + s.duration });
+  }
+
+  /** nový snímek (skončil v `end`); vrací ty, o kterých už je všechno známo. Bez hlášení se čeká nejvýš `WAIT_MS`. */
+  push(f: { end: number; dt: number; draw: number; busy: boolean }): MotionFrame[] {
+    this.frames.push(f);
+    const out: MotionFrame[] = [];
+    while (this.frames.length && (this.known >= this.frames[0].end || f.end - this.frames[0].end > WAIT_MS)) {
+      const { end, dt, draw, busy } = this.frames.shift()!;
+      const start = end - dt;
+      const work = this.scripts.reduce((n, s) => n + Math.max(0, Math.min(s.end, end) - Math.max(s.start, start)), 0);
+      this.scripts = this.scripts.filter((s) => s.end > end);
+      out.push({ dt, draw, busy, script: Math.max(0, Math.min(dt, work - draw)) });
+    }
+    return out;
+  }
+}
+const WAIT_MS = 2500;
+
 export class SlowWatch {
+  /** podíl práce stránky a výpočtu na pomalých snímcích při posledním posouzení (0 až 1) */
+  own = 0;
   private total = 0;
   private slow = 0;
   private frames = 0;
@@ -34,7 +70,7 @@ export class SlowWatch {
     this.total = this.slow = this.frames = this.work = this.busy = this.full = 0;
   }
 
-  /** snímek pohybu (jen mezi dvěma po sobě jdoucími snímky); vrací příčinu, až je jistá */
+  /** snímek pohybu (jen mezi dvěma po sobě jdoucími snímky); vrací příčinu, až je jistá (nejistá = null, posuzuje se dál) */
   frame(f: MotionFrame): SlowCause | null {
     const k = Math.min(f.dt, CAP_MS);
     this.total += k;
@@ -48,7 +84,8 @@ export class SlowWatch {
     const { slow, total, frames, work, busy } = this;
     this.total = this.slow = this.frames = this.work = this.busy = 0;
     if (slow / total < NEED_SHARE || frames < NEED_FRAMES) return null;
-    return busy + work > slow / 2 ? "compute" : "graphics";
+    this.own = (busy + work) / slow;
+    return this.own > 0.5 ? "compute" : this.own <= GRAPHICS_MAX ? "graphics" : null;
   }
 
   /** paměť, zhruba jednou za pár sekund; zaplněná musí být třikrát po sobě (špička před úklidem není problém) */
