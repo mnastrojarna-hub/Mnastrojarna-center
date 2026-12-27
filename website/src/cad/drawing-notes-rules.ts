@@ -720,7 +720,9 @@ export function dimFreeWords(a: DrawingAnnotation): string[] {
 export const calloutFreeLines = (lines: readonly string[]): string[] => lines.map((l) => l.trim()).filter((l) => l && !calloutLineTech(l));
 
 /** poznámka listu je volný text nad razítkem: text na listu a poznámka bez cíle v geometrii */
-export const isFreeAnn = (a: DrawingAnnotation): boolean => a.type === "text" || (a.type === "note" && (a.free === true || !a.leader));
+/** značka svaru nebo stavu hrany (vlna 27): normovaný údaj, ne volný popis */
+export const isMarkNote = (a: DrawingAnnotation): boolean => a.type === "note" && !!(a.weld || a.edge);
+export const isFreeAnn = (a: DrawingAnnotation): boolean => a.type === "text" || (a.type === "note" && !isMarkNote(a) && (a.free === true || !a.leader));
 
 /** zapnuté pravoúhlé pohledy listu (bez voleb = výchozí přední, horní, levý) */
 const orthoViews = (s: DrawingDoc): string[] => {
@@ -1285,7 +1287,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
     s.annotations.forEach((a, i) => {
       if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
       if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
-      if (a.type !== "note" || isFreeAnn(a)) return;
+      if (a.type !== "note" || isFreeAnn(a) || isMarkNote(a)) return;
       leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
       const by = a.by ?? "user";
       const why = noteStyle(a.text, LEADER_MAX_CHARS, 5);

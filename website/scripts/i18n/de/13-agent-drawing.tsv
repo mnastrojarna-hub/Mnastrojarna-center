@@ -1,5 +1,5 @@
 # Výkres textem pro agenty: listy, razítko, revize, značky, ruční kóty, úpravy, detaily, modely, export (vlna 6, drawing)
-  detail {0} (z pohledu {1}, střed {2}, r {3}, {4}){5}	  Einzelheit {0} (aus Ansicht {1}, Mitte {2}, r {3}, {4}){5}
+  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}	  Einzelheit {0} (aus Ansicht {1}, Mitte {2}, {3}, {4}){5}
   {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · na listu x {7}…{8}, y {9}…{10}	  {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · auf dem Blatt x {7}…{8}, y {9}…{10}
  (celý)	 (voll)
  (list {0}/{1})	 (Blatt {0}/{1})
@@ -133,7 +133,7 @@ základna: písmeno A, B, C… – „{0}“	Bezug: Buchstabe A, B, C… – „
 „{0}“ není komponenta sestavy ani otevřená záložka – k dispozici: {1}	„{0}“ ist weder eine Baugruppenkomponente noch ein offener Tab – verfügbar: {1}
 ⚠ detail {0} uložen, ale na listu není: {1}	⚠ Einzelheit {0} gespeichert, aber nicht auf dem Blatt: {1}
 ⚠ model „{0}“ uložen, ale na listu není: {1}	⚠ Modell „{0}“ gespeichert, aber nicht auf dem Blatt: {1}
-✓ detail {0} (pohled {1}, střed {2}, r {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ Einzelheit {0} (Ansicht {1}, Mitte {2}, r {3}, {4}) – auf dem Blatt x {5}…{6}, y {7}…{8}
+✓ detail {0} (pohled {1}, střed {2}, {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ Einzelheit {0} (Ansicht {1}, Mitte {2}, {3}, {4}) – auf dem Blatt x {5}…{6}, y {7}…{8}
 ✓ detail {0} smazán	✓ Einzelheit {0} gelöscht
 ✓ kóta {0} ({1}) · {2}	✓ Maß {0} ({1}) · {2}
 ✓ kóty: Auto + Ø – základní kóty zapečené do pohledů (odstraněno vygenerovaných: {0})	✓ Maße: Auto + Ø – einfache Maße fest in den Ansichten (entfernte generierte: {0})

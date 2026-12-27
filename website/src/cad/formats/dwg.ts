@@ -150,6 +150,7 @@ function toBuffer(doc: CadDocument): ArrayBuffer {
 function addPoly(ctx: Ctx, p: Poly, H: number) {
   const layer = ctx.layers.get(DWG_LAYER[p.layer] ?? "OBRYS")!;
   const Y = (y: number) => H - y;
+  if (p.img?.shade) return; // vlna 27: stínování jen v SVG a PDF
   if (p.img) {
     // logo razítka: obrys z plošek SOLID (rohy 1-2-4-3) v nejbližší barvě ACI; bez obrysu zůstane jen rámeček obrázku
     const rs = imageRects(p.img);

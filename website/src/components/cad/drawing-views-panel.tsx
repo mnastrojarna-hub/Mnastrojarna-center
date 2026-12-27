@@ -11,20 +11,23 @@ import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { annToSheet, pickViewEnt, sheetToAnn, VIEW_LABEL, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem, type ViewKey } from "@/cad/drawing";
+import { annToSheet, nextDetailLabel, pickViewEnt, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, type DetailView, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem, type ViewKey } from "@/cad/drawing";
 import { describeFit, fitSuffix, HOLE_LETTERS, parseFit, PREFERRED_FITS, SHAFT_LETTERS, type FitShow } from "@/cad/drawing-fits";
 import { splitSuffix } from "@/cad/drawing-agent";
 import { dimTolDeviations, dimTolOf, fmtDimTol, parseDimTol, type DimTol } from "@/cad/dim-tol";
 import { nearestPreferredFit, parseTolArg, PREFERRED_HOLE, PREFERRED_SHAFT } from "@/cad/drawing-tolrules";
 import { dimValue } from "@/cad/drawing-marks";
 import { nextViewLetter, viewNameOf } from "@/cad/drawing-views-agent";
+import { projectFrom, withViewOpt } from "@/cad/w27vykres/view-cmd";
+import { rect4 } from "@/cad/w27vykres/view-geom";
 import { uid, type DrawingAnnotation, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
-import { CadIcon } from "./cad-icons";
-import { TipBox, microTipsEnabled } from "./micro-tip";
 
-export type ViewTool = "aux" | "stepped" | "aligned" | "bo" | "bo1" | "break";
-const TOOLS: { id: ViewTool; label: () => string; hint: () => string }[] = [
+export type ViewTool = "project" | "aux" | "crop" | "break" | "stepped" | "aligned" | "bo" | "bo1" | "dwin";
+export const VIEW_TOOLS: { id: ViewTool; label: () => string; hint: () => string }[] = [
+  { id: "project", label: () => tr("Promítnout"), hint: () => tr("klik na pohled, pak klik na stranu, kam se má promítnout další pohled (jde i táhnout)") },
+  { id: "crop", label: () => tr("Výřez"), hint: () => tr("částečný pohled: 2 protilehlé rohy oblasti, která má na listu zůstat") },
+  { id: "dwin", label: () => tr("Detail oknem"), hint: () => tr("2 protilehlé rohy zvětšované oblasti v pohledu") },
   { id: "aux", label: () => tr("Pomocný pohled"), hint: () => tr("pohled kolmo na šikmou plochu: klik na její hranu v pohledu, pak umístění (Enter = zarovnaně)") },
   { id: "stepped", label: () => tr("Zalomený řez"), hint: () => tr("body čáry řezu v pohledu (úseky se přichytí vodorovně / svisle), Enter = hotovo") },
   { id: "aligned", label: () => tr("Natočený řez"), hint: () => tr("3 body: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena") },
@@ -44,6 +47,8 @@ type Params = {
   zoom: number;
   /** spuštění nástroje vypne nástroj kót / poznámek */
   onStart: () => void;
+  /** nový pohled / detail na listu – hned se vybere a otevře se jeho nastavení */
+  onMade?: (key: string) => void;
 };
 
 /** Nástroje dalších pohledů na listu: stav rozpracovaného zadání, kliknutí, Enter / Esc a překryv. */
@@ -69,7 +74,7 @@ export function useViewTools(p: Params) {
   };
   const views = p.res?.views ?? [];
   const tol = 10 / Math.max(0.1, p.zoom);
-  const allowed = (k: string) => (tool === "bo" ? PRINCIPAL.has(k) : PRINCIPAL.has(k) || k === "section");
+  const allowed = (k: string) => (tool === "bo" || tool === "crop" ? PRINCIPAL.has(k) : PRINCIPAL.has(k) || k === "section");
   /** pohled pod kurzorem; u čáry řezu a přerušení i kousek vedle pohledu (čára řezu začíná mimo obrys) – nejbližší pohled */
   const viewUnder = (q: Vec2, margin = tol): PlacedView | null => {
     let best: PlacedView | null = null;
@@ -143,8 +148,40 @@ export function useViewTools(p: Params) {
     p.set("brokenOut", [...(p.opts.brokenOut ?? []), { id: uid(), view: v.key, pts: list, depth: dep, spline: true }]);
     done(tr("Částečný řez vložen (hloubka {0} mm – upravíte v seznamu).", fmt(dep)));
   };
+  /** kam se promítne další pohled: podle toho, na které straně výchozího pohledu bod leží */
+  const projectAt = (q: Vec2): { to: "l" | "r" | "t" | "b"; key: string | null } | null => {
+    if (tool !== "project" || !pv?.cam) return null;
+    const [x0, y0, x1, y1] = [pv.px, pv.py, pv.px + pv.w * pv.s, pv.py + pv.h * pv.s];
+    const out = { l: x0 - q[0], r: q[0] - x1, t: y0 - q[1], b: q[1] - y1 };
+    const to = (Object.keys(out) as (keyof typeof out)[]).reduce((a, b) => (out[b] > out[a] ? b : a));
+    return out[to] > 0 ? { to, key: projectFrom(p.opts, pv.cam, to) } : null;
+  };
+  const project = (q: Vec2): boolean => {
+    const t = projectAt(q);
+    if (!t) return false;
+    if (!t.key) p.flash(tr("Tímto směrem základní pohled nevznikne – použijte Pomocný pohled."));
+    else {
+      const key = t.key as ViewKey;
+      const had = p.opts.views[key];
+      if (!had) p.set("views", { ...p.opts.views, [key]: true });
+      done(had ? tr("Pohled {0} už na listu je.", viewLabel(key)) : tr("Pohled {0} vložen.", viewLabel(key)));
+      p.onMade?.(key);
+    }
+    return true;
+  };
+  /** puštění tlačítka: tažení z pohledu ven ho promítne stejně jako druhý klik */
+  const release = (q: Vec2 | null) => {
+    if (q && tool === "project" && view) project(q);
+  };
   const click = (q: Vec2) => {
     if (!tool || !p.res) return;
+    if (tool === "project") {
+      const v = viewUnder(q);
+      if (v && PRINCIPAL.has(v.key)) return setView(v.key);
+      if (!view) return p.flash(tr("Klikněte na pohled, ze kterého se má promítat."));
+      if (!project(q)) p.flash(tr("Klikněte vedle pohledu na stranu, kam promítnout."));
+      return;
+    }
     if (tool === "bo1") {
       const v = viewUnder(q);
       if (!v || !PRINCIPAL.has(v.key)) return p.flash(tr("Klikněte do pravoúhlého pohledu."));
@@ -170,6 +207,20 @@ export function useViewTools(p: Params) {
     }
     const next = [...pts, local];
     if (tool === "aligned" && next.length === 3) return createCut("aligned", next);
+    if ((tool === "crop" || tool === "dwin") && next.length === 2) {
+      const [a, b] = next;
+      const [w, h] = [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])];
+      if (w < 0.5 || h < 0.5) return p.flash(tr("Oblast je moc malá – klikněte dva protilehlé rohy."));
+      if (tool === "crop") {
+        p.set("viewOpts", withViewOpt(p.opts, v0.key, { crop: rect4(a, b) }).viewOpts);
+        done(tr("Na listu zůstal jen výřez pohledu."));
+        return p.onMade?.(v0.key);
+      }
+      const d: DetailView = { id: uid(), label: nextDetailLabel(p.opts), view: v0.key, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, r: Math.max(w, h) / 2, scale: STANDARD_SCALES.find((x) => x <= p.res!.scaleValue * 2) ?? p.res.scaleValue * 2, win: [w / 2, h / 2] };
+      p.set("details", [...(p.opts.details ?? []), d]);
+      done(tr("Detail {0} vložen.", d.label));
+      return p.onMade?.(`detail:${d.id}`);
+    }
     if (tool === "break" && next.length === 2) return createBreak(next[0], next[1]);
     setPts(next);
   };
@@ -185,14 +236,14 @@ export function useViewTools(p: Params) {
   /** Esc: zrušit rozpracované zadání, druhý Esc nástroj vypne */
   const cancel = (): boolean => {
     if (!tool) return false;
-    if (pts.length || edge) reset();
+    if (pts.length || edge || view) reset();
     else setTool(null);
     return true;
   };
   const move = (q: Vec2 | null) => setHover(q);
-  const step = tool === "aux" ? (edge ? 1 : 0) : pts.length;
-  const hint = tool ? `${TOOLS.find((t) => t.id === tool)!.hint()} (${step})` : "";
-  return { tool, setTool, click, finish, cancel, move, hint, view, pts, edge, hover, depth, setDepth, spline, setSpline, gap, setGap, style, setStyle, ortho };
+  const step = tool === "aux" ? (edge ? 1 : 0) : tool === "project" ? (view ? 1 : 0) : pts.length;
+  const hint = tool ? `${VIEW_TOOLS.find((t) => t.id === tool)!.hint()} (${step})` : "";
+  return { tool, setTool, release, projectAt, click, finish, cancel, move, hint, view, pts, edge, hover, depth, setDepth, spline, setSpline, gap, setGap, style, setStyle, ortho };
 }
 export type ViewTools = ReturnType<typeof useViewTools>;
 
@@ -205,10 +256,25 @@ export function ViewToolsOverlay({ vt, res, tf }: { vt: ViewTools; res: DrawingR
   let hover = vt.hover;
   if (hover && pv && vt.pts.length) hover = annToSheet(res.views, pv.key, vt.ortho(vt.pts[vt.pts.length - 1], sheetToAnn(pv, hover)));
   const w = 1 / tf.z;
+  const box = (vt.tool === "crop" || vt.tool === "dwin") && pts[0] && hover ? { x: Math.min(pts[0][0], hover[0]), y: Math.min(pts[0][1], hover[1]), width: Math.abs(hover[0] - pts[0][0]), height: Math.abs(hover[1] - pts[0][1]) } : null;
+  const to = vt.tool === "project" && pv && vt.hover ? vt.projectAt(vt.hover) : null;
+  // náhled promítnutí: obrys na místě, kam pohled padne (rozměr napříč zůstává stejný)
+  const [gw, gh] = pv ? [pv.w * pv.s, pv.h * pv.s] : [0, 0];
+  const ghost = to && pv ? { x: pv.px + (to.to === "l" ? -gw - 15 : to.to === "r" ? gw + 15 : 0), y: pv.py + (to.to === "t" ? -gh - 15 : to.to === "b" ? gh + 15 : 0) } : null;
   return (
     <svg data-view-tool-overlay className="pointer-events-none absolute left-0 top-0 overflow-visible" width={res.sheet.w * tf.z} height={res.sheet.h * tf.z} style={{ transform: `translate(${tf.x}px,${tf.y}px)` }} viewBox={`0 0 ${res.sheet.w} ${res.sheet.h}`}>
       {vt.edge && <polyline points={vt.edge.map(S).map((q) => q.join(",")).join(" ")} fill="none" stroke="#E03930" strokeWidth={3 * w} />}
-      {pts.length > 0 && <polyline points={[...pts, ...(hover ? [hover] : [])].map((q) => q.join(",")).join(" ")} fill="none" stroke="#E03930" strokeWidth={1.5 * w} strokeDasharray={`${4 * w} ${3 * w}`} />}
+      {vt.tool === "project" && pv && <rect x={pv.px - 2} y={pv.py - 2} width={gw + 4} height={gh + 4} fill="rgba(37,99,235,.06)" stroke="#2563eb" strokeWidth={1.5 * w} />}
+      {ghost && to && (
+        <g data-project-ghost={to.key ?? ""} fill="none" stroke={to.key ? "#E03930" : "#9ca3af"}>
+          <rect {...ghost} width={gw} height={gh} strokeWidth={1.5 * w} strokeDasharray={`${5 * w} ${4 * w}`} fill="rgba(224,57,48,.06)" />
+          <text x={ghost.x + gw / 2} y={ghost.y + gh / 2} fontSize={14 * w} textAnchor="middle" fill={to.key ? "#E03930" : "#6b7280"} stroke="none">
+            {to.key ? viewLabel(to.key) : tr("jen pomocný pohled")}
+          </text>
+        </g>
+      )}
+      {box && <rect {...box} fill="rgba(224,57,48,.08)" stroke="#E03930" strokeWidth={1.5 * w} />}
+      {!box && pts.length > 0 && <polyline points={[...pts, ...(hover ? [hover] : [])].map((q) => q.join(",")).join(" ")} fill="none" stroke="#E03930" strokeWidth={1.5 * w} strokeDasharray={`${4 * w} ${3 * w}`} />}
       {pts.map((q, i) => (
         <circle key={i} cx={q[0]} cy={q[1]} r={3 * w} fill="#E03930" />
       ))}
@@ -237,48 +303,42 @@ const Del = ({ onClick, title }: { onClick: () => void; title: string }) => (
 );
 const viewLabel = (k: string) => (VIEW_LABEL[k as ViewKey] ? tr(VIEW_LABEL[k as ViewKey]) : viewNameOf(k));
 
-/** Sekce „Pomocné pohledy a řezy“: tlačítka nástrojů, nápověda a seznamy s úpravami. */
-export function ViewToolsSection({ vt, opts, set }: { vt: ViewTools; opts: DrawingOptions; set: Params["set"] }) {
-  const upd = <K extends "aux" | "cuts" | "brokenOut" | "breaks">(k: K, i: number, patch: Partial<NonNullable<DrawingOptions[K]>[number]>) => set(k, (opts[k] ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) as DrawingOptions[K]);
-  const del = <K extends "aux" | "cuts" | "brokenOut" | "breaks">(k: K, i: number) => set(k, (opts[k] ?? []).filter((_, j) => j !== i) as DrawingOptions[K]);
+/** Rozpracovaný nástroj pohledu v pásu výkresu: co se má kliknout, volby a Hotovo. */
+export function ViewToolActive({ vt }: { vt: ViewTools }) {
+  if (!vt.tool) return null;
   return (
-    <section data-view-tools className="space-y-2 border-b border-ink-700/10 px-4 py-3">
-      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-700/45">{tr("Pomocné pohledy a řezy")}</h3>
-      <div className="grid grid-cols-2 gap-1">
-        {TOOLS.map((t) => (
-          // mikronávod: klíč „drawing-ws/vt-<id>“ (src/cad/help/tips)
-          <TipBox key={t.id} tip={{ id: `vt-${t.id}`, ctx: "drawing-ws", label: t.label(), hint: t.hint() }} className="flex">
-            <button type="button" data-view-tool={t.id} title={microTipsEnabled() ? undefined : t.hint()} onClick={() => vt.setTool(vt.tool === t.id ? null : t.id)} className={cn("w-full rounded-md border px-1 py-1.5 text-[11.5px] leading-tight", vt.tool === t.id ? "border-brand bg-brand/10 font-semibold text-brand" : "border-ink-700/15 hover:bg-steel-100")}>
-              <CadIcon name={`vt-${t.id}`} className="mx-auto mb-0.5 h-10 w-10" />
-              {t.label()}
-            </button>
-          </TipBox>
-        ))}
-      </div>
-      {vt.tool && (
-        <div data-view-tool-active className="rounded-md border border-brand/30 bg-brand/5 px-2 py-1 text-[11px] leading-snug">
-          <strong className="text-brand">{TOOLS.find((t) => t.id === vt.tool)!.label()}</strong> · {vt.hint} · {tr("Esc ruší")}
+    <div data-view-tool-active className="cad-dw-nastroj">
+          <strong className="text-brand">{VIEW_TOOLS.find((t) => t.id === vt.tool)!.label()}</strong> · {vt.hint} · {tr("Esc ruší")}
           {vt.tool === "bo" && (
-            <div className="mt-1 flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <span>{tr("Hloubka")}</span>
               <Num value={vt.depth} onChange={(n) => vt.setDepth(Math.max(0.1, n))} title={tr("Hloubka částečného řezu od přední strany [mm]")} />
               <Tick checked={vt.spline} onChange={vt.setSpline}>{tr("hladká hranice")}</Tick>
             </div>
           )}
           {vt.tool === "break" && (
-            <div className="mt-1 flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <span>{tr("Mezera")}</span>
               <Num value={vt.gap} onChange={(n) => vt.setGap(Math.max(1, n))} title={tr("Mezera mezi částmi na listu [mm]")} />
               <Tick checked={vt.style === "wave"} onChange={(v) => vt.setStyle(v ? "wave" : "zigzag")}>{tr("vlnovka")}</Tick>
             </div>
           )}
           {(vt.tool === "stepped" || vt.tool === "bo" || (vt.tool === "aux" && vt.edge)) && (
-            <button type="button" data-view-tool-finish onClick={() => vt.finish()} className="mt-1 rounded border border-brand/40 px-2 py-0.5 text-brand hover:bg-brand/10">
+            <button type="button" data-view-tool-finish onClick={() => vt.finish()} className="cad-dw-hotovo">
               {tr("Hotovo (Enter)")}
             </button>
           )}
         </div>
-      )}
+  );
+}
+
+/** Sekce „Pomocné pohledy a řezy“: seznamy s úpravami (nástroje jsou v pásu výkresu – w27vykres/bar.tsx). */
+export function ViewToolsSection({ opts, set }: { opts: DrawingOptions; set: Params["set"] }) {
+  const upd = <K extends "aux" | "cuts" | "brokenOut" | "breaks">(k: K, i: number, patch: Partial<NonNullable<DrawingOptions[K]>[number]>) => set(k, (opts[k] ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) as DrawingOptions[K]);
+  const del = <K extends "aux" | "cuts" | "brokenOut" | "breaks">(k: K, i: number) => set(k, (opts[k] ?? []).filter((_, j) => j !== i) as DrawingOptions[K]);
+  return (
+    <section data-view-tools className="space-y-2 border-b border-ink-700/10 px-4 py-3">
+      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-700/45">{tr("Pomocné pohledy a řezy")}</h3>
       {(opts.aux ?? []).map((a, i) => (
         <div key={a.id} data-aux-row={a.label} className="flex items-center gap-2 text-[12px]">
           <span className="w-16 shrink-0 font-semibold">{tr("Pohled {0}", a.label)}</span>
@@ -332,7 +392,7 @@ export function ViewToolsSection({ vt, opts, set }: { vt: ViewTools; opts: Drawi
           <Del title={tr("Smazat přerušení")} onClick={() => del("breaks", i)} />
         </div>
       ))}
-      {!opts.aux?.length && !opts.cuts?.length && !opts.brokenOut?.length && !opts.breaks?.length && !vt.tool && (
+      {!opts.aux?.length && !opts.cuts?.length && !opts.brokenOut?.length && !opts.breaks?.length && (
         <p className="text-[10.5px] leading-snug text-ink-700/50">{tr("Pomocný pohled ukáže šikmou plochu ve skutečném tvaru; zalomený a natočený řez vedou čáru řezu přes několik prvků; přerušení zkrátí dlouhý díl – kóty drží skutečnou délku.")}</p>
       )}
     </section>
@@ -409,6 +469,15 @@ function annTol(a: DrawingAnnotation): DimTol | null {
   return t && t.src !== "text" ? t.tol : null;
 }
 
+/** kóta / popis díry s novou tolerancí (null = bez): strukturované pole, ručně psaná přípona tolerance zmizí */
+export function withDimTol(a: DrawingAnnotation, tol: DimTol | null): DrawingAnnotation {
+  if (a.type === "callout") return { ...a, tol: tol ? fmtDimTol(tol) : undefined };
+  if (a.type !== "dim") return a;
+  const p = splitSuffix(a);
+  const { tolerance: _o, ...rest } = a;
+  void _o;
+  return { ...rest, suffix: p.head + p.tail || undefined, ...(tol ? { tolerance: tol } : {}) } as DrawingAnnotation;
+}
 /**
  * Pole tolerance a revize u kóty / popisu díry v seznamu kót: tlačítko výběru tolerance (uložení ISO 286 s přednostními poli
  * jedním klikem, souměrná ±, úchylky, mezní rozměry – C8, K1) a výběr revize. Tolerance se zapíše STRUKTUROVANĚ (pole kóty
@@ -421,13 +490,7 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
   const cur = annTol(a);
   const label = cur ? fmtDimTol(cur) : "";
   const apply = (tol: DimTol | null, show?: FitShow | "", why?: string) => {
-    let next: DrawingAnnotation = a;
-    if (a.type === "dim") {
-      const p = splitSuffix(a);
-      const { tolerance: _o, ...rest } = a;
-      void _o;
-      next = { ...rest, suffix: p.head + p.tail || undefined, ...(tol ? { tolerance: tol } : {}) } as DrawingAnnotation;
-    } else if (a.type === "callout") next = { ...a, tol: tol ? fmtDimTol(tol) : undefined };
+    let next: DrawingAnnotation = withDimTol(a, tol);
     if (show !== undefined) {
       const { tolShow: _t, ...rest } = next;
       void _t;

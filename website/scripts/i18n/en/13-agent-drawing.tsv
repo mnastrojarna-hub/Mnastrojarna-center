@@ -1,5 +1,5 @@
 # Výkres textem pro agenty: listy, razítko, revize, značky, ruční kóty, úpravy, detaily, modely, export (vlna 6, drawing)
-  detail {0} (z pohledu {1}, střed {2}, r {3}, {4}){5}	  detail {0} (from view {1}, center {2}, r {3}, {4}){5}
+  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}	  detail {0} (from view {1}, center {2}, {3}, {4}){5}
   {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · na listu x {7}…{8}, y {9}…{10}	  {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · on sheet x {7}…{8}, y {9}…{10}
  (celý)	 (full)
  (list {0}/{1})	 (sheet {0}/{1})
@@ -133,7 +133,7 @@ základna: písmeno A, B, C… – „{0}“	datum: a letter A, B, C… – “{
 „{0}“ není komponenta sestavy ani otevřená záložka – k dispozici: {1}	“{0}” is neither an assembly component nor an open tab – available: {1}
 ⚠ detail {0} uložen, ale na listu není: {1}	⚠ detail {0} saved but it is not on the sheet: {1}
 ⚠ model „{0}“ uložen, ale na listu není: {1}	⚠ model “{0}” saved but it is not on the sheet: {1}
-✓ detail {0} (pohled {1}, střed {2}, r {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ detail {0} (view {1}, center {2}, r {3}, {4}) – on sheet x {5}…{6}, y {7}…{8}
+✓ detail {0} (pohled {1}, střed {2}, {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ detail {0} (view {1}, center {2}, {3}, {4}) – on sheet x {5}…{6}, y {7}…{8}
 ✓ detail {0} smazán	✓ detail {0} deleted
 ✓ kóta {0} ({1}) · {2}	✓ dimension {0} ({1}) · {2}
 ✓ kóty: Auto + Ø – základní kóty zapečené do pohledů (odstraněno vygenerovaných: {0})	✓ dimensions: Auto + Ø – basic dimensions baked into the views (generated ones removed: {0})

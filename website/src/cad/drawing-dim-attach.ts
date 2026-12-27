@@ -134,6 +134,8 @@ export function rebindDim(old: DimAnn, fresh: DimAnn): DimAnn {
     ...(keepPrefix ? { prefix: old.prefix } : {}),
     ...(old.rev ? { rev: old.rev } : {}),
     ...(old.tolShow ? { tolShow: old.tolShow } : {}),
+    ...(old.role ? { role: old.role } : {}),
+    ...(old.places !== undefined ? { places: old.places } : {}),
   } as DimAnn;
 }
 

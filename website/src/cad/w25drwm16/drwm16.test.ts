@@ -17,6 +17,7 @@ import { drawExtras } from "../engine/asm-status";
 import { fieldValue } from "../title-block";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { overlapNote, relayoutEdited } from "./tol-relayout";
+import { overlapsAll } from "../w26vykres/frame-gap";
 import { sheetDate, sheetDecimals } from "./sheet-locale";
 
 let host: () => EngineHost;
@@ -58,7 +59,7 @@ function tight(x: Sheet): Sheet {
   const h = hole10(x.anns);
   for (let dx = -40; dx <= 60; dx += 1) for (const dy of [6, 10, 14, -6, -10]) {
     const anns = x.anns.map((a) => (a.id === h.id ? ({ ...h, at: [h.tip[0] + dx, h.tip[1] + dy] } as DrawingAnnotation) : a));
-    if (Math.abs(dx) > 2 && !sheetOverlaps(withAnnotations(x.res, anns)).total && sheetOverlaps(withAnnotations(x.res, withH7(anns))).total) return { ...x, anns };
+    if (Math.abs(dx) > 2 && !overlapsAll(withAnnotations(x.res, anns)) && sheetOverlaps(withAnnotations(x.res, withH7(anns))).total) return { ...x, anns };
   }
   throw new Error("místo pro repro nenalezeno");
 }

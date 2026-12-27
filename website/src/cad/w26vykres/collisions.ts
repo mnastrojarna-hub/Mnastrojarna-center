@@ -69,7 +69,7 @@ export function collisions(res: DrawingResult, anns: readonly DrawingAnnotation[
       }
       if (fix) break;
     }
-    list.push({ ids, what: h.what, ...(fix ? { fix } : {}) });
+    list.push({ ids, what: h.what.replace(/(\S+)(?=$| × )/g, (m) => ref(m) ?? m), ...(fix ? { fix } : {}) });
   }
   return list;
 }

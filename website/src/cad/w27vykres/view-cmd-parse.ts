@@ -1,0 +1,116 @@
+/** Vlna 27 (VM27-02 až VM27-05): rozbor `výkres pohled <pohled> …` a `výkres pohled promítnout …` – provedení v view-cmd.ts */
+import type { RawTok, ViewRef } from "../agent-drawing";
+import { tr } from "../i18n";
+import type { Vec2, Vec3 } from "../types";
+import { ISO_PRESETS, type IsoStyle } from "./view-geom";
+
+export type ViewSetCmd =
+  | { op: "view"; view: ViewRef; scale?: number | "auto"; move?: Vec2; crop?: [Vec2, Vec2] | null; dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle; flip?: boolean }
+  | { op: "project"; from: ViewRef; to: "l" | "r" | "t" | "b" };
+
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
+const VIEWS: Record<string, string> = {
+  predni: "front", front: "front", vorne: "front", narys: "front", vorderansicht: "front", hlavni: "front",
+  zadni: "back", back: "back", hinten: "back", zezadu: "back", horni: "top", top: "top", shora: "top", oben: "top", pudorys: "top", draufsicht: "top",
+  spodni: "bottom", bottom: "bottom", zdola: "bottom", zespodu: "bottom", unten: "bottom", levy: "left", left: "left", zleva: "left", links: "left", bokorys: "left",
+  pravy: "right", right: "right", zprava: "right", rechts: "right", iso: "iso", izometrie: "iso", isometric: "iso", isometrie: "iso", izo: "iso",
+};
+const W = {
+  scale: ["meritko", "scale", "massstab"], move: ["posun", "move", "shift", "verschieben", "versatz"], crop: ["vyrez", "crop", "ausschnitt"],
+  dir: ["smer", "direction", "richtung"], up: ["nahoru", "up", "oben"], rot: ["otocit", "otoceni", "rotate", "rotation", "drehen", "drehung"], flip: ["otocit", "obratit", "flip", "umkehren", "rotate", "drehen"],
+  style: ["styl", "style", "stil"], section: ["rez", "section", "schnitt"], aux: ["pomocny", "aux", "hilfsansicht"], project: ["promitnout", "project", "projizieren"], view: ["pohled", "view", "ansicht"],
+};
+const STYLES: Record<string, IsoStyle> = { hrany: "edges", edges: "edges", kanten: "edges", skryte: "hidden", hidden: "hidden", verdeckt: "hidden", stinovany: "shaded", stinovane: "shaded", shaded: "shaded", schattiert: "shaded" };
+const DIRS: Record<string, "l" | "r" | "t" | "b"> = { vpravo: "r", right: "r", rechts: "r", vlevo: "l", left: "l", links: "l", nahoru: "t", up: "t", oben: "t", dolu: "b", down: "b", unten: "b" };
+const NO = ["ne", "no", "nein", "zrusit", "cely"];
+
+export const VIEW_SET_USAGE = () => tr("výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný; výkres pohled promítnout přední vpravo");
+
+/** text za `výkres` → povel; null = jiný příkaz (pomocný pohled, volba pohledů) */
+export function parseViewSet(rt: RawTok[]): ViewSetCmd | null {
+  const w = rt.map((t) => (t.q || t.key ? "" : fold(t.s)));
+  if (!W.view.includes(w[0])) return null;
+  if (W.aux.includes(w[1]) && !/^[a-z]$/.test(w[2] ?? "")) return null;
+  const view = (i: number): [ViewRef, number] | null => {
+    if (VIEWS[w[i]]) return [VIEWS[w[i]], 1];
+    const l = /^[b-z]$/.test(w[i + 1] ?? "") ? w[i + 1].toUpperCase() : "";
+    if (W.section.includes(w[i])) return l ? [`cut:${l}`, 2] : ["section", /^a([-–]?a)?$/.test(w[i + 1] ?? "") ? 2 : 1];
+    if (W.aux.includes(w[i]) && l) return [`aux:${l}`, 2];
+    if (/^[b-z]$/.test(w[i] ?? "")) return [`aux:${w[i].toUpperCase()}`, 1];
+    return null;
+  };
+  if (W.project.includes(w[1])) {
+    const v = view(2);
+    const to = v ? DIRS[w[2 + v[1]]] : undefined;
+    if (!v || !to) throw new Error(tr("výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů"));
+    return { op: "project", from: v[0], to };
+  }
+  const v = view(1);
+  if (!v) return null;
+  let i = 1 + v[1];
+  const num = (k: number): number => {
+    const s = (rt[k]?.s ?? "").replace("−", "-").replace(",", ".");
+    const n = s === "" ? NaN : Number(s);
+    if (!Number.isFinite(n)) throw new Error(`${tr("výkres pohled: čekám číslo místo „{0}“", rt[k]?.s ?? "")} – ${VIEW_SET_USAGE()}`);
+    return n;
+  };
+  const isNum = (k: number) => /^[+\-−]?(\d+([.,]\d*)?|[.,]\d+)$/.test(rt[k]?.s ?? "");
+  const cmd: Extract<ViewSetCmd, { op: "view" }> = { op: "view", view: v[0] };
+  const iso = v[0] === "iso";
+  if (i >= rt.length) throw new Error(VIEW_SET_USAGE());
+  const isoOnly = (what: string) => {
+    if (!iso) throw new Error(tr("{0} se nastavuje jen u ISO pohledu", what));
+  };
+  while (i < rt.length) {
+    const t = w[i];
+    if (W.scale.includes(t)) {
+      const s = w[i + 1] ?? "";
+      const m = /^(\d+(?:[.,]\d+)?):(\d+(?:[.,]\d+)?)$/.exec(s);
+      if (["auto", "listu", "sheet", "blatt"].includes(s)) cmd.scale = "auto";
+      else if (m && num0(m[1]) > 0 && num0(m[2]) > 0) cmd.scale = num0(m[1]) / num0(m[2]);
+      else throw new Error(tr("měřítko pohledu jako 1:5, 2:1 nebo auto (jako list)"));
+      i += 2;
+    } else if (W.move.includes(t)) {
+      cmd.move = [num(i + 1), num(i + 2)];
+      i += 3;
+    } else if (W.crop.includes(t)) {
+      if (NO.includes(w[i + 1])) {
+        cmd.crop = null;
+        i += 2;
+      } else {
+        cmd.crop = [[num(i + 1), num(i + 2)], [num(i + 3), num(i + 4)]];
+        if (Math.abs(cmd.crop[0][0] - cmd.crop[1][0]) < 1e-6 || Math.abs(cmd.crop[0][1] - cmd.crop[1][1]) < 1e-6) throw new Error(tr("výřez: dva protější rohy x1 y1 x2 y2 (mm modelu v rovině pohledu)"));
+        i += 5;
+      }
+    } else if (W.dir.includes(t)) {
+      isoOnly(tr("směr"));
+      const p = ISO_PRESETS.find((x) => x.words.includes(w[i + 1]));
+      if (p) {
+        cmd.dir = p.dir;
+        i += 2;
+      } else if (isNum(i + 1)) {
+        cmd.dir = [num(i + 1), num(i + 2), num(i + 3)];
+        if (Math.hypot(...cmd.dir) < 1e-9) throw new Error(tr("směr ISO pohledu nesmí být nulový"));
+        i += 4;
+      } else throw new Error(tr("směr ISO pohledu: {0}, nebo tři čísla dx dy dz", ISO_PRESETS.map((x) => x.words[0]).join(", ")));
+    } else if (iso && W.up.includes(t)) {
+      cmd.up = [num(i + 1), num(i + 2), num(i + 3)];
+      i += 4;
+    } else if (iso && W.rot.includes(t)) {
+      cmd.rot = ((num(i + 1) % 360) + 360) % 360;
+      i += 2;
+    } else if (W.style.includes(t)) {
+      isoOnly(tr("styl"));
+      const s = STYLES[w[i + 1]];
+      if (!s) throw new Error(tr("styl ISO pohledu: hrany, skryté nebo stínovaný"));
+      cmd.style = s;
+      i += 2;
+    } else if (!iso && W.flip.includes(t) && !isNum(i + 1)) {
+      cmd.flip = true;
+      i++;
+    } else throw new Error(`${tr("výkres pohled: nečekané „{0}“", rt[i].s)} – ${VIEW_SET_USAGE()}`);
+  }
+  return cmd;
+}
+const num0 = (s: string) => Number(s.replace(",", "."));
+

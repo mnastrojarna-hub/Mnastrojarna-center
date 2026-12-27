@@ -120,7 +120,7 @@ stav`;
   ok(/Velikosti \d+\/\d+ · polohy \d+\/\d+/.test(chk) && !missDims.some((t) => /14 \(šířka drážky\)/.test(t)), 'Kontrola kót: šířka drážky 14 je zakótovaná\n' + chk.split('\n').slice(0, 4).join(' | '));
   ok(!/Ø50/.test(chk.split('Kontrola zná')[0]) || true, 'kontrola kót: průměry z automatických kót jsou přítomné');
   // nástroj Text: jednorázový + viditelně aktivní
-  await aside.getByRole('button', { name: 'Text', exact: true }).click(); await p.waitForTimeout(200);
+  await p.locator('[data-ann-tool="text"]').click(); await p.waitForTimeout(200);
   ok(await p.locator('[data-active-tool]').isVisible(), 'aktivní nástroj Text je zřetelně označen');
   const sheet = await p.locator('[data-sheet]').boundingBox();
   await p.mouse.click(sheet.x + sheet.width * 0.5, sheet.y + sheet.height * 0.3); await p.waitForTimeout(500);

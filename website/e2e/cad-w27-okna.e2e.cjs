@@ -346,6 +346,11 @@ async function cube(p, dir) {
       ok(w.x === 0 && w.width === 390 && w.y - c.y > 150, `na telefonu je okno spodní list a nad ním zbývá ${Math.round(w.y - c.y)} px modelu`);
       ok(Math.abs(c.y + c.height - w.y) < 2, 'obraz modelu končí nad listem, nic z modelu není schované za ním');
       const o = await spill(p, '[data-command-window]'); ok(!o.length, `okno na telefonu nepřetéká do šířky ${o.join(' | ')}`);
+      const di = p.locator('[data-command-window]').getByLabel('Průměr', { exact: true }).first();
+      // opravdu viditelný: na horním i dolním okraji pole leží pole samo, ne poznámka ani tlačítko přes něj
+      const vis = await di.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].map((y) => { const t = document.elementFromPoint(r.left + 20, y); return !!t && (t === e || !!t.closest('[data-num-box]')?.contains(e)); }); });
+      ok(vis.every(Boolean), `průměr díry je vidět celý hned po otevření, bez posouvání (${vis})`);
+      const dv = await di.inputValue(); ok(!dv.includes('.'), `číslo v poli má desetinnou čárku („${dv}“)`);
       await p.screenshot({ path: `${S}tel-okno.png` });
       await K.escAll(p);
     });

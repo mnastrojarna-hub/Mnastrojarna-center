@@ -100,7 +100,8 @@ const probe = () => {
           });
           const done = `, konečný obraz do ${r.done} ms`;
           ok(r.changed > 0 && r.ms <= MAX + (r.long > 34 ? r.long : 17), `${who}, ${kind}, ${name}: pohled stojí za ${r.ms} ms (kroků ${r.steps}, nejdelší snímek ${r.long} ms${done})`);
-          if (name === 'otočení tažením' && kind === 'jeden díl' && r.long && r.long <= 60) ok(r.steps >= 3 && r.turn.every((t, i) => !i || t <= r.turn[i - 1] * 1.6 + 0.002), `${who}, ${kind}: na rychlém obraze dojede plynule (kroky ${r.turn.map((t) => (t * 57.3).toFixed(1)).join('; ')} °)`);
+          // zbylo-li po zvednutí prstu dojet méně než půl stupně, není na plynulosti co posuzovat
+          if (name === 'otočení tažením' && kind === 'jeden díl' && r.long && r.long <= 60 && r.turn.reduce((q, t) => q + t, 0) > 0.01) ok(r.steps >= 3 && r.turn.every((t, i) => !i || t <= r.turn[i - 1] * 1.6 + 0.002), `${who}, ${kind}: na rychlém obraze dojede plynule (kroky ${r.turn.map((t) => (t * 57.3).toFixed(1)).join('; ')} °)`);
         }
         ok(!errs.length, `${who}, ${kind}: bez chyb stránky ${errs.slice(0, 2).join(' | ')}`);
         await ctx.close();

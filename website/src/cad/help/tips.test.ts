@@ -226,11 +226,13 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
   // pracovní plocha výkresu: dwTip({ id: … }) / tip={{ id: … }}, nástroje kót (ann-…) a pomocných pohledů (vt-…)
   for (const m of dws.matchAll(/(?:dwTip\(\{|tip=\{\{) id: "([^"]+)"/g)) found.push({ ctx: "drawing-ws", id: m[1], file: "drawing-workspace.tsx" });
   const ann = between(dws, "const ANN_TOOLS:", "];");
-  if (!/id: `ann-\$\{t\.id\}`/.test(dws)) throw new Error("drawing-workspace: id nástrojů kót (ann-…) nenalezeno");
+  if (!/id: `ann-\$\{id\}`/.test(dws)) throw new Error("drawing-workspace: id nástrojů kót (ann-…) nenalezeno");
   for (const m of ann.matchAll(/\{ id: "(\w+)"/g)) found.push({ ctx: "drawing-ws", id: `ann-${m[1]}`, file: "drawing-workspace.tsx" });
-  const vt = between(dvp, "const TOOLS:", "];");
-  if (!/id: `vt-\$\{t\.id\}`/.test(dvp)) throw new Error("drawing-views-panel: id pomocných pohledů (vt-…) nenalezeno");
+  const vt = between(dvp, "const VIEW_TOOLS:", "];");
+  if (!/id: `vt-\$\{id\}`/.test(dws)) throw new Error("drawing-workspace: id pomocných pohledů (vt-…) nenalezeno");
   for (const m of vt.matchAll(/\{ id: "(\w+)"/g)) found.push({ ctx: "drawing-ws", id: `vt-${m[1]}`, file: "drawing-views-panel.tsx" });
+  // pás výkresu (vlna 27): ISO pohled, řez a poloviční řez jedním klikem
+  for (const m of dws.matchAll(/\btip: "(dw-\w+)"/g)) found.push({ ctx: "drawing-ws", id: m[1], file: "drawing-workspace.tsx" });
   // rychlá lišta u výběru = první 4 aktivní položky entityMenu (jen v dílu) – všechna jejich možná id
   const em = between(app, "const entityMenu = (it: SelItem | null): RMenuEntry[] => {", "const runInterference");
   const quick = [...em.matchAll(/\bid: "([^"]+)"/g)].map((m) => ({ ctx: "quick", id: m[1], file: F }));

@@ -67,7 +67,7 @@ html[data-mncad-theme="dark"] {
   .cad-okno {
     position: absolute;
     inset: auto 0 0;
-    max-height: min(58vh, 62%);
+    max-height: min(58vh, 66%);
     border-top: 1px solid var(--cad-okno-line);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -12px 32px -8px rgb(39 36 37 / 0.35);
@@ -814,6 +814,225 @@ html[data-mncad-theme="dark"] .cad-proc > span {
 .cad-okno-ok.cad-okno-pozor:hover {
   background: #a9241d;
 }
+
+/* ── výkres: pás nástrojů a okno vybraného pohledu / značky (vlna 27, VM27-09) ── */
+.cad-dw-strip,
+.cad-dw-nastroj {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.cad-dw-strip {
+  flex-shrink: 0;
+  height: 36px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--cad-okno-line);
+  scrollbar-width: none;
+}
+.cad-dw-strip p {
+  font-size: 12.5px;
+}
+@media (max-width: 1023px) {
+  .cad-dw-strip > p:only-child {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+.cad-dw-hotovo {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: #15803d;
+  color: #fff;
+  font-weight: 700;
+}
+.cad-dw-okno {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  max-height: 80%;
+  border-right: 1px solid var(--cad-okno-line);
+  border-bottom: 3px solid var(--cad-okno-red);
+}
+.cad-dw-dlazdice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 4px;
+}
+.cad-dw-dlazdice > .cad-volba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 2px;
+  gap: 1px;
+}
+.cad-dw-dlazdice > .cad-volba > span:last-child {
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+.cad-dw-radek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 6px;
+}
+.cad-dw-radek > span {
+  color: var(--cad-okno-ink2);
+  font-size: 12.5px;
+}
+.cad-dw-radek > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.cad-dw-radek-pod {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.cad-dw-radek-pod > div {
+  display: block;
+}
+.cad-dw-pole {
+  min-height: 30px;
+  padding: 2px 6px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  font-size: 13px;
+}
+.cad-dw-sipka {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.cad-dw-sipka:hover,
+.cad-dw-akce:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-dw-akce-rada {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+.cad-dw-akce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cad-dw-akce.is-danger {
+  color: var(--cad-okno-red);
+}
+.cad-dw-znamenko {
+  width: 34px;
+  min-height: 32px;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 7px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cad-dw-znamenko[aria-pressed="true"] {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno-on);
+}
+.cad-dw-hodnota {
+  flex: 1;
+  font-size: 20px;
+}
+.cad-dw-hodnota + .cad-dw-akce {
+  width: auto;
+}
+.cad-dw-zaskrt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.cad-dw-chyba {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #fdeceb;
+  color: #a3211b;
+  font-size: 12.5px;
+}
+html[data-mncad-theme="dark"] .cad-dw-chyba {
+  background: #4a2422;
+  color: #ffb4ab;
+}
+.cad-dw-chyba button {
+  margin-left: 8px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.cad-dw-obr {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  gap: 1px;
+}
+.cad-dw-obr b {
+  font-size: 14px;
+}
+.cad-dw-obr i {
+  display: flex;
+  flex-direction: column;
+  font-size: 9px;
+  line-height: 1.05;
+}
+.cad-dw-obr em {
+  font-style: normal;
+}
+.cad-tise {
+  color: var(--cad-okno-ink2);
+  font-size: 12px;
+}
+@media (max-width: 639px) {
+  .cad-dw-strip {
+    height: 40px;
+  }
+  .cad-dw-hotovo {
+    min-height: 36px;
+  }
+  .cad-dw-pole,
+  .cad-dw-sipka,
+  .cad-dw-akce,
+  .cad-dw-znamenko,
+  .cad-dw-zaskrt,
+  .cad-dw-dlazdice > .cad-volba {
+    min-height: 44px;
+  }
+  .cad-dw-znamenko {
+    width: 44px;
+  }
+}
+
 /* náhled bez WebGL má vlastní tlačítka nahoře – o řádek níž, pod lištu zobrazení */
 html[data-cad-vis] [data-soft-toolbar] {
   top: 56px;
@@ -845,6 +1064,11 @@ html[data-cad-vis] [data-soft-toolbar] {
   }
   .cad-okno .cad-stav.h-\[3\.75rem\] {
     height: 42px;
+  }
+  /* klidný stav („v pořádku“, „náhled ukazuje model před prvkem“) na telefonu místo nebere – patří rozměrům; hláška si vezme
+     svou výšku zdola, pole nahoře se neposunou */
+  .cad-okno .cad-stav:is([data-form-status="ok"], [data-form-status="pending"]):not(:has([data-form-ok-wait])) {
+    display: none;
   }
   /* výstraha a chyba (i s tlačítkem nápravy) musí být čitelná celá; OK je pod ní a nehne se */
   .cad-okno .cad-stav.h-\[3\.75rem\]:is([data-form-status="warning"], [data-form-status="error"]) {
@@ -944,6 +1168,10 @@ html[data-cad-vis] [data-soft-toolbar] {
   }
   .cad-pruh button {
     white-space: nowrap;
+  }
+  /* při přesunu tělesa stojí nad listem ještě pruh s „Hotovo“: list ustoupí, ať pruh nezakryje kostku pohledů */
+  html:has([data-gizmo-bar]) .cad-okno {
+    max-height: min(58vh, 62%);
   }
 }
 /* velké okno s náhledem (2D výkres) */

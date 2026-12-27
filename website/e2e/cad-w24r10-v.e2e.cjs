@@ -139,7 +139,7 @@ const KOLO = ['nový díl "Kolo N1"', 'kolo čelní m 3 z 30 b 25 díra 30 pero 
     // (Esc bez nástroje by výkres zavřel – nástroj se zapíná rovnou klávesou D)
     await p.locator('[data-sheet]').first().hover({ position: { x: 20, y: 20 } }).catch(() => {});
     await p.keyboard.press('d'); await p.waitForTimeout(300);
-    if (!(await p.locator('[data-circ-kind]').isVisible().catch(() => false))) await mclick(p.locator('[data-drawing-workspace] aside button', { hasText: /^Kóta$/ }).first()).catch(() => {});
+    if (!(await p.locator('[data-circ-kind]').isVisible().catch(() => false))) await mclick(p.locator('[data-drawing-workspace] [data-ann-tool="dim"]').first()).catch(() => {});
     await p.waitForTimeout(200);
     ok(await p.locator('[data-circ-kind]').isVisible().catch(() => false), 'PATNI: nástroj Kóta zapnut (přepínač Kružnice Auto / Ø / R)');
     const dia = p.locator('[data-circ-kind] button', { hasText: 'Ø průměr' }).first();

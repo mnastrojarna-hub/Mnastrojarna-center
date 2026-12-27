@@ -6,7 +6,8 @@ import type { PlaneDef, Ref } from "@/cad/refs";
 import { basePlanePosition } from "@/cad/refs";
 import { rectRadiusError } from "@/cad/sketch";
 import { bodiesAt, isNewBodyMode, nextBodyName } from "@/cad/bodies";
-import { cadLocale, tr } from "@/cad/i18n";
+import { cadLocale, getLang, tr } from "@/cad/i18n";
+import { fmtNum } from "@/cad/w25gui18/num-expr";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ALL_THREADS, FEATURE_LABEL, METRIC_THREADS, planeLabel, threadByName } from "@/cad/defaults";
 import { getExt, hasExtTool, type ExtParam } from "@/cad/ext/registry";
@@ -112,7 +113,7 @@ export function Num({
   const stored = bind && ctx ? ctx.bindings[bind] : undefined;
   const shownExpr = stored != null ? unwrapExpr(stored, bindFactor) : null;
   const k = shownExpr != null ? 1 : k0;
-  const shown = (mm: number) => String(round4(mm / k));
+  const shown = (mm: number) => fmtNum(round4(mm / k), getLang()); // desetinná čárka jako všude jinde (kromě angličtiny)
   const [text, setText] = useState(shownExpr ?? shown(value));
   const [err, setErr] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -800,17 +801,7 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
         </>
       ) : (
         <>
-          <Field label={tr("Pro šroub (průchozí díra ISO 273)")}>
-            <select className={selectCls} value={forScrewFit?.name ?? ""} onChange={(e) => pickScrew(e.target.value)}>
-              <option value="">{tr("— vlastní průměr —")}</option>
-              {METRIC_THREADS.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {t.name} {tr("· Ø")}{fmtMm(clearOf(t))}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Seg label={tr("Řada ISO 273")} value={fit} options={[{ v: "fine", l: tr("Jemná") }, { v: "medium", l: tr("Střední") }, { v: "coarse", l: tr("Hrubá") }]} onChange={(v) => (forScrewFit ? pickScrew(forScrewFit.name, v) : set({ fit: v }))} />
+          {/* rozměry první – na telefonu musí být průměr vidět bez posouvání */}
           <Num label={tr("Průměr")} value={f.diameter} min={0.01} bind={b("diameter")} onChange={(v) => set({ diameter: v })} />
           {kind === "counterbore" && (
             <div className="grid grid-cols-2 gap-2">
@@ -824,6 +815,17 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
               <Num label={tr("Úhel")} value={f.csAngle ?? 90} min={30} suffix="°" bind={b("csAngle")} onChange={(v) => set({ csAngle: Math.min(170, v) })} />
             </div>
           )}
+          <Field label={tr("Pro šroub (průchozí díra ISO 273)")}>
+            <select className={selectCls} value={forScrewFit?.name ?? ""} onChange={(e) => pickScrew(e.target.value)}>
+              <option value="">{tr("— vlastní průměr —")}</option>
+              {METRIC_THREADS.map((t) => (
+                <option key={t.name} value={t.name}>
+                  {t.name} {tr("· Ø")}{fmtMm(clearOf(t))}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Seg label={tr("Řada ISO 273")} value={fit} options={[{ v: "fine", l: tr("Jemná") }, { v: "medium", l: tr("Střední") }, { v: "coarse", l: tr("Hrubá") }]} onChange={(v) => (forScrewFit ? pickScrew(forScrewFit.name, v) : set({ fit: v }))} />
         </>
       )}
       <ExtentField label={tr("Ukončení")} value={endExt} kinds={["blind", "throughAll", "toNext", "toFace", "toVertex", "offsetFromFace", "toBody"]} defaultDistance={f.depth || 10} onChange={setEnd} />
