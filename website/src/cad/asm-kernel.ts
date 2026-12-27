@@ -8,6 +8,9 @@ import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26p
 import { tr } from "./i18n";
 import * as r from "replicad";
 import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { componentPaint, needsBodies, partPaint } from "./asm-color";
+import { faceCount } from "./formats/export";
+import { paintStep, type PaintRun } from "./w27barvy/step-paint";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
@@ -289,6 +292,26 @@ export async function assemblyStepNames(doc: CadDoc, prefix = "1", depth = 0, ou
     if (c.source.kind === "asm") await assemblyStepNames(c.source.doc, path, depth + 1, out);
   }
   return out;
+}
+
+/** barvy listových dílů sestavy v pořadí tvarů v compoundu (MG27-10) – stejné vynechání jako `assemblyShape` */
+export async function assemblyPaint(doc: CadDoc, depth = 0, out: PaintRun[] = []): Promise<PaintRun[]> {
+  if (depth > MAX_DEPTH) return out;
+  for (const c0 of doc.components ?? []) {
+    if (c0.hidden) continue;
+    const c = springEffective(c0);
+    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    if (!e.body) continue;
+    if (c.source.kind === "asm") await assemblyPaint(c.source.doc, depth + 1, out);
+    else out.push({ ...componentPaint(c, e.result.bodies), n: faceCount(e.body) });
+  }
+  return out;
+}
+
+/** STEP s barvami dokumentu (díl i sestava v jednom jádře); barvy se nezapíšou, jen když pořadí ploch v souboru nesedí */
+export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): Promise<Uint8Array> {
+  const runs = doc.kind === "assembly" ? await assemblyPaint(doc) : [{ ...partPaint(doc, needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined), n: faceCount(body) }];
+  return paintStep(bytes, runs).bytes;
 }
 
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */

@@ -12,6 +12,11 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 - Odpověď uživateli = předávací zpráva MNCADu (`mncad-out/predani.txt`, podepsaná) beze změny; před odpovědí ji ověř
   `npx -y mncad odpoved odpoved.txt --out mncad-out` nebo nástrojem `odpoved` (Gemini ji sám nevynutí – spouštíš ji ty). Zprávu nikdy
   neupravuj; znovu ji vypíše `npx -y mncad zprava --out mncad-out`.
+  Výkres dílu nebo sestavy dělej z modelu: `výkres auto`, u sestavy bez výkresů dílů `výkres auto přehled`, pak `výkres export pdf`.
+  Kreslit ho ve 2D po souřadnicích (`2d čára`, `2d kóta`) MNCAD zastaví (`draft.manual-drawing`); skicu nebo schéma označ `2d účel skica "důvod"`.
+  Exportovaný soubor neupravuj skriptem (`out.edited`): barvy, kóty i údaje zapíše MNCAD.
+  EN: draw parts and assemblies from the model (`drawing auto`, `drawing auto overview`), never by coordinates in 2D; mark sketches `2d purpose sketch "why"`.
+  DE: Zeichnungen aus dem Modell erzeugen (`zeichnung auto`, `zeichnung auto übersicht`), nie nach Koordinaten in 2D; Skizzen mit `2d zweck skizze "Grund"` kennzeichnen.
   Soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`).
 - Člověk chce konstrukci sledovat: nástroj `live` (operace `start`) nebo `npx -y mncad live start` – hned mu pošli odkaz a QR.
   Poslal-li ti odkaz či QR on: `live` `join` (živá relace), nebo `start` s `open` = odkaz / obrázek QR (hotový dokument).

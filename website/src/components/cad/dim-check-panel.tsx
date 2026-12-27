@@ -47,11 +47,13 @@ type Props = {
   onAux?: (aux: AuxViewOpt[]) => void;
   /** kolo 16 (drwm, GUI16-01): překryv na listu (`overlapNote`) – panel pak neříká „Co chybí: nic“ */
   overlap?: string | null;
+  /** MG27-12: přehledový list sestavy (`výkres přehled`) – bez výkresů dílů, s větou v patičce */
+  onOverview?: (on: boolean) => void;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap, onOverview }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -87,6 +89,15 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
           </>
         ) : (
           <p>{tr("List sestavy – rozměry dílů se kontrolují na výkresech dílů.")}</p>
+        )}
+        {onOverview && (
+          <label className="mt-1.5 flex min-h-[28px] cursor-pointer items-start gap-2 rounded border border-ink-700/10 bg-white/70 px-2 py-1.5">
+            <input type="checkbox" data-dim-overview className="mt-0.5 h-4 w-4 accent-brand" checked={!!opts.overview} onChange={(e) => onOverview(e.target.checked)} />
+            <span>
+              <b className="font-semibold">{tr("Přehledový list")}</b>
+              <span className="block text-ink-700/60">{tr("ukazuje celek a nečeká na výkresy dílů; v patičce listu to stojí")}</span>
+            </span>
+          </label>
         )}
         {extraBlock}
         {children}

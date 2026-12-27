@@ -5,10 +5,16 @@ import { startRunDoc, type RunDocStart } from "../runs";
 import { coded, say, type OpHandler } from "./util";
 import { isCode } from "../codes";
 import { originForDraftFiles, stampDraftOutput } from "../../w26vyroba/draft-origin";
+import { nearModel } from "../../w27rucne/near-model";
+import type { CadDoc } from "../../types";
 import { deliverFileLink } from "../link-qr";
 
 /** soubor příkazu 2D výkresu (`2d export dwg|dxf`, `2d tisk`, `2d wblock`, `2d atrext` …) z `results[].data.file` */
 type DraftFile = { name: string; mime: string; text?: string; base64?: string; link?: boolean };
+
+/** dokumenty relace; rozepsaný dokument běhu nahradí svou záložku, nový 2D list se přidá (model v záložce nesmí zmizet) */
+const openDocs = (docs: CadDoc[], base: CadDoc, now: CadDoc): CadDoc[] =>
+  base === now || docs.includes(now) ? docs : (base.kind === "draft") === (now.kind === "draft") && base.name === now.name ? docs.map((d) => (d === base ? now : d)) : [...docs, now];
 
 export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -16,7 +22,7 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   const [start, base] = [r.doc, ctx.ws.present()];
   // druhá dávka DD27: připojené výkresy, PDF a CTB z příloh běhu
   (await import("../../draft/w27vykres2d/attach-files")).setDraftHost({ file: async (n) => (await ctx.host.inputs.read(n)).data, ...(ctx.host.pdfjs ? { pdfjs: ctx.host.pdfjs } : {}) });
-  const res = await (await import("../../draft/agent")).applyDraftText(r.doc, op.text, { docs: () => ctx.ws.listDocs().map((x) => (x.doc === base ? start : x.doc)), ...(ctx.host.now ? { now: ctx.host.now } : {}) });
+  const res = await (await import("../../draft/agent")).applyDraftText(r.doc, op.text, { docs: () => openDocs(ctx.ws.listDocs().map((x) => x.doc), base, start), ...(ctx.host.now ? { now: ctx.host.now } : {}), nearModel: () => nearModel(ctx.host) });
   let st: RunDocStart | null = null;
   if (res.newDoc) {
     await flush(ctx);

@@ -21,6 +21,7 @@ import { dictOf, tr } from "../i18n";
 import { cellValueProblem, classifyNote, DIM_TEXT_MAX, DRAFT_TEXT_TYPES, LEADER_MAX_CHARS, lineCount, NOTE_MAX_CHARS, NOTE_MAX_LEADERS, NOTE_MAX_LINES, noteStyle, processWords, TITLE_FREE_MAX, TITLE_VALUE_MAX, titleDataIn, titleDataLabel, type Origin, type TitleDataKey } from "../drawing-notes-rules";
 import { TITLE_BLOCK_LABEL_KEYS, TITLE_BLOCK_LITERALS } from "./layout/sheets";
 import type { DraftEntity, DraftModel } from "./model";
+import { isSheetLabel } from "../w27rucne/sheet-labels";
 import { addSheets, sheetName, sheetsOfSpace, MODEL_SHEET, type OnSheets } from "../w26pohyb/draft-sheets";
 
 /** atribut technického pásu razítka 2D výkresu pro pole razítka (R1) */
@@ -101,7 +102,7 @@ type X = DraftEntity & { s?: string; w?: number; h?: number; text?: string; attr
 function textItem(e: X): { text: string; lines: number } | null {
   const ls = e.type === "mtext" ? mtextLines(e.s ?? "") : [String(e.s ?? "").trim()].filter(Boolean);
   const text = ls.join("\n");
-  if (!text || (ls.length === 1 && isLabel(ls[0]))) return null;
+  if (!text || (ls.length === 1 && (isLabel(ls[0]) || isSheetLabel(ls[0]) || titleLabels().has(ls[0])))) return null;
   const perLine = e.type === "mtext" && (e.w ?? 0) > 0 && (e.h ?? 0) > 0 ? Math.max(8, Math.floor((e.w ?? 0) / ((e.h ?? 2.5) * 0.6))) : Infinity;
   return { text, lines: ls.reduce((n, l) => n + Math.max(lineCount(l), Number.isFinite(perLine) ? Math.ceil(l.length / perLine) : 1), 0) };
 }

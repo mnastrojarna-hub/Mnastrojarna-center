@@ -13,6 +13,7 @@ import { cloudParts } from "@/cad/w26cloud/browser";
 import { cloudState } from "@/cad/w26cloud/state";
 import { meshBytes } from "@/cad/w26vykon/view-budget";
 import { perfMark } from "@/cad/perf-log";
+import { cpuDrawing, whenStill } from "@/cad/w27cpu/cpu-use";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
 
 /** čekající otevření souboru: `docId` záložky, do které se otevřel; u dílu id prvku Import */
@@ -60,7 +61,7 @@ export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(),
 export function fileComponentAsPart(c: AsmComponent): CadDoc | null {
   const s = c.source;
   if (s.kind !== "file") return null;
-  return { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
+  return { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, ...(c.faceColors ? { faceColors: c.faceColors } : {}), features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
 }
 
 // ---------------- díly sestavy po dávkách ----------------
@@ -194,7 +195,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   const heavy = rest.reduce((s, p) => s + sizeOf(p.source), 0) > HEAVY_BYTES;
   const queue = chunkParts(rest);
   const offName = cad.onProgress((p) => p?.op === "asmParts" && p.phase === "feature" && run.step(done, p.name));
-  const helpers = typeof Worker === "undefined" ? 0 : helperCount(rest.length);
+  const helpers = typeof Worker === "undefined" ? 0 : Math.min(helperCount(rest.length), cpuDrawing() ? 1 : 3);
   if (helpers && !cancelled) for (let i = 0; i < helpers; i++) pool.push(makeMeshHelper());
   const finish = (ch: typeof parts, res: { key: string; result: BuildResult }[]) => {
     done += ch.length;
@@ -213,6 +214,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     const worker = async (k: (typeof pool)[number] | null, last = false) => {
       let used = 0;
       for (;;) {
+        stop();
+        await whenStill();
         stop();
         // hlavní jádro se vyměnit nedá (drží stav aplikace) – po svém dílu nechá zbytek pomocným
         if (!k && !last && heavy && pool.length && used > recycle) return;

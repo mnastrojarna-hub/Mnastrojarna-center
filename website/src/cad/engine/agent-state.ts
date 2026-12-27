@@ -238,7 +238,10 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   if (fv) p = fileVerdictRule(r, fv);
   else if (blocked) p = blockedRule(blocked.reason);
   else if (roll && !(r.stopped || r.counts.errors > 0)) p = tr("model je vrácen posuvníkem stromu {0} – výstup ani předání z něj nevydávej: strom na konec, ověř výsledek, teprve pak export / předat", rollText(doc!) ?? roll);
-  else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
+  else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : r.entries.some((e) => e.code === "job.active") ? tr(" · model stojí mimo běžící zakázku: vynech řádek zakázka začít a pokračuj v relaci zakázky (--resume <výstupní složka>/session.mncad-ws)") : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
+  // MG27-15: id zakázky v řádku `zakázka začít` a v J se smí lišit jen s vysvětlením (J popisuje aktivní dokument)
+  const started = r.entries.map((e) => /^job=(\S+) kind=\S+.* rules=/.exec(e.text)?.[1]).filter((x): x is string => !!x).pop();
+  if (started && any && any.id !== started) p += tr(" · J patří zakázce {0} aktivního dokumentu (otevřený soubor ji nese), zakázka {1} začatá v tomto běhu platí pro dokumenty, které běh založí", any.id, started);
   const codes = [...new Set(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.code ?? (e.level === "error" ? "msg.error" : "msg.warn")))];
   // kolo 19 (pravda, N19-14): vynechaná přesná kontrola (souboru / tělesa) je rada s rozsahem; rady kódů kontroly nesou rozsah
   const advice = [

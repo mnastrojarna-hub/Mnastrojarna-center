@@ -21,6 +21,7 @@ import { drawingKey, drawingLabel, drawingSets } from "@/cad/drawing-sets";
 import { failText, recordExportFailure } from "@/cad/export-failures";
 import { linkForTab, originName, staleCopies, type AsmLookup, type PartLookup } from "@/cad/asm-refresh";
 import { familyCards, familyMembers, latestRecords, recordState, revisionFileName, stepIn, updatePlan, type CardTab, type Member, type MemberId, type UpdateItem } from "@/cad/w26rodina/family";
+import { paintDoc } from "@/cad/asm-color";
 import { internBlobs } from "@/cad/blobs";
 import { isAutomation } from "@/lib/automation";
 import { pickSaveTarget, writeSaved, type SavedFile } from "@/lib/save-file";
@@ -188,7 +189,7 @@ export function useFamily(env: FamilyEnv) {
       const only = imports.length === 1 ? imports[0] : undefined;
       const f = { id: only?.id ?? Math.random().toString(36).slice(2, 10), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) } as Feature;
       if (!asked && !only && cur.features.length && !(await askConfirm(tr("Načíst tvar ze souboru {0}?", file.name), { body: tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky."), ok: tr("Načíst") }))) return;
-      E.current.commitWith((d) => internBlobs({ ...d, features: only ? d.features.map((x) => (x.id === only.id ? f : x)) : [f] }));
+      E.current.commitWith((d) => internBlobs({ ...d, ...paintDoc(res.paint), features: only ? d.features.map((x) => (x.id === only.id ? f : x)) : [f] }));
       if (own) {
         const at = new Date().toISOString();
         const l = linkOf(own);

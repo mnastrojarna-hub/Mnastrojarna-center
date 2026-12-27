@@ -13,6 +13,7 @@
  * Čistý modul bez DOM: PNG kóduje `encodePng` (zlib přes CompressionStream – Node 18+ i prohlížeč).
  */
 import { assembleApng, readApng } from "./apng";
+import { componentPaint } from "./asm-color";
 import { flattenLeaves, type Leaf } from "./asm-flatten";
 import type { MotionVideoSignal } from "./agent-motion-view";
 import { writeZip } from "./formats/zip";
@@ -67,7 +68,7 @@ function sceneAt(doc: CadDoc, res: MotionResult, t: number, meshOf: NodeVideoInp
   const pose = poseAt(res, t);
   const leaves = flattenLeaves(poseDoc(doc, pose.place, pose.springs), { springMesh: true }).filter((l) => !l.hidden);
   const list = leaves.map((l) => ({ l, m: l.coil?.mesh ?? meshOf(l) })).filter((x): x is { l: Leaf; m: MeshData } => !!x.m && x.m.triangles.length >= 3);
-  const caps = withCaps ? softCapStyles(list.map(({ l }) => ({ id: l.id, color: l.comp.color ?? DEFAULT_COMP_HEX })), "shadedEdges", capModule(list.map(({ l, m }) => ({ id: l.id, key: l.key, mesh: m, matrix: l.matrix })))) : null;
+  const caps = withCaps ? softCapStyles(list.map(({ l }) => ({ id: l.id, color: componentPaint(l.comp).color ?? DEFAULT_COMP_HEX })), "shadedEdges", capModule(list.map(({ l, m }) => ({ id: l.id, key: l.key, mesh: m, matrix: l.matrix })))) : null;
   const items: SoftItem[] = list.map(({ l, m }, i) => {
     const s = caps?.[i] ?? null;
     return {
@@ -76,7 +77,7 @@ function sceneAt(doc: CadDoc, res: MotionResult, t: number, meshOf: NodeVideoInp
       normals: m.normals,
       lines: m.lines,
       matrix: l.matrix,
-      color: hexToRgb(l.comp.color ?? DEFAULT_COMP_HEX),
+      color: hexToRgb(componentPaint(l.comp).color ?? DEFAULT_COMP_HEX),
       ...(s ? { capColor: s.fill, capHatch: { angle: s.hatch.angle, stepMm: s.hatch.stepMm, width: s.hatch.width, color: s.hatch.color }, capOutline: s.outline } : {}),
     };
   });

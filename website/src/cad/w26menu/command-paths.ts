@@ -304,6 +304,7 @@ zavřít záložku => u:w26rodina/family-bar.tsx#Zavřít díl i s jeho výkrese
 2d čára => u:draft/draft-ribbon.ts#cmdItem("line"
 2d hladina => u:draft/draft-panels.tsx#správce hladin
 2d zdroj => u:draft/ui-source.tsx#Zdrojový model
+2d účel => u:draft/ui-source.tsx#Účel listu
 2d stav => no: textový výpis 2D výkresu pro agenta; v okně je výkres vidět a údaje jsou v panelech vpravo
 mezipaměť => u:w26-cloud.tsx#Sestava z {0}: {1} dílů
 mezipaměť uložit => u:w26-cloud.tsx#Ano, do cloudu

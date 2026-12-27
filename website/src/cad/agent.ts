@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { assumedNames } from "./w26vykres/asm-mass";
 import { rollText } from "./rollback";
 import { sheetAllEdges } from "./w25shdx17/sheet-all";
 import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
@@ -82,6 +83,7 @@ import { densityInfo } from "./mass-model";
 import { parseMassValue } from "./agent-mass";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
+import { isQuotedMark, maskQuoted, type QuotedLine } from "./w27slova/quoted-text";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
@@ -719,6 +721,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];
     let failed = false;
+    let quoted: QuotedLine | null = null; // nápis a názvy v uvozovkách (MG27-11)
+    const opsBefore = ops.length;
     const inBlock = block !== null;
     lineDiags = mine;
     try {
@@ -837,6 +841,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "reference", cmd: ref, line: no });
         return;
       }
+      // text v uvozovkách je vždy text: nápis „L“, název „D“ (w27slova/quoted-text.ts)
+      quoted = maskQuoted(line, canon);
+      if (quoted) line = quoted.line;
       // úpravy existujícího modelu a skici (agent-edit.ts): upravit, potlačit / zapnout, smazat <prvek>, přejmenovat, přesunout,
       // duplikovat, zpět / znovu, proměnná, konfigurace; skica "Skica 1" (cíl bloku), entita e3, smazat e3 / v1 / k1, kóta k1 65, odsadit, promítnout
       // „kruhové pole 6“ / „circular pattern 6“ = „pole kruhové 6“ (vlna 25, agent-human.ts)
@@ -1229,12 +1236,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           return;
         }
         case "text": {
-          const str = o.strings[0];
+          const str = o.strings.find(isQuotedMark) ?? o.strings[0]; // nápis v uvozovkách smí stát i za rovinou
           if (!str) throw new Error(tr("text potřebuje nápis v uvozovkách: text \"ABC\" výška 10 hloubka 1 v X Y [Z]"));
           const at = o.nums.at ?? [];
-          const planeWord = o.strings.slice(1).map(fold).find((w) => PLANES[w]);
+          const rest = o.strings.filter((_, i) => i !== o.strings.indexOf(str));
+          const planeWord = rest.map(fold).find((w) => PLANES[w]);
           // vlna 25 A18b: neznámé slovo (překlep „hlubka“) dřív tiše výchozí hloubka – ✗ s radou (w25a18/text-words.ts)
-          textOddWords(o.strings.slice(1), fold, PLANES, headTokens[0]);
+          textOddWords(rest, fold, PLANES, headTokens[0]);
           ops.push({ k: "feature", feature: { id: uid(), name: named("text", nm), type: "text", text: str, height: o.nums.height?.[0] ?? o.free[0] ?? 10, depth: o.nums.depth?.[0] ?? o.free[1] ?? 1, plane: { kind: "base", name: planeWord ? PLANES[planeWord] : "XY", offset: at[2] ?? 0 }, position: [at[0] ?? 0, at[1] ?? 0], angle: o.nums.angle?.[0] ?? 0, mode: o.flags.has("engrave") || o.flags.has("cut") ? "cut" : "add" }, line: no, fillTop: at.length < 3 });
           return;
         }
@@ -1371,9 +1379,15 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
     } catch (e) {
       failed = true;
-      errors.push({ line: no, text: line, message: (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
+      if (quoted) line = quoted.restore(line);
+      errors.push({ line: no, text: line, message: quoted ? quoted.restore((e as Error).message) : (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
     } finally {
       lineDiags = outerDiags;
+      if (quoted) {
+        line = quoted.restore(line);
+        for (const op of ops.slice(opsBefore)) quoted.restoreOp(op);
+        for (const d of mine) d.args = d.args?.map((x) => (typeof x === "string" ? quoted!.restore(x) : x));
+      }
       // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
       if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
         const left = unreadTokens(line, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));
@@ -1829,6 +1843,8 @@ export type AsmStatus = {
   massKg?: number;
   /** výskyty bez známé hmotnosti – `massKg` je pak jen součet známých (MG27-04) */
   massUnknown?: number;
+  /** výskyty s předpokládanou hustotou – součet je odhad (MG27-16) */
+  massAssumed?: number;
   /** null = kolize zatím nekontrolovány */
   clash?: { count: number; pairs: string[]; at: string; /** sestava se od kontroly změnila – výsledek neplatí */ stale?: boolean; /** třídy po pravidlech dokumentu (vlna 22, bod 5) – `clash=5(thread=3,real=2)` */ classes?: ClashCounts } | null;
   /** stav vazeb z posledního přepočtu (řádek „Vazby:“) */
@@ -1896,7 +1912,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
     lines.push(...asmStatusLines(doc, asm?.mates, asm?.matesStale, asm?.springs, asm?.mateConflicts)); // komponenty s polohou (⚓ = ukotvená), souhrn vazeb, pružiny
     if (asm) {
       const [a, b] = asm.bbox ?? [null, null];
-      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) + (asm.massUnknown ? tr(" – NEÚPLNÁ: {0} výskytů bez známé hmotnosti", asm.massUnknown) : "") : ""));
+      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) + (asm.massUnknown ? tr(" – NEÚPLNÁ: {0} výskytů bez známé hmotnosti", asm.massUnknown) : "") + (asm.massAssumed ? tr(" – Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})", asm.massAssumed, assumedNames(doc)) : "") : ""));
       lines.push(
         asm.clash
           ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
@@ -2140,6 +2156,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "kusovník [strukturovaně] [csv]", en: "bom", de: "stückliste", desc: tr("kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()") },
   { cmd: "rám formy [šířka délka] [deska-a N] [deska-b N] [upínací N] [opěrná N] [rozpěrky N] [šířka-rozpěrek N] [vyhazovací N] [kotevní N] [sloupky Ø] [dutina X Y H | bez dutiny] [materiál …]", en: "moldbase", de: "formaufbau", desc: tr("rám vstřikovací formy jako průvodce (výchozí 296 × 346 mm) – nová záložka se sestavou desek, vedení, šroubů a vyhazovačů") },
   { cmd: "záložky · záložka \"název\"|N · zavřít záložku [\"název\"|N]", en: "tabs, tab, close tab", de: "registerkarten, registerkarte, registerkarte schließen", desc: tr("otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()") },
+  { cmd: "2d účel [skica|schéma|předloha|jiné \"<důvod>\" | zrušit]", en: "2d purpose [sketch|schematic|reference|other \"<why>\" | clear]", de: "2d zweck [skizze|schema|vorlage|andere \"<Grund>\" | entfernen]", desc: tr("ručně kreslený list, který není výkresem modelu (MG27-13): účel se vytiskne na okraj listu a nahlásí se; výkres dílu nebo sestavy dělá výkres auto") },
   { cmd: "2d zdroj [\"<díl nebo sestava>\" | potvrdit | zrušit]", en: "2d source [\"<part or assembly>\" | confirm | clear]", de: "2d quelle [\"<Teil oder Baugruppe>\" | bestätigen | entfernen]", desc: tr("zdrojový model samostatného 2D listu (N20-10): list si pamatuje revizi modelu; po změně modelu 2d stav, tisk a export hlásí ⚠ draft.outdated s oběma revizemi, list se sám nemění; potvrdit = zkontrolováno podle nynějšího modelu") },
   { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()") },
   ...OUT_COMMANDS,

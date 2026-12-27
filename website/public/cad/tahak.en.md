@@ -1,7 +1,7 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
 Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: /cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
-CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
+CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
 Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, `#` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
@@ -35,10 +35,10 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 `save` · `export step` · `export script` · `share` · `link` (address again; ⚠ share.stale → share again) · CLI `--formats step,pdf,dxf`, `--share`, `--live` (join a live session). Elsewhere (storage): `share days 30` · `export step link`
 
 ## 2D drawing
-`2d new "P"` · `2d line 0,0 100,0` · `2d fixscale ratio 2` · `2d export dwg`
+`2d new "P"` · `2d line 0,0 100,0` · `2d export dwg` (from 3D: drawing auto)
 
 ## Check against a reference
-Elsewhere (CLI --files): `open "z.dwg"` · `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
+Elsewhere (--files): `open "z.dwg"` · `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
 
 ## Strict mode and help
 `strict` (⚠ = STOP) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)

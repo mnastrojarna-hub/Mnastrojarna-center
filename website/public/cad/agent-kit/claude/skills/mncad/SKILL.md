@@ -62,6 +62,12 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 - nová zakázka za běžící (`mncad start` odmítne, `kit.marker-overwrite`). Existující dokument upravuj v zakázce:
   `npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out` → `npx -y mncad run … --open …`.
 
+Výkres dílu nebo sestavy dělej z modelu: `výkres auto`, u sestavy bez výkresů dílů `výkres auto přehled`, pak `výkres export pdf`.
+Kreslit ho ve 2D po souřadnicích (`2d čára`, `2d kóta`) MNCAD zastaví (`draft.manual-drawing`); skicu nebo schéma označ `2d účel skica "důvod"`.
+Exportovaný soubor neupravuj skriptem (`out.edited`): barvy, kóty i údaje zapíše MNCAD.
+EN: draw parts and assemblies from the model (`drawing auto`, `drawing auto overview`), never by coordinates in 2D; mark sketches `2d purpose sketch "why"`.
+DE: Zeichnungen aus dem Modell erzeugen (`zeichnung auto`, `zeichnung auto übersicht`), nie nach Koordinaten in 2D; Skizzen mit `2d zweck skizze "Grund"` kennzeichnen.
+
 Soubor CADu / výkresu ve výstupní složce, který nezapsal MNCAD, dá `předat` **BLOKOVÁNO** (`bypass.suspected`) – i bez háku.
 
 Když MNCAD něco neumí nebo selže: ulož poslední platnou revizi (`uložit`), výstup označ **BLOKOVÁNO**, nahlas to

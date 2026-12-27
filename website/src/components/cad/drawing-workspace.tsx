@@ -63,6 +63,7 @@ import { AnnWin } from "./w27vykres/ann-win";
 import { ChangeMarks, ChangesBar } from "./w27vykres/changes-bar";
 import { annotationShapes, genEditCount } from "@/cad/drawing-boxsel";
 import { addChanges, diffAnns } from "@/cad/w27vykres/changes";
+import { noteViews } from "@/cad/w27vykres/view-changes";
 import { annsOfEdges, placeOf, upOf, type Place } from "@/cad/w27vykres/in-model";
 import { annsOfFeature, drivenBy } from "@/cad/w27vykres/feedback-cmd";
 import { rectOf, useViewSel } from "./w27vykres/use-view-sel";
@@ -334,7 +335,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   };
   /** zápis listů aktivního výkresu do dokumentu – do dokumentu, ve kterém změna vznikla (`dirtyKey`), jako krok Zpět */
   /** R15: list bez razítka přepočtu (nový list) je spočítaný z nynějšího modelu */
-  const fin = (l: DrawingDoc[]) => (mid ? stampBasis(doc, l, mid) : l);
+  const fin = (l: DrawingDoc[]) => {
+    if (mid && res && saved && fresh.current) noteViews(saved.id, mid.sig, res.views); // MG27-17: rozměry pohledů do razítka přepočtu
+    return mid ? stampBasis(doc, l, mid) : l;
+  };
   const emit = (next: DrawingDoc[], record = true) => {
     const out = fin(withGroup(next));
     wrote.current = JSON.stringify(out);
@@ -864,7 +868,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     if (!res || !mid || !fresh.current || !onDrawingsChange) return;
     const r = recomputeSheet(sheetDoc(), res.views, mid, doc);
     setAnn(r.sheet.annotations);
-    const changes = addChanges(chg, diffAnns(res.views, ann, r.sheet.annotations));
+    const changes = addChanges(chg, [...r.views, ...diffAnns(res.views, ann, r.sheet.annotations)]);
     setChg(changes);
     const next = sheets.length ? [...sheets] : [];
     next[sheetIdx] = stampOrigin(saved, { ...r.sheet, changes }, "user");
@@ -1902,7 +1906,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           markDirty();
         }}
       />
-      <ChangesBar items={chg ?? []} ann={ann} onPick={(id) => (vsel.setSel(null), bsel.setSel([id]))} onDone={() => (setChg(undefined), markDirty())} />
+      <ChangesBar items={chg ?? []} ann={ann} onPick={(id) => (id.startsWith("view:") ? (bsel.setSel([]), vsel.setSel(id.slice(5))) : (vsel.setSel(null), bsel.setSel([id])))} onDone={() => (setChg(undefined), markDirty())} />
       {/* list sestavy z kopie dílu starší než díl v záložce (22g, kolo 3) – kusovník a razítko ukazují údaje z vložení */}
       {staleCopies?.length ? (
         <div data-drawing-stale-copy={staleCopies.length} className="border-b border-[#f0c36d] bg-[#fff8e6] px-3 py-1.5 text-[11.5px] leading-snug text-[#7a5300]">
@@ -2039,6 +2043,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                     markDirty();
                   }}
                   onAux={(aux) => set("aux", aux)}
+                  onOverview={doc.kind === "assembly" ? (on) => set("overview", on || undefined) : undefined}
                 >
                   <TolCheckBlock views={out?.views ?? []} ann={ann} opts={opts} />
                   <DimRulesBlock

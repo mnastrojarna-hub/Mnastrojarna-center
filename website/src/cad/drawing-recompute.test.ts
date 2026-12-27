@@ -43,7 +43,7 @@ describe("R15 – razítko přepočtu a zastaralost listu", () => {
     expect(d).toMatchObject({ id: "k1", r: 6, c: [15, 15], ang: 30, offset: 12, tolerance: { kind: "fit", code: "H7" }, rev: "B", tolShow: "dev" });
     expect(e).toMatchObject({ id: "k2", a: [0, 0], b: [80, 0], offset: -9, suffix: " ±0,1", edge: true });
     expect(g).toBe(GONE); // osiřelá kóta se nesmaže ani nezmění
-    expect(r.sheet.basis).toEqual({ rev: ID2.rev, sig: ID2.sig });
+    expect(r.sheet.basis).toMatchObject({ rev: ID2.rev, sig: ID2.sig, views: { top: [100, 60, expect.any(Number)] } }); // MG27-17: i obrysy pohledů
     expect(r.sheet.issued).toEqual(s0.issued); // R15d: vydání se přepočtem nepřepisuje
     expect(r.settled.map((x) => [x.was, x.now])).toEqual([[8, 12], [60, 80]]);
     expect(orphanDims([VIEW], r.sheet.annotations).map((x) => x.ann.id)).toEqual(["k3"]);

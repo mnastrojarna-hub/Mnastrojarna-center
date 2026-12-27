@@ -230,3 +230,19 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
   výsledek dotazu grafiky přijde až po snímku, takže by nově odkryté díly o snímek chyběly.
 - **Příčina sekání:** úsek posouzení má nejméně 3 s i 6 snímků (dřív jen čas; při snímcích přes půl sekundy nešlo nikdy rozhodnout). Kde prohlížeč
   práci stránky neměří (Safari, Firefox), grafika se netvrdí. Podklady: `ui.slow.window` v záznamu výkonu.
+
+### Velká sestava bez grafické karty (VS27-06, 27. 12.)
+
+- **Proč nepomohly předpočítané vrcholy:** ubraly práci s vrcholy, ale dál se kreslilo přes tisíc kusů přes softwarové WebGL a každý obraz
+  se kopíroval do stránky. Chromium 109 se SwiftShaderem a softwarovým skládáním stránky dá na sestavě s ~2 450 výskyty 0,4 až 1,1 snímku/s,
+  klidový obraz trvá kolem 3 s. „Změřit výkon“ navíc měřilo klidové obrazy v plné kvalitě, ne otáčení.
+- **Řešení:** `src/cad/w27cpu/raster.ts` kreslí sestavu procesorem ve 1 až 3 vláknech (jedno jádro zůstává stránce), každé vlákno pruh
+  obrazu. Řídí ho `w27velke/cpu-paint.ts`. Platí jen bez karty a od 20 dílů; vypnutí pro porovnání: `localStorage["mncad.cpu3d"]="off"`.
+- **Klid:** obraz se vyhladí ze čtyř vzorků ve vláknech. WebGL kreslí v klidu jen řez (šrafy čel); jinak by zabral všechna jádra na vteřiny.
+- **V pohybu** se podle času vláken ubírají drobné díly a hrany malých dílů, rozlišení až nakonec a nejvýš na 0,6. Hrany větších dílů zůstávají.
+- **Naměřeno** (Chromium 109, SwiftShader, softwarové skládání, 1536 × 730, 4 jádra sdílená s jinou prací): 0,4 až 1,1 → 19 až 39 snímků/s podle
+  zátěže stroje. Na skutečném počítači bez karty neměřeno.
+- **Shoda s WebGL:** osvětlení je dopočítané z koule kreslené přes WebGL. `cad-w27-bez-karty` hlídá tvar (rozdíl do 3 % bodů), jas a výběr.
+- **Šetření v tomto režimu:** nejvýš jedno pomocné jádro, práce na pozadí čeká na konec otáčení, rozostření nad plátnem je vypnuté.
+- **Strom sestavy:** `content-visibility` je po blocích 24 řádků. Po řádcích stálo zjišťování viditelnosti starý Chrome asi 9 ms na snímek.
+- **Zbývá:** klik na díl trvá v tomto režimu 0,7 až 1 s (VS27-08).

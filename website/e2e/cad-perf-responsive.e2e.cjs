@@ -126,8 +126,8 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   ok(openCpu.cpu <= MAX_CPU, `otevření: nejdelší úloha do ${MAX_CPU} ms procesoru (${openCpu.cpu} ms)`);
   ok(collCpu.cpu <= MAX_CPU, `kontrola kolizí: nejdelší úloha do ${MAX_CPU} ms procesoru (${collCpu.cpu} ms)`);
   ok(proof.clock && proof.cpu > MAX_CPU, `měření pozná vložený výpočet (${proof.cpu} ms nad mezí ${MAX_CPU} ms)`);
-  // čekání na kreslení se do času procesoru nepočítá – hlídá se tím, že se velká sestava kreslí stranou (w27velke/async-paint.ts)
-  const side = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('[data-async-frames]')].map((e) => Number(e.dataset.asyncFrames))));
+  // čekání na kreslení se do času procesoru nepočítá – hlídá se tím, že se velká sestava kreslí stranou (vlákna w27velke/cpu-paint.ts, jinak async-paint.ts)
+  const side = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('[data-async-frames],[data-cpu-frames]')].map((e) => Number(e.dataset.asyncFrames || 0) + Number(e.dataset.cpuFrames || 0))));
   ok(side > 0, `velká sestava se kreslí stranou, okno na ni nečeká (${side} obrazů)`);
   if (k1 - k0 > 1000) ok(kBusy.length > 0, 'kontrola kolizí delší než 1 s ukazuje průběh');
   ok(!errs.length, `bez chyb stránky ${errs.slice(0, 2).join(' | ')}`);

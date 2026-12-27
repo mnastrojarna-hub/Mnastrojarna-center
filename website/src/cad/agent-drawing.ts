@@ -104,7 +104,7 @@ export type DrawingCmd =
   /** vlna 26 (V26-09, V26-10): `výkres auto [A4…A0]` – celý strojařský list jedním příkazem (cad/w26vykres/auto.ts) */
   /** vlna 26 (N22-08): `výkres připojit díly` – platné listy dílů ze záložek ke kopiím v sestavě (w26vykres/attach.ts) */
   | { k: "attach" }
-  | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto">; /** `výkres auto lomený řez` – řez lomenou čarou přes všechny druhy děr místo rovného */ step?: true }
+  | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto">; /** `výkres auto lomený řez` – řez lomenou čarou přes všechny druhy děr místo rovného */ step?: true; /** `výkres auto přehled` – přehledový list sestavy (MG27-12) */ overview?: true }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
   /** tabulka revizí */
@@ -175,6 +175,8 @@ const bool = (w: string | undefined, what: string): boolean => {
   if (NO.has(f)) return false;
   throw new Error(tr("{0}: čekám ano / ne", what));
 };
+/** MG27-12: přehledový list sestavy */
+const OVERVIEW_W = ["prehled", "prehledovy", "overview", "ubersicht", "uebersicht"];
 const HALF = ["polovicni", "polovina", "half", "halb", "halbschnitt"];
 const FULL = ["cely", "full", "voll", "vollschnitt"];
 const SPRING_SIMPLE = ["zjednodusene", "zjednodusena", "zjednodusit", "simplified", "simple", "vereinfacht", "iso"];
@@ -407,6 +409,18 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // MG27-12: přehledový list sestavy (dispozice) – bez požadavku na výkresy dílů
+    words: OVERVIEW_W,
+    help: () => tr("přehled ano|ne"),
+    read: (t, i, o, sum) => {
+      const v = fold(t[i + 1] ?? "");
+      const given = YES.has(v) || NO.has(v);
+      o.overview = !NO.has(v);
+      sum.push(o.overview ? tr("přehledový list sestavy (nenahrazuje výkresy dílů)") : tr("výrobní list sestavy"));
+      return given ? 2 : 1;
+    },
+  },
+  {
     words: ["balonky", "balloons", "positionsnummern", "pozice", "positionen"],
     help: () => tr("balónky ano|ne"),
     read: (t, i, o, sum) => {
@@ -542,15 +556,17 @@ const AUTO_W = ["auto", "automaticky", "automatic", "automatically", "automatisc
 /** `výkres připojit díly` (EN drawing attach parts, DE zeichnung anhängen teile) */
 const ATTACH_W = ["pripojit", "attach", "anhangen", "anhaengen"];
 function parseAuto(tokens: string[]): DrawingCmd | null {
-  if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 4) return null;
+  if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 5) return null;
+  let overview = false;
   let sheet: "A4" | null = null;
   let step = false;
   for (const t of tokens.slice(1)) {
     if (/^a[0-4]$/i.test(t) && !sheet) sheet = t.toUpperCase() as "A4";
     else if (/^(lomen|zalomen|stepped|abgesetzt)/.test(fold(t)) && !step) step = true;
+    else if (OVERVIEW_W.includes(fold(t)) && !overview) overview = true;
     else if (!(["rez", "section", "schnitt"].includes(fold(t)) && tokens.some((q) => /^(lomen|zalomen|stepped|abgesetzt)/.test(fold(q))))) return null;
   }
-  return { k: "auto", ...(sheet ? { sheet } : {}), ...(step ? { step: true as const } : {}) };
+  return { k: "auto", ...(sheet ? { sheet } : {}), ...(step ? { step: true as const } : {}), ...(overview ? { overview: true as const } : {}) };
 }
 
 /** Volby listu (A3, na šířku, měřítko …) → povel „set“. */

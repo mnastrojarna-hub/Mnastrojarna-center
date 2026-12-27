@@ -22,6 +22,8 @@ export type SplitPart = {
   pd: number;
   name: string;
   color?: string;
+  /** barvy ploch odlišné od `color` */
+  faceColors?: Record<number, string>;
   /** data dílu; u velkého souboru prázdné – viz `slices` */
   bytes: Uint8Array;
   own?: boolean;
@@ -98,7 +100,7 @@ function splitIndexed(ix: StepIndex, lazy: boolean, t0: number, onProgress?: (do
       if (!hasGeometry(ix, own.ids)) continue;
       // vlastní tělesa sestavy, ale jejich soubor nejde oddělit od umístění dětí → přesné čtení celého souboru (žádné ztracené těleso)
       if (own.stopped) return null;
-      parts.push({ pd: p.pd, name: p.name, color: p.color, ...data(p, own.ids), own: true });
+      parts.push({ pd: p.pd, name: p.name, color: p.color, ...(p.faceColors ? { faceColors: p.faceColors } : {}), ...data(p, own.ids), own: true });
       continue;
     }
     const ids = closure(ix, p.geomRoots);
@@ -106,7 +108,7 @@ function splitIndexed(ix: StepIndex, lazy: boolean, t0: number, onProgress?: (do
       if (!loose.has(p.pd)) empty.push(p.name); // výrobek mimo strom bez geometrie (dokument, výkres) se nehlásí
       continue;
     }
-    parts.push({ pd: p.pd, name: p.name, color: p.color, ...data(p, ids) });
+    parts.push({ pd: p.pd, name: p.name, color: p.color, ...(p.faceColors ? { faceColors: p.faceColors } : {}), ...data(p, ids) });
     onProgress?.(++k, leaves.length);
   }
   if (!parts.length) return null;
@@ -139,7 +141,8 @@ export function assemblyDocFromSplit(split: StepSplit, fileName: string, refOf: 
     source: { kind: "file", fileName: `${leaf.name}.step`, format: "step", data: refOf(leaf.pd) },
     placement,
     group: "Díly",
-    color: leaf.color ?? PALETTE[(leaf.i ?? 0) % PALETTE.length],
+    color: leaf.color ?? (leaf.faceColors ? undefined : PALETTE[(leaf.i ?? 0) % PALETTE.length]),
+    ...(leaf.faceColors ? { faceColors: leaf.faceColors } : {}),
   });
   const ORIGIN = () => ({ position: [0, 0, 0] as Vec3, rotation: [0, 0, 0] as Vec3 });
   const memo = new Map<number, CadDoc | null>();

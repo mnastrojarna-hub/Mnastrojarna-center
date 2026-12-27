@@ -11,11 +11,12 @@ import { asmMassProps, type MassLeaf, type PartMass } from "@/cad/asm-mass";
 import { cad } from "@/cad/client";
 import type { AsmComponent } from "@/cad/types";
 import { massSource } from "@/cad/mass-model";
+import { massAssumed } from "@/cad/w26vykres/asm-mass";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import type { Leaf } from "./asm-flatten";
 import { Modal, Row } from "./ui";
 
-type MassLeafIn = MassLeaf & { source: AsmComponent["source"] };
+type MassLeafIn = MassLeaf & { assumed: boolean;  source: AsmComponent["source"] };
 const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 /** materiál listového dílu: třída materiálu dílu (u importovaného modelu volba v panelu komponenty) – hustota a popisek */
@@ -24,7 +25,7 @@ function leafOf(l: Leaf): MassLeafIn {
   const id = c.source.kind === "part" ? c.source.doc.material : (c.material ?? "ocel");
   const m = MATERIALS.find((x) => x.id === id);
   const label = c.source.kind === "part" && c.source.doc.materialName?.trim() ? c.source.doc.materialName.trim() : (m?.label ?? id).split(" – ")[0];
-  return { id: l.id, name: l.path.join(" / "), key: l.key, matrix: l.matrix, mass: massSource(c), material: label, source: c.source };
+  return { id: l.id, name: l.path.join(" / "), key: l.key, matrix: l.matrix, mass: massSource(c), assumed: massAssumed(c), material: label, source: c.source };
 }
 
 /** díl změřený jádrem ve vlastních souřadnicích (přesný objem, povrch, těžiště, obálka) */
@@ -35,6 +36,7 @@ const measurePart = async (key: string, source: AsmComponent["source"]): Promise
 
 export function AsmMassDialog({ name, leaves: all, onClose, measure = measurePart }: { name: string; leaves: Leaf[]; onClose: () => void; measure?: (key: string, source: AsmComponent["source"]) => Promise<PartMass | null> }) {
   const leaves = useMemo(() => all.filter((l) => !l.hidden).map(leafOf), [all]);
+  const assumed = leaves.filter((l) => l.assumed).map((l) => l.name);
   const hidden = all.length - leaves.length;
   const [parts, setParts] = useState<Map<string, PartMass | null>>(new Map());
   const [done, setDone] = useState(0);
@@ -73,6 +75,7 @@ export function AsmMassDialog({ name, leaves: all, onClose, measure = measurePar
           <>
             <Row k={tr("Hmotnost")} v={`${res.unknown.length ? "≥ " : ""}${fmtNum(res.massKg, 4)} kg`} strong />
             {res.unknown.length > 0 && <p data-mass-unknown={res.unknown.length} className="my-1 rounded bg-amber-500/15 px-2 py-1 text-[11.5px] text-amber-800">{tr("Součet je neúplný: {0} dílů nemá známou hmotnost ({1}). Zadejte jim materiál, hustotu nebo hmotnost kusu.", res.unknown.length, `${[...new Set(res.unknown)].slice(0, 5).join(", ")}${new Set(res.unknown).size > 5 ? "…" : ""}`)}</p>}
+            {assumed.length > 0 && <p data-mass-assumed={assumed.length} className="my-1 rounded bg-amber-500/15 px-2 py-1 text-[11.5px] text-amber-800">{tr("Součet je z předpokladů: {0} dílů má jen předpokládanou hustotu ({1}). Zadejte jim třídu materiálu, hustotu nebo hmotnost kusu.", assumed.length, `${[...new Set(assumed)].slice(0, 5).join(", ")}${new Set(assumed).size > 5 ? "…" : ""}`)}</p>}
             <Row k={tr("Objem")} v={`${fmtNum(res.volume, 2)} mm³ (${fmtNum(res.volume / 1000, 3)} cm³)`} />
             <Row k={tr("Povrch dílů (součet)")} v={`${fmtNum(res.area, 2)} mm²`} />
             <Row k={tr("Těžiště X ; Y ; Z")} v={res.cog ? `${v3(res.cog)} mm` : "–"} />
