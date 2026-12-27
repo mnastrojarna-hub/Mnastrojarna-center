@@ -267,7 +267,7 @@ function pdfLines(buf) {
       const e = await ents();
       const c = e.filter((x) => x.type === 'circle');
       ok(near(await width(), 120, 1e-6) && el >= 3 && c.length >= 3 && c.some((x) => near(x.r, 15, 1e-6)), `${id} (d): šířka 120, z ${el} elips zase kružnice (${c.length})`);
-      const r = await p.evaluate(async () => { window.mncad.run('zpět'); await new Promise((r) => setTimeout(r, 600)); return [true, window.mncad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length]; });
+      const r = await p.evaluate(async () => { window.mncad.run('zpět'); const n = () => window.mncad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length; for (let i = 0; i < 50 && !n(); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 300)); return [true, n()]; });
       ok(r[0] && r[1] === el, `${id} (d): celá oprava je jeden krok Zpět (${r})`);
     });
 

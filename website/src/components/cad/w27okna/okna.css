@@ -1172,6 +1172,10 @@ html[data-cad-vis] [data-soft-toolbar] {
   .cad-pruh button {
     white-space: nowrap;
   }
+  /* při přesunu tělesa stojí nad listem ještě pruh s „Hotovo“: list ustoupí, ať pruh nezakryje kostku pohledů */
+  html:has([data-gizmo-bar]) .cad-okno {
+    max-height: min(58vh, 62%);
+  }
 }
 /* velké okno s náhledem (2D výkres) */
 .cad-okno-velke {
