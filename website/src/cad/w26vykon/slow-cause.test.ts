@@ -1,6 +1,6 @@
 /** Vlna 27, VS27-01: uměle vyvolaná příčina sekání se určí správně a bez planých poplachů. */
 import { describe, expect, it } from "vitest";
-import { helpFor, SlowWatch, type MotionFrame } from "./slow-cause";
+import { helpFor, ScriptClock, SlowWatch, type MotionFrame, type SlowCause } from "./slow-cause";
 
 const run = (n: number, f: Partial<MotionFrame> | ((i: number) => Partial<MotionFrame>), w = new SlowWatch()) => {
   for (let i = 0; i < n; i++) {
@@ -32,6 +32,39 @@ describe("rozpoznání příčiny", () => {
     expect(run(15, { dt: 120 })).toBeNull();
     expect(run(2000, { dt: 40 })).toBeNull();
     expect(run(4, { dt: 5000 })).toBeNull();
+  });
+  // naměřeno na jednom jádru bez grafické karty: stránka brzdí 249 ms v každém snímku, zbytek je kreslení procesorem.
+  // Hlášení o práci stránky chodí pozdě, takže u posledních snímků chybělo – vyšlo 45 % a program nabídl pomoc s grafikou.
+  const DT = [388, 384, 392, 389, 420, 395, 395, 468, 390, 389, 435, 392, 423, 428, 432, 384, 376];
+  it("příčiny se mísí a převaha není jasná: nic se neříká", () => {
+    const w = new SlowWatch();
+    const r = [[405, 248], [388, 249], [384, 249], [392, 248], [389, 255], [420, 0], [395, 0], [395, 246]].map(([dt, script]) => w.frame({ dt, draw: 2, script, busy: false })).filter(Boolean);
+    expect(r).toEqual([]);
+    expect(w.own).toBeGreaterThan(0.35);
+    expect(w.own).toBeLessThan(0.5);
+  });
+  it.each([1, 3, 5])("hlášení o práci stránky zpožděné o %i snímků se přiřadí ke správnému snímku", (late) => {
+    const verdict = (script: number) => {
+      const c = new ScriptClock();
+      const w = new SlowWatch();
+      const out: (SlowCause | null)[] = [];
+      const ends: number[] = [];
+      let t = 1000;
+      for (const dt of [...DT, ...DT]) {
+        const i = ends.push((t += dt)) - 1 - late;
+        if (i >= 0) c.report(ends[i], [{ startTime: ends[i] - script - 20, duration: script }]);
+        for (const f of c.push({ end: t, dt, draw: 2, busy: false })) out.push(w.frame(f));
+      }
+      return [...new Set(out.filter(Boolean))];
+    };
+    expect(verdict(249)).toEqual(["compute"]);
+    expect(verdict(30)).toEqual(["graphics"]);
+  });
+  it("prohlížeč práci stránky nehlásí (kratší než 50 ms): snímek nečeká donekonečna", () => {
+    const c = new ScriptClock();
+    const w = new SlowWatch();
+    const r = Array.from({ length: 120 }, (_, i) => c.push({ end: i * 80, dt: 80, draw: 1, busy: false }).map((f) => w.frame(f))).flat();
+    expect(r.filter(Boolean)[0]).toBe("graphics");
   });
   it("skončil-li výpočet v půlce, rozhodne převaha", () => {
     expect(run(100, (i) => ({ dt: 120, busy: i < 5 }))).toBe("graphics");

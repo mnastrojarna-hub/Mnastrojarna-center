@@ -665,6 +665,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let paintHold = 0;
     /** po změně velikosti je plátno prázdné – kreslit hned */
     let paintNow = false;
+    /** poslední hotový obraz stranou byl zastaralý a zahodil se */
+    let dropped = false;
     const applyQuality = () => {
       const q = tuner.quality(moving, batch.triangles);
       batch.quality = !moving && propsRef.current.loading ? loadTuner.quality(q) : q;
@@ -673,8 +675,11 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let interacting = false;
     controls.addEventListener("start", () => void (interacting = true));
     controls.addEventListener("end", () => void (interacting = false));
+    /** hustota bodů, pro kterou je plátno – po přetažení okna na jemnější monitor nebo přiblížení stránky (Ctrl +) by obraz zůstal hrubý */
+    let dpr = window.devicePixelRatio;
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      if (dpr !== window.devicePixelRatio) resize();
       const moved = controls.update();
       const now = performance.now();
       if (!propsRef.current.loading) loadTuner.reset();
@@ -698,20 +703,31 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         applyQuality();
       } else if (moving && !interacting && now - lastMoveAt > 300) {
         moving = false; // kamera stojí: plná kvalita
+        // zbytek setrvačnosti najednou – dál by posouval pohled o tisíciny bez překreslení a obraz by scéně neodpovídal
+        const damping = controls.enableDamping;
+        controls.enableDamping = false;
+        controls.update();
+        controls.enableDamping = damping;
         applyQuality();
         dirty = true;
       } else if (!moving) applyQuality();
       prevMoved = moved;
       // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
       if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
-      const presented = !!side?.ready();
+      const done = !!side?.ready();
+      // scéna se mezitím změnila (řez, barva, výběr): zastaralý obraz neukazovat a hned kreslit nový. Podruhé za sebou už ano,
+      // jinak by při stálých změnách (přejíždění myší) okno stálo; při načítání každý hotový obraz ukazuje nové díly.
+      const stale = done && dirty && !dropped && !propsRef.current.loading;
+      if (done) dropped = stale;
+      if (stale) side!.cancel();
+      const presented = done && !stale;
       if (side && presented) {
         side.present();
         paintHold = propsRef.current.loading ? now + side.took : 0;
         // další obraz až v příštím snímku – jinak by stránka při převzetí tohohle čekala i na něj
         el.dataset.asyncFrames = String(side.frames);
       }
-      const aside = !!side && !moving && !interacting && !paintNow && batch.size >= ASYNC_PARTS;
+      const aside = !!side && !moving && !interacting && !paintNow && asmGroup.children.length >= 2 * ASYNC_PARTS; // díl = plochy + hrany, i vybraný (kreslí se mimo dávky)
       if ((moved || dirty) && !(aside && (presented || side!.pending || now < paintHold))) {
         lastFrameAt = now;
         const s = S.current;
@@ -747,6 +763,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         }
         dirty = false;
       }
+      // obraz v okně odpovídá scéně a pohled stojí (e2e: kdy je co porovnávat)
+      const settled = dirty || moving || moved || interacting || side?.pending ? "" : "1";
+      if (el.dataset.settled !== settled) el.dataset.settled = settled;
     };
     // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
     let tipAt = { x: 0, y: 0 };
@@ -812,6 +831,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
+      dpr = window.devicePixelRatio;
+      renderer.setPixelRatio(Math.min(dpr, 2));
       renderer.setSize(w, h);
       paintNow = true;
       persp.aspect = w / h;

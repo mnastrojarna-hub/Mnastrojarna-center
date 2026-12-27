@@ -6,6 +6,7 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { recolor } from "./asm-color";
 import { componentDoc } from "./w26vykon/sub-export";
 import { posDesignations } from "./w26vystup/pos-designation";
 import { shareNumber } from "./w25asm17/bom-number";
@@ -939,7 +940,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         what.push(p.section === "cut" ? tr("v podélném řezu se řeže") : p.section === "whole" ? tr("v podélném řezu se neřeže") : tr("podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)"));
       }
       if (p.color) {
-        c.color = p.color;
+        Object.assign(c, recolor(c, p.color)); // podsestava: barvu mají i její díly, jinak by nebyla vidět
         what.push(tr("barva {0}", p.color));
       }
       if (p.name !== undefined) {

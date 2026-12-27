@@ -206,7 +206,7 @@ import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, t
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
-import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
+import { allColored, colorComponents, colorTargets, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
@@ -3142,7 +3142,7 @@ export function CadApp() {
       ...compMenu(c),
       meas,
       props,
-      ...COLOR_MENU((col) => setComp(c.id, { color: col ?? undefined }), tr("Barva komponenty")),
+      ...COLOR_MENU((col) => setComp(c.id, col ? recolor(c, col) : { color: undefined }), tr("Barva komponenty")),
     ];
   };
 

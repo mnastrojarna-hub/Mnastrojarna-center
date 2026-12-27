@@ -4,7 +4,8 @@
  */
 import type { AsmComponent, CadDoc } from "./types";
 
-function recolor(c: AsmComponent, color: string): AsmComponent {
+/** Komponenta s barvou (u podsestavy i její díly) – text `sestava komponenta … barva` i nabídka barev */
+export function recolor(c: AsmComponent, color: string): AsmComponent {
   if (c.source.kind !== "asm") return { ...c, color };
   return { ...c, color, source: { ...c.source, doc: { ...c.source.doc, components: (c.source.doc.components ?? []).map((x) => recolor(x, color)) } } };
 }
