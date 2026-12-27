@@ -3,7 +3,7 @@
  * nebo paměť. Každá příčina má jinou pomoc a program nesmí nabízet tu, která nepomůže.
  *
  * Snímek pohybu trvá `dt`. Z toho `draw` je kreslení (volání karty), `script` ostatní práce stránky (Long Animation Frames; null =
- * prohlížeč ji neumí změřit). Co zbude, je čekání na kartu. `busy` = běží výpočet v jádře (bere procesor i grafice bez karty).
+ * prohlížeč ji neumí změřit, příčina pak zůstane nejistá). Co zbude, je čekání na kartu. `busy` = běží výpočet v jádře (bere procesor i grafice bez karty).
  * Rozhoduje se až z několika sekund pohybu, jeden zásek nestačí. Bez grafické karty kreslí tentýž procesor, který počítá, a příčiny
  * se mísí: nabídka musí stát na jasné převaze, jinak se neříká nic.
  */
@@ -65,9 +65,11 @@ export class SlowWatch {
   private work = 0;
   private busy = 0;
   private full = 0;
+  /** pomalé snímky, u kterých prohlížeč práci stránky neměří */
+  private blind = 0;
 
   reset() {
-    this.total = this.slow = this.frames = this.work = this.busy = this.full = 0;
+    this.total = this.slow = this.frames = this.work = this.busy = this.full = this.blind = 0;
   }
 
   /** snímek pohybu (jen mezi dvěma po sobě jdoucími snímky); vrací příčinu, až je jistá (nejistá = null, posuzuje se dál) */
@@ -78,14 +80,17 @@ export class SlowWatch {
       this.slow += k;
       this.frames++;
       if (f.busy) this.busy += k;
-      else this.work += k * Math.min(1, (f.script ?? 0) / f.dt);
+      else if (f.script === null) this.blind += k;
+      else this.work += k * Math.min(1, f.script / f.dt);
     }
     if (this.total < NEED_MS) return null;
-    const { slow, total, frames, work, busy } = this;
-    this.total = this.slow = this.frames = this.work = this.busy = 0;
+    const { slow, total, frames, work, busy, blind } = this;
+    this.total = this.slow = this.frames = this.work = this.busy = this.blind = 0;
     if (slow / total < NEED_SHARE || frames < NEED_FRAMES) return null;
     this.own = (busy + work) / slow;
-    return this.own > 0.5 ? "compute" : this.own <= GRAPHICS_MAX ? "graphics" : null;
+    if (this.own > 0.5) return "compute";
+    // co se neměřilo (Safari, Firefox), mohla být práce stránky – grafika se pak tvrdit nedá
+    return this.own + blind / slow <= GRAPHICS_MAX ? "graphics" : null;
   }
 
   /** paměť, zhruba jednou za pár sekund; zaplněná musí být třikrát po sobě (špička před úklidem není problém) */

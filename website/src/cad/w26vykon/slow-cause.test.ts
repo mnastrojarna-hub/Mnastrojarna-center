@@ -11,9 +11,13 @@ const run = (n: number, f: Partial<MotionFrame> | ((i: number) => Partial<Motion
 };
 
 describe("rozpoznání příčiny", () => {
-  it("grafika: snímky dlouhé, stránka sama skoro nepracuje (i když to prohlížeč neumí změřit)", () => {
+  it("grafika: snímky dlouhé, stránka sama skoro nepracuje", () => {
     expect(run(100, { dt: 120, script: 6 })).toBe("graphics");
-    expect(run(100, { dt: 120, draw: 90, script: null })).toBe("graphics");
+  });
+  it("prohlížeč práci stránky neměří (Safari, Firefox): grafika se netvrdí, běžící výpočet a paměť ano", () => {
+    expect(run(200, { dt: 120, draw: 90, script: null })).toBeNull();
+    expect(run(200, { dt: 120, script: null, busy: true })).toBe("compute");
+    expect(new SlowWatch().memory({ fill: null, held: 3 })).toBe("memory");
   });
   it("výpočet: práce stránky, nebo běžící výpočet v jádře", () => {
     expect(run(100, { dt: 120, script: 95 })).toBe("compute");

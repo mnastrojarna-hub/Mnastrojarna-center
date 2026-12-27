@@ -30,6 +30,7 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
+import { CamInertia } from "./w27velke/cam-inertia";
 import { ASYNC_PARTS, AsyncPaint } from "./w27velke/async-paint";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
@@ -222,6 +223,8 @@ type St = {
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   key: THREE.DirectionalLight;
   controls: OrbitControls;
+  /** dojezd pohledu po puštění myši */
+  inertia: CamInertia;
   tc: TransformControls;
   proxy: THREE.Object3D;
   gizmoStart: THREE.Matrix4;
@@ -548,8 +551,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const orthoCam = new THREE.OrthographicCamera(-100, 100, 100, -100, -1e6, 1e6);
     orthoCam.up.set(0, 0, 1);
     const controls = new OrbitControls(persp, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.14;
+    const inertia = new CamInertia(controls);
     controls.screenSpacePanning = true;
     controls.zoomToCursor = true;
     controls.addEventListener("change", () => hintsTick.current()); // popisky entit sledují kameru
@@ -579,6 +581,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const asmGroup = new THREE.Group();
     scene.add(asmGroup);
     const batch = new AsmBatcher();
+    batch.bakeOn = probe.software;
     scene.add(batch.group);
     // zástupné objekty dávek (až 60 000) se nehýbou: matice se přepočítají jen po přestavbě sestavy nebo u kreslených zvlášť
     const updateAll = asmGroup.updateMatrixWorld.bind(asmGroup);
@@ -673,15 +676,21 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
-    controls.addEventListener("start", () => void (interacting = true));
-    controls.addEventListener("end", () => void (interacting = false));
+    controls.addEventListener("start", () => {
+      interacting = true;
+      inertia.grab();
+    });
+    controls.addEventListener("end", () => {
+      interacting = false;
+      inertia.release(performance.now());
+    });
     /** hustota bodů, pro kterou je plátno – po přetažení okna na jemnější monitor nebo přiblížení stránky (Ctrl +) by obraz zůstal hrubý */
     let dpr = window.devicePixelRatio;
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (dpr !== window.devicePixelRatio) resize();
-      const moved = controls.update();
       const now = performance.now();
+      const moved = inertia.step(now);
       if (!propsRef.current.loading) loadTuner.reset();
       else if (drawnAt && !moving) loadTuner.frame(batch.drawn.full + batch.drawn.lod, now - drawnAt);
       drawnAt = 0;
@@ -701,19 +710,17 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         }
         moving = true;
         applyQuality();
-      } else if (moving && !interacting && now - lastMoveAt > 300) {
+      } else if (moving && !interacting && (inertia.landed || now - lastMoveAt > 300)) {
         moving = false; // kamera stojí: plná kvalita
-        // zbytek setrvačnosti najednou – dál by posouval pohled o tisíciny bez překreslení a obraz by scéně neodpovídal
-        const damping = controls.enableDamping;
-        controls.enableDamping = false;
-        controls.update();
-        controls.enableDamping = damping;
+        inertia.settle();
         applyQuality();
         dirty = true;
       } else if (!moving) applyQuality();
       prevMoved = moved;
       // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
       if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
+      // bez grafické karty: v klidu předpočítat vrcholy, otáčení je pak rychlejší (w27velke/asm-bake.ts)
+      if (batch.bakePending && !moving && !interacting && !propsRef.current.loading && batch.bakeStep(now, 8)) dirty = true;
       const done = !!side?.ready();
       // scéna se mezitím změnila (řez, barva, výběr): zastaralý obraz neukazovat a hned kreslit nový. Podruhé za sebou už ano,
       // jinak by při stálých změnách (přejíždění myší) okno stálo; při načítání každý hotový obraz ukazuje nové díly.
@@ -764,7 +771,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         dirty = false;
       }
       // obraz v okně odpovídá scéně a pohled stojí (e2e: kdy je co porovnávat)
-      const settled = dirty || moving || moved || interacting || side?.pending ? "" : "1";
+      const settled = dirty || moving || moved || interacting || side?.pending || batch.bakePending ? "" : "1";
       if (el.dataset.settled !== settled) el.dataset.settled = settled;
     };
     // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
@@ -844,7 +851,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
     tuner.light = !!propsRef.current.lightMotion;
     S.current = {
-      renderer, scene, persp, orthoCam, camera: persp, key, controls, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
+      renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
@@ -2514,6 +2521,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.orthoCam.updateProjectionMatrix();
     s.controls.target.copy(s.center);
     updateOrthoFrustum();
+    s.inertia.stop();
     s.controls.update();
     s.render();
   }
@@ -2543,6 +2551,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.orthoCam.zoom = 1;
     s.controls.target.copy(s.center);
     updateOrthoFrustum();
+    s.inertia.stop();
     s.controls.update();
     s.render();
   }
@@ -2586,6 +2595,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.orthoCam.zoom = v.z;
       s.controls.target.fromArray(v.t);
       updateOrthoFrustum();
+      s.inertia.stop();
       s.controls.update();
       s.render();
     },
@@ -2624,6 +2634,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.orthoCam.position.copy(s.persp.position);
       s.orthoCam.zoom = 1;
       updateOrthoFrustum();
+      s.inertia.stop();
       s.controls.update();
       s.render();
     },
@@ -2694,6 +2705,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.orthoCam.updateProjectionMatrix();
       s.controls.target.copy(c);
       updateOrthoFrustum();
+      s.inertia.stop();
       s.controls.update();
       s.render();
     },
