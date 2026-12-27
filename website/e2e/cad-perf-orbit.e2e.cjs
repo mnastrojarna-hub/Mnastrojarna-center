@@ -4,6 +4,7 @@
 //
 //   E2E_BASE=http://127.0.0.1:4091 node e2e/cad-perf-orbit.e2e.cjs [soubor.step …]
 //   bez souborů: vygeneruje syntetickou sestavu (scripts/gen-perf-asm.mjs) – E2E_PERF_PARTS (výchozí 300 dílů ≈ 24 MB; 3000 ≈ 250 MB), složka E2E_BIG_DIR
+//   E2E_PERF_LIGHT=1 = s volbou „Při otáčení jen velké díly“
 //   E2E_PERF_JSON=<cesta>  zapíše naměřené hodnoty; E2E_PERF_GATE=1 kontroluje prahy (draw cally, ms/snímek, dlouhé úlohy)
 // Prohlížeč běží se softwarovým WebGL (SwiftShader) – absolutní snímky/s jsou nízké, porovnávají se hlavně poměry a počty.
 const { chromium } = require('playwright');
@@ -56,6 +57,8 @@ const rstats = (p) => p.evaluate(() => (window.__mncadRender ? window.__mncadRen
 async function measure(browser, file) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(initProbe);
+  if (process.env.E2E_CORES) await ctx.addInitScript((n) => Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => n }), Number(process.env.E2E_CORES));
+  if (process.env.E2E_PERF_LIGHT) await ctx.addInitScript(() => localStorage.setItem('mn-cad-light-view-v1', '{"motion":true,"ask":false}')); // Zobrazení → Odlehčit (vlna 27)
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));

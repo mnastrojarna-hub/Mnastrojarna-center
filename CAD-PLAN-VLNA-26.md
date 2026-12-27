@@ -497,6 +497,14 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 | VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
 | VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 
+Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
+
+- **VS27-01 hotovo:** uměle vyvolaná pomalá grafika, výpočet i plná paměť určeny správně, PC i telefon.
+- **VS27-02 hotovo, s jednou výjimkou:** 3 000 dílů z disku 63–66 → 11 s, špička paměti 3,8–4,0 → 1,3 GB. 30 000 šroubů (2 různé díly) to nezrychlí, program to tam nenabízí. Díly se čtou z disku při otevření všechny, ne až podle potřeby (kreslí se všechny); z paměti se pouštějí jen kopie vrcholů (3 000 dílů 0,22 GB).
+- **VS27-03 hotovo:** otáčení 30 000 dílů 1,7–1,8 → 24–25 snímků/s v plném rozlišení (kreslí procesor, bez grafické karty).
+- **VS27-04 hotovo:** jednou, „Už se neptat“, Zobrazení → Odlehčit; PC i telefon klikáním (`e2e/cad-w27-velke.e2e.cjs`).
+- **VS27-05 hotovo:** 300 / 3 000 / 6 000 / 30 000 dílů přeměřeno, čísla opravena.
+
 ### 6.12i MG27 – nálezy z velké sestavy kreslené agentem (26. 12. 2026)
 
 Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vložení, 1 895 výskytů, 10 391 ploch, 20 listů). Data jsou jen lokálně, do repozitáře nesmí. Přehráno 26. 12. na živé 0.1.0-3df1ba95.

@@ -30,7 +30,8 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
-import { MotionTuner } from "@/cad/w26vykon/draw-levels";
+import { ASYNC_PARTS, AsyncPaint } from "./w27velke/async-paint";
+import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
 import { sideOf } from "@/cad/w27okna/cube";
@@ -186,6 +187,12 @@ type Props = {
   showTriad?: boolean;
   /** tmavé pozadí okna (UI26-04): drátový model a čáry skic světle, aby na něm byly vidět */
   darkBg?: boolean;
+  /** odlehčené zobrazení (vlna 27): v pohybu jen velké díly sestavy */
+  lightMotion?: boolean;
+  /** sestava se načítá (díly přibývají po dávkách) */
+  loading?: boolean;
+  /** snímek pohybu: doba od minulého a z toho kreslení [ms] */
+  onMotionFrame?: (dt: number, draw: number) => void;
   /** Nastavení → Zobrazení: navigační krychle (ViewCube) vpravo nahoře – vypnutá se nekreslí (QA-3 SETV-017, vlna 24 r3) */
   showViewCube?: boolean;
   /** síla hran z Nastavení → Zobrazení (2 = „Silné“, SETV-014) */
@@ -356,6 +363,17 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   const softOn = useSoftViewActive();
   // … i výběr kliknutím: dostane tytéž vlastnosti (režim, filtr, výběr, události výběru)
   usePublishPickProps(props);
+
+  // načteno: díly, které se kvůli pomalému kreslení neukázaly, se dokreslí
+  useEffect(() => {
+    if (!props.loading) S.current?.render();
+  }, [props.loading]);
+  useEffect(() => {
+    const s = S.current;
+    if (!s || s.tuner.light === !!props.lightMotion) return;
+    s.tuner.light = !!props.lightMotion;
+    s.tuner.reset(s.batch.triangles);
+  }, [props.lightMotion]);
 
   // ---------- popisky entit (F1 / E2 / V3) ----------
   const [hintList, setHintList] = useState<Hint[]>([]);
@@ -633,11 +651,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let lastFrameAt = 0;
     let lastMoveAt = 0;
     let prevMoved = false;
+    /** doba posledního kreslení (volání karty) */
+    let drawMs = 0;
     /** kamera se hýbe (nebo ještě nestojí 300 ms) – kreslí se podle stupně plynulosti */
     let moving = false;
     const tuner = new MotionTuner();
+    const loadTuner = new LoadTuner();
+    /** konec posledního snímku při načítání – doba do dalšího snímku = čekání na kartu */
+    let drawnAt = 0;
+    /** bez grafické karty se velká sestava v klidu kreslí stranou, ať okno nečeká (w27velke/async-paint.ts) */
+    const side = AsyncPaint.create(renderer, probe.software);
+    /** při načítání mezi dvěma obrazy aspoň tak dlouho volno, jak dlouho se kreslil – procesor patří počítání dílů */
+    let paintHold = 0;
+    /** po změně velikosti je plátno prázdné – kreslit hned */
+    let paintNow = false;
     const applyQuality = () => {
-      batch.quality = tuner.quality(moving, batch.triangles);
+      const q = tuner.quality(moving, batch.triangles);
+      batch.quality = !moving && propsRef.current.loading ? loadTuner.quality(q) : q;
     };
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
@@ -647,12 +677,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       raf = requestAnimationFrame(loop);
       const moved = controls.update();
       const now = performance.now();
-      if (moved) {
+      if (!propsRef.current.loading) loadTuner.reset();
+      else if (drawnAt && !moving) loadTuner.frame(batch.drawn.full + batch.drawn.lod, now - drawnAt);
+      drawnAt = 0;
+      if (moved && side && !prevMoved && !moving && !interacting) {
+        // jediný skok pohledu (přizpůsobení po otevření, volba pohledu) není otáčení – v plné kvalitě a stranou
+        if (S.current) S.current.movingAt = now;
+        applyQuality();
+        dirty = true;
+      } else if (moved) {
         const dt = now - lastFrameAt;
         lastMoveAt = now;
         if (S.current) S.current.movingAt = now;
         // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
-        if (prevMoved && dt < 5000) tuner.frame(dt);
+        if (prevMoved && dt < 5000) {
+          tuner.frame(dt);
+          propsRef.current.onMotionFrame?.(dt, drawMs);
+        }
         moving = true;
         applyQuality();
       } else if (moving && !interacting && now - lastMoveAt > 300) {
@@ -661,20 +702,37 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         dirty = true;
       } else if (!moving) applyQuality();
       prevMoved = moved;
-      if (moved || dirty) {
+      // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
+      if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
+      const presented = !!side?.ready();
+      if (side && presented) {
+        side.present();
+        paintHold = propsRef.current.loading ? now + side.took : 0;
+        // další obraz až v příštím snímku – jinak by stránka při převzetí tohohle čekala i na něj
+        el.dataset.asyncFrames = String(side.frames);
+      }
+      const aside = !!side && !moving && !interacting && !paintNow && batch.size >= ASYNC_PARTS;
+      if ((moved || dirty) && !(aside && (presented || side!.pending || now < paintHold))) {
         lastFrameAt = now;
         const s = S.current;
         if (s) {
           if (s.camera === s.orthoCam && key.parent !== orthoCam) orthoCam.add(key);
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
+          side?.cancel(); // rozdělaný obraz je starší než tenhle
+          const waiting = aside && side!.begin();
           renderer.render(scene, s.camera);
-          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
+          paintNow = false;
+          drawnAt = performance.now();
+          drawMs = drawnAt - tRender;
+          if (waiting) drawnAt = 0; // stránka nečeká, není co měřit
+          noteFrame(drawMs, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
           if (s.oldMats.length) {
             for (const mt of s.oldMats) mt.dispose();
             s.oldMats = [];
           }
           if (loupeAt) drawLoupe(s.camera, loupeAt);
+          if (waiting) side!.end();
           if (uploadMark) {
             perfMark("ui.three.firstRender", performance.now() - uploadMark.t0, { renderMs: Math.round(performance.now() - tRender), triangles: uploadMark.tris, kind: uploadMark.kind });
             uploadMark = null;
@@ -755,6 +813,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const h = el.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h);
+      paintNow = true;
       persp.aspect = w / h;
       persp.updateProjectionMatrix();
       updateOrthoFrustum();
@@ -762,6 +821,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
 
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    tuner.light = !!propsRef.current.lightMotion;
     S.current = {
       renderer, scene, persp, orthoCam, camera: persp, key, controls, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
@@ -1537,6 +1597,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       pmrem.dispose();
       clearTimeout(warm);
       batch.dispose();
+      side?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       S.current = null;

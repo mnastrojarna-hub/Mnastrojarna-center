@@ -1290,6 +1290,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "zobraz odlehčit": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
   "filtr": {
    "cat": "zobrazení",
    "scenarios": [],
@@ -2770,6 +2775,11 @@
    "cat": "zobrazení",
    "where": "Zobrazení › Styl zobrazení",
    "cmd": "zobraz průhledný"
+  },
+  "light": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera",
+   "cmd": "zobraz odlehčit pohyb"
   },
   "fit": {
    "cat": "zobrazení",

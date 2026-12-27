@@ -2,11 +2,18 @@
  * Mezipaměť teselací v prohlížeči (IndexedDB) a její zapnutí. Výchozí stav je VYPNUTO – slib „v prohlížeči se nic neukládá“
  * platí, dokud si uživatel rychlé znovuotevření sám nezapne (Nastavení → Soubory).
  */
-import { MNCAD_VERSION } from "../w25gui18/app-version";
 import type { BuildResult } from "../types";
+import { tr } from "../i18n";
+import { packPart } from "./lite";
 import { canDeflate } from "./lite-codec";
 import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache, type LitePart } from "./lite-cache";
+import { meshBytes } from "./view-budget";
 
+/**
+ * Verze uloženého zobrazení. NENÍ to verze programu: ta se mění s každým nasazením a uložené sestavy by pokaždé zahodila.
+ * Zvýšit, když se změní síť nebo míry dílu ze souboru STEP nebo rozdělení sestavy – hlídá to lite-version.test.ts.
+ */
+export const LITE_VERSION = "lite-1";
 export const LITE_DB = "mn-cad-lite-v1";
 const FLAG = "mn-cad-lite-cache-v1";
 /** strop velikosti; nad ním se odstraní nejdéle nepoužité díly */
@@ -29,9 +36,21 @@ function openDb(): Promise<IDBDatabase> {
     };
     rq.onerror = () => reject(rq.error);
     rq.onblocked = () => reject(new Error("IndexedDB blocked"));
-  });
+  }).then(dropOld);
   db.catch(() => (db = null));
   return db;
+}
+/** záznam o verzi v tabulce `info` – data jiné verze nejde přečíst, jen by zabírala místo */
+const VER = "#v";
+async function dropOld(d: IDBDatabase): Promise<IDBDatabase> {
+  const v = await val(d.transaction("info", "readonly").objectStore("info").get(VER));
+  if (v === LITE_VERSION) return d;
+  const t = d.transaction(["data", "info"], "readwrite");
+  t.objectStore("data").clear();
+  t.objectStore("info").clear();
+  t.objectStore("info").put(LITE_VERSION, VER);
+  await done(t);
+  return d;
 }
 const done = (t: IDBTransaction) =>
   new Promise<void>((resolve, reject) => {
@@ -73,11 +92,12 @@ export const idbLiteBackend: LiteBackend = {
     const t = d.transaction(["data", "info"], "readwrite");
     t.objectStore("data").clear();
     t.objectStore("info").clear();
+    t.objectStore("info").put(LITE_VERSION, VER);
     await done(t);
   },
   async size() {
     const d = await openDb();
-    const list = (await val(d.transaction("info", "readonly").objectStore("info").getAll())) as Info[];
+    const list = ((await val(d.transaction("info", "readonly").objectStore("info").getAll())) as (Info | string)[]).filter((x): x is Info => typeof x === "object");
     return { count: list.length, bytes: list.reduce((s, i) => s + i.n, 0) };
   },
 };
@@ -86,7 +106,9 @@ export const idbLiteBackend: LiteBackend = {
 export async function trimLite(max = LITE_MAX): Promise<number> {
   const d = await openDb();
   const s = d.transaction("info", "readonly").objectStore("info");
-  const [keys, list] = await Promise.all([val(s.getAllKeys()), val(s.getAll()) as Promise<Info[]>]);
+  const [ids, all] = await Promise.all([val(s.getAllKeys()), val(s.getAll()) as Promise<Info[]>]);
+  const keys = ids.filter((k) => k !== VER);
+  const list = all.filter((_, i) => ids[i] !== VER);
   let bytes = list.reduce((a, i) => a + i.n, 0);
   if (bytes <= max) return 0;
   const old = keys.map((k, i) => ({ k, ...list[i] })).sort((a, b) => a.t - b.t);
@@ -126,18 +148,60 @@ export async function wipeLite(): Promise<void> {
 
 let cache: LiteCache | null = null;
 /** mezipaměť aplikace; null = vypnutá */
-export const liteCache = (): LiteCache | null => (liteEnabled() ? (cache ??= inWorker(makeLiteCache(idbLiteBackend, MNCAD_VERSION))) : null);
+export const liteCache = (): LiteCache | null => (liteEnabled() ? (cache ??= inWorker(makeLiteCache(idbLiteBackend, LITE_VERSION))) : null);
 
 /** struktura naposledy otevřených souborů – zapíše se, zapne-li si uživatel uložení do počítače až po otevření (C1) */
 let later: ((c: LiteCache) => Promise<void>)[] = [];
 export const onLiteLater = (f: (c: LiteCache) => Promise<void>) => void (later = [...later, f].slice(-3));
-/** Zapne mezipaměť a uloží do ní už otevřené díly. */
-export async function saveLiteNow(parts: LitePart[], resultOf: (key: string) => BuildResult | null | undefined): Promise<void> {
+export type DiskRoom = { /** odhad velikosti této sestavy */ need: number; /** volné místo, které prohlížeč povolí; null = neříká ho */ free: number | null; saved: { count: number; bytes: number } };
+/** Kolik sestava na disku zabere (podle několika skutečně zabalených dílů) a kolik je místa. */
+export async function diskRoom(parts: LitePart[], resultOf: (key: string) => BuildResult | null | undefined): Promise<DiskRoom> {
+  let all = 0;
+  const list = parts.map((p) => resultOf(p.key)).filter((r): r is BuildResult => !!r?.mesh);
+  for (const r of list) all += meshBytes(r);
+  const step = Math.max(1, Math.floor(list.length / 12));
+  let raw = 0;
+  let packed = 0;
+  for (let i = 0; i < list.length; i += step) {
+    raw += meshBytes(list[i]);
+    packed += (await packPart(list[i], { part: "", quality: "", kernel: "" })).length;
+  }
+  const est = await navigator.storage?.estimate?.().catch(() => null);
+  return { need: Math.ceil(raw ? (all / raw) * packed : 0), free: est?.quota === undefined ? null : Math.max(0, est.quota - (est.usage ?? 0)), saved: await idbLiteBackend.size().catch(() => ({ count: 0, bytes: 0 })) };
+}
+
+const isFull = (e: unknown) => (e as { name?: string } | null)?.name === "QuotaExceededError";
+/**
+ * Zapne mezipaměť a uloží do ní už otevřené díly. Zapisuje se po skupinách dílů: přeruší-li to zavření okna nebo Zrušit, zapsané
+ * díly platí a příště se znovu nepočítají. Na plném disku se nejdřív uvolní nejdéle nepoužité sestavy.
+ */
+export async function saveLiteNow(parts: LitePart[], resultOf: (key: string) => BuildResult | null | undefined, o: { signal?: AbortSignal; onStep?: (done: number, total: number) => void } = {}): Promise<void> {
+  const was = liteEnabled();
   await setLiteEnabled(true);
+  // uložené vyklízí prohlížeč při nedostatku místa sám; trvalost se dá jen požádat (odmítnutí nevadí)
+  void navigator.storage?.persist?.().catch(() => false);
   const c = liteCache();
-  if (!c) return;
-  await c.put(parts, resultOf);
-  for (const f of later.splice(0)) await f(c);
+  if (!c) throw new Error(tr("tento prohlížeč ukládání nepovoluje (soukromé okno?)"));
+  c.forget();
+  const write = async () => {
+    await c.put(parts, resultOf, 64, o);
+    while (later.length) {
+      await later[0](c);
+      later.shift();
+    }
+  };
+  try {
+    await write();
+  } catch (e) {
+    try {
+      if (!isFull(e) || !(await trimLite(0))) throw e;
+      c.forget();
+      await write();
+    } catch (e2) {
+      if (!was) await setLiteEnabled(false).catch(() => undefined);
+      throw isFull(e2) ? new Error(tr("na disku není dost místa")) : e2;
+    }
+  }
   await trimLite();
 }
 
@@ -162,9 +226,9 @@ function inWorker(c: LiteCache): LiteCache {
             onChunk(chunk);
           };
           wk.onerror = (e) => reject(new Error(e.message));
-          wk.postMessage({ version: MNCAD_VERSION, list });
+          wk.postMessage({ version: LITE_VERSION, list });
         });
-        c.noteStored(hits);
+        c.noteStored(parts, hits);
         return hits;
       } catch {
         return c.get(parts, onChunk);

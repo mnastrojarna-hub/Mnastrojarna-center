@@ -253,6 +253,13 @@ export default {
     cmd: "barva #b9c2cc",
     note: "Jen vzhled – materiál pro hmotnost se volí zvlášť (Hmotnost, levý panel).",
   },
+  light: {
+    what: "Velká sestava plynuleji: při otáčení se kreslí jen největší díly, normálie jde skrýt a zobrazit jen vybranou podsestavu.",
+    when: "Otáčení nebo práce s velkou sestavou se seká.",
+    steps: ["Otevřete nabídku Odlehčit a zapněte, co potřebujete.", "Po zastavení otáčení jsou vidět zase všechny díly.", "Pruh dole ve 3D okně má tlačítko Ukázat vše."],
+    cmd: "zobraz odlehčit pohyb",
+    note: "Mění se jen obrazovka – sestava, kusovník i export zůstávají celé.",
+  },
   bg: {
     what: "Změní pozadí 3D okna: podle motivu aplikace, modrošedý přechod, světlé, grafitové nebo bílé.",
     when: "Lepší kontrast při práci, bílé pozadí pro snímky a tisk.",

@@ -2,7 +2,8 @@
  * Mezipaměť teselací (vlna 26, A1): díly sestavy ve formátu MNL2 (lite.ts) na disku uživatele – druhé otevření velké sestavy
  * pak nepotřebuje OCCT ani dělení souboru STEP.
  *
- * Klíč = obsah dílu (SHA-256) + kvalita sítě + verze programu a jádra: změna dílu zneplatní jen tento díl, nová verze vše.
+ * Klíč = obsah dílu (SHA-256) + kvalita sítě + verze: změna dílu zneplatní jen tento díl, nová verze vše. Verzi dává ten, kdo
+ * mezipaměť zakládá – prohlížeč `LITE_VERSION` (lite-idb.ts), CLI verzi programu.
  *
  * Ochrana dokumentace (NDA): mezipaměť je VYPNUTÁ, dokud ji uživatel nezapne (web: Nastavení → Soubory, CLI: `--cache`),
  * neukládá názvy ani cesty a obsah je zašifrovaný klíčem odvozeným z původního souboru – bez téhož souboru STEP ho nelze
@@ -10,6 +11,7 @@
  */
 import { BLOB_PREFIX, blobIdOf, blobOf, ensureBlobs, isBackedBlob, releaseBlob } from "../blobs";
 import type { BuildResult, ComponentSource } from "../types";
+import { MNCAD_VERSION } from "../w25gui18/app-version";
 import { packPart, unpackPart } from "./lite";
 import { deflate, inflate } from "./lite-codec";
 
@@ -50,8 +52,9 @@ async function shaOfSource(s: ComponentSource, load = false): Promise<string | n
   if (s.kind === "file") return s.data.startsWith(BLOB_PREFIX) ? shaOfBlob(s.data, load).then((h) => (h ? sha(`${s.format}|${h}`) : null)) : sha(`${s.format}|${s.data}`);
   if (s.kind === "part") {
     const json = JSON.stringify(s.doc);
+    // vlastní díl staví celý program (ne jen čtení STEP) – platí jen pro tuto verzi; bez ní by se po aktualizaci ukázal starý tvar
     // díl s importem uvnitř: odkaz `mnblob:` nese jen krátký otisk – pro šifrování i klíč je potřeba celý obsah
-    return json.includes(BLOB_PREFIX) ? null : sha(json);
+    return json.includes(BLOB_PREFIX) ? null : sha(`${MNCAD_VERSION}|${json}`);
   }
   return null;
 }
@@ -92,12 +95,17 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
   /** díly, které už v úložišti jsou (nezapisují se znovu) */
   const stored = new Set<string>();
   const later: (() => Promise<void>)[] = [];
+  /** co se nenašlo, v úložišti není, i když to tahle karta dřív zapsala (smazáno jinde, úklid) */
+  const note = (parts: readonly { key: string }[], hits: ReadonlySet<string>) => {
+    for (const p of parts) if (hits.has(p.key)) stored.add(p.key);
+      else stored.delete(p.key);
+  };
 
   return {
     /** Díly nalezené v mezipaměti – po dávkách `onChunk` (obraz přibývá). Vrací klíče nalezených dílů. */
     async get(parts: LitePart[], onChunk: (r: { key: string; result: BuildResult }[]) => void, chunk = 128): Promise<Set<string>> {
       const hits = await this.getSecrets(await secretsOf(parts), onChunk, chunk);
-      for (const k of hits) stored.add(k);
+      note(parts, hits);
       return hits;
     },
     /** totéž podle otisků dílů – běží i ve workeru (lite.worker.ts); dvě dávky souběžně (čtení × rozšifrování) */
@@ -124,14 +132,16 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
       return hits;
     },
     /** díly, které už v mezipaměti jsou (nalezené jinde – workerem) */
-    noteStored(keys: Iterable<string>) {
-      for (const k of keys) stored.add(k);
-    },
+    noteStored: note,
+    /** příští `put` zapíše všechno znovu (uživatel si o uložení řekl výslovně) */
+    forget: () => stored.clear(),
     /** Uloží postavené díly (jen úspěšné, se sítí). Vrací počet zapsaných. */
-    async put(parts: LitePart[], resultOf: (key: string) => BuildResult | undefined | null, chunk = 64): Promise<number> {
+    async put(parts: LitePart[], resultOf: (key: string) => BuildResult | undefined | null, chunk = 64, o: { signal?: AbortSignal; onStep?: (done: number, total: number) => void } = {}): Promise<number> {
       let n = 0;
       const todo = parts.filter((p) => !stored.has(p.key));
       for (let i = 0; i < todo.length; i += chunk) {
+        o.signal?.throwIfAborted();
+        o.onStep?.(i, todo.length);
         const list = (
           await Promise.all(
             todo.slice(i, i + chunk).map(async (p) => {
@@ -140,12 +150,12 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
               if (!r?.mesh?.triangles.length || r.status.some((s) => !s.ok)) return null;
               const s = await shaOfSource(p.source, true);
               if (!s) return null;
-              stored.add(p.key);
-              return { id: await idOf(s), data: (await seal(s, await packPart(r, { part: s, quality, kernel }))) as Uint8Array };
+              return { key: p.key, id: await idOf(s), data: (await seal(s, await packPart(r, { part: s, quality, kernel }))) as Uint8Array };
             }),
           )
-        ).filter((x): x is { id: string; data: Uint8Array } => !!x);
-        if (list.length) await backend.putMany(list);
+        ).filter((x): x is { key: string; id: string; data: Uint8Array } => !!x);
+        if (list.length) await backend.putMany(list.map(({ id, data }) => ({ id, data })));
+        for (const x of list) stored.add(x.key); // až po zápisu – nepovedený (plný disk) se příště zkusí znovu
         n += list.length;
       }
       for (const f of later.splice(0)) await f();

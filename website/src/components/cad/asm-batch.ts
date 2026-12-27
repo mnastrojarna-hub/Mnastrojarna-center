@@ -46,7 +46,10 @@ export type BatchItem = {
 };
 export type BatchStyle = { display: string; clipping: THREE.Plane[] };
 
-type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number };
+/** která podoba pole už je v paměti karty */
+const uploaded = new WeakMap<THREE.BufferAttribute, number>();
+const attrsOf = (bm: THREE.BatchedMesh) => [...Object.values(bm.geometry.attributes), bm.geometry.getIndex()].filter((a): a is THREE.BufferAttribute => !!a);
+type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number; /** pole vrcholů má už jen karta (`compact`) */ sealed?: boolean };
 
 const isIndexed = (g: THREE.BufferGeometry) => !!g.getIndex();
 const vCount = (g: THREE.BufferGeometry) => g.getAttribute("position")?.count ?? 0;
@@ -114,6 +117,10 @@ export class AsmBatcher {
   private boxes: THREE.InstancedMesh | null = null;
   /** trojúhelníky všech výskytů v plné síti (velikost sestavy pro volbu kvality) */
   triangles = 0;
+  /** počet kusů ve scéně */
+  get size(): number {
+    return this.n;
+  }
   /** požadovaná podrobnost (3D okno ji mění podle pohybu kamery) */
   quality: DrawLevel = REST;
   /** co kreslil poslední snímek: díly plnou sítí / hrubší sítí / obálkou / mimo pohled a trojúhelníky */
@@ -159,7 +166,7 @@ export class AsmBatcher {
       let missingV = 0;
       let missingI = 0;
       for (const g of geos) if (!s.geoIds.has(g)) (missingV += vCount(g)), (missingI += iCount(g));
-      const free = s.bm.unusedVertexCount >= missingV && s.bm.unusedIndexCount >= missingI;
+      const free = s.sealed ? !missingV : s.bm.unusedVertexCount >= missingV && s.bm.unusedIndexCount >= missingI;
       if (free) {
         this.clearInstances(s.bm);
         for (const [g, gid] of s.geoIds)
@@ -215,6 +222,7 @@ export class AsmBatcher {
    * přesunou do nekreslené vrstvy. Volá se po každé přestavbě sestavy v 3D okně.
    */
   update(items: BatchItem[], style: BatchStyle) {
+    this.changedAt = performance.now();
     this.inst.clear();
     const n = (this.n = items.length);
     this.c = new Float32Array(n * 3);
@@ -265,6 +273,7 @@ export class AsmBatcher {
       const bm = s.bm;
       this.clearInstances(bm);
       for (const g of [...geos, ...lods]) if (!s.geoIds.has(g)) s.geoIds.set(g, bm.addGeometry(g));
+      for (const a of attrsOf(bm)) if (!s.sealed) a.onUpload(() => void uploaded.set(a, a.version));
       const info = inner(bm)._geometryInfo;
       const bytes = lines ? 1 : bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
       for (const i of list) {
@@ -290,6 +299,27 @@ export class AsmBatcher {
     for (const s of this.slots.values()) s.bm.boundingSphere = all.clone();
     this.boxMaterial = kinds["faces:o"].length ? this.mat(hidden ? "hidden:box" : "std:box", style) : null;
     this.stats = { instances, geometries, vertices };
+  }
+  /** čas poslední přestavby; 0 = pole už jsou puštěná */
+  changedAt = 0;
+  /**
+   * Pustí z paměti stránky pole vrcholů dávek: po nakreslení je má karta a stránka by je držela podruhé (velká sestava: stovky
+   * MB). Volá se až po snímku, který nastal po poslední přestavbě. Přibude-li díl, jeho část dávky se založí znovu z dílů.
+   */
+  compact(): number {
+    this.changedAt = 0;
+    let n = 0;
+    for (const s of this.slots.values()) {
+      const attrs = attrsOf(s.bm);
+      // jen pole, která karta opravdu má celá (ještě nenakreslená dávka si je nechá)
+      if (s.sealed || !attrs.every((a) => uploaded.get(a) === a.version)) continue;
+      s.sealed = true;
+      for (const a of attrs) {
+        n += a.array.byteLength;
+        a.array = new (a.array.constructor as Float32ArrayConstructor)(0);
+      }
+    }
+    return n;
   }
   /** rozdělí komponenty jednoho druhu do částí dávky podle geometrie dílu; geometrie zůstává v části, kde už je */
   private split(kind: string, list: number[], items: BatchItem[]): [string, number[]][] {
