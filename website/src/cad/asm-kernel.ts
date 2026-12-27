@@ -2,6 +2,7 @@
  * Sestavy v jádře (worker): stavba komponent s mezipamětí podle obsahu (stejné díly se staví jen jednou),
  * složení sestavy do jednoho tělesa (compound) pro export/výkres a kontrola kolizí.
  */
+import { drawStep } from "./w27velky/progress";
 import { stablePartKey } from "./w26pohyb/part-key";
 import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
@@ -254,7 +255,9 @@ function compoundOf(shapes: Shape[]): Shape {
 export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | null> {
   if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
   const shapes: Shape[] = [];
+  let i = 0;
   for (const c0 of doc.components ?? []) {
+    if (!depth) drawStep("parts", i++, doc.components!.length);
     if (c0.hidden) continue;
     const c = springEffective(c0); // pružina v aktuální délce – přesný díl pro STEP, výkres, objem
     const e = await partEntry(sourceKey(c.source), c.source, depth);
