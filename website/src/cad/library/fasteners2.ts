@@ -256,7 +256,8 @@ export const eyeBolt: Family = {
     const rc = e.D / 2 + e.d2 / 2; // poloměr střednice prstence
     // oko = prstenec s osou Y ve středu oka (UK27: dřív se otáčel kolem osy X modelu – vznikl kotouč Ø117 oddělený od dříku)
     const sk = { id: uid(), name: "Oko – průřez", type: "sketch" as const, plane: { kind: "custom" as const, origin: [0, 0, e.b + rc] as Vec3, normal: [0, 0, 1] as Vec3, xDir: [1, 0, 0] as Vec3 }, entities: [{ id: uid(), type: "circle" as const, cx: rc, cy: 0, r: e.d2 / 2 }] };
-    return part(tr("Šroub s okem {0}", size), mat(str(v.grade)), [cyl(tr("Dřík"), m.d, e.b, 0, "new"), cyl(tr("Límec"), e.d2 * 2.2, e.b * 0.3, e.b * 0.7, "add"), sk, { id: uid(), name: "Oko", type: "revolve", sketchId: sk.id, angle: 360, axis: "y", mode: "add" }, chamferAll(m.p * 0.4), thread(size, 0, e.b * 0.7)], tr("DIN 580 – {0}", size), "#5b6670");
+    // sražení jen na dříku: dřív se srazil i kout pod límcem a límec pak nedosedl na plochu (UK27)
+    return part(tr("Šroub s okem {0}", size), mat(str(v.grade)), [cyl(tr("Dřík"), m.d, e.b, 0, "new"), chamferAll(m.p * 0.4), cyl(tr("Límec"), e.d2 * 2.2, e.b * 0.3, e.b * 0.7, "add"), sk, { id: uid(), name: "Oko", type: "revolve", sketchId: sk.id, angle: 360, axis: "y", mode: "add" }, thread(size, 0, e.b * 0.7)], tr("DIN 580 – {0}", size), "#5b6670");
   },
 };
 

@@ -638,14 +638,14 @@ for (const [id, sc] of Object.entries(all)) {
     if (!i) console.log(`${id}.webp  ${(fs.statSync(f).size / 1024).toFixed(1)} kB`);
   }
 }
-// ukázky (velké ze souborů .mnu, malé z jádra): skutečné barvy dílů, první (postupový nástroj) přes dva sloupce
+// ukázky (velké ze souborů .mnu, malé z jádra): skutečné barvy dílů, první (postupový nástroj) přes celou šířku
 for (const [n, ex] of K.EXAMPLES.entries()) {
   const id = `ex-${ex.id}`;
   if (only.length && !only.includes(id)) continue;
   const o = POHLEDY[ex.id], items = ex.file ? scena((await K.fileExample(WEB, ex.file)).items, o) : [{ ...small[ex.id], color: o.barva ?? small[ex.id].color, matrix: o.matice }];
   for (const [i, C] of [LIGHT_PAL, DARK_PAL].entries()) {
     const f = path.join(OUT, `${id}${i ? "-t" : ""}.webp`);
-    await (await renderExample(items, { ...o, w: n ? 480 : 984, h: 320, ink: i ? "#0E1114" : C.ink, gain: i ? 1.12 : 1 })).webp({ quality: 78, alphaQuality: 85, effort: 6 }).toFile(f);
+    await (await renderExample(items, { ...o, w: n ? 480 : 840, h: n ? 320 : 560, ink: i ? "#0E1114" : C.ink, gain: i ? 1.12 : 1 })).webp({ quality: n ? 78 : 60, alphaQuality: 85, effort: 6 }).toFile(f);
     sum[i] += fs.statSync(f).size / 1024;
     if (!i) console.log(`${id}.webp  ${(fs.statSync(f).size / 1024).toFixed(1)} kB`);
   }

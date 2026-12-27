@@ -256,6 +256,9 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
     }
   };
   const all = countSub(shape, "FACE");
+  // opakovaný díl sestavy (vlna 27): totéž těleso jinde má stejný verdikt – 12 stejných pružin se neprověřuje 12×
+  type Partner = { IsPartner(x: unknown): boolean };
+  const good: { w: Partner; n: number }[] = [];
   try {
     for (const s of list) {
       const n = countSub(s, "FACE");
@@ -267,8 +270,13 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
         continue;
       }
       checked++;
+      const w = s.wrapped as unknown as Partner;
+      if (good.some((g) => g.n === n && w.IsPartner(g.w))) continue;
       const x = exactCheck(s);
-      if (x.valid) continue;
+      if (x.valid) {
+        good.push({ w, n });
+        continue;
+      }
       anyBad = true;
       badFaces += x.badFaces;
       const ss = s as unknown as IndexedShape;

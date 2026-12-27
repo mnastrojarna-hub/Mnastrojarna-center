@@ -3896,7 +3896,9 @@ export function CadApp() {
       setExplode(ex.explode ?? 0); // obsah uvnitř (soukolí, kroky nástroje) je vidět hned; Zobrazení › Složit
     } catch (e) {
       run.end();
-      flash(net.signal.aborted ? tr("Stahování ukázky zrušeno.") : (e as Error).message);
+      if (net.signal.aborted) return flash(tr("Stahování ukázky zrušeno."));
+      flash((e as Error).message);
+      reportGuiError("open.example", e);
     }
   };
 

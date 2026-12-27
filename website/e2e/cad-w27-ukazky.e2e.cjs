@@ -52,15 +52,15 @@ const UK = [
       const t0 = Date.now();
       const hotovo = await p.waitForFunction(() => { const d = window.mncad.getDocument(); return d.components?.length || d.features?.length; }, null, { timeout: 120000 }).then(() => true, () => false);
       const tDoc = (Date.now() - t0) / 1000;
-      // první obraz: scéna má v nabídce ploch víc než pozadí – počítá se z odstínů snímku pohledu
+      // první obraz: pozadí je svislý přechod – řádek snímku, ve kterém se jas mění, patří modelu
       const obraz = await p.waitForFunction(() => {
         const c = [...document.querySelectorAll('canvas')].sort((x, y) => y.width * y.height - x.width * x.height)[0];
         if (!c) return false;
         const q = document.createElement('canvas'); q.width = 64; q.height = 48;
         const g = q.getContext('2d'); g.drawImage(c, 0, 0, 64, 48);
-        const d = g.getImageData(0, 0, 64, 48).data, s = new Set();
-        for (let i = 0; i < d.length; i += 4) s.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4));
-        return s.size > 24;
+        const d = g.getImageData(0, 0, 64, 48).data;
+        for (let y = 8; y < 44; y++) { let lo = 255, hi = 0; for (let x = 28; x < 54; x++) { const v = d[(y * 64 + x) * 4 + 1]; lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo > 14) return true; }
+        return false;
       }, null, { timeout: 60000, polling: 200 }).then(() => true, () => false);
       const tObr = (Date.now() - t0) / 1000;
       const klid = await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 400000 }).then(() => true, () => false);

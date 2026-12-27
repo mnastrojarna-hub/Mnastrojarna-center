@@ -131,7 +131,7 @@ dil("Těsnění montážního víka", [hranol(cara([[92, -40], [158, -40], [158,
 dil("Montážní víko", [hranol(cara([[92, -40], [158, -40], [158, 40], [92, 40]], 6), 85, 91), "srazit 0.8 hrany horní", `díra 6.6 skrz ${MV().map(([x, y]) => `v ${x} ${y} 91`).join(" ")}`, "díra závit M12 skrz v 125 0 91"], { material: "1.0577", barva: C.vicko });
 vloz("Těsnění montážního víka", "viko"); vloz("Montážní víko", "viko");
 for (const [x, y] of MV()) vloz("Šroub M6×16 ISO 4762", "viko", [x, y, 91]);
-dil("Odvzdušňovací zátka M12", ["válec 12 9 v 0 0 -9", "válec 20 3", "válec 24 12 v 0 0 3", "srazit 1.5 hrany horní", ...[0, 60, 120].map((a) => `skica XY odsazení 5: obdélník 40 2.5 natočení ${a}`).slice(0, 0), "válec 3 40 v 0 -20 8 osa Y odebrat", "válec 3 40 v -20 0 8 osa X odebrat"], { material: "1.0503", barva: C.ostatni });
+dil("Odvzdušňovací zátka M12", ["válec 12 9 v 0 0 -9", "válec 20 3", "válec 24 12 v 0 0 3", "srazit 1.5 hrany horní", "válec 3 40 v 0 -20 8 osa Y odebrat", "válec 3 40 v -20 0 8 osa X odebrat"], { material: "1.0503", barva: C.ostatni });
 vloz("Odvzdušňovací zátka M12", "viko", [125, 0, 91]);
 dil("Vypouštěcí zátka M14×1,5", ["válec 14 11 v 0 0 -11", "válec 22 2.5", "skica XY odsazení 2.5: mnohoúhelník 6 9.8", "vysunout 8", "srazit 0.8 hrany horní"], { material: "1.0503", barva: C.sroub });
 vloz("Vypouštěcí zátka M14×1,5", "skrin", [226, 0, -68], [0, 90, 0]);

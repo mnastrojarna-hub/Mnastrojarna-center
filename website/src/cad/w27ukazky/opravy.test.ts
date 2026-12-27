@@ -55,6 +55,12 @@ prvek sheet.flange edges=E4;E10 length=20 angle=90 position=bendOutside\nprvek s
     expect(m[0]).toBeLessThan(60); // dřív kotouč Ø117
     expect(m[1]).toBeLessThan(30);
   }, 60_000);
+
+  it("DIN 580: límec dosedne na desku se závitem M12 – v kontrole kolizí jen závit", async () => {
+    const t = await run(`nový díl "Deska"\nkvádr 60 60 10 v -30 -30 0\ndíra závit M12 skrz v 0 0 10\nnormálie šroub s okem M12\nnová sestava "S"\nvložit "Deska" v 0 0 0 ukotvit\nvložit "Šroub s okem M12" v 0 0 -4.35\nkolize`);
+    expect(t).toContain("clash.thread");
+    expect(t).not.toMatch(/clash\.(real|underhead|undetermined)/);
+  }, 60_000);
 });
 
 describe("UK27: plocha dílu v podsestavě pravidlem", () => {

@@ -628,14 +628,26 @@ function storedDevs(d: CadDoc, solved: CadDoc, env: AsmEnv): string[] {
 }
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
 /** Q26-11: o kolik by přepočet komponentu posunul / pootočil – „„Čep“ o 12,5 mm · 3,2°“ (největší změna úhlu Eulerových složek) */
+const shiftOf = (d: CadDoc, solved: CadDoc, id: string) => {
+  const a = d.components?.find((c) => c.id === id);
+  const b = solved.components?.find((c) => c.id === id);
+  if (!a || !b) return null;
+  const dp = Math.hypot(...b.placement.position.map((v, i) => v - a.placement.position[i]));
+  const dr = Math.max(...b.placement.rotation.map((v, i) => Math.abs(((v - a.placement.rotation[i] + 540) % 360) - 180)));
+  return { b, dp, dr };
+};
+/** komponenty, které by přepočet opravdu posunul; pod 0,0005 mm / 0,0005° jde o zaokrouhlení (dřív ⚠ „posun o 0 mm“ – UK27) */
+const reallyMoved = (d: CadDoc, solved: CadDoc, ids: string[]) =>
+  ids.filter((id) => {
+    const x = shiftOf(d, solved, id);
+    return !x || x.dp > 5e-4 || x.dr > 5e-4;
+  });
 const shiftText = (d: CadDoc, solved: CadDoc, ids: string[]): string =>
   ids
     .map((id) => {
-      const a = d.components?.find((c) => c.id === id);
-      const b = solved.components?.find((c) => c.id === id);
-      if (!a || !b) return null;
-      const dp = Math.hypot(...b.placement.position.map((v, i) => v - a.placement.position[i]));
-      const dr = Math.max(...b.placement.rotation.map((v, i) => Math.abs(((v - a.placement.rotation[i] + 540) % 360) - 180)));
+      const x = shiftOf(d, solved, id);
+      if (!x) return null;
+      const { b, dp, dr } = x;
       const parts = [...(dp > 5e-4 || !(dr > 5e-4) ? [`${fmt(dp, 3)} mm`] : []), ...(dr > 5e-4 ? [`${fmt(dr, 3)}°`] : [])];
       return tr("„{0}“ o {1}", b.name, parts.join(" · "));
     })
@@ -713,7 +725,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...componentLines(d, s?.status));
-      const un = s?.moved.length ? unsolvedNote(d, s.doc, s.moved, env) : null;
+      const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
+      const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
       const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
       log.push(...(un ? [un] : []), ...cn);
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});
@@ -798,7 +811,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
-      const un = s?.moved.length ? unsolvedNote(d, s.doc, s.moved, env) : null;
+      const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
+      const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
       const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
       log.push(...(un ? [un] : []), ...cn);
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});

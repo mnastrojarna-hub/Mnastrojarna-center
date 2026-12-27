@@ -1051,18 +1051,21 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-4 && !claimed.has(x));
     const exp = featureInstances(c.doc, f);
     const lines: GAxis[] = [];
-    // vlna 27 (UK27-02): slepé díry proti sobě na společné ose (M8 z obou čel) – každá skupina si bere jen válce od svého ústí,
-    // dřív první skupina zabrala i protější a druhá se hlásila „díra v geometrii nenalezena“
-    const reach = (f.cbDepth ?? 0) + (f.csDiameter ?? 0) / 2 + 1;
-    const mine = (x: GCyl, p: Vec3) => {
+    // vlna 27 (UK27-02): slepé díry proti sobě na společné ose (M8 z obou čel) – každá skupina si bere válec nejbližší svému
+    // bodu a jen úseky do své hloubky; dřív první skupina zabrala i protější a druhá se hlásila „díra v geometrii nenalezena“
+    const gap = (x: GCyl, p: Vec3) => {
       const q = onAxis(x, p);
-      return q.rad < Math.max(tol, 0.01) && (!(f.depth > 0) || (q.t > Math.min(x.t0, x.t1) - reach && q.t < Math.max(x.t0, x.t1) + reach));
+      return q.rad < Math.max(tol, 0.01) ? Math.max(0, Math.min(x.t0, x.t1) - q.t, q.t - Math.max(x.t0, x.t1)) : Infinity;
     };
+    const mine = new Set<GCyl>();
     for (const p of exp) {
-      const hit = cands.find((x) => mine(x, p));
-      if (hit && !lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      const on = cands.map((x) => ({ x, d: gap(x, p) })).filter((h) => h.d < Infinity).sort((a, b) => a.d - b.d);
+      if (!on.length) continue;
+      const hit = on[0].x;
+      if (!lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      for (const h of on) if (!(f.depth > 0) || h.d <= on[0].d + f.depth + 1e-3) mine.add(h.x);
     }
-    for (const x of cands) if (lines.some((l) => sameAxis(l, x, tol)) && (!(f.depth > 0) || exp.some((p) => mine(x, p)))) claimed.add(x);
+    for (const x of cands) if (mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
       c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
       continue;

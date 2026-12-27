@@ -101,7 +101,7 @@ const enableVault = (p) => p.evaluate(async () => {
     for (const e of await p.locator('[data-start-example] img').all()) await e.scrollIntoViewIfNeeded();
     await p.waitForTimeout(400);
     const L = await layout(p), T = `${name} ${colorScheme}`;
-    ok(L.n === 13 && !L.over.length && !L.cut.length, `${T}: 13 akcí, nic nepřetéká ani se neořezává (${[...L.over, ...L.cut].slice(0, 3).join(' | ')})`);
+    ok(L.n === 14 && !L.over.length && !L.cut.length, `${T}: 14 akcí, nic nepřetéká ani se neořezává (${[...L.over, ...L.cut].slice(0, 3).join(' | ')})`);
     ok(!L.split.length, `${T}: žádné slovo se neláme uprostřed (${L.split.slice(0, 3).join(" | ")})`);
     ok(Math.abs(L.lastRight - L.right) < 2, `${T}: hlavní akce vyplní celou šířku, poslední karta není osamělá`);
     ok(L.main >= 96 && L.other >= 48, `${T}: ilustrace hlavních akcí ≥ 96 px (${Math.round(L.main)}), vedlejších ≥ 48 px (${Math.round(L.other)})`);
@@ -173,12 +173,12 @@ const enableVault = (p) => p.evaluate(async () => {
     await p.getByRole('button', { name: 'Pokračovat v práci' }).focus();
     const seen = [];
     let ring = true;
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 14; i++) {
       await p.keyboard.press('Tab');
       const f = await p.evaluate(() => { const e = document.activeElement, c = getComputedStyle(e); return { id: e.dataset.startAction, ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 }; });
       seen.push(f.id); ring = ring && f.ring;
     }
-    ok(seen.join() === 'part,asm,drawing,draft,open,gears,lib,palette,agent,live,settings,docs,pdf' && ring, `Tab projde akce v pořadí s viditelným rámečkem (${seen.join()})`);
+    ok(seen.join() === 'part,asm,drawing,draft,open,gears,lib,palette,agent,assistants,live,settings,docs,pdf' && ring, `Tab projde akce v pořadí s viditelným rámečkem (${seen.join()})`);
     await p.locator('[data-start-action="asm"]').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     ok((await p.locator(R).count()) === 0 && (await p.evaluate(() => window.mncad.getDocument().kind)) === 'assembly', 'Enter na Nová sestava ji založí');
     await reopen(p);

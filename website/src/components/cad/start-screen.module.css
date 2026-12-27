@@ -248,9 +248,13 @@
   height: auto;
   padding: 8px 14px 2px;
 }
-/* první ukázka (postupový nástroj) je přes dva sloupce */
+/* první ukázka (postupový nástroj) má celou šířku, ať jsou vidět jednotlivé kroky */
 .example[data-wide] {
-  grid-column: span 2;
+  grid-column: 1 / -1;
+}
+.example[data-wide] .examplePic {
+  max-width: 800px;
+  margin: 0 auto;
 }
 .exampleShort {
   padding: 2px 10px 12px;

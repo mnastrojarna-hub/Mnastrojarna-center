@@ -67,7 +67,7 @@ export function sestava(otevreni = ZDVIH) {
   // pružina stojí na skupině, na které sedí spodním koncem
   for (const u of umisteni) if (u.sk === "pruziny") r.push(`vložit "${u.dil}" ${posun(u, u.dil === "Stírací pružina" ? S.vodici : S.spodek)}`);
   const vy = vylisekNaSkluzu;
-  r.push(`vložit "Držák snímače" v ${vy.x} ${vy.y} ${vy.z} otočení ${vy.rot.join(" ")} ukotvit`);
+  r.push(`vložit "Držák snímače" v ${vy.x} ${vy.y} ${vy.z} otočení ${vy.rot.join(" ")}`);
   n += umisteni.filter((u) => u.sk === "pruziny").length;
   r.push(...cisloVrchu, `sestava komponenta #${++n} číslo "950-03-00"`);
   return r;
@@ -105,6 +105,8 @@ export function pohyb(krok = 72) {
       `sestava vazba šroub "Závitník ${q}" Ø4 "${S}" ${q === 1 ? "F11" : "F15"}@"Víko závitovací jednotky" stoupání 0.7 název "Závitník ${q} – stoupání"`,
       `sestava vazba ozubení "${mat}" Ø20 "Závitník ${q}" Ø4 zuby 59 11 název "Převod na závitník ${q}"`,
     ]),
+    // hotový kus leží na skluzu (dno skluzu, zadní hrana, bok)
+    ...[["F24", "F7", "leží na dně"], ["F8", "F11", "podél"], ["F32", "F12", "napříč"]].map(([a, b, n]) => v("vzdálenost", "Držák snímače", a, D, `${b}@"Skluz výlisků"`, ` název "Výlisek – ${n}"`)),
     ...pruziny(),
     "pohyb kinematika",
     "pohyb kroky 2 čas 2", // motory se zadávají postupně, každý řádek studii přepočítá
