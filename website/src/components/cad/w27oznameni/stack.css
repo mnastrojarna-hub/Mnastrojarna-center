@@ -326,6 +326,10 @@ html[data-mncad-theme="dark"] .cad-zas-hlaska {
 }
 
 @media (max-width: 639px) {
+  /* otázka stojí u spodního okraje, ne přes střed modelu: rozměry a hmotnost se vrátí po odpovědi */
+  html:has(.cad-zas-otazka > *) [data-info-chips] {
+    display: none;
+  }
   .cad-zas-hlava,
   .cad-zas-shrnuti,
   .cad-zas-tl,
