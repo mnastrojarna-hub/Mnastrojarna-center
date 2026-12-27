@@ -133,26 +133,32 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
 21. Koutový svar přes víc hran končil u rohu bez obtočení a housenky ukázky přečnívaly přes hrany. Teď se v rohu spojí.
 22. Stejné slepé závity z obou čel měly popis jen v jednom pohledu, zadní čelo zůstalo bez kóty.
 23. První otevření výkresu velké ukázky trvalo minuty (viz hotové pohledy v kap. 4 a časy v kap. 6).
+24. **Ohyb podle čáry zaplnil díru vyvrtanou předtím** v pásu ohybu, bez hlášení. Díry a zářezy se teď ohnou s plechem, model,
+    STEP i rozvin souhlasí (objem i počet děr po zpětném načtení). Slepá, šikmá nebo zahloubená díra a materiál mimo tloušťku
+    plechu ohyb zastaví s radou.
+25. **Úleva ohybu nebyla v rozvinu.** Teď je jako zářez stejného tvaru v rozvinu, v DXF i na výkresu. Úleva, která zasáhne
+    vedlejší ohyb nebo otvor, rozvin zastaví.
+26. **Závit šneku sjednocený s válcem měl špatný objem.** Závit je z ploch po třetině otáčky, objem je přesný (Ø20 od z = 25:
+    20 786 mm³, dřív 20 341) a těleso platné i po další drážce.
+27. Patní válec ozubení shodný s válcem hřídele dal po dalším řezu neplatné těleso.
+28. `svar … kolem` pokračoval i po hranách mimo obvod. Jde jen po obvodu dosedací plochy, hranu schovanou v jiném dílu vynechá s ⚠.
+
+Testy 24 až 28: `sheetmetal-w27p1`, `gears-kernel`, `weld-groove` v `src/cad/ext/`; klikáním `e2e/cad-w26-klik-dily.e2e.cjs`.
 
 Neopravené, seřazené podle dopadu na výrobu. **P1 = může vzniknout špatný díl**, P2 = výstup chybí nebo je nutné obejít,
 P3 = zdržení:
 
 | # | Priorita | Chyba | Co se stane a co s tím do opravy |
 | --- | --- | --- | --- |
-| 1 | **P1** | Ohyb podle čáry (`sheet.bend`) zaplní ve 3D díru vyvrtanou předtím v pásu ohybu | Rozvin je správně, model a STEP díru nemají. Bez hlášení (ověřeno: Ø3 v pásu ohybu zmizí celá). Díru vrtat až po ohybu |
-| 2 | **P1** | Úleva ohybu se nekreslí do rozvinu | Pálicí DXF je bez zářezů, plech se u ohybu trhá. Hlásí se ⚠, výstup se nezastaví. Doplnit výřezem |
-| 3 | **P1** | Závit šneku sjednocený s válcem, který do něj zasahuje, má špatný objem | Zpětná kontrola STEP hlásí ⚠ rozdíl objemu, soubor se ale vydá. Válec ukončit na čele šneku |
-| 4 | P2 | Patní válec ozubení shodný s válcem hřídele dá po dalším řezu neplatné těleso | Hlásí se ⚠. Nastalo u hřídele převodovky, v jednoduchém pokusu ne. Obchází se `výstup zuby` |
-| 5 | P2 | Drážkování podle DIN 5480 MNCAD nemá, náhradní ozubení má přibližný profil | Pro obrábění odvalem stačí údaje v tabulce, podle modelu se nesmí řezat ani tisknout |
-| 6 | P2 | `svar … kolem` pokračuje i po hranách mimo obvod | Svar navíc v modelu i hmotnosti, je vidět. Vybrat hrany ručně |
-| 7 | P2 | Koule sjednocená se dvěma kroužky: STEP má po načtení jiný objem | Export soubor zadrží. Koule z rotace |
-| 8 | P2 | List sestavy vyžaduje výkres každého vyráběného dílu | PDF se bez nich nevydá, list je PRACOVNÍ |
-| 9 | P2 | Nástroj v CLI překročí mez paměti 2048 MB | `--max-mem 6000` |
-| 10 | P2 | Limit CLI 300 s nestačí na STEP nástroje | `--timeout 900` |
-| 11 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
-| 12 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
-| 13 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
-| 14 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
+| 1 | P2 | Drážkování podle DIN 5480 MNCAD nemá, náhradní ozubení má přibližný profil | Pro obrábění odvalem stačí údaje v tabulce, podle modelu se nesmí řezat ani tisknout |
+| 2 | P2 | Koule sjednocená se dvěma kroužky: STEP má po načtení jiný objem | Export soubor zadrží. Koule z rotace |
+| 3 | P2 | List sestavy vyžaduje výkres každého vyráběného dílu | PDF se bez nich nevydá, list je PRACOVNÍ |
+| 4 | P2 | Nástroj v CLI překročí mez paměti 2048 MB | `--max-mem 6000` |
+| 5 | P2 | Limit CLI 300 s nestačí na STEP nástroje | `--timeout 900` |
+| 6 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
+| 7 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
+| 8 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
+| 9 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
 
 ## 6. Ověření
 

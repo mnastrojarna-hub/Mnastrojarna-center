@@ -651,6 +651,7 @@ Modelování plechových dílů s ohyby a rozvinem pro laser, vysekávání a oh
 - Základní plech z uzavřené skici; Ohyb z hrany (Shift+F) s délkou, úhlem a polohou; Lem podél hrany; Ohyb podle čáry ve skice.
 - Výřez skicou skrz plech, Rohová úleva, Prolis (žebro) pro vyztužení.
 - Rozvinout zobrazí rozvinutý tvar s čarami ohybů; Rozvin → DXF / SVG exportuje obrys (hladina OBRYS) a ohyby pro výrobu; Tabulka ohybů vypíše úhly, poloměry a odpočty.
+- Díra v místě ohybu: Ohyb podle čáry ohne s plechem i díry a zářezy, které v ohybu leží. Slepou, šikmou nebo zahloubenou díru přesně ohnout nejde – ohyb se zastaví a poradí posunout čáru, nebo díru vrtat až po ohybu. Úleva ohybu je jako zářez v modelu, v rozvinu, v DXF i na výkresu.
 - Otvory zadané Dírou, Vysunutím (ubrat), Polem nebo Zrcadlením jsou v rozvinu na svém místě – v základně, v přírubě i přes ohyb. Co rozvinout nejde (slepá nebo šikmá díra, vrták podél příruby), rozvin zastaví a řekne proč; nikdy to tiše nevynechá.
 
 ### Stáčené tvary: trychtýř, koleno, koule, váza

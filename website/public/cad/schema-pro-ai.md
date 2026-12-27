@@ -814,7 +814,9 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
   a 12 hran …, bez vady.“); model jen z ploch (objem 0) se neodmítá – řádek uvede zkontrolované plochy a hrany.
 - `prvek sheet.hem edges=… kind=teardrop radius=1 closeAngle=30` = lem Kapka (ohyb 180° + úhel, rameno šikmo k plechu,
   délka ramene se dopočítá); `sheet.flange relief=rect|obround reliefWidth=… reliefDepth=…` platí pro obě polohy materiálu,
-  `reliefDepth=0` = tloušťka plechu. `sheet.flange` / `sheet.hem` bez `edges` (nebo `edges=all`) = rovné hrany obrysu
+  `reliefDepth=0` = tloušťka plechu. Zářezy úlevy jsou i v rozvinu, DXF a výkresu; úleva, která zasáhne vedlejší ohyb nebo otvor, rozvin zastaví.
+  `sheet.bend` ohne s plechem i díry a zářezy v pruhu ohybu (model, STEP i rozvin souhlasí); slepá, šikmá nebo zahloubená díra
+  a materiál mimo tloušťku plechu = ✗ „Ohyb zastaven“ s radou: posuňte čáru nebo díru, případně ji vrtejte až po ohybu. `sheet.flange` / `sheet.hem` bez `edges` (nebo `edges=all`) = rovné hrany obrysu
   **horní** plochy plechu (zapíšou se do prvku, protokol je vypíše „hrany nezadány – výchozí …“); hrana tloušťky nebo horní
   i spodní strana téže hrany = ✗ s vysvětlením. `surf.offset faces=… keepOriginal=ne` vybrané volné plochy nahradí odsazenými.
 - `adv.mirrorFeatures features="Zkrut"` (název, id nebo `$last`; více prvků `features=["Zkrut","Díra 1"]`) zrcadlí i prvky
