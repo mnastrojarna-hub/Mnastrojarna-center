@@ -64,7 +64,7 @@ const picture = () => {
         await p.locator('input[type=file]').first().setInputFiles(file);
         await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
         await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
-        await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 4000 }).catch(() => undefined);
+        await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 15000 }).catch(() => undefined);
         await run('zobraz iso');
         await rest();
         pics[mode] = await p.evaluate(picture);
