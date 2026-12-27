@@ -21,3 +21,5 @@ podmínky: nejvýš {0}	conditions: {0} at most
 díly	parts
 dvojice	pairs
 kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	collisions between poses not confirmed in {0} segments (from step {1}) – there only at the poses
+kontrola tabulky CSV: soubor přečtený zpět nesouhlasí – chybí řádků {0}, řádků s jiným počtem sloupců {1}	CSV table check: the file read back does not match – missing rows {0}, rows with a different number of columns {1}
+kontrola tabulky CSV: soubor přečten zpět – řádků {0} z {1}, sloupců {2}	CSV table check: file read back – rows {0} of {1}, columns {2}

@@ -88,6 +88,8 @@ async function writeMotionCsv(ctx: Parameters<OpHandler<"asm">>[1], d: CadDoc, e
   // soubor nese revizi sestavy, ze které výsledek vznikl (sloupec „Revize modelu“ ze studyCsv – kolo 7, bod 12)
   const data = new TextEncoder().encode(studyCsv(res, d));
   const f = await ctx.host.files.write({ name: `${d.name || tr("sestava")}-pohyb.csv`, mime: "text/csv;charset=utf-8", data, doc: d.name, format: "csv" });
+  f.check = (await import("../../w27hlaseni/table-readback")).checkTableCsv(data, res.steps.map((x) => String(x.i)));
+  if (!f.check.ok) coded(ctx, "out.check-failed", { text: f.check.text });
   f.modelRev = modelRev(d); // řádek F nese revizi (`rev=r·…`) jako STEP a výkresy
 }
 

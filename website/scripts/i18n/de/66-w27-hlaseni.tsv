@@ -21,3 +21,5 @@ podmínky: nejvýš {0}	Bedingungen: höchstens {0}
 díly	Teile
 dvojice	Paare
 kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	Kollisionen zwischen den Stellungen in {0} Abschnitten nicht bestätigt (ab Schritt {1}) – dort nur in den Stellungen
+kontrola tabulky CSV: soubor přečtený zpět nesouhlasí – chybí řádků {0}, řádků s jiným počtem sloupců {1}	CSV-Tabellenprüfung: Die zurückgelesene Datei stimmt nicht überein – fehlende Zeilen {0}, Zeilen mit anderer Spaltenzahl {1}
+kontrola tabulky CSV: soubor přečten zpět – řádků {0} z {1}, sloupců {2}	CSV-Tabellenprüfung: Datei zurückgelesen – Zeilen {0} von {1}, Spalten {2}

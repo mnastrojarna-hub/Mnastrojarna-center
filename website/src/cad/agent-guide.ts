@@ -4491,7 +4491,7 @@ Chování, na které se lze spolehnout (v aplikaci i v CLI):
 - Po restartu jádra (pád WASM, zrušený výpočet) se mezipaměti sestavy vyprázdní (ℹ \`asm.kernel-restarted\` u \`stav\`,
   \`kolize\`, \`výkres\` i příkazů sestavy) a díly se postaví znovu; plocha dílu, kterou jádro ani po novém postavení
   nevrátí, je ✗ \`asm.face-missing\`.
-- \`pohyb export csv\` v CLI/HTTP zapíše soubor \`<sestava>-pohyb.csv\` (řádek F); výpis CSV zůstává i v protokolu.
+- \`pohyb export csv\` v CLI/HTTP zapíše soubor \`<sestava>-pohyb.csv\` (řádek F, po zápisu přečtený zpět: \`check=ok\`); výpis CSV zůstává i v protokolu.
 
 Výpisy \`=\` stručného protokolu CLI/HTTP mají strojovou část **stejnou v cs/en/de** (\`= <řádek> <druh> "<dokument>"
 <klíč=hodnota …>\`; čísla s tečkou, jednotka přilepená, vektory \`x,y,z\`, rozměry \`AxBxC\`, názvy v uvozovkách):

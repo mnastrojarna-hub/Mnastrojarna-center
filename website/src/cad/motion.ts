@@ -22,7 +22,7 @@ import { substepTimes, turnPerUnit } from "./w26pohyb/motion-substeps"; // vlna 
 import { levelLine, levelOf, studyMode, type LevelInfo, type StudyMode } from "./motion-mode";
 import { condMet, condValue, crossTime, markHeld, phaseFindings, phaseLines, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
 import { groupLines, rigidMotionGroups } from "./motion-groups";
-import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
+import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateComps, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
 import { processCsvCells, processCsvHead } from "./motion-process";
@@ -282,6 +282,7 @@ export async function runMotion(
   };
   const driveTerms: Term[] = motors.map((x) => ({
     id: x.abs ? x.m.id : x.key,
+    on: mateComps(x.m),
     r: () => {
       const v = dofValue(x.m, x.mo.kind, ctx);
       if (v === null) return [0];
