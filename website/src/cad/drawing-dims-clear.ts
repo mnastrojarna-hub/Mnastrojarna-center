@@ -16,6 +16,7 @@ import { segmentsCross } from "./drawing-balloons";
 import { annToSheet } from "./drawing";
 import { symbolsAsGeometry } from "./drawing-symbols";
 import { throughHole } from "./w26vykres/leader-hole";
+import { rowScale } from "./w27vykres/rows-outside";
 import type { DrawingAnnotation, Vec2 } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -119,8 +120,8 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
     const line = A[k] + a.offset;
     // řady mimo obrys pohledu na obou stranách
     for (let r = 0; r < 7; r++) {
-      push({ ...a, offset: R[k] - ROW0 - ROW * r - A[k] });
-      push({ ...a, offset: R[k + 2] + ROW0 + ROW * r - A[k] });
+      push({ ...a, offset: R[k] - (ROW0 + ROW * r) * rowScale() - A[k] });
+      push({ ...a, offset: R[k + 2] + (ROW0 + ROW * r) * rowScale() - A[k] });
     }
     // drobný posun uvnitř (text kóty mimo hranu, čára dál u prvku) a těsně u měřených bodů
     for (const d of [-10, -6, -3, 3, 6, 10]) push({ ...a, offset: line + d - A[k] });

@@ -33,6 +33,7 @@ import { gearTablesOf } from "@/cad/gears/data";
 import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
 import { GearTablesAll } from "./gear-tables-all";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
+import { yieldSectionLetter } from "@/cad/w27vykres/section-letter";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
 import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
@@ -59,11 +60,18 @@ import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, VIEW_TOOLS, ViewToolActive, ViewToolsOverlay, ViewToolsSection, type ViewTool } from "./drawing-views-panel";
 import { arrangeAnns, arrangeViews, layoutSig, settleAnn } from "@/cad/w27vykres/arrange";
+import { blockedText, roomForRows, roomText, rowHits, slideTexts, smartKeys, takeOver } from "@/cad/w27vykres/neat";
 import { DrawingBar, type BarItem } from "./w27vykres/bar"; // vlna 27 (VM27-09): pás výkresu a okna nastavení
 import { useNarrow } from "./w27vykres/fields";
 import { ViewWin } from "./w27vykres/view-win";
 import { DimLookWin } from "./w27vykres/dim-look-win";
 import { AnnWin } from "./w27vykres/ann-win";
+import { DimsWin } from "./w27vykres/dims-win";
+import { alignDims, isRowDim } from "@/cad/w27vykres/align-dims";
+import { findArc } from "@/cad/w27vykres/arc-len";
+import { lastRev } from "@/cad/w27vykres/extra-cmd";
+import { rowScale } from "@/cad/w27vykres/rows-outside";
+import { withIso } from "@/cad/w27vykres/view-cmd";
 import { ChangeMarks, ChangesBar } from "./w27vykres/changes-bar";
 import { annotationShapes, genEditCount } from "@/cad/drawing-boxsel";
 import { addChanges, diffAnns } from "@/cad/w27vykres/changes";
@@ -156,7 +164,7 @@ type Props = {
   onRunText?: (text: string) => Promise<string>;
 };
 
-type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail" | "cmark" | "weld" | "edge";
+type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail" | "cmark" | "weld" | "edge" | "arclen" | "cloud";
 type DimKind = "auto" | "aligned" | "horizontal" | "vertical";
 /** kóta kružnice / oblouku: auto = kružnice průměrem, oblouk poloměrem */
 type CircKind = "auto" | "diameter" | "radius";
@@ -171,13 +179,15 @@ const ANN_TOOLS: { id: AnnTool; icon: CadIconName; label: string; kbd: string; h
   { id: "cmark", icon: "center-mark", label: tr("Značka středu"), kbd: "M", hint: tr("klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)") },
   { id: "weld", icon: "weld-symbol", label: tr("Svar"), kbd: "W", hint: tr("značka svaru ISO 2553: klik na spoj, pak umístění – ostatní se nastaví v okně") },
   { id: "edge", icon: "dw-edge", label: tr("Stav hrany"), kbd: "H", hint: tr("značka ISO 13715 (otřep, úběr): klik na hranu, pak umístění") },
+  { id: "arclen", icon: "dim-arc", label: tr("Délka oblouku"), kbd: "O", hint: tr("klik na oblouk – rozvinutá délka se značkou oblouku") },
+  { id: "cloud", icon: "revcloud", label: tr("Revizní obláček"), kbd: "J", hint: tr("dva rohy kolem změněného místa, písmeno poslední revize") },
 ];
 /** UI26-02: každá volba druhu kóty má vlastní kresbu */
 const DIM_ICON: Record<DimKind, CadIconName> = { auto: "dimAuto", aligned: "dim-aligned", horizontal: "dim-h", vertical: "dim-v" };
 const CIRC_ICON: Record<CircKind, CadIconName> = { auto: "dimAuto", diameter: "dim-diameter", radius: "dim-radius" };
 /** nástroje, které se po jednom vložení vypnou (kóty a detaily zůstávají aktivní pro sérii) */
-const ONE_SHOT = new Set<DrawingAnnotation["type"]>(["text", "note", "roughness", "gdt", "datum"]);
-const ANN_LABEL: Record<DrawingAnnotation["type"], string> = { dim: tr("Kóta"), note: tr("Poznámka"), roughness: tr("Drsnost"), gdt: tr("Tolerance"), datum: tr("Základna"), text: tr("Text"), callout: tr("Popis"), centerline: tr("Osa") };
+const ONE_SHOT = new Set<DrawingAnnotation["type"]>(["text", "note", "roughness", "gdt", "datum", "arclen", "cloud"]);
+const ANN_LABEL: Record<DrawingAnnotation["type"], string> = { dim: tr("Kóta"), note: tr("Poznámka"), roughness: tr("Drsnost"), gdt: tr("Tolerance"), datum: tr("Základna"), text: tr("Text"), callout: tr("Popis"), centerline: tr("Osa"), arclen: tr("Oblouk"), cloud: tr("Obláček") };
 
 /** naposledy použité volby listu (pro nový výkres); v2 = skryté hrany už nejsou výchozí – z v1 se nepřebírají */
 const OPTS_KEY = "mn-cad-drawing-opts-v2";
@@ -747,7 +757,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
 
   const set = <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => {
     markDirty();
-    setOpts((o) => ({ ...o, [k]: v }));
+    // řez A–A zapnutý po průřezu / detailu A: ten dostane další volné písmeno
+    const letter = k === "section" && v && !opts.section ? yieldSectionLetter(opts, ann) : null;
+    if (letter) setAnn(letter.anns);
+    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), [k]: v }));
+    if (letter) flash(tr("Písmeno A má řez A–A – dosavadní A na listu je teď {0}.", letter.to));
   };
   // zaškrtnutí pohledu je změna listu jako formát (dřív bez markDirty – u listu bez Chytrých kót se neuložilo vůbec; 22f)
   const setView = (k: ViewKey | "iso", v: boolean) => {
@@ -1124,12 +1138,46 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     };
   }, []);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  /**
+   * Po vložení, posunu nebo zarovnání kót (= tidyDims v cad/drawing-agent.ts): hodnota uhne ose a obrysu hned; když řada leží
+   * přes jiný pohled nebo rám, pohledy se rozestoupí, a když na to list nemá místo, hláška řekne proč.
+   */
+  const rowSeq = useRef(0);
+  const tidyDims = (list: DrawingAnnotation[], ids: readonly string[], keepText = false): DrawingAnnotation[] => {
+    const n = ++rowSeq.current;
+    if (!res) return list;
+    const out = keepText ? list : slideTexts(res, list, ids).anns;
+    if (opts.rowPads || rowHits(res, out, new Set(ids)).length)
+      setTimeout(async () => {
+        if (n !== rowSeq.current || resSeq.current !== seq.current) return;
+        const r = await roomForRows((o) => computeSheet(o as DrawingOptions), res, opts, out, ids).catch((e) => (reportGuiError("drawing.rows", e), null));
+        if (!r || n !== rowSeq.current) return;
+        if (r.next) {
+          const rowPads = r.next.opts.rowPads;
+          setOpts((o) => ({ ...o, rowPads }));
+          if (!r.back) flash(tr("Pohledy se rozestoupily, aby se řada kót vešla mezi ně."));
+        } else if (r.blocked.length) {
+          const i = out.findIndex((a) => a.id === r.blocked[0].id);
+          flash(blockedText(shortId(i, out), r.blocked[0].over));
+        }
+      }, 250);
+    return out;
+  };
+  // smazaná řada kót: pohledy, které jí uhnuly, se vrátí k sobě
+  const annWas = useRef({ sheet: sheetIdx, n: ann.length });
+  useEffect(() => {
+    const was = annWas.current;
+    annWas.current = { sheet: sheetIdx, n: ann.length };
+    if (opts.rowPads && was.sheet === sheetIdx && ann.length < was.n) tidyDims(ann, [], true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ann.length, sheetIdx]);
   // výběr poznámek a kót kliknutím / oknem, posun a smazání více najednou (drawing-select.tsx)
   const bsel = useDrawingSelection({
     res,
     ann,
     setAnn,
-    onSmartOff: (keys) => setOpts((o) => ({ ...o, smartOff: [...(o.smartOff ?? []), ...keys] })),
+    onSmartOff: (keys, back) => setOpts((o) => smartKeys(o, keys, back) as DrawingOptions),
+    onMoved: (list, ids) => setAnn(tidyDims(list, ids)),
     onGenEdit: (f) => setOpts((o) => ({ ...o, genEdit: f(o.genEdit) })),
     markDirty,
     view,
@@ -1184,7 +1232,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       return markDirty();
     }
     const r = res ? relayoutEdited(res, list, next.id, opts) : { anns: list, moved: null };
-    setAnn(r.anns);
+    const was = ann.find((x) => x.id === next.id) as { jog?: number } | undefined;
+    setAnn(next.type === "dim" ? tidyDims(r.anns, [next.id], (next as { jog?: number }).jog !== undefined && (next as { jog?: number }).jog !== was?.jog) : r.anns);
     if (res && (r.moved || r.others)) flash(((r.moved ? movedText(r.moved) : "") + othersText(r.others)).replace(/^ · /, ""));
     markDirty();
   };
@@ -1278,9 +1327,23 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // poznámka / text z GUI = ruční (vlna 23, R6): pravidla poznámek pro agenty člověka neomezují, jen nenápadně radí
     const a1: DrawingAnnotation = a0.type === "note" || a0.type === "text" ? { ...a0, by: "user" } : a0;
     // B07b (kolo 4): kóta naklikaná v detailu = vazba na model (souřadnice pohledu, ze kterého je detail)
-    const a = res ? withDetailRef(res, a1) : a1;
+    const to = res ? takeOver(res.views, ann, withDetailRef(res, a1)) : { ann: a1, twins: [] };
+    const a = to.ann;
+    if (res && a.type === "dim") {
+      // vlna 27 (VM27-11): vygenerovaná kóta téhož rozměru zmizí (rozměr jen jednou), hodnota mimo osu, řada mezi pohledy
+      const rest = ann.filter((x) => !to.twins.includes(x));
+      setAnn(tidyDims(settleAnn(res, [...rest, a], a.id, opts).anns, [a.id]));
+      if (to.twins.length) {
+        setOpts((o) => smartKeys(o, to.twins.map((t) => t.auto!), []) as DrawingOptions);
+        flash(tr("Vlastní kóta nahradila vygenerovanou kótu téhož rozměru."));
+      }
+      markDirty();
+      setAnnPts([]);
+      if (ONE_SHOT.has(a.type) && !repeatTool) setAnnTool(null);
+      return;
+    }
     // vlna 27 (kolo 2): obsazené místo → nejbližší volné; kóty a popisy, které rozmístil program, uhnou
-    const put = res && a.type !== "centerline" ? settleAnn(res, [...ann, a], a.id, opts) : null;
+    const put = res && a.type !== "centerline" && a.type !== "arclen" && a.type !== "cloud" ? settleAnn(res, [...ann, a], a.id, opts) : null;
     if (put && (put.moved || put.others)) {
       const by = new Map(put.anns.map((x) => [x.id, x]));
       setAnn((list) => [...list.map((x) => by.get(x.id) ?? x), by.get(a.id) ?? a]);
@@ -1291,7 +1354,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     if (ONE_SHOT.has(a.type) && !repeatTool) {
       setAnnTool(null); // jednorázové vložení – nástroj se po vložení vypne
       // značka se po vložení rovnou vybere: okno s nastavením se otevře bez hledání
-      if (a.type === "roughness" || a.type === "gdt" || (a.type === "note" && (a.weld || a.edge))) setTimeout(() => bsel.setSel([a.id]), 0);
+      if (a.type === "roughness" || a.type === "gdt" || a.type === "arclen" || a.type === "cloud" || (a.type === "note" && (a.weld || a.edge))) setTimeout(() => bsel.setSel([a.id]), 0);
     }
   };
   /** převod bodů listu do souřadnic pohledu (asociativní) – podle prvního bodu */
@@ -1492,6 +1555,25 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         }
         return addAnn(centerMarkAnn(v, arc));
       }
+      case "arclen": {
+        const v = entViewAt(raw, 10 / view.z);
+        const at = v ? sheetToAnn(v, raw) : null;
+        const hit = v && at ? pickArc(v, at, 10 / view.z / v.s) : null;
+        const arc = v && at && hit ? findArc(v.ents, hit.c, hit.r, Math.atan2(at[1] - hit.c[1], at[0] - hit.c[0])) : null;
+        if (!v || !arc) {
+          flash(tr("Klikněte na oblouk v pohledu – celá kružnice délku oblouku nemá, okótujte ji průměrem."));
+          return setAnnPts([]);
+        }
+        return addAnn({ id: uid(), view: v.key, type: "arclen", c: arc.c, r: arc.r, a0: arc.a0, da: arc.da, offset: 8 * rowScale() });
+      }
+      case "cloud": {
+        if (!annPts.length) return setAnnPts([raw]);
+        if (Math.abs(raw[0] - annPts[0][0]) < 4 || Math.abs(raw[1] - annPts[0][1]) < 4) return flash(tr("Druhý roh dejte dál – obláček obepíná obdélník."));
+        const loc = localize([annPts[0], raw]);
+        const rev = lastRev(meta as unknown as Record<string, unknown>);
+        if (!rev) flash(tr("List nemá revizi – písmeno doplňte v okně obláčku nebo v tabulce revizí."));
+        return addAnn({ id: uid(), view: loc.view, type: "cloud", a: loc.pts[0], b: loc.pts[1], ...(rev ? { rev } : {}) });
+      }
       case "detail": {
         if (pts.length < 3) return setAnnPts(pts);
         const [C, Rp, At] = pts;
@@ -1675,6 +1757,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       items: [
         vtItem("project"),
         { id: "iso", tip: "dw-iso", icon: "iso", label: tr("ISO pohled"), hint: tr("vloží prostorový pohled a otevře volbu natočení, vzhledu a měřítka"), on: vsel.sel === "iso", run: () => { setAnnTool(null); vt.setTool(null); if (!opts.views.iso) setView("iso", true); pickView("iso"); } } as BarItem,
+        ...((res?.asmParts ?? 0) > 1 ? [{ id: "explode", tip: "dw-explode", icon: "explodeAsm", label: tr("Rozložený pohled"), hint: tr("sestava rozebraná po ose montáže s pozicemi dílů"), on: !!opts.views.iso && !!opts.isoView?.explode, data: { "data-dw": "explode" }, run: () => { setAnnTool(null); vt.setTool(null); setOpts((o) => ({ ...o, views: { ...o.views, iso: true }, balloons: true, ...(o.isoView?.explode ? {} : withIso(o, { explode: { pct: 100 } })) })); markDirty(); pickView("iso"); } } as BarItem] : []),
         vtItem("aux"),
         vtItem("crop"),
         vtItem("break"),
@@ -1696,13 +1779,14 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         vtItem("bo1"),
       ],
     },
-    { label: tr("Kóty a značky"), big: 5, items: (["dim", "roughness", "gdt", "datum", "weld", "cmark", "edge", "note", "text"] as AnnTool[]).map(annItem) },
+    { label: tr("Kóty a značky"), big: 5, items: (["dim", "roughness", "gdt", "datum", "weld", "arclen", "cmark", "edge", "note", "text", "cloud"] as AnnTool[]).map(annItem) },
     {
       label: tr("Rozložení"),
       big: 1,
       items: [{ id: "arrange", tip: "dw-arrange", icon: "dw-arrange", label: tr("Uspořádat"), hint: tr("pohledy, kóty a značky, které leží přes sebe, postaví na volná místa"), run: arrangeAll } as BarItem, { id: "dimlook", tip: "dw-dimlook", icon: "dw-dimlook", label: tr("Vzhled kót"), hint: tr("písmo, šipky, vynášecí čáry, desetinná místa a firemní styl"), on: lookOpen, run: () => { bsel.setSel([]); vsel.setSel(null); setAnnTool(null); vt.setTool(null); setLookOpen(!lookOpen); } } as BarItem],
     },
   ];
+  const selRows = bsel.sel.filter((id) => ann.some((a) => a.id === id && isRowDim(a)));
   const selWin =
     res && !annTool && !vt.tool ? (
       selAnn ? (
@@ -1720,6 +1804,24 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             return place ? () => onShowInModel!({ place, labels: drivenBy(doc, res.views, selAnn).map((m) => m.label), title: annLabel(res.views, selAnn).replace(/\n/g, " ") }) : undefined;
           })()}
           onValue={onModelEdit && selAnn.type === "dim" && selAnn.view !== "sheet" ? () => void editValue(selAnn.id) : undefined}
+        />
+      ) : bsel.sel.length > 1 ? (
+        <DimsWin
+          n={bsel.sel.length}
+          dims={selRows.length}
+          narrow={narrow}
+          align={(mode, step) => {
+            try {
+              const r = alignDims(res.views, ann, selRows, mode, (a) => shortId(ann.indexOf(a), ann), step);
+              if (!r.moved.length) return flash(tr("Kóty už zarovnané jsou."));
+              setAnn(tidyDims(r.anns, r.moved));
+              markDirty();
+            } catch (e) {
+              flash((e as Error).message); // zarovnání: jiný výběr
+            }
+          }}
+          onDelete={() => void bsel.removeSel()}
+          onClose={() => bsel.setSel([])}
         />
       ) : vsel.sel && !bsel.sel.length ? (
         <ViewWin
@@ -1974,7 +2076,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               </div>
             )}
             <p data-tool-hint>
-              {annTool ? (annTool === "detail" ? tr("Detail: 1. klik = střed, 2. klik = poloměr, 3. klik = umístění na listu ({0}/3).", annPts.length) : annTool === "dim" ? dimHint() : annTool === "note" || annTool === "gdt" || annTool === "weld" || annTool === "edge" ? tr("1. klik = kam šipka ukazuje, 2. klik = umístění. ({0}/2)", annPts.length) : annTool === "cmark" ? tr("Klikněte na oblouk nebo kružnici v pohledu.") : annTool === "text" ? tr("Klikněte kamkoli na list – text se vloží do bloku nad razítkem.") : tr("Klikněte na místo ve výkresu.")) : tr("Klikněte na pohled, kótu nebo značku – otevře se nastavení. Vybraný pohled jde táhnout.")}
+              {annTool ? (annTool === "detail" ? tr("Detail: 1. klik = střed, 2. klik = poloměr, 3. klik = umístění na listu ({0}/3).", annPts.length) : annTool === "dim" ? dimHint() : annTool === "note" || annTool === "gdt" || annTool === "weld" || annTool === "edge" ? tr("1. klik = kam šipka ukazuje, 2. klik = umístění. ({0}/2)", annPts.length) : annTool === "arclen" ? tr("Klikněte na oblouk v pohledu.") : annTool === "cloud" ? tr("1. klik = jeden roh, 2. klik = protější roh obláčku. ({0}/2)", annPts.length) : annTool === "cmark" ? tr("Klikněte na oblouk nebo kružnici v pohledu.") : annTool === "text" ? tr("Klikněte kamkoli na list – text se vloží do bloku nad razítkem.") : tr("Klikněte na místo ve výkresu.")) : tr("Klikněte na pohled, kótu nebo značku – otevře se nastavení. Vybraný pohled jde táhnout.")}
             </p>
             {annTool === "dim" && edgeVars.length > 1 && (
               <div className="flex items-center gap-1" data-dim-variants="">
@@ -2091,7 +2193,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                     {/* řádek se zalomí: s tlačítkem „Tol.“ (vlna 24, C8) se pole do úzkého panelu nevešla – text kóty měl šířku 0
                         a seznam přetékal do strany (na mobilu vodorovný posuv v seznamu) */}
                     <span className="w-16 shrink-0 cursor-pointer text-ink-700/50" onClick={(e) => bsel.rowClick(a.id, e)} title={tr("Vybrat (Ctrl+klik přidá)")}>{tr(ANN_LABEL[a.type])}</span>
-                    <span className="min-w-[3.5rem] flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? (a.mark ? tr("značka středu R{0}", String(Math.round(a.mark.r * 100) / 100).replace(".", ",")) : tr("osa souměrnosti")) : a.label}</span>
+                    <span className="min-w-[3.5rem] flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? (a.mark ? tr("značka středu R{0}", String(Math.round(a.mark.r * 100) / 100).replace(".", ",")) : tr("osa souměrnosti")) : a.type === "datum" ? a.label : res ? annLabel(res.views, a) : ""}</span>
                     {(annState[a.id] ?? "ok") === "ok" && annMoved.has(a.id) && res && (
                       <button
                         type="button"
@@ -2172,7 +2274,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                       title={tr("Smazat")}
                       onClick={() => {
                         setAnn((l) => freezeAnnNos(l).filter((_, k) => k !== i)); // vlna 25 kolo 5: id ostatních kót se nemění
-                        if (a.auto) setOpts((o) => ({ ...o, smartOff: [...(o.smartOff ?? []), a.auto!] }));
+                        if (a.auto || a.covers) setOpts((o) => smartKeys(o, a.auto ? [a.auto] : [], a.covers ?? []) as DrawingOptions);
                         markDirty();
                       }}
                       className="text-ink-700/40 hover:text-brand"
@@ -2209,6 +2311,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               </select>
             </Row>
             <Seg value={opts.orientation} onChange={(v) => set("orientation", v)} options={[{ v: "landscape", l: tr("Na šířku") }, { v: "portrait", l: tr("Na výšku") }]} />
+            <Check checked={!!opts.balance} onChange={(v) => set("balance", v || undefined)}>
+              <span data-balance>{tr("Pohledy vyváženě po ploše listu")}</span>
+            </Check>
             <Row label={tr("Měřítko")}>
               <select className={inputCls} value={scaleValue} onChange={(e) => set("scale", e.target.value === "auto" ? "auto" : Number(e.target.value))}>
                 <option value="auto">{tr("Automaticky")}</option>

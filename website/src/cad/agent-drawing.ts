@@ -18,10 +18,11 @@ import { isPlaceTop, parseDrawingViews, type ViewsCmd } from "./agent-drawing-vi
 import { parseDrawingQr, type QrCmd } from "./agent-drawing-qr";
 import type { FitShow } from "./drawing-fits";
 import { SECTION_AXIS, sectionAt, sectionText } from "./drawing-section";
-import type { GdtSymbol, PlaneName, Vec2 } from "./types";
+import type { GdtRow, GdtSymbol, PlaneName, Vec2 } from "./types";
 import { symbolText, type SymbolData } from "./ext/weld-symbol";
 import { ringText, type RoughSym } from "./w27znacky/kresba";
 import { parseFeedback, type FeedbackCmd } from "./w27vykres/feedback-cmd";
+import { parseExtra, type ExtraCmd } from "./w27vykres/extra-cmd";
 import { edgeOf, layOf, matOf, roughWordsOf, weldOfWords } from "./w27znacky/slova";
 import { parseViewSet } from "./w27vykres/view-cmd-parse";
 import { titleFieldOf, titleUsage, type TitleCmdField } from "./agent-title";
@@ -36,7 +37,7 @@ export type DrawingFileFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type MarkSpec =
   | { type: "note"; text: string; weld?: SymbolData; edge?: string }
   | ({ type: "roughness" } & RoughSym)
-  | { type: "gdt"; symbol: GdtSymbol; value: string; datum?: string }
+  | { type: "gdt"; symbol: GdtSymbol; value: string; datum?: string; rows?: GdtRow[] }
   | { type: "datum"; label?: string }
   | { type: "text"; text: string; size: number };
 /** Kam značka ukazuje: na kótu / popis (popisek nebo id a1…), do bodu pohledu (mm modelu v rovině pohledu, y nahoru), nebo na list (mm listu od levého dolního rohu). */
@@ -44,14 +45,15 @@ export type MarkTarget = { on: string } | { view: ViewRef; at: Vec2 } | { sheet:
 /** Ruční kóta (nástroj Kóta): body v mm modelu v rovině pohledu (y nahoru); odsazení v mm listu. */
 export type ManualDim =
   | { kind: "horizontal" | "vertical" | "aligned"; view: ViewRef; p1: Vec2; p2: Vec2 }
-  | { kind: "diameter" | "radius"; view: ViewRef; c: Vec2; r?: number; ang?: number }
+  | { kind: "diameter" | "radius"; view: ViewRef; c: Vec2; r?: number; ang?: number; /** zalomený poloměr */ bend?: true }
   | { kind: "angle"; view: ViewRef; l1: [Vec2, Vec2]; l2: [Vec2, Vec2] };
 /** Pole razítka. */
 export type TitleField = "name" | "number" | "author" | "revision" | "date" | "material" | "tolerance" | "edges" | "note";
 /** Úprava kóty / značky (výkres upravit). */
-export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean; /** druh rozměru (vlna 27): běžný, teoretický, kontrolní, pomocný */ role?: "none" | "basic" | "check" | "aux"; /** desetinná místa hodnoty, null = automaticky */ places?: number | null; prefix?: string; /** drsnost: úběr, směr stop, způsob, dokola */ mat?: "remove" | "none" | null; lay?: "" | RoughSym["lay"]; proc?: string; around?: boolean; /** geometrická tolerance: charakteristika */ symbol?: GdtSymbol; weld?: SymbolData };
+export type AnnPatch = { offset?: number; /** hodnota kóty podél kótovací čáry [mm listu, kladně vpravo / nahoru], null = najde si volné místo */ slide?: number | null; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean; /** druh rozměru (vlna 27): běžný, teoretický, kontrolní, pomocný */ role?: "none" | "basic" | "check" | "aux"; /** desetinná místa hodnoty, null = automaticky */ places?: number | null; prefix?: string; /** drsnost: úběr, směr stop, způsob, dokola */ mat?: "remove" | "none" | null; lay?: "" | RoughSym["lay"]; proc?: string; around?: boolean; /** geometrická tolerance: charakteristika */ symbol?: GdtSymbol; /** další řádky rámečku ([] = jen jeden řádek) */ rows?: GdtRow[]; /** zalomený poloměr */ bend?: boolean; weld?: SymbolData };
 
 export type DrawingCmd =
+  | ExtraCmd
   /** volby listu (výkres A3 …) */
   | { k: "set"; opts: Partial<DrawingOptions>; summary: string[] }
   /**
@@ -479,6 +481,20 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // vlna 27 (VM27-11): vyvážené rozmístění pohledů po ploše listu (nové listy) nebo přisazení vlevo nahoru
+    words: ["rozmisteni", "placement", "anordnung"],
+    help: () => tr("rozmístění vyvážené|nahoře (pohledy po celé ploše listu, nebo vlevo nahoře)"),
+    needs: (v) => /^(vyvaz|balanc|ausgewog|nahor|top|oben)/.test(fold(v ?? "")),
+    read: (t, i, o, sum) => {
+      const v = fold(t[i + 1] ?? "");
+      if (/^(vyvaz|balanc|ausgewog)/.test(v)) o.balance = true;
+      else if (/^(nahor|top|oben)/.test(v)) o.balance = undefined;
+      else throw new Error(tr("rozmístění: vyvážené (po celé ploše listu) nebo nahoře (vlevo nahoře)"));
+      sum.push(o.balance ? tr("pohledy vyváženě po ploše listu") : tr("pohledy vlevo nahoře"));
+      return 2;
+    },
+  },
+  {
     words: ["promitani", "projection", "projektion"],
     help: () => tr("promítání E|A"),
     read: (t, i, o, sum) => {
@@ -515,6 +531,8 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
   const vs = parseViewSet(rt); // vlna 27: měřítko, posun, výřez, natočení a styl jednoho pohledu
   if (vs) return { k: "views", cmd: vs };
+  const ex = parseExtra(rt); // vlna 27: výkres kóty zarovnat / rozestoupit, výkres obláček
+  if (ex) return ex;
   const fb = parseFeedback(rt); // vlna 27: výkres změny / ukázat / najít
   if (fb) return fb;
   const vw = parseDrawingViews(rt);
@@ -762,6 +780,8 @@ export const GDT_WORDS: Record<string, GdtSymbol> = {
   celkovehazeni: "truns", totalrunout: "truns", gesamtlauf: "truns",
 };
 const GDT_CS = () => Object.keys(GDT_WORDS).filter((k, i, l) => l.findIndex((x) => GDT_WORDS[x] === GDT_WORDS[k]) === i).join(", ");
+const ARC_W = W("oblouk", "delka-oblouku", "obloukova", "arc", "arclength", "arc-length", "bogen", "bogenlange", "bogenlaenge");
+const BEND_W = W("zalomeny", "zalomena", "zalomene", "jogged", "bent", "geknickt", "abgeknickt");
 const DIM_W: Record<string, ManualDim["kind"]> = {
   vodorovne: "horizontal", vodorovna: "horizontal", horizontal: "horizontal", waagerecht: "horizontal", waagrecht: "horizontal",
   svisle: "vertical", svisla: "vertical", vertical: "vertical", senkrecht: "vertical", vertikal: "vertical", lotrecht: "vertical", // DE protokol píše „vertikal“
@@ -783,6 +803,7 @@ const TITLE_W: Record<string, TitleField> = {
 };
 const PATCH_W: Record<string, keyof AnnPatch> = {
   odsazeni: "offset", offset: "offset", versatz: "offset", abstand: "offset",
+  "posun-textu": "slide", posuntextu: "slide", "text-shift": "slide", textshift: "slide", textversatz: "slide", "text-versatz": "slide",
   text: "text",
   pripona: "suffix", suffix: "suffix", zusatz: "suffix",
   hodnota: "value", value: "value", wert: "value",
@@ -793,6 +814,7 @@ const PATCH_W: Record<string, keyof AnnPatch> = {
   druh: "role", kind: "role", art: "role", mista: "places", places: "places", decimals: "places", stellen: "places", dezimalstellen: "places",
   predpona: "prefix", prefix: "prefix", prafix: "prefix", praefix: "prefix",
   uber: "mat", removal: "mat", abtrag: "mat", smer: "lay", lay: "lay", rillenrichtung: "lay", zpusob: "proc", process: "proc", verfahren: "proc", dokola: "around", around: "around", umlaufend: "around",
+  radky: "rows", radek: "rows", rows: "rows", row: "rows", zeilen: "rows", zeile: "rows", zalomeni: "bend", zalomeny: "bend", jog: "bend", knick: "bend",
   znacka: "symbol", symbol: "symbol", zeichen: "symbol", svar: "weld", weld: "weld", naht: "weld",
 };
 const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue" | "recompute"> = {
@@ -802,7 +824,7 @@ const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | 
   revize: "rev", revision: "rev", revisions: "rev", anderung: "rev", aenderung: "rev", anderungen: "rev", revisionen: "rev",
   vydat: "issue", vydej: "issue", vydani: "issue", issue: "issue", release: "issue", freigeben: "issue", freigabe: "issue",
   znacka: "mark", znacky: "mark", mark: "mark", symbol: "mark", zeichen: "mark",
-  kota: "mdim", dim: "mdim", mass: "mdim", bemassung: "mdim",
+  kota: "mdim", dim: "mdim", dimension: "mdim", mass: "mdim", bemassung: "mdim",
   upravit: "edit", edit: "edit", bearbeiten: "edit", andern: "edit", aendern: "edit",
   smazat: "del", odstranit: "del", delete: "del", remove: "del", loschen: "del", loeschen: "del", entfernen: "del",
   detail: "detail", einzelheit: "detail",
@@ -860,6 +882,11 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
     case "mark":
       return parseMark(rest);
     case "mdim":
+      if (isKw(rest[0], ARC_W)) {
+        const m = parseManualDim([{ s: "radius", q: false }, ...rest.slice(1)]) as Extract<DrawingCmd, { k: "mdim" }>;
+        if (m.dim.kind !== "radius" || m.replace) throw new Error(tr("výkres kóta oblouk pohled přední střed x y [r R] [úhel 45] [odsazení 8] – délka oblouku; střed v mm modelu v rovině pohledu"));
+        return { k: "extra", op: "arclen", view: m.dim.view, c: m.dim.c, ...(m.dim.r !== undefined ? { r: m.dim.r } : {}), ...(m.dim.ang !== undefined ? { ang: m.dim.ang } : {}), ...(m.offset !== undefined ? { offset: m.offset } : {}), ...(m.text !== undefined ? { text: m.text } : {}) };
+      }
       return parseManualDim(rest);
     case "edit":
       return parseEdit(rest);
@@ -1016,7 +1043,7 @@ function parseIssue(rt: RawTok[]): DrawingCmd {
 }
 
 /** odkaz na pohled za slovem „pohled“: přední…, iso, řez, detail A, "název modelu"; vrátí pohled a počet tokenů */
-function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
+export function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
   const t = rt[i];
   if (!t) throw new Error(tr("chybí pohled – přední, horní, levý, pravý, zadní, spodní, iso, řez, detail A nebo \"název modelu\""));
   const f = fold(t.s);
@@ -1026,13 +1053,26 @@ function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
   if (!t.q && SECTION_W.has(f) && cutL) return [`cut:${cutL[1].toUpperCase()}`, 2];
   if (!t.q && ["pomocny", "aux", "auxiliary", "hilfsansicht"].includes(f) && /^[a-z]$/i.test(rt[i + 1]?.s ?? "")) return [`aux:${rt[i + 1].s.toUpperCase()}`, 2];
   if (!t.q && /^[b-z]$/i.test(t.s)) return [`aux:${t.s.toUpperCase()}`, 1];
-  if (!t.q && SECTION_W.has(f)) return ["section", /^a-?a$/i.test(rt[i + 1]?.s ?? "") ? 2 : 1];
+  if (!t.q && SECTION_W.has(f)) return ["section", /^a(?:[-–]?a)?$/i.test(rt[i + 1]?.s ?? "") ? 2 : 1];
   if (!t.q && DETAIL_W.has(f)) {
     const l = rt[i + 1];
     if (!l || !/^[a-z]$/i.test(l.s)) throw new Error(tr("detail: zadejte písmeno detailu, např. pohled detail A v 2 3"));
     return [`detail:${l.s.toUpperCase()}`, 2];
   }
   return [`model:${t.s}`, 1];
+}
+
+/** „poloha Ø0,2 A B“ → řádek rámečku tolerance; další řádek smí být bez charakteristiky (složený rámeček se společnou značkou) */
+export function gdtRowOf(words: string[], first = false): GdtRow {
+  const sym = GDT_WORDS[fold(words[0] ?? "")];
+  if (!sym && (first || !/^[Ø⌀]?[\d.,]+/.test(words[0] ?? ""))) throw new Error(tr("geometrická tolerance: charakteristika {0} – neznámé „{1}“", GDT_CS(), words[0] ?? ""));
+  const rest = sym ? words.slice(1) : words;
+  const value = rest[0];
+  if (!value || !/^[Ø⌀]?[\d.,]+/.test(value)) throw new Error(tr("geometrická tolerance: za charakteristikou zadejte hodnotu, např. tolerance kolmost 0,02 A na Ø40"));
+  // až tři základny („A B C“ i „A|B|C“), společná základna A-B, u každé Ⓜ / (M)
+  const datum = rest.slice(1).map((x) => ringText(x).toUpperCase()).filter(Boolean).join("|").replace(/\|+/g, "|").replace(/–/g, "-");
+  if (datum && !/^[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?(?:\|[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?){0,2}$/.test(datum)) throw new Error(tr("geometrická tolerance: základna je písmeno (A, B, A-B) – „{0}“", rest.slice(1).join(" ")));
+  return { ...(sym ? { symbol: sym } : {}), value: ringText(value.replace(/^⌀/, "Ø")), ...(datum ? { datum } : {}) };
 }
 
 function parseMark(rt0: RawTok[]): DrawingCmd {
@@ -1104,14 +1144,11 @@ function parseMark(rt0: RawTok[]): DrawingCmd {
       break;
     }
     case "gdt": {
-      const sym = GDT_WORDS[fold(words[0] ?? "")];
-      if (!sym) throw new Error(tr("geometrická tolerance: charakteristika {0} – neznámé „{1}“", GDT_CS(), words[0] ?? ""));
-      const value = words[1];
-      if (!value || !/^[Ø⌀]?[\d.,]+/.test(value)) throw new Error(tr("geometrická tolerance: za charakteristikou zadejte hodnotu, např. tolerance kolmost 0,02 A na Ø40"));
-      // až tři základny („A B C“ i „A|B|C“), společná základna A-B, u každé Ⓜ / (M)
-      const datum = words.slice(2).map((x) => ringText(x).toUpperCase()).filter(Boolean).join("|").replace(/\|+/g, "|").replace(/–/g, "-");
-      if (datum && !/^[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?(?:\|[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?){0,2}$/.test(datum)) throw new Error(tr("geometrická tolerance: základna je písmeno (A, B, A-B) – „{0}“", words.slice(2).join(" ")));
-      mark = { type, symbol: sym, value: ringText(value.replace(/^⌀/, "Ø")), ...(datum ? { datum } : {}) };
+      const parts = words.reduce<string[][]>((l, x) => (x === "/" ? [...l, []] : [...l.slice(0, -1), [...l[l.length - 1], x]]), [[]]);
+      const { symbol, ...first } = gdtRowOf(parts[0], true);
+      const rows = parts.slice(1).map((x) => gdtRowOf(x));
+      if (rows.length > 2) throw new Error(tr("geometrická tolerance: rámeček má nejvýš tři řádky"));
+      mark = { type, symbol: symbol!, ...first, ...(rows.length ? { rows } : {}) };
       break;
     }
     case "datum": {
@@ -1163,6 +1200,9 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
   let i = 1;
   if (isKw(rt[i], VIEW_W)) i++;
   if (!rt[i]) throw new Error(usage);
+  const early = isKw(rt[i], BEND_W);
+  if (early) i++;
+  if (isKw(rt[i], VIEW_W)) i++;
   const [view, n] = viewRef(rt, i);
   i += n;
   let offset: number | undefined;
@@ -1171,6 +1211,7 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
   let r: number | undefined;
   let ang: number | undefined;
   let replace: string | undefined;
+  let bend = false;
   const nums: number[] = [];
   for (; i < rt.length; i++) {
     const t = rt[i];
@@ -1179,6 +1220,7 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
     else if (isKw(t, REPLACE_W) && rt[i + 1]) replace = rt[++i].s;
     else if (kv && OFFSET_W.has(kv)) offset = toNum(t.s);
     else if (kv && TEXT_W.has(kv)) text = t.s;
+    else if (isKw(t, BEND_W)) bend = true;
     else if (isKw(t, OFFSET_W) && isNumTok(rt[i + 1])) offset = toNum(rt[++i].s);
     else if (isKw(t, TEXT_W) && rt[i + 1]) text = rt[++i].s;
     else if (isKw(t, CENTER_W)) {
@@ -1196,7 +1238,8 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
     if (!c && nums.length >= 2) c = [nums[0], nums[1]];
     if (!c) throw new Error(tr("kóta {0}: zadejte střed kružnice – střed x y (mm modelu v rovině pohledu)", kind === "diameter" ? tr("průměr") : tr("poloměr")));
     if (r === undefined && nums.length === 3) r = nums[2];
-    dim = { kind, view, c, ...(r !== undefined ? { r } : {}), ...(ang !== undefined ? { ang } : {}) };
+    dim = { kind, view, c, ...(r !== undefined ? { r } : {}), ...(ang !== undefined ? { ang } : {}), ...(bend || early ? { bend: true as const } : {}) };
+    if (dim.bend && kind !== "radius") throw new Error(tr("zalomit jde jen kóta poloměru"));
   } else if (kind === "angle") {
     if (nums.length !== 8) throw new Error(tr("kóta úhel: zadejte dvě hrany osmi čísly – x1 y1 x2 y2 x3 y3 x4 y4 (mm modelu v rovině pohledu)"));
     dim = { kind, view, l1: [[nums[0], nums[1]], [nums[2], nums[3]]], l2: [[nums[4], nums[5]], [nums[6], nums[7]]] };
@@ -1218,6 +1261,11 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       const n = toNum(t.s);
       if (!Number.isFinite(n)) throw new Error(tr("výkres upravit: {0} musí být číslo", t.key));
       patch[k] = n;
+    } else if (k === "slide") {
+      // posun-textu=12 (mm listu podél kótovací čáry, kladně vpravo / nahoru), auto = najde si volné místo
+      const n = fold(t.s) === "auto" ? null : toNum(t.s);
+      if (n !== null && !(Number.isFinite(n) && Math.abs(n) <= 500)) throw new Error(tr("výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto"));
+      patch.slide = n;
     } else if (k === "aux") {
       // pomocná=ano|ne (vlna 24, R18): kóta v závorce – jen pomocná odvozená, nikdy funkční / tolerovaná
       const f = fold(t.s);
@@ -1250,6 +1298,15 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       const g = GDT_WORDS[fold(t.s)];
       if (!g) throw new Error(tr("geometrická tolerance: charakteristika {0} – neznámé „{1}“", GDT_CS(), t.s));
       patch.symbol = g;
+    } else if (k === "bend") {
+      const f = fold(t.s);
+      if (!["ano", "ne", "yes", "no", "ja", "nein", "1", "0", "true", "false"].includes(f)) throw new Error(tr("výkres upravit: zalomení=ano|ne (kóta poloměru)"));
+      patch.bend = ["ano", "yes", "ja", "1", "true"].includes(f);
+    } else if (k === "rows") {
+      // řádky="Ø0,05 A / rovnoběžnost 0,02 B" – další řádky rámečku pod prvním; ne = jen jeden řádek
+      const v = t.s.trim();
+      patch.rows = !v || ["ne", "no", "nein"].includes(fold(v)) ? [] : v.split("/").map((x) => gdtRowOf(x.trim().split(/\s+/)));
+      if (patch.rows.length > 2) throw new Error(tr("geometrická tolerance: rámeček má nejvýš tři řádky"));
     } else if (k === "weld") patch.weld = weldOfWords(t.s.trim().split(/\s+/).map((s) => ({ s })));
     else patch[k] = t.s;
   }

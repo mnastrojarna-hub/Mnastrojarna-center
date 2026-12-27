@@ -19,7 +19,7 @@ const tilted = (n: readonly number[]) => n.filter((v) => Math.abs(v) > 1e-4).len
 
 /**
  * Rohy, kde šikmé plochy začínají (souřadnice pohledu, ve kterém jsou vidět jako čára), podle osy pohledu, ve které se mají
- * okótovat. Jedna poloha na plochu – s úhlem ji určuje úplně; přednost má vodorovná, roh na kraji dílu nese celkový rozměr.
+ * okótovat. Jedna poloha na plochu – s úhlem ji určuje úplně (u odvozeného úhlu poloha obou rohů místo úhlu); přednost má vodorovná, roh na kraji dílu nese celkový rozměr.
  */
 export function slantCorners(g: PartGeom, doc: CadDoc, views: readonly { key: string; cam: Cam }[]): { view: string; pts: [Vec2[], Vec2[]] }[] {
   if (doc.kind === "assembly" || doc.kind === "draft") return [];
@@ -27,8 +27,12 @@ export function slantCorners(g: PartGeom, doc: CadDoc, views: readonly { key: st
   if (!n || n > MAX_PLANES) return [];
   const out = new Map<string, [Vec2[], Vec2[]]>();
   try {
-    for (const q of brepRequirements(g, [], g.bbox, featureNames(doc)).reqs) {
+    const reqs = brepRequirements(g, [], g.bbox, featureNames(doc)).reqs;
+    const byLen = reqs.flatMap((q) => q.byLen ?? []);
+    for (const q of reqs) {
       if (!q.id.startsWith("brep:oblpos:") || !q.oblPos?.length) continue;
+      // odvozený úhel (30,96°): plochu určují délky obou rohů, úhel se nekótuje
+      const both = q.oblPos.filter((x) => byLen.some((y) => y.k === x.k && y.o.k === x.o.k && Math.abs(y.c - x.c) < 1e-6 && Math.abs(y.o.c - x.o.c) < 1e-6));
       const cand = q.oblPos.map(({ k, c, o }) => {
         const p: Vec3 = [0, 0, 0];
         p[k] = c;
@@ -36,11 +40,13 @@ export function slantCorners(g: PartGeom, doc: CadDoc, views: readonly { key: st
         const v = views.find((x) => x.key !== "section" && Math.abs(x.cam.d[3 - k - o.k]) > 0.999);
         return v ? { v, p: proj(v.cam, p), axis: (Math.abs(v.cam.x[k]) > 0.999 ? 0 : 1) as 0 | 1 } : null;
       });
-      const c = cand.find((x) => x?.axis === 0) ?? cand.find((x) => x);
-      if (!c) continue;
-      const e = out.get(c.v.key) ?? [[], []];
-      e[c.axis].push(c.p);
-      out.set(c.v.key, e);
+      const one = cand.find((x) => x?.axis === 0) ?? cand.find((x) => x);
+      for (const c of both.length ? cand : [one]) {
+        if (!c) continue;
+        const e = out.get(c.v.key) ?? [[], []];
+        e[c.axis].push(c.p);
+        out.set(c.v.key, e);
+      }
     }
   } catch {
     return [];

@@ -9,6 +9,7 @@ import { boxesOverlap, calloutLines, calloutTexts, symbolsAsGeometry, textBox, t
 import type { DrawingAnnotation, Vec2 } from "./types";
 import { ordinateGeom, spreadOrdinates } from "./drawing-ordinate";
 import { dimTextSize, setDimLook } from "./w27vykres/dim-look";
+import { rowScale } from "./w27vykres/rows-outside";
 import { onEdgeCorridor } from "./w25drw/overall-corridor"; // vlna 25 kolo 11 (drw): místo pro celkové kóty
 
 export type Side = "top" | "bottom" | "left" | "right";
@@ -107,6 +108,8 @@ export class DimLayout {
     for (const x of d.extraViews ?? []) if (x.form === "revolved") this.boxes.push({ x0: x.x, y0: x.y, x1: x.x + x.w, y1: x.y + x.h });
     // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
     for (const p of d.polys) if ((p.layer === "center" || p.layer === "cut") && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
+    // vlna 27: hodnota kóty nepatří na centrovací značku rámu (ISO 5457)
+    this.axes.push([[0, H / 2], [25, H / 2]], [[W - 15, H / 2], [W, H / 2]], [[W / 2, 0], [W / 2, 15]], [[W / 2, H - 15], [W / 2, H]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
   }
 
@@ -143,7 +146,7 @@ export class DimLayout {
     if (!r) return null;
     const A = this.S(req.view, req.a);
     const B = this.S(req.view, req.b);
-    const dist = ROW0 + ROW_STEP * row;
+    const dist = (ROW0 + ROW_STEP * row) * rowScale();
     if (req.dir === "h") {
       if (side !== "top" && side !== "bottom") return null;
       const y = side === "bottom" ? r.y1 + dist : r.y0 - dist;
@@ -211,7 +214,7 @@ export class DimLayout {
     for (const side of req.sides) {
       if ((req.dir === "h") !== (side === "top" || side === "bottom")) continue;
       for (let row = 0; row < MAX_ROWS; row++) {
-        const dist = ROW0 + ROW_STEP * row;
+        const dist = (ROW0 + ROW_STEP * row) * rowScale();
         const rowC = side === "bottom" ? r.y1 + dist : side === "top" ? r.y0 - dist : side === "left" ? r.x0 - dist : r.x1 + dist;
         // bod každé hodnoty nejblíž řadě (nejkratší vynášecí čára)
         const reps = vals.map((x) => x.pts.reduce((m, p) => (Math.abs(this.S(req.view, p)[across] - rowC) < Math.abs(this.S(req.view, m)[across] - rowC) ? p : m)));

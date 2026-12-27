@@ -2891,7 +2891,10 @@ pixely v 3D okně:
   prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. **Úhel určený délkami** (kolo 6,
   R4O1-11) je alternativní úplné okótování: klín – obě souřadnice konců stopy šikmé plochy (výšky obou konců a délka, kde
   začíná) jsou kótami na listu; kužel – Ø obou konců a polohy obou konců (s úhlem kužele stačí poloha jednoho konce – druhý
-  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. Úhel **i** všechny délky zároveň = předurčení:
+  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. **Úhel, nebo délka:** úhel v celých a půl stupních
+  (45°, 7,5°) se kótuje úhlem; vyjde-li mimo (30,96°) a délky rohů jsou okrouhlé (po 0,1 mm), kótujte délky (výšku a délku
+  zkosení), ne dopočtený úhel – Chytré kóty i dokótovat to dělají samy. Drážka a plošky souměrné k ose hřídele = jedna šířka
+  (12) přes osu, ne dvě polohy od okrajů; poloha od okraje jen u nesouměrné. Úhel **i** všechny délky zároveň = předurčení:
   ⚠ \`drawing.dim-chain-closed\` (R18b, PRACOVNÍ) „… – úhel je určen i délkami na listu“ – úhel nebo jednu z délek dejte
   do závorky (\`výkres upravit a7 pomocná=ano\`). Ruční kóta úhlu:
   \`výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4\` (dvě úsečky v mm pohledu, rameno smí ležet na čerchované ose).
@@ -3371,6 +3374,13 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]\` · \`výkres detail A měřítko 5:1\` · \`výkres detail smazat A\` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; \`umístit 330 97 odshora\` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en \`from-top\`, de \`von-oben\`) |
 | \`výkres pohled přední měřítko 1:5\` · \`… měřítko auto\` · \`… posun 10 -5\` · \`výkres pohled horní výřez 0 -40 50 0\` · \`… výřez ne\` · \`výkres pohled řez otočit\` | nastavení jednoho pohledu (vlna 27): vlastní měřítko se napíše k pohledu, posun v mm listu, výřez = dva rohy v mm modelu, řez z druhé strany; en \`drawing view front scale 1:5\`, de \`zeichnung ansicht vorne massstab 1:5\` |
 | \`výkres pohled přední skryté ano\` · \`… skryté ne\` · \`… skryté auto\` · \`výkres pohled vše tečné ne\` | skryté hrany (čárkovaně) a tečné hrany zaoblení (\`tence\` / \`plně\` / \`ne\`) zvlášť pro pohled, \`vše\` = všechny pohledy; en \`drawing view front hidden yes\`, \`tangent thin|full|off\`, de \`zeichnung ansicht vorne verdeckt ja\`, \`tangential dünn|voll|aus\` |
+| \`výkres pohled iso rozložit 100 [osa X|Y|Z|auto]\` · \`výkres pohled iso složit\` | **rozložený pohled sestavy** na listu: díly odsunuté po ose montáže (číslo = velikost mezer v %, 10–400), spojené osou; pozice kusovníku stojí u rozloženého pohledu, jen ty z \`výkres pozice pohled horní 3\` zůstanou jinde; ostatní pohledy jsou složené. Boční kolíky a šrouby vyjedou na svou stranu; en \`explode 100 axis Z\` / \`collapse\`, de \`explodieren 100 achse Z\` / \`zusammensetzen\` |
+| \`výkres kóta oblouk pohled přední střed 80 -110 [r 170] [úhel 75] [odsazení 8]\` | **délka oblouku** ⌒ (rozvinutá, ISO 129-1); střed v mm modelu v rovině pohledu, více oblouků okolo středu rozliší \`r\` nebo \`úhel\`; en \`dimension arc … center … offset …\`, de \`maß bogen … mitte …\` |
+| \`výkres kóta poloměr zalomený pohled přední střed 80 -110 r 170 úhel 75\` · \`výkres upravit a5 zalomení=ano|ne\` | poloměr se zalomenou čárou, když střed leží mimo list; en \`radius jogged\`, \`jog=yes\`, de \`radius geknickt\`, \`knick=ja\` |
+| \`výkres kóty zarovnat a1 a2 a3\` · \`výkres kóty rozestoupit a1 a2 a3 [po 7]\` | délkové kóty jedné strany téhož pohledu: do jedné řady (na čáru nejdál od dílu), nebo řady po stejném rozestupu, menší rozměr blíž k dílu; en \`dimensions align|space … by 7\`, de \`maße ausrichten|verteilen … um 7\` |
+| \`výkres pohled řez šrafy úhel 30 rozteč 4\` · \`… šrafy auto\` | úhel [°, proti hodinám od vodorovné] a rozteč [mm na listu, 0,7–20] šraf jen tohoto řezu, průřezu nebo detailu; ve svařenci a sestavě se sousední díly dál střídají; en \`hatch angle 30 spacing 4\`, de \`schraffur winkel 30 abstand 4\` |
+| \`výkres obláček pohled přední 100 5 140 35 [revize B]\` · \`výkres obláček 20 30 90 60\` (mm listu) · \`výkres obláček na a3\` | **revizní obláček** s trojúhelníkem revize; bez písmene poslední revize listu; en \`cloud … revision B\`, de \`revisionswolke …\` |
+| \`výkres značka tolerance poloha Ø0,2 A B / Ø0,05 A na Ø10\` · \`výkres upravit a5 řádky="Ø0,05 A / kolmost 0,02 A"\` · \`řádky=ne\` | **složený rámeček** (až 3 řádky): řádek bez charakteristiky má společnou značku, s charakteristikou = další rámeček pod sebou; en \`rows=\`, de \`zeilen=\` |
 | \`výkres styl kót\` · \`výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano oddělovač tečka [všechny listy]\` · \`výkres styl kót norma\` | vzhled kót listu (písmo, zakončení, vynášecí čáry, tloušťka, desetinná místa); bez voleb výpis stylu a uložených stylů; en \`drawing dimension style text 5 arrow slash decimals 2\`, de \`zeichnung maßstil schrift 5 pfeil strich stellen 2\` |
 | \`výkres styl kót uložit "Firma" [výchozí]\` · \`použít "Firma"\` · \`výchozí "Firma"|žádný\` · \`smazat "Firma"\` · \`export ["Firma"]\` · \`import "firma.kotstyl.json" [výchozí]\` | firemní styl v Nastavení, výchozí pro nové listy, soubor pro kolegy; v příkazové řádce ho mezi běhy přenese soubor |
 | \`výkres pohled promítnout přední vpravo\` | další základní pohled z daného pohledu podle metody promítání listu (ISO E / A); šikmý směr = pomocný pohled |
@@ -3379,6 +3389,10 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres upravit a3 druh=teoretický|kontrolní|pomocný|běžný místa=2 předpona="4× "\` · \`výkres tolerance a3 -0,1 -0,3\` | druh kóty (rámeček / ovál / závorka), desetinná místa; úchylky se znaménky i +/+ a −/−; horní < dolní = ✗ |
 | \`výkres značka drsnost Ra 1,6 s úběrem způsob "broušeno" směr ⊥ dokola pohled přední v 80 10\` · \`výkres značka tolerance poloha Ø0,1(M) A B(M) C …\` | úplná značka drsnosti a rámeček s Ø, Ⓜ / Ⓛ a až třemi základnami |
 | \`výkres značka svar koutový a5 délka 50 počet 3 rozteč 100 kolem metoda 135 pohled přední v 0 30\` · \`výkres značka hrana -0,3 pohled přední v 80 50\` | svar ISO 2553 a stav hrany ISO 13715 přímo na hranu pohledu |
+| \`výkres značka svar pájený metoda 912 pájka "Ag 156" kolem pohled přední v 0 30\` · \`… svar šikmý pájený …\` | **pájený (lepený) spoj** ISO 2553 (plošný \`=\`, šikmý \`//\`), ve vidličce metoda ISO 4063 / pájka, velikost není povinná; en \`weld brazed|inclined process 912 filler …\`, de \`schweißnaht gelötet|schräg verfahren 912 lot …\` |
+| \`výkres rozmístění vyvážené|nahoře\` | pohledy po celé ploše listu (nové listy tak vznikají samy; měřítko ani ISO pohled se nezmenší; list bez ISO pohledu je vystředěný vždy), nebo vlevo nahoře; en \`placement balanced|top\`, de \`anordnung ausgewogen|oben\` |
+| \`výkres upravit a3 posun-textu=12\` · \`posun-textu=auto\` | hodnota kóty podél čáry [mm listu, kladně vpravo / nahoru]; vlastní kóta sama uhne ose, obrysu a cizímu textu; en \`text-shift=\`, de \`textversatz=\` |
+| (samo při \`výkres kóta\`, \`odsazení=\`, \`kóty zarovnat\`) | rozměr, který list vygeneroval sám, vlastní kóta **nahradí** (po jejím smazání se vrátí); řada kót přes sousední pohled = pohledy se rozestoupí, a když není místo, \`⚠\` řekne přes co leží a co změnit |
 | \`výkres uspořádat\` | pohledy, kóty a značky přes sebe postaví na volná místa; nová značka nebo pohled si volné místo najde i bez příkazu; en \`drawing arrange\`, de \`zeichnung anordnen\` |
 | \`výkres změny\` · \`výkres změny hotovo\` · \`výkres ukázat a3\` · \`výkres najít "Díra 1"\` | co na listu změnila změna modelu (jiná hodnota, nová, zaniklá), místo kóty v modelu a rozměr, který ji řídí, kóty prvku; en \`drawing changes / show / find\`, de \`zeichnung modelländerungen / zeigen / finden\` |
 | \`výkres model "Hřídel" [pohled horní] [měřítko 1:2]\` · \`výkres model smazat "Hřídel"\` | další model na listu: komponenta sestavy nebo otevřená záložka |
@@ -3536,7 +3550,7 @@ výkres stav
 
 Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině pohledu** (y nahoru – rozsahy pohledů ukáže
 \`výkres stav\`), umístění na listu v mm listu od levého dolního rohu. Nové pohledy dostanou písmeno (B, C… – A patří
-řezu A–A) a značky na ně míří jako na ostatní pohledy: \`pohled B v x y\` (pomocný), \`řez B v x y\` (řez lomenou čarou).
+řezu A–A; bez něj ho dostane první vynesený průřez a řez A–A zapnutý později si ho vezme zpět, protokol řekne nové písmeno) a značky na ně míří jako na ostatní pohledy: \`pohled B v x y\` (pomocný), \`řez B v x y\` (řez lomenou čarou).
 
 | Příkaz | Význam |
 | --- | --- |
@@ -3545,7 +3559,7 @@ Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině
 | \`výkres pohled pomocný plocha F7\` · \`výkres pohled pomocný směr 0,5 0 0,87\` | směr podle rovinné plochy (číslo F z \`měřit\`) nebo vektoru k pozorovateli; rodič se vybere sám (pohled, ve kterém je plocha vidět z boku) |
 | \`výkres řez zalomený horní body -70 -10 -20 -10 -20 10 70 10\` | **zalomený řez** (ŘEZ B–B): rovnoběžné úseky spojené skoky; skoky se v řezu nekreslí, šrafy jen v rovinách úseků |
 | \`výkres řez natočený horní body 60 0 0 0 -30 52\` | **natočený řez**: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena – šikmé rameno se otočí do roviny hlavního (příruby, rozteče děr) |
-| \`výkres řez vynesený přední x 50\` · \`… y 20\` · \`… body 50 -20 50 20\` · \`… umístit 330 200\` | **vynesený průřez** (B–B, ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en \`removed\`, de \`herausgezogen\` |
+| \`výkres řez vynesený přední x 50\` · \`… y 20\` · \`… body 50 -20 50 20\` · \`… umístit 330 200\` | **vynesený průřez** (první popsaný řez listu = A–A, další B, C…; ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en \`removed\`, de \`herausgezogen\` |
 | \`výkres řez sklopený přední x 50\` · \`výkres řez smazat S1\` | **sklopený průřez** přímo v pohledu tenkou čarou (jméno S1 se na listu nepíše, slouží ke smazání); en \`revolved\`, de \`umgeklappt\` |
 | \`… otočit\` · \`výkres řez smazat B\` | pohled na řez z druhé strany (šipky obráceně) · smazání |
 | \`výkres řez částečný přední body -25 5 25 5 25 45 -25 45 hloubka 30 křivka\` | **částečný řez**: v oblasti pohledu se odebere materiál do hloubky od přední strany, řezná plocha se šrafuje, hranice tenkou čarou od ruky (\`křivka\` = hladká) · \`výkres řez částečný smazat 1|vše\` |

@@ -1659,6 +1659,11 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("rotation")} ${o.rotation === 1000 ? ["bokem", "sideways", "seitlich"][c.li] : n(o.rotation)}`);
     keys.push("rotation");
   }
+  // vlna 27: nový list pohledy vyváží sám – starší list bez volby zůstane, jak je
+  if (o.balance !== true) {
+    parts.push(["rozmístění nahoře", "placement top", "anordnung oben"][c.li]);
+    if (o.balance === false) keys.push("balance"); // bez volby (starší list) je totéž jako nahoře
+  }
   if (o.isoNote === true) {
     // vlna 26: 3D náhled v menším měřítku s popisem
     const ia = o.isoAt as { x: number; y: number; scale: number } | undefined;

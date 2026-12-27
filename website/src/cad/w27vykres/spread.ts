@@ -34,7 +34,7 @@ const letters = (t: DText): Box => {
 };
 
 /** úsečka × konvexní mnohoúhelník (obdélník, obrys pohledu): kus delší než `m` uvnitř */
-function cuts(p: Vec2, q: Vec2, hull: readonly Vec2[], m = 0.6): boolean {
+export function cuts(p: Vec2, q: Vec2, hull: readonly Vec2[], m = 0.6): boolean {
   let t0 = 0;
   let t1 = 1;
   const d: Vec2 = [q[0] - p[0], q[1] - p[1]];
@@ -59,7 +59,7 @@ function cuts(p: Vec2, q: Vec2, hull: readonly Vec2[], m = 0.6): boolean {
   return (t1 - t0) * Math.hypot(d[0], d[1]) > m;
 }
 /** dva konvexní útvary se překrývají (dělicí osa), dotyk do `gap` mm se nepočítá */
-function clash(A: readonly Vec2[], B: readonly Vec2[], gap = 0.5): boolean {
+export function clash(A: readonly Vec2[], B: readonly Vec2[], gap = 0.5): boolean {
   if (A.length < 3 || B.length < 3) return false;
   for (const [P, Q] of [[A, B], [B, A]])
     for (let i = 0; i < P.length; i++) {
@@ -112,7 +112,7 @@ function shapes(d: Sheet): Shape[] {
   return out;
 }
 const NAMES: Record<string, string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", section: "řez A–A", iso: "ISO pohled" };
-const shapeName = (k: string) => (NAMES[k] ? tr(NAMES[k]) : k.startsWith("detail:") ? tr("detail {0}", k.slice(7)) : k.startsWith("aux:") ? tr("pohled {0}", k.slice(4)) : k.startsWith("cut:") ? tr("řez {0}–{0}", k.slice(4)) : k);
+export const shapeName = (k: string) => (NAMES[k] ? tr(NAMES[k]) : k.startsWith("detail:") ? tr("detail {0}", k.slice(7)) : k.startsWith("aux:") ? tr("pohled {0}", k.slice(4)) : k.startsWith("cut:") ? tr("řez {0}–{0}", k.slice(4)) : k);
 
 /** těla a odkazy značek (jednou při skládání listu – `withAnnotations`) */
 export function markBodies(d: Parameters<typeof annotationGeometry>[0], anns: readonly DrawingAnnotation[]): MarkBody[] {

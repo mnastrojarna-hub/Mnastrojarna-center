@@ -2,7 +2,7 @@
  * Vlna 27 (VM27-07): slova značek výkresu (cs, en, de) → údaje. Stejný zápis berou příkazy `výkres značka …`, `výkres upravit …`
  * i pole v oknech.
  */
-import type { SymbolData, SymbolKind } from "../ext/weld-symbol";
+import { isBraze, type SymbolData, type SymbolKind } from "../ext/weld-symbol";
 import { tr } from "../i18n";
 import type { Lay, RoughSym } from "./kresba";
 import { EDGE_RE } from "./kresba";
@@ -46,6 +46,8 @@ export function roughWordsOf(words: { s: string; key?: string }[]): RoughSym {
 const KIND: Record<string, SymbolKind> = {
   koutovy: "fillet", fillet: "fillet", kehlnaht: "fillet", i: "I", v: "V", y: "Y", x: "X", "½v": "halfV", "1/2v": "halfV", hv: "halfV", "½y": "HY", hy: "HY", k: "K", u: "U", "2u": "UU", j: "J", "2j": "JJ",
   derovy: "plug", plug: "plug", lochnaht: "plug", bodovy: "spot", spot: "spot", punktnaht: "spot",
+  pajeny: "surface", brazed: "surface", soldered: "surface", gelotet: "surface", geloetet: "surface", plosny: "surface", surface: "surface", flachennaht: "surface", flaechennaht: "surface", lepeny: "surface", glued: "surface", geklebt: "surface",
+  sikmy: "inclined", inclined: "inclined", scarf: "inclined", schrag: "inclined", schraeg: "inclined", schragnaht: "inclined",
 };
 /** „koutový a5 délka 50 počet 3 rozteč 100 kolem montážní metoda 135“ → značka svaru ISO 2553 */
 export function weldOfWords(words: { s: string }[]): SymbolData {
@@ -59,7 +61,12 @@ export function weldOfWords(words: { s: string }[]): SymbolData {
     const s = words[i].s;
     const w = fold(s);
     const m = /^([azsØ⌀])(\d+(?:[.,]\d+)?)$/i.exec(s);
-    if (KIND[w]) d.kind = KIND[w];
+    // „pájený šikmý“ i „šikmý pájený“: druh spoje rozhodne slovo šikmý
+    if (KIND[w]) d.kind = KIND[w] === "surface" && d.kind === "inclined" ? "inclined" : KIND[w];
+    else if (["pajka", "filler", "solder", "lot"].includes(w) && words[i + 1]) {
+      d.filler = words[++i].s;
+      if (/^[A-Z][a-z]?$/.test(d.filler) && /^\d{2,3}$/.test(words[i + 1]?.s ?? "")) d.filler += ` ${words[++i].s}`; // Ag 156
+    }
     else if (m) {
       d.size = num(m[2]);
       d.prefix = m[1].replace("⌀", "Ø").replace(/[AZS]/, (c) => c.toLowerCase());
@@ -80,7 +87,7 @@ export function weldOfWords(words: { s: string }[]): SymbolData {
       i++;
     } else throw new Error(tr("svar: neznámé „{0}“ – např. koutový a5 délka 50 počet 3 rozteč 100 kolem montážní metoda 135", s));
   }
-  if (!(d.size > 0)) throw new Error(tr("svar: zadejte velikost, např. a5, z7, s8"));
+  if (!(d.size > 0) && !isBraze(d.kind)) throw new Error(tr("svar: zadejte velikost, např. a5, z7, s8"));
   return d;
 }
 

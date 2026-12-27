@@ -1,30 +1,20 @@
 "use client";
 /** Vzhled kót listu a uložené firemní styly (vlna 27) – totéž co textové `výkres styl kót …`. */
 import { useMemo, useRef, useState } from "react";
-import { annotationGeometry, toSvg, type DrawingResult } from "@/cad/drawing";
+import { toSvg } from "@/cad/drawing";
 import { tr } from "@/cad/i18n";
 import { loadSettings, saveSettings } from "@/cad/settings";
-import type { DrawingAnnotation } from "@/cad/types";
 import { arrowName, cleanDimLook, DIM_LOOK_DEFAULT, DIM_LOOK_RANGE, dimLookFile, dimLookText, lookFieldName, lookKey, readDimLookFile, sameLook, upsertLook, type DimArrow, type DimLook } from "@/cad/w27vykres/dim-look";
 import { withLook } from "@/cad/w27vykres/dim-look-cmd";
+import { lookPreview } from "@/cad/w27vykres/dim-look-preview";
 import { NumField } from "../w25gui18/num-field";
 import { Act, Field, SelWin, Tiles } from "./fields";
 
-const VIEW = { key: "front", px: 12, py: 18, s: 1, x0: 0, y0: 0, w: 46, h: 16 };
-const DIMS = [
-  { id: "a", type: "dim", view: "front", kind: "horizontal", a: [0, 16], b: [46, 16], offset: 11 },
-  { id: "b", type: "dim", view: "front", kind: "vertical", a: [46, 0], b: [46, 16], offset: 13, tolerance: { kind: "sym", v: 0.1 } },
-  { id: "c", type: "dim", view: "front", kind: "diameter", c: [14, 8], r: 4.25, ang: -50, offset: 11 },
-] as unknown as DrawingAnnotation[];
-
-/** náhled kreslený stejným kódem jako list (deska 46 × 16 s dírou Ø8,5) */
+/** náhled kreslený stejným kódem jako list */
 function Preview({ look }: { look: DimLook | undefined }) {
   const html = useMemo(() => {
-    const d = { sheet: { name: "A4", w: 84, h: 52 }, views: [VIEW], scaleValue: 1, dimLook: look ?? null } as unknown as DrawingResult;
-    const g = annotationGeometry(d, DIMS);
-    const c = Array.from({ length: 37 }, (_, i): [number, number] => [26 + 4.25 * Math.cos((i * Math.PI) / 18), 26 + 4.25 * Math.sin((i * Math.PI) / 18)]);
-    const part = [{ layer: "visible" as const, pts: [[12, 18], [58, 18], [58, 34], [12, 34], [12, 18]] as [number, number][] }, { layer: "visible" as const, pts: c }];
-    return toSvg(84, 52, [...part, ...g.polys] as DrawingResult["polys"], g.texts).replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, "<svg$1");
+    const p = lookPreview(look);
+    return toSvg(p.W, p.H, p.polys, p.texts).replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, "<svg$1");
   }, [look]);
   return <div data-dim-look-preview className="cad-dw-nahled" aria-hidden dangerouslySetInnerHTML={{ __html: html }} />;
 }

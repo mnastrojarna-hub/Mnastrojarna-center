@@ -606,13 +606,26 @@ export default {
     when: "Spoj svařence nebo přivařený díl na výkrese.",
     steps: ["Klikněte na hranu, kde se díly svařují.", "Klikněte na místo značky – otevře se okno, kde vyberete druh a rozměry svaru."],
     cmd: "výkres značka svar koutový a5 pohled přední v 40 0",
-    note: "Klik na hotovou značku otevře nastavení znovu.",
+    note: "Klik na hotovou značku otevře nastavení znovu. Pájený spoj: druh Pájený plošný nebo Pájený šikmý, bez velikosti.",
   },
   "drawing-ws/ann-edge": {
     what: "Stav hrany podle ISO 13715: úběr (−), otřep (+) nebo ostrá hrana (±).",
     when: "Hrana, která se liší od obecného předpisu hran v razítku.",
     steps: ["Klikněte na hranu v pohledu.", "Klikněte na místo značky a v okně vyberte hodnotu."],
     cmd: "výkres značka hrana -0,3 pohled přední v 40 0",
+  },
+  "drawing-ws/ann-arclen": {
+    what: "Rozvinutá délka oblouku se značkou oblouku (ISO 129-1).",
+    when: "Ohýbaný plech nebo pás, kde rozhoduje délka po oblouku.",
+    steps: ["Klikněte na oblouk v pohledu.", "Odsazení, toleranci a text upravíte v okně kóty."],
+    cmd: "výkres kóta oblouk pohled přední střed 80 -110",
+    note: "Zpět na poloměr: smažte ji a vložte kótu poloměru.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revizní obláček kolem změněného místa s písmenem revize.",
+    when: "Kolega má na nové revizi hned vidět, co se změnilo.",
+    steps: ["Klikněte jeden roh oblasti.", "Klikněte protější roh.", "Písmeno revize případně změňte v okně."],
+    cmd: "výkres obláček na a3 revize B",
   },
   "drawing-ws/vt-project": {
     what: "Promítne z pohledu další pohled – vlevo, vpravo, nahoru nebo dolů, podle metody promítání listu (E nebo A).",
@@ -641,6 +654,13 @@ export default {
     steps: ["Klikněte na ISO pohled – vloží se na volné místo.", "V okně vyberte natočení obrázkem, otočení, vzhled a měřítko."],
     cmd: "výkres pohled iso směr přední-levý-horní styl stínovaný",
     note: "Natočení jde převzít i z 3D okna.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Rozložený pohled sestavy: díly odsunuté po ose montáže, spojené osou a očíslované podle kusovníku.",
+    when: "Montážní list nebo návod: má být vidět, co kam patří.",
+    steps: ["Klikněte na Rozložený pohled – prostorový pohled se rozloží.", "V okně nastavte mezery, směr a natočení."],
+    cmd: "výkres pohled iso rozložit 100",
+    note: "Ostatní pohledy listu zůstanou složené.",
   },
   "drawing-ws/dw-section": {
     what: "Celý řez A–A středem dílu; čára řezu, šipky a písmeno se označí samy.",
