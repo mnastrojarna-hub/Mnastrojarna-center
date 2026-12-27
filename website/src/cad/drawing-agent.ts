@@ -25,6 +25,7 @@ import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
+import { freeMark, tidyMarks } from "./w27vykres/spread";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
@@ -966,6 +967,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     return res;
   };
+  /** vlna 27: značky, které nový pohled, formát nebo měřítko zakryly, na volné místo (ručně posunuté zůstanou) */
+  const spread = async (): Promise<boolean> => {
+    if (!sheet().annotations.some((a) => ["note", "roughness", "gdt", "datum"].includes(a.type))) return false;
+    const res = await computeSheet();
+    const r = tidyMarks(res, sheet().annotations);
+    if (!r.moved.length) return false;
+    put({ ...sheet(), annotations: r.anns });
+    log.push(tr("ℹ značky přesunuty na volné místo: {0}", r.moved.map((id) => shortId(r.anns.findIndex((a) => a.id === id), r.anns)).join(", ")));
+    return true;
+  };
   /** vlna 26: strojařskost listu ze zpětně čteného PDF do protokolu (řádky) i jako ℹ drawing.score */
   const rate = async () => {
     const [{ scoreLines }, { scoreSheet }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet")];
@@ -1039,11 +1050,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           put({ ...sheet(), options: { ...sheetOptions(sheet()), section: legacy } as unknown as Record<string, unknown> });
           log[log.length - 1] = log[log.length - 1].replace(sectionText(sec), sectionText(legacy));
           await computeSheet();
+          await spread();
           const ax = (["X", "Y", "Z"] as const)[SECTION_AXIS[sec.plane]];
           const text = tr("řez {0} odsazení {1} – dnes pište: výkres řez {0} odsazení {4} (nebo souřadnicí: výkres řez {0} {2}={1}); rovina {2} = {3} těleso míjí, číslo vyloženo postaru jako souřadnice {2} = {1} (zápis před sjednocením znaménka se skicou)", sec.plane, fmtN3L(sec.offset), ax, fmtN3L(sectionCoord(sec)), fmtN3L(legacy.offset));
           return done({ changed: true, open: true, issues: [{ level: "warn", code: "drawing.warning", kind: "section-legacy", text, data: { plane: sec.plane, typed: sec.offset, offset: legacy.offset, coord: sectionCoord(legacy) } }] });
         }
       }
+      await spread();
       return done({ changed: true, open: true });
     }
     case "auto": {
@@ -1580,6 +1593,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       }
       const r = await applyViewsCmd({ doc, sheet, put, compute: computeSheet }, cmd.cmd);
       log.push(...r.log);
+      if (r.changed) await spread();
       return done({ changed: r.changed, open: r.open });
     }
     case "status": {
@@ -1833,7 +1847,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const anns = sheet().annotations;
       const made = makeMark(res, o, anns, cmd.mark, cmd.target, cmd.shift);
       const where = made.where;
-      let ann: DrawingAnnotation = { ...made.ann, by: "agent" };
+      let ann: DrawingAnnotation = { ...(cmd.shift ? made.ann : freeMark(res, anns, made.ann)), by: "agent" };
       if (cmd.mark.type === "note" && !cmd.mark.edge) {
         const v = cmd.mark.text.trim();
         // R2: místní popis = odkaz na geometrii (kóta / popis, bod, hrana, kružnice pohledu); volný bod ani místo na listu ne
@@ -1983,6 +1997,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const p = chk.details?.find((x) => x.label === label);
       const warn = chk.warnings.filter((w) => w.includes(` ${label}`));
       log.push(p ? tr("✓ detail {0} (pohled {1}, střed {2}, {3}, {4}) – na listu x {5}…{6}, y {7}…{8}", label, VIEW_NAME(d.view, o), `[${fmtN(viewToAgent([d.cx, d.cy])[0])}; ${fmtN(viewToAgent([d.cx, d.cy])[1])}]`, detailSize(d), scaleLabel(d.scale), fmtN(p.x), fmtN(p.x + p.w), fmtN(H - (p.y + p.h)), fmtN(H - p.y)) : tr("⚠ detail {0} uložen, ale na listu není: {1}", label, warn.join("; ") || "—"));
+      await spread();
       return done({ changed: true, open: true });
     }
     case "model": {

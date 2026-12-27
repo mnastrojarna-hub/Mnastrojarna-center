@@ -22,10 +22,11 @@ import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 import { dimTextCrossings } from "./drawing-overlaps-dim";
 import { textOverlapTip } from "./w25mcpx/overlap-tip";
+import { spreadHits } from "./w27vykres/spread";
 import { allElementOverlaps } from "./w25pravda18/overlap-all";
 
-export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "mark-dim";
-export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim", "text-ext", "mark-dim"];
+export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "mark-dim" | "view-view" | "dim-view" | "mark-view" | "mark-mark";
+export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim", "text-ext", "mark-dim", "view-view", "dim-view", "mark-view", "mark-mark"];
 /** odkazová čára vede blíž než toto ke kotvě jiné pozice → nejde poznat, ke které komponentě patří [mm listu] */
 export const LEADER_ANCHOR_GAP = 1;
 export type OverlapHit = { kind: OverlapKind; /** obdélník místa na listu [x0, y0, x1, y1] (mm, y dolů) */ at: [number, number, number, number]; /** co se překrývá (číslo pozice, text) */ what: string };
@@ -149,7 +150,7 @@ function symbolGap(t: DText, texts: readonly DText[]): Box | null {
 }
 
 /** Překryvy na hotovém listu (výsledek jádra po `withAnnotations`). */
-export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones">): SheetOverlaps {
+export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">>): SheetOverlaps {
   const hits: OverlapHit[] = [];
   const push = (kind: OverlapKind, at: Box, what: string) => hits.push({ kind, at: at.map((v) => Math.round(v * 10) / 10) as Box, what });
   const balloons = (res.balloons ?? []).filter((b) => b.a && b.r);
@@ -271,6 +272,8 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
       for (const b of balloons) if (segmentHitsCircle(p, q, [b.x, b.y], R(b) - 0.2)) push("balloon-frame", bbox(b), String(b.pos));
     }
   }
+  // ---- pohledy přes sebe, kóta přes cizí pohled, značky přes cokoli (vlna 27, w27vykres/spread.ts)
+  if (res.views || res.marks) hits.push(...spreadHits(res, hits));
   const byKind: Partial<Record<OverlapKind, number>> = {};
   for (const h of hits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1;
   return { total: hits.length, byKind, hits, crossings, balloons: balloons.length };
@@ -296,6 +299,10 @@ export function overlapKindText(k: OverlapKind): string {
     case "text-dim": return tr("text kóty × čára jiné kóty");
     case "text-ext": return tr("text kóty × vlastní vynášecí čára");
     case "mark-dim": return tr("značka × kóta");
+    case "view-view": return tr("pohled × pohled");
+    case "dim-view": return tr("kóta × jiný pohled");
+    case "mark-view": return tr("značka × pohled");
+    case "mark-mark": return tr("značka × značka nebo text");
   }
 }
 
@@ -326,6 +333,8 @@ export function overlapAdvice(o: SheetOverlaps): string {
   if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)"));
   for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
   if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"] || k["text-ext"] || k["mark-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
+  if (k["view-view"] || k["dim-view"]) tips.push(tr("pohledy přes sebe: výkres pohled <klíč> místo=auto, menší měřítko nebo větší formát (výkres auto)"));
+  if (k["mark-view"] || k["mark-mark"]) tips.push(tr("značky na volné místo: výkres uspořádat"));
   return tips.join("; ");
 }
 

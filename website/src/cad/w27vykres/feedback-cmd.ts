@@ -3,7 +3,7 @@
  * značka leží v modelu a který rozměr ji řídí), `výkres najít "Díra 1"` (kóty a značky prvku modelu).
  */
 import type { RawTok } from "../agent-drawing";
-import type { DrawingResult } from "../drawing";
+import type { DrawingOptions, DrawingResult } from "../drawing";
 import { annLabel, dimValue, shortId, resolveAnns } from "../drawing-marks";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../types";
@@ -11,7 +11,7 @@ import { modelDims } from "../w26rodina/model-dims";
 import { changeText } from "./changes";
 import { modelCoords, placeOf } from "./in-model";
 
-export type FeedbackCmd = { k: "feedback"; op: "changes"; done?: true } | { k: "feedback"; op: "show"; ref: string } | { k: "feedback"; op: "find"; name: string };
+export type FeedbackCmd = { k: "feedback"; op: "changes"; done?: true } | { k: "feedback"; op: "show"; ref: string } | { k: "feedback"; op: "find"; name: string } | { k: "feedback"; op: "arrange" };
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
 export function parseFeedback(rt: RawTok[]): FeedbackCmd | null {
@@ -23,6 +23,8 @@ export function parseFeedback(rt: RawTok[]): FeedbackCmd | null {
     if (["hotovo", "videno", "smazat", "done", "seen", "clear", "fertig", "gesehen", "loschen"].includes(fold(rest))) return { k: "feedback", op: "changes", done: true };
     throw new Error(tr("výkres změny · výkres změny hotovo"));
   }
+  // co na listu leží přes sebe, na volné místo (tlačítko Uspořádat)
+  if (["usporadat", "arrange", "anordnen"].includes(w) && !rest) return { k: "feedback", op: "arrange" };
   if (["ukazat", "show", "zeigen"].includes(w)) {
     if (!rest) throw new Error(tr("výkres ukázat <id kóty nebo značky z výkres stav>, např. výkres ukázat a3"));
     return { k: "feedback", op: "show", ref: rest };
@@ -47,12 +49,27 @@ export function drivenBy(doc: CadDoc, views: DrawingResult["views"], a: DrawingA
 export const annsOfFeature = (doc: CadDoc, views: DrawingResult["views"], anns: readonly DrawingAnnotation[], featureId: string): DrawingAnnotation[] => anns.filter((a) => drivenBy(doc, views, a).some((m) => m.featureId === featureId));
 
 export async function applyFeedback(ctx: { doc: CadDoc; sheet: () => DrawingDoc; put: (s: DrawingDoc) => void; compute: () => Promise<DrawingResult> }, cmd: FeedbackCmd): Promise<{ log: string[]; changed: boolean }> {
-  const res = await ctx.compute();
+  let res = await ctx.compute();
   const anns = ctx.sheet().annotations;
   const ref = (id: string) => {
     const i = anns.findIndex((a) => a.id === id);
     return i < 0 ? "" : shortId(i, anns);
   };
+  if (cmd.op === "arrange") {
+    const { arrangeAnns, arrangeViews, overlapsOn } = await import("./arrange");
+    const before = overlapsOn(res, anns).total;
+    const o = ctx.sheet().options as Partial<DrawingOptions>;
+    const views = arrangeViews(res, o);
+    if (views) {
+      ctx.put({ ...ctx.sheet(), options: views as Record<string, unknown> });
+      res = await ctx.compute();
+    }
+    const r = arrangeAnns(res, ctx.sheet().annotations, o, true);
+    if (r.moved.length) ctx.put({ ...ctx.sheet(), annotations: r.anns });
+    const left = overlapsOn(res, ctx.sheet().annotations).total;
+    if (!before && !left && !r.moved.length) return { log: [tr("ℹ na listu se nic nepřekrývá")], changed: false };
+    return { log: [tr("✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}", before, left, [...(views ? [tr("pohledy")] : []), ...r.moved.map(ref)].join(", ") || "0"), ...(left ? [tr("⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)")] : [])], changed: true };
+  }
   if (cmd.op === "changes") {
     const c = ctx.sheet().changes ?? [];
     if (!c.length) return { log: [tr("ℹ změna modelu na listu nic nezměnila (nebo jsou změny vzaté na vědomí)")], changed: false };

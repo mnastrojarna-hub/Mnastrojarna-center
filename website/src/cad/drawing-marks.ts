@@ -733,7 +733,7 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   } else if (p.shift && "at" in a) {
     // posun popisku značky: mm listu (y nahoru) → souřadnice poznámky; drsnost / základna bez odkazu dostane odkaz na původní místo
     const d: Vec2 = [p.shift[0] / scale, -p.shift[1] / scale];
-    const moved = { ...a, at: [a.at[0] + d[0], a.at[1] + d[1]] as Vec2 };
+    const moved = { ...a, at: [a.at[0] + d[0], a.at[1] + d[1]] as Vec2, placed: "user" as const }; // ruční místo: `výkres auto` ani nový pohled značku nepřesune
     a = a.type === "roughness" && !a.leader ? { ...moved, leader: a.at } as DrawingAnnotation : (moved as DrawingAnnotation);
   }
   switch (a.type) {

@@ -536,7 +536,7 @@ export type DrawingAnnotation = { id: string; view: string; /** kóta (vlna 27, 
   | { type: "note"; at: Vec2; leader?: Vec2; text: string; /** vlna 27 (VM27-07): místo textu značka svaru ISO 2553 / stav hrany ISO 13715; `text` = totéž slovy */ weld?: SymbolData; edge?: string }
   | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2; /** vlna 27 (VM27-07): s úběrem / bez úběru materiálu, směr stop, způsob výroby, všechny plochy kolem */ mat?: "remove" | "none"; lay?: "=" | "⊥" | "X" | "M" | "C" | "R" | "P"; proc?: string; around?: boolean; /** −90 = značka na svislé ploše (čte se zprava), vlna 26 */ rot?: -90 }
   | { type: "gdt"; at: Vec2; symbol: GdtSymbol; value: string; datum?: string; leader?: Vec2 }
-  | { type: "datum"; at: Vec2; label: string }
+  | { type: "datum"; at: Vec2; label: string; /** směr od plochy ven (bez = nahoru) a délka odkazu [mm listu] – vlna 27 */ dir?: Vec2; len?: number }
   | { type: "text"; at: Vec2; text: string; size: number }
   /** popis s odkazovou čarou (díry, sražení, zaoblení, roztečná kružnice): šipka v `tip`, koleno v `at`, řádky textu (↧ ⌴ ⌵ se kreslí jako značky); `circle` = osová kružnice; `tol` = tolerance za prvním označením */
   | { type: "callout"; tip: Vec2; at: Vec2; lines: string[]; circle?: { c: Vec2; r: number }; tol?: string; /** značka skupiny děr (souřadnicové kóty s více druhy děr): písmeno `tag` u každé kružnice `tags` */ tag?: string; tags?: { c: Vec2; r: number }[] }

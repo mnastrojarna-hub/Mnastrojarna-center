@@ -5,6 +5,7 @@
  * Čáry dle ISO 128: obrys 0,5 · skryté 0,25 čárkovaně · osy a kóty 0,18 · šrafy 0,18.
  * Výstup: geometrie listu (polys/texts) → SVG, DXF (R12, LTYPE/vrstvy) a PDF (src/cad/pdf.ts).
  */
+import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
 import * as r from "replicad";
@@ -425,6 +426,9 @@ export type DrawingResult = {
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
   isoRect?: { x: number; y: number; w: number; h: number };
+  /** těla značek a pohledy kót (doplní `withAnnotations`) – kontrola překryvů pohledů a značek (w27vykres/spread.ts) */
+  marks?: MarkBody[];
+  dimView?: Record<string, string>;
   /** QR kód odkazu na listu (vlna 25 a15b – cad/drawing-qr.ts): obdélník i s popiskem, verze, moduly, strana kódu [mm] */
   qr?: { x: number; y: number; w: number; h: number; version: number; modules: number; mm: number };
   /**
@@ -2570,7 +2574,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       issues.push({ level: "warn", code: "drawing.warning", kind: "sheet-fit", text: t, data: { scale: scaleLabel(scale), sheet: "A0" } });
     }
   } else {
-    const pick = SHEET_ORDER.find((n) => (bestScale(n) ?? 0) >= 0.5);
+    // vlna 27: A3 v 1:1 má přednost před A4 v 1:2 (jako `výkres auto`) – malý díl uprostřed prázdného listu se špatně čte
+    const pick = (["A4", "A3"] as SheetName[]).find((n) => (bestScale(n) ?? 0) >= 1) ?? SHEET_ORDER.find((n) => (bestScale(n) ?? 0) >= 0.5);
     sheet = pick ?? "A0";
     scale = bestScale(sheet) ?? STANDARD_SCALES[STANDARD_SCALES.length - 1];
   }
@@ -5965,10 +5970,15 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
       }
       case "datum": {
         const at = S(a.view, a.at); // vrchol trojúhelníku na povrchu
-        polys.push({ layer: "dim", fill: true, pts: [at, [at[0] - 1.8, at[1] - 3], [at[0] + 1.8, at[1] - 3], at] });
-        polys.push({ layer: "dim", pts: [[at[0], at[1] - 3], [at[0], at[1] - 10]] });
-        polys.push({ layer: "dim", pts: [[at[0] - 3, at[1] - 16], [at[0] + 3, at[1] - 16], [at[0] + 3, at[1] - 10], [at[0] - 3, at[1] - 10], [at[0] - 3, at[1] - 16]] });
-        texts.push({ x: at[0], y: at[1] - 11.7, s: a.label, size: 3.5, anchor: "middle", bold: true, layer: "text" });
+        const [nx, ny] = a.dir ?? [0, -1];
+        const L = Math.max(6, a.len ?? 10);
+        const P = (n: number, t: number): Vec2 => [at[0] + nx * n - ny * t, at[1] + ny * n + nx * t];
+        // rámeček písmene stojí vždy vodorovně a odkaz končí na jeho kraji
+        const c: Vec2 = P(L + 3 / Math.max(Math.abs(nx), Math.abs(ny)), 0);
+        polys.push({ layer: "dim", fill: true, pts: [at, P(3, -1.8), P(3, 1.8), at] });
+        polys.push({ layer: "dim", pts: [P(3, 0), P(L, 0)] });
+        polys.push({ layer: "dim", pts: [[c[0] - 3, c[1] - 3], [c[0] + 3, c[1] - 3], [c[0] + 3, c[1] + 3], [c[0] - 3, c[1] + 3], [c[0] - 3, c[1] - 3]] });
+        texts.push({ x: c[0], y: c[1] + 1.3, s: a.label, size: 3.5, anchor: "middle", bold: true, layer: "text" });
         break;
       }
       case "text": {
@@ -6115,5 +6125,6 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
     const w = rows.length ? fitTable(d, rows, polys, texts) : null;
     if (w) warnings = [...warnings, w];
   }
-  return { ...d, polys, texts, warnings, svg: toSvg(d.sheet.w, d.sheet.h, polys, texts), dxf: toDxf(d.sheet.h, polys, texts) };
+  const dimView = Object.fromEntries(annotations.flatMap((a) => (a.type === "dim" || a.type === "callout" ? [[a.id, a.view]] : [])));
+  return { ...d, polys, texts, warnings, marks: markBodies(d, annotations), dimView, svg: toSvg(d.sheet.w, d.sheet.h, polys, texts), dxf: toDxf(d.sheet.h, polys, texts) };
 }
