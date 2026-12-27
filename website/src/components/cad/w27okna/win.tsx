@@ -11,6 +11,7 @@ import { freeSpot, freeSpotEnd, type Box } from "@/cad/w27okna/place";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 import { useRootFlag } from "./root-flag";
+import { AlertMark, useAlerts } from "./alerts";
 import { SheetTabs, useSheet } from "./sheet-tabs";
 
 const KEY = "mncad.w27.panels";
@@ -144,7 +145,8 @@ export function WinPanel({
     ref.current?.toggleAttribute("data-mini", v);
     setMiniState(v);
   };
-  const sheet = useSheet({ title: tab ?? title, icon, tone, quiet: end, off: !!dock });
+  const alert = useAlerts(() => ref.current, !!dock);
+  const sheet = useSheet({ title: tab ?? title, icon, tone, alert, quiet: end, off: !!dock });
   const area = () => (ref.current?.offsetParent as HTMLElement | null) ?? null;
   const clamp = (p: Pos): Pos => {
     const a = area();
@@ -296,6 +298,7 @@ export function WinPanel({
       <CadIcon name={icon} tone={tone} className="cad-okno-ikona h-8 w-8 shrink-0" />
       <p className="cad-okno-titul">{title}</p>
       {!mini && extra}
+      {mini && <AlertMark level={alert} />}
       {mini && (
         <button type="button" data-okno-rozbalit onClick={() => expand(true)} title={tr("Rozbalit okno")} aria-label={tr("Rozbalit okno")} className="cad-okno-btn">
           <CadIcon name="chevronDown" className="h-4 w-4" />

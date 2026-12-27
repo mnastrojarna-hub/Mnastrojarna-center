@@ -212,7 +212,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
               <label key={p.key} className="col-span-2 space-y-0.5">
                 <span className="text-[11px] text-[#4a5664]">{p.label}</span>
                 <input type="text" data-weld-field={p.key} value={String(v ?? "")} onChange={(e) => set(p.key, e.target.value)} className={field} />
-                {p.key === "note" && noteBad && <span className="text-[11px] text-[#b91c1c]">{tr("Poznámka nesmí obsahovat oba druhy uvozovek (\" i „“).")}</span>}
+                {p.key === "note" && noteBad && <span data-vystraha="chyba" className="text-[11px] text-[#b91c1c]">{tr("Poznámka nesmí obsahovat oba druhy uvozovek (\" i „“).")}</span>}
               </label>
             );
           })}
@@ -226,7 +226,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
           </p>
         )}
         {msg && (
-          <p data-weld-result={msg.ok ? "ok" : "error"} className={msg.ok ? "rounded bg-[#ecfdf3] px-2 py-1 text-[11.5px] text-[#166534]" : "rounded bg-[#fef2f2] px-2 py-1 text-[11.5px] text-[#b91c1c]"}>
+          <p data-weld-result={msg.ok ? "ok" : "error"} data-vystraha={msg.ok ? undefined : "chyba"} className={msg.ok ? "rounded bg-[#ecfdf3] px-2 py-1 text-[11.5px] text-[#166534]" : "rounded bg-[#fef2f2] px-2 py-1 text-[11.5px] text-[#b91c1c]"}>
             {msg.text}
           </p>
         )}

@@ -312,6 +312,13 @@ async function cube(p, dir) {
         ok(!(await p.locator(`[data-okno-panel="${id}"][data-mini]`).count()) && !k3.out.length, `sbalené okno ${id} se rozbalí a nic nezakryje ${k3.out.join(', ')}`);
         await p.screenshot({ path: `${S}02-okna-rozbaleno.png` });
       }
+      // panel s chybou sbalený do hlavičky má značku; rozbalením je chyba vidět
+      const zn = await p.evaluate(() => [...document.querySelectorAll('.cad-panel[data-mini]')].map((e) => ({ id: e.dataset.oknoPanel, ma: [...e.querySelectorAll('[data-vystraha], [role=alert]')].some((x) => x.textContent.trim()), znacka: !!e.querySelector('[data-okno-znacka]')?.offsetParent })));
+      ok(zn.every((x) => x.ma === x.znacka), `sbalené hlavičky mají značku právě když je uvnitř chyba nebo varování (${JSON.stringify(zn)})`);
+      const m2 = p.locator('.cad-panel:not([data-mini])').first();
+      await m2.evaluate((e) => { const x = document.createElement('p'); x.dataset.vystraha = 'chyba'; x.textContent = 'zkušební chyba'; e.querySelector('.cad-panel-obsah').append(x); e.dispatchEvent(new Event('mncad-okno-sbalit')); }); await p.waitForTimeout(300);
+      ok(await p.locator('.cad-panel[data-mini] [data-okno-znacka="chyba"]').first().isVisible(), 'chyba uvnitř sbaleného panelu je v hlavičce označená'); await p.screenshot({ path: `${S}02-okna-znacka.png` });
+      await p.evaluate(() => document.querySelectorAll('p[data-vystraha]').forEach((x) => x.textContent === 'zkušební chyba' && x.remove()));
       for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all().then((l) => l.reverse())) await x.click();
       await K.escAll(p);
     });
@@ -375,6 +382,34 @@ async function cube(p, dir) {
       ok((await box(p, '[data-command-window]')).height < 190, 'šipkou se zase sbalí');
       await K.escAll(p);
     });
+    // výstraha a tlačítko k ní nesmí zmizet v nízkém okně, na záložce ani ve sbaleném formuláři (brána 52053994531)
+    await step('tel-vystraha', p, async () => {
+      await K.run(p, 'nový díl "Nosník"\nkvádr 100 40 10\nnová sestava "Rám"\nvložit "Nosník" ukotvit\nnová sestava "Hala"\nvložit "Rám" ukotvit\nzáložka "Rám"\nvložit "Nosník" v 0 50 0\nzáložka "Hala"'); await K.escAll(p);
+      const q = await p.evaluate(() => window.mncadTest.screenOfPoint([50, 20, 10]));
+      await p.touchscreen.tap(q.x, q.y); await p.locator('[data-command-window]').waitFor(); await p.waitForTimeout(500);
+      const vidi = () => p.evaluate(() => { const w = document.querySelector('[data-command-window]').getBoundingClientRect(); const v = (s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 20 && r.height >= 14 && r.top >= w.top && r.bottom <= w.bottom + 1 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }; return { nizke: document.querySelector('[data-command-window]').hasAttribute('data-low'), text: v('[data-copy-stale="asm"]'), tlacitko: v('[data-refresh-btn="sub"]'), vyska: Math.round(w.height), poloha: !!document.querySelector('[data-command-window] input')?.offsetParent }; });
+      const v = await vidi();
+      ok(v.nizke && v.text && v.tlacitko && !v.poloha && v.vyska < 300, `nízké okno ukáže „Podsestava je starší“ i Obnovit (${JSON.stringify(v)})`);
+      await p.screenshot({ path: `${S}tel-vystraha.png` });
+      await anywhere(p, 'section'); await p.waitForTimeout(300);
+      ok(await p.locator('.cad-list-zal:visible').filter({ hasText: 'Komponenta' }).locator('[data-okno-znacka="pozor"]').isVisible(), 'schované okno s varováním má na záložce značku');
+      await p.screenshot({ path: `${S}tel-vystraha-zalozka.png` });
+      await p.locator('.cad-list-zal:visible').filter({ hasText: 'Komponenta' }).tap(); await p.waitForTimeout(300);
+      await p.locator('[data-refresh-btn="sub"]').tap(); await p.waitForTimeout(600); await K.idle(p);
+      ok(!(await p.locator('[data-copy-stale]').count()) && !(await p.locator('[data-okno-znacka]:visible').count()), 'Obnovit z nízkého okna zabere a značka zmizí');
+      await K.escAll(p); for (let i = 0; i < 4; i++) { const x = p.locator('.cad-panel:visible [data-panel-head] [aria-label="Zavřít"]').first(); if (!(await x.isVisible().catch(() => false))) break; await x.tap(); await p.waitForTimeout(200); }
+      // formulář s chybou sbalený kvůli klepání do modelu
+      await K.run(p, 'nový díl "Chyba"\nkvádr 30 20 10'); await cmd(p, 'Tvorba', 'box'); await p.waitForTimeout(600);
+      // odebrání úplně mimo těleso: formulář hlásí chybu nebo upozornění
+      const w = p.locator('[data-command-window]'); await w.locator('button').filter({ hasText: /^Odebrat/ }).first().tap(); await K.idle(p);
+      const x = w.locator('input[aria-label="X"]').nth(1); await w.locator('details').filter({ has: p.locator('input[aria-label="X"]') }).last().locator('summary').first().tap();
+      await x.fill('500'); await x.press('Enter'); await K.idle(p); await p.waitForTimeout(1000);
+      const hl = p.locator('[data-form-status] [data-vystraha]').first();
+      ok(await hl.isVisible().catch(() => false), `odebrání mimo těleso formulář ohlásí (${(await p.locator('[data-form-status]').first().innerText()).slice(0, 80)})`);
+      await K.peek(p, true); await p.waitForTimeout(300);
+      ok(!(await x.isVisible()) && (await hl.isVisible().catch(() => false)), 'hlášení zůstane vidět i ve sbaleném formuláři'); await p.screenshot({ path: `${S}tel-vystraha-formular.png` }); await K.peek(p, false);
+      await K.escAll(p);
+    });
     // body dolů: nápověda u prstu je celá vidět a nic nekryje (měření na telefonu)
     await step('tel-mereni', p, async () => {
       await K.run(p, DIL);
@@ -406,13 +441,13 @@ async function cube(p, dir) {
         return { listy: l.map((e) => e.dataset.oknoPanel ?? 'příkaz'), zal: t.map((e) => e.textContent.trim()), on: t.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.textContent.trim()), male: t.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length, ikon: t.filter((e) => e.querySelector('svg, img')).length };
       });
       const vady = []; let hlasek = 0;
-      const hlaska = async () => { for (let i = 0; i < 8; i++) { const q = await p.evaluate(() => { const t = document.querySelector('[data-toast]'); if (!t || getComputedStyle(t).opacity === '0') return null; const r = t.getBoundingClientRect(); const main = t.offsetParent, a = main.getBoundingClientRect(); return [...main.children, ...document.querySelectorAll('.cad-okno')].filter((e) => { if (e === t || e.contains(t) || e.matches('.cad-obraz')) return false; const o = e.getBoundingClientRect(), c = getComputedStyle(e); return o.width && o.width * o.height < 0.6 * a.width * a.height && c.visibility !== 'hidden' && c.opacity !== '0' && r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom; }).map((e) => e.outerHTML.slice(0, 80)); }); if (q) { hlasek++; vady.push(...q); } await p.waitForTimeout(150); } };
+      const hlaska = async () => { for (let i = 0; i < 8; i++) { const q = await p.evaluate(() => { const t = document.querySelector('[data-toast]'); if (!t || getComputedStyle(t).opacity === '0') return null; const r = t.getBoundingClientRect(); const main = t.offsetParent, a = main.getBoundingClientRect(); return [...main.children, ...document.querySelectorAll('.cad-okno')].filter((e) => { if (e === t || e.contains(t) || e.matches('.cad-obraz')) return false; const o = e.getBoundingClientRect(), c = getComputedStyle(e); return o.width && o.width * o.height < 0.6 * a.width * a.height && c.visibility !== 'hidden' && c.opacity !== '0' && r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom; }).map((e) => { const o = e.getBoundingClientRect(); return `„${t.textContent.slice(0, 40)}“ ${[r.left, r.top, r.right, r.bottom].map(Math.round)} × ${e.dataset.oknoPanel ?? [...e.attributes].map((x) => x.name).find((n) => /^data-/.test(n))} ${[o.left, o.top, o.right, o.bottom].map(Math.round)}`; }); }); if (q) { hlasek++; vady.push(...q); } await p.waitForTimeout(150); } };
       await anywhere(p, 'section'); let q = await stav();
       ok(q.listy.join() === 'section' && !q.zal.length, `jediné okno je bez záložek (${JSON.stringify(q)})`);
       await anywhere(p, 'clash'); await hlaska(); await anywhere(p, 'motion'); await hlaska(); await anywhere(p, 'techCond'); await hlaska(); q = await stav();
       ok(q.listy.join() === 'techCond' && q.zal.length === 4 && q.ikon === 4 && q.on.length === 1, `čtyři okna = jeden list a čtyři záložky s ikonou (${JSON.stringify(q)})`);
       ok(!q.male, 'záložky mají aspoň 44 px');
-      ok(hlasek > 0 && !vady.length, `hlášky nekryjí okna ani lišty (${hlasek}× změřeno) ${vady.slice(0, 2).join(' ')}`);
+      ok(hlasek > 0 && !vady.length, `hlášky nekryjí okna ani lišty (${hlasek}× změřeno) ${vady.slice(0, 4).join(' ')}`);
       await p.screenshot({ path: `${S}tel-vic-oken.png` });
       await p.locator('.cad-list-zal:visible').filter({ hasText: 'Řez' }).tap(); await p.waitForTimeout(250);
       ok((await stav()).listy.join() === 'section', 'klepnutí na záložku ukáže její okno');

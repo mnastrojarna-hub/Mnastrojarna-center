@@ -65,7 +65,7 @@ export function MoldPanel({
   const [cool, setCool] = useState<CoolingParams | null>(bbox ? defaultCooling(bbox) : null);
   const pct = custom ?? SHRINKAGE.find((s) => s.id === shrinkId)?.pct ?? 1;
   const dirOk = pullValid(draft);
-  const dirNote = !dirOk ? <p data-mold-dir-invalid className="rounded bg-brand/10 px-2 py-1 text-[11.5px] text-brand-600">{tr("Směr otevírání formy je nulový vektor – opravte ho; dokud není platný, akce se neprovedou.")}</p> : null;
+  const dirNote = !dirOk ? <p data-mold-dir-invalid data-vystraha="chyba" className="rounded bg-brand/10 px-2 py-1 text-[11.5px] text-brand-600">{tr("Směr otevírání formy je nulový vektor – opravte ho; dokud není platný, akce se neprovedou.")}</p> : null;
   const total = draftResult ? draftResult.areas.reduce((a, b) => a + b, 0) || 1 : 1;
   /** směr otevírání formy – stejné pole na kartách Úkosy, Vyhazovače a Chlazení (typovaný vektor nebo odkaz na model) */
   const pullField = (label: string, showMap: boolean) => (

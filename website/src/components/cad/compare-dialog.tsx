@@ -404,12 +404,12 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
           <span data-compare-run>{running ? tr("Porovnávám…") : res ? tr("Porovnat znovu") : tr("Porovnat")}</span>
         </Btn>
         {running && <p className="mt-1 text-[11px] text-[#6b7785]">{tr("Průběh a tlačítko Zrušit jsou dole uprostřed.")}</p>}
-        {err && <p className="mt-1.5 text-[11.5px] leading-snug text-brand" data-compare-error>{err}</p>}
+        {err && <p className="mt-1.5 text-[11.5px] leading-snug text-brand" data-compare-error data-vystraha="chyba">{err}</p>}
 
         {/* výsledky */}
         {res && (
           <div className="mt-3 border-t border-[#e3e8ee] pt-2" data-compare-result data-volume-diff={res.volumeDiff} data-extra={res.balance === null ? "" : (res.balance?.extra ?? res.extra?.volume ?? "")} data-missing={res.balance === null ? "" : (res.balance?.missing ?? res.missing?.volume ?? "")} data-regions={list.length}>
-            {stale && <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11.5px] text-[#8a5a00]">{tr("Model se od porovnání změnil – mapa je skrytá. Porovnejte znovu.")}</p>}
+            {stale && <p data-vystraha="pozor" className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11.5px] text-[#8a5a00]">{tr("Model se od porovnání změnil – mapa je skrytá. Porovnejte znovu.")}</p>}
             <Stat k={tr("Objem modelu")} v={`${cm3(res.model.volume)} cm³`} />
             <Stat k={tr("Objem reference")} v={`${cm3(res.reference.volume)} cm³`} />
             <Stat k={tr("Rozdíl (model − reference)")} v={<span data-compare-diff>{`${cm3(res.volumeDiff)} cm³`}</span>} strong />
@@ -434,7 +434,7 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
               {tr("Zarovnání: {0}", alignText(res))} · {tr("výpočet {0} s", nf(res.ms.total / 1000, 1))}
             </p>
             {res.warnings.map((w, i) => (
-              <p key={i} className="mt-1 rounded bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-[#8a5a00]" data-compare-warning>
+              <p key={i} className="mt-1 rounded bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-[#8a5a00]" data-compare-warning data-vystraha="pozor">
                 {w}
               </p>
             ))}

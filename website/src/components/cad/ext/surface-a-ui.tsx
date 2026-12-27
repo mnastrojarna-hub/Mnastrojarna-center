@@ -149,7 +149,7 @@ export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface, curv 
         </div>
         {surfaceMode === "curvature" && <CurvLegend info={curv?.info} range={curv?.range} soft={curv?.soft} />}
         {busy && <p className="text-[11px] text-[#2563eb]">{tr("Počítám…")}</p>}
-        {err && <p className="text-[11px] text-[#b91c1c]">{err}</p>}
+        {err && <p data-vystraha="chyba" className="text-[11px] text-[#b91c1c]">{err}</p>}
         {res && (
           <div data-surf-result>
             <div className="mb-1 flex flex-wrap gap-1">
@@ -330,7 +330,7 @@ function CvForm({ f, doc, onChange }: ExtFormProps) {
           <span className="text-[11px] text-[#6b7785]">{tr("zjemnění je přesné (stupeň 3, vložení uzlů)")}</span>
         </div>
       </Field>
-      {err && <p className="text-[11.5px] text-[#b91c1c]">{err}</p>}
+      {err && <p data-vystraha="chyba" className="text-[11.5px] text-[#b91c1c]">{err}</p>}
       {info && (
         <>
           <p className="text-[11.5px] text-[#6b7785]" data-cv-info={`${info.nu}x${info.nv}`}>

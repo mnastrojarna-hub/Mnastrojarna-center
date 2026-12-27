@@ -2,7 +2,7 @@
  * Telefon: otevřená okna jsou spodní listy a vidět je jen jeden (OK27-01). Tady se drží jejich pořadí: navrchu je naposledy
  * otevřené nebo přepnuté, ostatní jsou záložky v jeho hlavičce. Po zavření se vrátí předchozí.
  */
-export type Sheet<I = unknown> = { key: string; title: string; icon: string; info?: I; /** okno příkazu */ command: boolean; at: number };
+export type Sheet<I = unknown> = { key: string; title: string; icon: string; info?: I; /** v okně je chyba nebo varování */ alert?: "chyba" | "pozor" | null; /** okno příkazu */ command: boolean; at: number };
 
 export class SheetStack<I = unknown> {
   private n = 0;
@@ -22,7 +22,7 @@ export class SheetStack<I = unknown> {
     this.emit();
   }
   /** nový název (hlavička kolizí se během kontroly mění) – pořadí zůstává */
-  rename(key: string, p: Partial<Pick<Sheet<I>, "title" | "icon" | "info">>) {
+  rename(key: string, p: Partial<Pick<Sheet<I>, "title" | "icon" | "info" | "alert">>) {
     const s = this.map.get(key);
     if (!s || (Object.keys(p) as (keyof typeof p)[]).every((k) => s[k] === p[k])) return;
     this.map.set(key, { ...s, ...p });

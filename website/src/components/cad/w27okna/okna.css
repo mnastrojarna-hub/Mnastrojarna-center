@@ -888,7 +888,15 @@ html[data-cad-vis] [data-soft-toolbar] {
 }
 /* telefon: nízké okno = hlavička a patička, obsah až po rozbalení; hláška stojí nad listem a nápovědě ustoupí */
 @media (max-width: 639px) {
+  .cad-okno[data-low] > .overflow-y-auto:not(:has([data-vystraha], [role="alert"])) {
+    display: none;
+  }
+  /* nízké okno: z obsahu zůstanou jen chyby a varování i s tlačítky, která k nim patří */
   .cad-okno[data-low] > .overflow-y-auto {
+    max-height: 32vh;
+    padding: 8px 12px;
+  }
+  .cad-okno[data-low] > .overflow-y-auto :not([data-vystraha], [role="alert"], :is([data-vystraha], [role="alert"]) *, :has([data-vystraha], [role="alert"])) {
     display: none;
   }
   .cad-hlaska {
@@ -1001,7 +1009,7 @@ html[data-cad-vis] [data-soft-toolbar] {
     font-size: 13px;
     font-weight: 500;
   }
-  .cad-list-zal > span {
+  .cad-list-nazev {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1028,5 +1036,30 @@ html[data-cad-vis] [data-soft-toolbar] {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+}
+html[data-mncad-theme="dark"] .cad-okno-telo [data-bom-notes] {
+  color: #e9b44c;
+}
+/* značka chyby / varování ve sbalené hlavičce a na záložce listu */
+.cad-znacka {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cad-znacka[data-okno-znacka="chyba"] {
+  background: #c92e26;
+}
+/* telefon: při klepání do modelu je formulář sbalený – chyba a varování prvku zůstanou vidět */
+@media (max-width: 639px) {
+  .cad-okno .cad-stav.max-sm\:hidden:has([data-vystraha]) {
+    display: block;
   }
 }

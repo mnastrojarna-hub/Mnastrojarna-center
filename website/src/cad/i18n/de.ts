@@ -15800,6 +15800,8 @@ export const DE: Record<string, string> = {
  "V obrázku „{0}“ není čitelný QR kód – pošlete ostřejší nebo větší snímek (celý kód i s bílým okrajem), nebo přímo odkaz.": "Im Bild „{0}“ ist kein lesbarer QR-Code – senden Sie ein schärferes oder größeres Bild (der ganze Code mit weißem Rand) oder direkt den Link.",
  "V obrázku není čitelný QR kód – vyfoťte ho zblízka, rovně a celý i s bílým okrajem, nebo vložte odkaz.": "Im Bild ist kein lesbarer QR-Code – fotografieren Sie ihn nah, gerade und ganz mit weißem Rand oder fügen Sie den Link ein.",
  "v odkazu": "im Link",
+ "V okně je chyba": "Im Fenster ist ein Fehler",
+ "V okně je upozornění": "Im Fenster ist eine Warnung",
  "v okně programu se objevil dotaz – do cloudu se uloží, až ho člověk potvrdí": "im Programmfenster erschien eine Frage – in die Cloud wird erst nach Bestätigung durch einen Menschen gespeichert",
  "V počítači zabere asi {0} MB, volno je {1}.": "Belegt etwa {0} MB auf dem Computer, frei sind {1}.",
  "V počítači zabere asi {0} MB.": "Belegt etwa {0} MB auf dem Computer.",

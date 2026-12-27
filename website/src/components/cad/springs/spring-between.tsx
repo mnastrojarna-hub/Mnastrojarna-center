@@ -238,12 +238,12 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
           </tbody>
         </table>
         {Object.keys(badFields).length > 0 && (
-          <p data-spring-invalid className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+          <p data-spring-invalid data-vystraha="chyba" className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
             ✗ {tr("Neplatná hodnota v poli {0} – zadejte kladné číslo (u R prázdné = spočtená tuhost). Hodnota se nepoužila.", Object.values(badFields).join(", "))}
           </p>
         )}
         {calc.issues.map((t) => (
-          <p key={t} data-spring-issue className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+          <p key={t} data-spring-issue data-vystraha={calc.bad ? "chyba" : "pozor"} className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
             {calc.bad ? "✗" : "⚠"} {t}
           </p>
         ))}

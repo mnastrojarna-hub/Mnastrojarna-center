@@ -88,7 +88,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
           <summary className="cursor-pointer px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-700/60">{tr("Pružina mezi komponentami")}</summary>
           <div className="mt-2 space-y-2">
           {s && lost.length > 0 && (
-            <p className="rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11.5px] text-[#912018]" data-asm-spring-state data-asm-spring-lost={lost.length}>
+            <p className="rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11.5px] text-[#912018]" data-asm-spring-state data-asm-spring-lost={lost.length} data-vystraha="chyba">
               ✗ {tr("Ztracená dosedací plocha – délka a síla pružiny se nekontrolují:")}
               {lost.map((t) => (
                 <span key={t} className="block">
@@ -99,7 +99,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
             </p>
           )}
           {s && !lost.length && (
-            <p className="text-[11.5px] text-[#4a5563]" data-asm-spring-state>
+            <p className="text-[11.5px] text-[#4a5563]" data-asm-spring-state data-vystraha={state?.level === "error" ? "chyba" : state?.level === "warn" ? "pozor" : undefined}>
               {state?.level === "error" ? "✗" : state?.level === "warn" ? "⚠" : "✓"} {tr("délka {0} mm", fmt(s.length ?? s.free, 3))} · L0 {fmt(s.free, 3)}
               {solidOf(c) !== undefined ? ` · Ln ${fmt(solidOf(c)!, 3)}` : ""}
               {s.rate !== undefined && s.length !== undefined ? ` · F ${fmt(s.rate * (s.free - s.length), 1)} N` : ""}

@@ -5377,7 +5377,7 @@ export function CadApp() {
                 {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={fmtResultText(v, prefs)} strong={i === 0 && measureSel.length === 2} />)}
                 {measureRes && !measureOk && (
                   // model (nebo sestava) se od měření změnil – staré hodnoty se neukazují jako platné
-                  <div data-measure-stale className="mt-1 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
+                  <div data-measure-stale data-vystraha="pozor" className="mt-1 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
                     {tr("Neplatí – model se od měření změnil.")}
                     <button type="button" data-measure-recheck onClick={() => void runMeasure(measureSel)} className="mt-1 block w-full rounded border border-[#cfd6de] bg-white py-0.5 text-[12px] text-[#26303b] hover:bg-[#f3f6f9]">
                       {tr("Změřit znovu")}
@@ -5684,11 +5684,11 @@ export function CadApp() {
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
-                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
+                    <p data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
+                    <p data-form-warning data-vystraha="pozor" className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
                   ) : formUnknown && formLast?.ok === false ? (
-                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
+                    <p data-form-last data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}

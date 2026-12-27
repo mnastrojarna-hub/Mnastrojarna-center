@@ -76,7 +76,7 @@ export function DfmPanel({ doc, prefs, onPrefs, onPick, onClose }: { doc: CadDoc
         {err && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}
         {empty && <p className="mt-2 text-[12px] text-[#5b6776]">{tr("Díl nemá žádné těleso.")}</p>}
         {(stale || err) && !busy && (
-          <div className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px]">
+          <div data-vystraha="pozor" className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px]">
             {stale && <p className="mb-1">{tr("Díl se od kontroly změnil.")}</p>}
             <Btn onClick={() => void run()} className="w-full">{tr("Zkontrolovat znovu")}</Btn>
           </div>

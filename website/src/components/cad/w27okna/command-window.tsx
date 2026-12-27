@@ -9,6 +9,7 @@ import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 import { useRootFlag } from "./root-flag";
+import { useAlerts } from "./alerts";
 import { SheetTabs, useSheet } from "./sheet-tabs";
 import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 
@@ -44,9 +45,9 @@ export function CommandWindow({ sheet: tab, onClose, className, children, over, 
   useEffect(() => {
     if (expand) setLow(false);
   }, [expand]);
-  const sheet = useSheet({ ...tab, command: true });
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
+  const sheet = useSheet({ ...tab, command: true, alert: useAlerts(win) });
   useSheetInset(win);
   useRootFlag("data-cad-okno", !pos);
   useRootFlag("data-cad-okno-nad", !pos && !!over);

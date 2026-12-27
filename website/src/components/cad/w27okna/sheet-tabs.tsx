@@ -3,13 +3,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { tr } from "@/cad/i18n";
 import { SheetStack } from "@/cad/w27okna/sheet-stack";
+import { AlertMark, type AlertLevel } from "./alerts";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 
 const stack = new SheetStack<Tone>();
 const empty = stack.get();
 
 /** Přihlásí okno mezi listy. Vrací, jestli je na telefonu zakryté jiným, a klíč pro záložky. */
-export function useSheet(s: { title: string; icon: string; tone: Tone; command?: boolean; quiet?: boolean; off?: boolean }) {
+export function useSheet(s: { title: string; icon: string; tone: Tone; alert?: AlertLevel; command?: boolean; quiet?: boolean; off?: boolean }) {
   const key = useId();
   const view = useSyncExternalStore(stack.subscribe, stack.get, () => empty);
   useLayoutEffect(() => {
@@ -18,7 +19,7 @@ export function useSheet(s: { title: string; icon: string; tone: Tone; command?:
     return () => stack.close(key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, !!s.off]);
-  useLayoutEffect(() => stack.rename(key, { title: s.title, icon: s.icon, info: s.tone }), [key, s.title, s.icon, s.tone]);
+  useLayoutEffect(() => stack.rename(key, { title: s.title, icon: s.icon, info: s.tone, alert: s.alert }), [key, s.title, s.icon, s.tone, s.alert]);
   // zakryté může být až přihlášené okno: skryté hned při vzniku by si nestihlo najít místo
   return { key, covered: !s.off && view.top !== key && view.all.some((x) => x.key === key), many: view.all.length > 1 };
 }
@@ -40,7 +41,8 @@ export function SheetTabs({ current }: { current: string }) {
       {all.map((s) => (
         <button key={s.key} ref={s.key === current ? on : undefined} type="button" role="tab" aria-selected={s.key === current} onClick={() => stack.show(s.key)} className="cad-list-zal">
           <CadIcon name={s.icon as CadIconName} tone={s.info} className="h-7 w-7 shrink-0" />
-          <span>{s.title}</span>
+          <span className="cad-list-nazev">{s.title}</span>
+          {s.key !== current && <AlertMark level={s.alert ?? null} />}
         </button>
       ))}
     </div>

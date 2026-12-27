@@ -142,7 +142,7 @@ export function FacePatternPanel({ doc, faces: picked, onSelect, onClose }: { do
         {u && (
           <>
             <FaceResult u={u} />
-            {u.warnings.map((w) => <p key={w} className="rounded bg-amber-50 px-2 py-1 text-[12px] text-amber-900">{w}</p>)}
+            {u.warnings.map((w) => <p key={w} data-vystraha="pozor" className="rounded bg-amber-50 px-2 py-1 text-[12px] text-amber-900">{w}</p>)}
             {u.notes.map((w) => <p key={w} className="text-[11.5px] text-[#5b6776]">{w}</p>)}
             <Btn primary className="w-full" onClick={() => setOpen(true)}><span data-face-open>{tr("Rozvin ve velkém a výstupy")}</span></Btn>
           </>

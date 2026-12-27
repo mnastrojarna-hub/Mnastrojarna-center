@@ -99,6 +99,7 @@ export function ClashPanel({
     <FloatPanel winId="clash" tab={tr("Kolize")} title={unread && valid ? tr("Kolize: neúplná kontrola ({0}) · {1}", coverageText(stats), n ? countsText(counts!) : tr("zatím bez průniku")) : clashTitleClasses(state, n, counts)} icon="clash" tone={(state === "ok" && !unread) || (state === "clash" && !faults) ? "tool" : "cut"} width={312} onClose={onClose}>
       <div
         data-clash-panel
+        data-vystraha={state === "clash" && faults ? "chyba" : unread && valid ? "pozor" : undefined}
         data-clash-state={state}
         data-clash-doc={docKey}
         data-clash-name={doc.name}
@@ -196,7 +197,7 @@ export function ClashPanel({
         )}
         {!valid && (
           <>
-            <p data-clash-note className="mb-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
+            <p data-clash-note data-vystraha="pozor" className="mb-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
               {clashNote(state)}
             </p>
             {state === "stale" && entry && (

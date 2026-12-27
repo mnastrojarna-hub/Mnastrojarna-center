@@ -187,3 +187,18 @@ describe("označení oken", () => {
     expect(n).toBeGreaterThan(14);
   });
 });
+
+describe("výstrahy ve sbaleném okně", () => {
+  it("hlášení chyby a varování v oknech nesou značku, podle které zůstanou vidět", () => {
+    const root = join(process.cwd(), "src/components/cad");
+    const files = ["asm-panel", "asm-supply", "asm-spring-props", "clash-panel", "motion-panel", "compare-dialog", "dfm-panel", "mold-panel", "tech-panel", "asm-weld-dialog", "mass-fields", "springs/spring-between", "ext/surface-a-ui", "w27rozvin/face-panel"];
+    const bad: string[] = [];
+    for (const f of files) {
+      const src = readFileSync(join(root, `${f}.tsx`), "utf8");
+      // odstavec nebo rámeček výstražné barvy (ne tlačítko, ne štítek v řádku)
+      for (const m of src.matchAll(/<(?:p|div)\b[^\n]*?className="[^"]*(?:bg-brand\/10|bg-amber-50|bg-\[#(?:fff8e6|fff4e5|fef2f2)\])[^"]*"[^\n]*/g))
+        if (!/data-vystraha|role="alert"|data-part-drawings-plan/.test(m[0])) bad.push(`${f}: ${m[0].slice(0, 110)}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
