@@ -68,6 +68,7 @@ Stupně: **A** = nová stavba okna (hlavička, volby obrázkem, velká pole, st�
 | Výstupy, zakázka, reference, stav cloudu | řada souborů, Soubor | `outputs-panel.tsx`, `w26menu/job-panel.tsx`, `reference-panel.tsx`, `w26-cloud.tsx` | C |
 | Průběh výpočtu a exportu | dole uprostřed | `compute-chip.tsx`, `run-chip.tsx` | C, ustoupí oknu příkazu |
 | Verze programu | stavový řádek | `w25gui18/version-badge.tsx` | C |
+| Nastavení pohledu, řezu, detailu, ISO, kóty, tolerance, drsnosti, svaru a dalších značek | klik na výkrese | `w27vykres/view-win.tsx`, `ann-win.tsx`, `tol-edit.tsx` | A – na počítači v levém sloupci, na telefonu společný spodní list |
 | Pole kóty a poznámky na výkrese, volba měřítka | Výkres | `drawing-workspace.tsx`, `drawing-views-panel.tsx` | C |
 | Hladiny a text ve 2D výkrese | 2D | `draft/draft-panels.tsx`, `draft/ui-annot.tsx` | C |
 | Opravit měřítko, PDF, Převést výkres, Skica do 3D, Tabulka (2D) | 2D, karta Výkres | `draft/w27vykres2d/win2d.tsx` | B – společný základ okna |

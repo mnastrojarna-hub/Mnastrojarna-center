@@ -83,7 +83,7 @@ export function useNarrow(): boolean {
 export function SelWin({ title, icon, onClose, children, data, narrow }: { title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; data: string; narrow: boolean }) {
   if (narrow)
     return (
-      <WinPanel title={title} icon={icon} onClose={onClose}>
+      <WinPanel winId="drawing-sel" title={title} icon={icon} onClose={onClose}>
         <div data-dw-win={data}>{children}</div>
       </WinPanel>
     );
