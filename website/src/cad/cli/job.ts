@@ -22,7 +22,10 @@ import { pairStoreIn } from "../w26pohyb/pair-store";
 import { freeMemoryMB } from "../w26pohyb/mem-start";
 import { KERNEL_ID } from "../w25step19/exact-cache";
 import { journalIn, type Journal } from "../w27hlaseni31/journal";
+import { memoryFailure } from "../w25step19/kernel-memory";
+import { renewal } from "../w27hlaseni31/kernel-renew";
 import { MotionEstimate } from "../w27hlaseni31/motion-resume";
+import { MotionLog, motionStateText, refineName } from "../w27hlaseni31/motion-state";
 import type { StatsStore } from "../w27hlaseni31/part-stats";
 import type { KernelShapeStats } from "../export-verify";
 import { attachAgentState } from "../engine/agent-state";
@@ -103,7 +106,7 @@ export type JobInit = {
   /** vlna 26 (A8): svazek pro pomocná vlákna s dalšími CAD jádry a limit `--max-mem`, do kterého se mají vejít */
   entry?: string;
   maxMemMB?: number;
-  /** jen testy (`MNCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> */
+  /** jen testy (`MNCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> | pohyb:<poloha> (jádru dojde paměť) */
   fault?: string;
   /**
    * sdílená paměť s hlídačem: [0] = velikost haldy WASM v MB, zapisuje ji háček `WebAssembly.Memory.prototype.grow`
@@ -500,7 +503,7 @@ function hostFonts(): Pick<EngineHost, "fonts" | "textFont"> {
 
 /* ───────────────────────── vlákno ───────────────────────── */
 
-type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief; /** hotové části výpočtu v nynější výstupní složce (vlna 27) */ journal: { now: Journal | null } };
+type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief; /** hotové části výpočtu v nynější výstupní složce (vlna 27) */ journal: { now: Journal | null }; /** průběh pohybové studie běhu */ motion?: MotionLog; /** jádro spadlo – běh končí */ crashed?: boolean };
 
 function post(m: FromJob, transfer?: ArrayBuffer[]) {
   parentPort!.postMessage(m, transfer);
@@ -564,8 +567,32 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const journal = req.out.kind === "dir" && !req.recompute ? journalIn(req.out.dir, `${KERNEL_ID}|${st.init.version}`) : null;
   st.journal.now = journal;
   const estimate = new MotionEstimate();
+  const log = new MotionLog(journal, (cid) => ws.present()?.components?.find((c) => c.id === cid)?.name ?? cid);
+  st.motion = log;
+  let refined = 0;
+  let refine = { ms: 0, maxMs: Infinity };
+  let warned = false;
+  /** co zůstalo z výpočtu, který minule nedoběhl – jednou, než pohyb začne */
+  const recall = (): string | null => {
+    if (warned) return null;
+    warned = true;
+    const b = log.before();
+    return b ? `ℹ ${tr("minulý výpočet pohybu v této složce nedoběhl – hotovo: {0}. Hotové výsledky se převezmou, počítá se zbytek", motionStateText(b))}` : null;
+  };
+  host.motionRefine = (p) => {
+    const now = Date.now();
+    log.refine(p, now);
+    refine = p;
+    if (now - refined < 1000) return;
+    refined = now;
+    post({ t: "progress", id, op: "asm:motion", index: p.k, total: p.n + 1, name: refineName(p) });
+  };
   host.motionStep = (k, n, clash) => {
-    const note = clash ? estimate.step(k, n, Date.now(), { rssMB: Math.round(process.memoryUsage().rss / 1048576), freeMB: freeMemoryMB(), maxMB: st.init.maxMemMB ?? 0 }) : null;
+    const old = recall();
+    log.step(k, n, Date.now());
+    const est = clash ? estimate.step(k, n, Date.now(), { rssMB: Math.round(process.memoryUsage().rss / 1048576), freeMB: freeMemoryMB(), maxMB: st.init.maxMemMB ?? 0, kernelMB: Math.round(wasmHeapMB()), renewMB: renewal.limitMB, refineMs: refine.ms, refineMaxMs: refine.maxMs }) : null;
+    const note = [old, est].filter(Boolean).join("\n");
+    if (st.init.fault === `pohyb:${k}`) st.transport.inject({ fatal: true, error: memoryFailure(new Error("out of memory: test"), 4083)!.message });
     post({ t: "progress", id, op: "asm:motion", index: k, total: n + 1, name: tr("poloha pohybu"), ...(note ? { note } : {}) });
   };
   if (journal && req.out.kind === "dir") host.pairs = pairStoreIn(req.out.dir, journal, st.init.version); // vlna 26 (N22-03): hotové dvojice kolizí přežijí ukončený běh
@@ -604,13 +631,14 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
   const relief = st.relief; // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
   // vlna 26 N20-06: kontrolní body pro `--continue` (stav před chybným řádkem)
-  const cont = snap && req.out.kind === "dir" ? await runPoints(req, ws, rb, req.out.dir) : null;
+  const cont = snap && req.out.kind === "dir" ? await runPoints(req, ws, rb, req.out.dir, () => !!st.crashed) : null;
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
       applyFault(st, "op");
     },
     opEnd(line, op, ms, cur) {
+      if (op.startsWith("asm")) log.end(st.crashed);
       const files = writtenList();
       const mem = memorySample();
       relief.afterOp(mem.heapMB, op, mem.jsMB);
@@ -678,7 +706,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   }
 }
 
-async function runPoints(req: JobRequest, ws: MemoryWorkspace, rb: ReportBuilder, dir: string) {
+async function runPoints(req: JobRequest, ws: MemoryWorkspace, rb: ReportBuilder, dir: string, crashed: () => boolean) {
   const { RunPoints, firstErrorLine } = await import("../w26pohyb/continue-run");
   const { clearPoint, savePoint } = await import("../w26pohyb/continue-store");
   const text = req.cont?.text ?? req.script;
@@ -689,15 +717,27 @@ async function runPoints(req: JobRequest, ws: MemoryWorkspace, rb: ReportBuilder
     req.cont && req.resume ? { line: req.cont.line, next: req.cont.next, state: req.resume } : undefined,
   );
   let saved = Date.now();
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  // dlouhý běh: bod i pro případ, že proces někdo ukončí (limit, kód 137)
+  const save = () => {
+    clearTimeout(wait);
+    wait = undefined;
+    saved = Date.now();
+    const at = firstErrorLine(rb.entries, rb.stopped);
+    void points.finish(at ?? Infinity).then((p) => p && savePoint(dir, text, p, at));
+  };
   return {
     opEnd(line: number | null, cur?: { doc: CadDoc; tab: string | null; hold?: boolean }) {
+      // po pádu jádra zůstane bod před řádkem, na kterém spadlo (řádek není hotový ani chybný)
+      if (crashed()) return;
       points.opEnd(line, cur);
-      if (Date.now() - saved < 5000) return;
-      saved = Date.now();
-      // dlouhý běh: bod i pro případ, že proces někdo ukončí (limit, kód 137)
-      void points.finish(Infinity).then((p) => p && savePoint(dir, text, p, null));
+      if (Date.now() - saved >= 5000) return save();
+      // rychlé řádky před dlouhým výpočtem: bod se uloží i během něj
+      wait ??= setTimeout(save, 5000).unref();
     },
     async done() {
+      clearTimeout(wait);
+      if (crashed()) return;
       const at = firstErrorLine(rb.entries, rb.stopped);
       const p = await points.finish(at);
       if (p) savePoint(dir, text, p, at);
@@ -835,6 +875,8 @@ export async function jobMain(): Promise<void> {
   const shims = installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version, shareStore: init.shareStore });
   installHostAssets(shims);
   installWasmGrowHook(init.memSab);
+  const early = Number(process.env.MNCAD_KERNEL_RENEW_MB); // mez obnovy jádra jen pro zkoušky
+  renewal.configure(init.maxMemMB ?? 0, early > 0 ? early : undefined);
   const relief = memRelief(); // vlna 26 (AU26-05): i před převodem a kontrolou souboru, nejen mezi operacemi
   const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), openFile: fsSource, restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
   // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MNCAD_CACHE)
@@ -853,7 +895,12 @@ export async function jobMain(): Promise<void> {
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`
   // – požadavky do ukončení vlákna hned skončí chybou pádu)
-  kernel.onRestart((_reason, raw) => post({ t: "fatal", error: loading ? loadError(raw, init.wasm) : raw }));
+  kernel.onRestart((_reason, raw) => {
+    st.crashed = true;
+    st.motion?.end(true);
+    st.journal.now?.flush();
+    post({ t: "fatal", error: loading ? loadError(raw, init.wasm) : raw });
+  });
   // kolo 14 (integrace, souhra stab × cad-cli): nezachycená výjimka vlákna – Node vlákno neukončí hned, stihne poslat další
   // zprávy (konec rozpracované operace, další řádky) a hlídač, který pád uzavírá až na `exit`, pak hlásil pád na L-.
   // Pád se proto ohlásí zprávou na TÉMŽE kanálu hned v okamžiku výjimky (za všemi zprávami poslanými před ní, před všemi

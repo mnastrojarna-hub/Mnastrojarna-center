@@ -13,6 +13,7 @@ import { startRunDoc, type RunDocStart } from "../runs";
 import { asmHooks, coded, say, sayCoded, sayKv, type OpHandler } from "./util";
 import { sha256Hex } from "../host";
 import { motionUiLabel } from "../../asm-agent-motion-ui";
+import { storedClearance } from "../../w27hlaseni31/clearance-store";
 import { resumeClashes } from "../../w27hlaseni31/motion-resume";
 
 export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
@@ -30,9 +31,11 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   // vlna 27: kolize pohybu po polohách z výstupní složky (přerušený běh pokračuje) a průběh výpočtu
   const taken = { seeded: 0 };
   if (ctx.host.pairs) Object.assign(env, resumeClashes(ctx.host.kernel, ctx.host.pairs, taken));
+  if (ctx.host.pairs?.clearance && env.clearance) env.clearance = storedClearance(env.clearance, ctx.host.pairs.clearance, taken);
+  if (ctx.host.motionRefine) env.onMotionRefine = ctx.host.motionRefine;
   if (ctx.host.motionStep) env.onMotionStep = ctx.host.motionStep;
   const res = await applyAsmCmd(r.doc, op.cmd, env);
-  if (taken.seeded) coded(ctx, "clash.resumed", { args: [taken.seeded], text: tr("kolize: {0} dvojic převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek", taken.seeded) });
+  if (taken.seeded) coded(ctx, "clash.resumed", { args: [taken.seeded], text: tr("kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek", taken.seeded) });
   let st: RunDocStart | null = null;
   if (res.newTab) {
     if (res.linkedAsm) [r.doc, r.changed] = [res.linkedAsm, true];

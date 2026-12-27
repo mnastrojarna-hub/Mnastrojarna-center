@@ -64,7 +64,7 @@ export function resumeClashes(kernel: Pick<KernelApi, "interference" | "clashDet
   };
 }
 
-export type EstimateInput = { rssMB: number; freeMB: number; maxMB: number };
+export type EstimateInput = { rssMB: number; freeMB: number; maxMB: number; /** halda jádra a mez, nad kterou se jádro vymění (w27hlaseni31/kernel-renew.ts) */ kernelMB?: number; renewMB?: number; /** čas kontroly mezi polohami dosud a její mez [ms] – nad mezí už nepřibývá */ refineMs?: number; refineMaxMs?: number };
 /** nejdřív po tolika polohách a po tolika ms */
 const FROM = 4;
 const AFTER_MS = 15_000;
@@ -76,20 +76,25 @@ const dur = (s: number) => (s < 90 ? tr("{0} s", Math.round(s)) : s < 5400 ? tr(
 export class MotionEstimate {
   private t0 = 0;
   private rss0 = 0;
+  private ref0 = 0;
   private k0 = -1;
   private said = false;
   private warned = false;
   /** hotová poloha `k` z `n` (0…n); null = není co říct */
   step(k: number, n: number, now: number, m: EstimateInput): string | null {
     if (this.k0 < 0 || k < this.k0) {
-      [this.t0, this.rss0, this.k0, this.said, this.warned] = [now, m.rssMB, k, false, false];
+      [this.t0, this.rss0, this.ref0, this.k0, this.said, this.warned] = [now, m.rssMB, m.refineMs ?? 0, k, false, false];
       return null;
     }
     const did = k - this.k0;
     const rest = n - k;
     if (did < FROM || rest <= 0 || now - this.t0 < AFTER_MS) return null;
-    const restS = (((now - this.t0) / did) * rest) / 1000;
-    const end = Math.round(m.rssMB + (Math.max(0, m.rssMB - this.rss0) / did) * rest);
+    const ref = Math.max(0, (m.refineMs ?? 0) - this.ref0);
+    const refRest = Math.min((ref / did) * rest, Math.max(0, (m.refineMaxMs ?? Infinity) - (m.refineMs ?? 0)));
+    const restS = (((now - this.t0 - ref) / did) * rest + refRest) / 1000;
+    // halda jádra roste nejvýš k mezi výměny jádra
+    const cap = m.kernelMB !== undefined && m.renewMB ? m.rssMB + Math.max(0, m.renewMB - m.kernelMB) : Infinity;
+    const end = Math.round(Math.min(cap, m.rssMB + (Math.max(0, m.rssMB - this.rss0) / did) * rest));
     const can = Math.min(m.maxMB > 0 ? m.maxMB : Infinity, m.rssMB + m.freeMB);
     const tight = end > can * 0.9;
     if (this.said && (!tight || this.warned)) return null;
@@ -97,7 +102,8 @@ export class MotionEstimate {
     this.said = true;
     this.warned = tight;
     const head = tr("pohyb s kolizemi: hotovo {0} z {1} poloh, zbývá asi {2}; paměť běhu {3} MB, na konci asi {4} MB", k + 1, n + 1, dur(restS), Math.round(m.rssMB), end);
+    const kernel = m.kernelMB !== undefined && m.renewMB ? `; ${tr("jádro CAD má z toho {0} MB (jeho strop 4096 MB je pevný, --max-mem ho nezvýší; od {1} MB se samo obnoví)", m.kernelMB, m.renewMB)}` : "";
     const keep = tr("hotové dvojice se průběžně ukládají do výstupní složky – po přerušení pusťte stejný příkaz se stejným --out, pokračuje, kde skončil");
-    return tight ? `⚠ ${head}; ${tr("k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina \"A\" \"B\")", Math.round(can))}; ${keep}` : `ℹ ${head}; ${keep}`;
+    return tight ? `⚠ ${head}${kernel}; ${tr("k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina \"A\" \"B\")", Math.round(can))}; ${keep}` : `ℹ ${head}${kernel}; ${keep}`;
   }
 }

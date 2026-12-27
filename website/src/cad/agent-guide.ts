@@ -1660,9 +1660,12 @@ po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen 
 vstupní soubor (\`data.source\` = \`import\`), ne prvek stromu.
 **Přerušený dlouhý výpočet pokračuje** (vlna 27): kolize pohybu po polohách a kontrola dílů velké sestavy (platnost před exportem,
 zpětné načtení STEP) se průběžně zapisují do výstupní složky (\`.mncad-prubeh.jsonl\`). Po zabití, \`--timeout\` nebo \`--max-mem\`
-pusťte stejný příkaz se stejným \`--out\`: hotové se převezme (ℹ \`clash.resumed\`) a výsledek je stejný jako bez přerušení;
+pusťte stejný příkaz se stejným \`--out\` (nebo \`--continue\`, začne spadlým řádkem): hotové polohy i prokázané a
+neprokázané úseky mezi polohami se převezmou (ℹ \`clash.resumed\`) a výsledek je stejný jako bez přerušení;
 i jemnější kroky převezmou společné polohy. Změněný díl a jiná verze programu se počítají znovu, \`mncad overit\` nepřebírá nic.
-Dlouhý pohyb s kolizemi po prvních polohách sám vypíše odhad času a paměti (i bez \`--progress\`).
+Další běh nejdřív řekne, kde minulý skončil (polohy, úseky, neprokázané dvojice s časy). Dlouhý pohyb s kolizemi po prvních
+polohách sám vypíše odhad času a paměti (i bez \`--progress\`). Strop 4096 MB jádra CAD je pevný a \`--max-mem\` (paměť celého
+procesu) ho nezvýší; při dlouhé kontrole se jádro před ním samo obnoví, výsledek se nemění.
 
 ### Rozviny stáčených tvarů a ploch (\`rozvin …\`, EN \`develop …\`, DE \`abwickeln …\`)
 
@@ -4927,7 +4930,7 @@ dráhou z jádra (těleso B ∪ hranoly ploch B – nůž 1 mm přes kolík Ø2 
 se kontrolovalo: \` kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; …)\` / \` spojitě jen částečně: …
 nepotvrzeno v N úsecích (od kroku …; dotyk bez objemu v poloze …) – tam jen v polohách\` (⚠ \`clash.uncertain\`) / \` kontrolováno
 jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno\` (ℹ \`clash.discrete\`, po \`pohyb kolize
-diskrétně\`). Díl klouzající po ploše (dotyk bez objemu) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
+diskrétně\`). Díl klouzající po ploše (dotyk bez objemu, i deska s dírami po desce s dírami) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
 „nepotvrzeno“. Neřešitelné kroky se nekontrolují ani se přes ně nedokazuje spojitost. Počet takových kroků vypíšou \`clash.invalid\` a \`clear.invalid\`. Strojový řádek \`= … motion …\` končí \`clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
 clash.maxstep=5mm [clash.unproven=N] [clash.between=1 first.between=17.5]\`.
 **Sledovaná vůle** (\`MotionStudy.clearance\`): \`pohyb vůle "Střižník" "Vodítko" min 0,05\` (další dvojice dalším příkazem; EN

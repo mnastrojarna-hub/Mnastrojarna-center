@@ -890,10 +890,10 @@ export function cachedBody(key: string): Shape | null {
  * Zapomene díly v mezipaměti (nová instance jádra ve stejném vlákně – `kernel-ops.ts` `resetKernel`). Tělesa se nemažou:
  * patří staré, možná spadlé instanci OCCT.
  */
-export function clearPartCache(): void {
+export function clearPartCache(keepKnown = false): void {
   cache.clear();
   building.clear();
-  known.clear();
+  if (!keepKnown) known.clear();
   cacheBytes = 0;
   budget = PART_BUDGET;
   heapAtFlush = 0;

@@ -156,6 +156,8 @@ export type AsmEnv = {
   onFacesTruncated?: (key: string, limit: number) => void;
   /** průběh výpočtu pohybové studie (krok k z n) */
   onMotionStep?: (k: number, n: number, clash: boolean) => void;
+  /** průběh kontroly mezi polohami (vlna 27) */
+  onMotionRefine?: (p: import("./motion-clearance").RefineProgress) => void;
   /** výsledky pohybové studie podle dokumentu: úložiště pracovního prostoru a klíč dokumentu, se kterým prostředí pracuje (cad/motion-cache.ts) */
   motion?: MotionSlot;
   /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */

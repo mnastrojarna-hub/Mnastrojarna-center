@@ -41,6 +41,7 @@ export function pairStoreIn(dir: string, journal?: Journal, version = ""): PairS
             journal.add("p:", fresh);
           },
           classes: { load: () => journal.load<unknown>("c:"), append: (v: Record<string, unknown>) => journal.add("c:", v) },
+          clearance: { load: () => journal.load<unknown>("v:"), append: (v: Record<string, unknown>) => journal.add("v:", v, false) },
         }
       : {}),
     save(fresh) {

@@ -47,7 +47,7 @@ export function kernelMemoryText(raw: string, heapMB: number): string {
   const head = heap
     ? tr("out of memory – jádru CAD došla paměť (halda {0} MB z {1} MB); nejde o vadu topologie modelu", heap, WASM_MAX_MB)
     : tr("out of memory – jádru CAD došla paměť; nejde o vadu topologie modelu");
-  const what = tr("Exportujte po podsestavách nebo dílech (otevřít podsestavu / díl a `export step` v něm), zavřete ostatní dokumenty a opakujte; limit procesu hlídá `--max-mem`.");
+  const what = tr("Exportujte po podsestavách nebo dílech (otevřít podsestavu / díl a `export step` v něm), zavřete ostatní dokumenty a opakujte. Strop jádra je pevný (32bitová WebAssembly) – `--max-mem` hlídá paměť celého procesu a nezvýší ho.");
   return `${head}. ${what} (${raw.slice(0, 100)})`;
 }
 

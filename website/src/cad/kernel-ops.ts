@@ -45,7 +45,9 @@ import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
 import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
-import { memoryFailure } from "./w25step19/kernel-memory";
+import { kernelHeapMB, memoryFailure } from "./w25step19/kernel-memory";
+import { gcFunction } from "./w25gui18/mem-relief";
+import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
@@ -93,14 +95,21 @@ function init() {
  * mohl znovu spadnout). Web Worker to nepotřebuje – nová instance je nový worker s novými moduly.
  */
 export function resetKernel(): void {
-  ready = null;
   body = null;
+  bodyDoc = null;
+  lostBody = false;
   fatal = null;
-  clearBuildCache();
-  clearPartCache();
   clearInterferenceCache();
   clearClashDetailCache();
   clearClearanceCache();
+  dropInstance();
+}
+
+/** zapomene instanci OCCT a všechno, co drží její tvary; spočtené výsledky (čísla) zůstávají */
+function dropInstance(keepKnown = false): void {
+  ready = null;
+  clearBuildCache();
+  clearPartCache(keepKnown);
   clearProcessCache();
   clearDrawingModels();
   freeGeoms.clear();
@@ -109,6 +118,27 @@ export function resetKernel(): void {
   } catch {
     /* reference staré instance OCCT */
   }
+}
+
+/** dokument posledního postaveného tělesa `body`; po výměně jádra se těleso postaví znovu, až ho něco bude potřebovat */
+let bodyDoc: CadDoc | null = null;
+let lostBody = false;
+/** právě obsluhované požadavky */
+let active = 0;
+/** operace, které těleso `body` nečtou */
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process"]);
+
+/** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
+async function renewKernel(): Promise<void> {
+  lostBody ||= !!body;
+  body = null;
+  dropInstance(true);
+  r.setOC(null as never);
+  renewal.done();
+  // stará halda se uvolní až úklidem V8 – dřív, než poroste nová
+  await new Promise<void>((ok) => setTimeout(ok, 0));
+  gcFunction()?.();
+  await new Promise<void>((ok) => setTimeout(ok, 0));
 }
 
 /** Kontext řešení odkazů nad posledním postaveným tělesem a aktuálním dokumentem. */
@@ -136,8 +166,16 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
+  active++;
   try {
+    if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
+    const own = (m as { doc?: CadDoc }).doc;
+    if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
+    else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
+      lostBody = false;
+      body = (await buildDoc(bodyDoc)).body;
+    }
     asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
@@ -597,6 +635,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
   } finally {
+    active--;
     offStep?.();
   }
 }

@@ -11,7 +11,7 @@ import path from "node:path";
 export const JOURNAL_FILE = ".mncad-prubeh.jsonl";
 /** po kolika ms se nasbírané výsledky zapíší */
 const FLUSH_MS = 2000;
-/** větší soubor se začne psát znovu (stará data jiných sestav) */
+/** víc se do souboru nepřipisuje */
 const MAX_BYTES = 128 * 1048576;
 
 const mark = (stamp: string, body: string) => createHash("sha256").update(`${stamp}|${body}`).digest("hex").slice(0, 16);
@@ -19,7 +19,8 @@ const mark = (stamp: string, body: string) => createHash("sha256").update(`${sta
 export type Journal = {
   /** výsledky dřívějších běhů s daným začátkem klíče (klíč bez něj) */
   load<T>(prefix: string): Record<string, T>;
-  add(prefix: string, values: Record<string, unknown>): void;
+  /** `keep: false` = hodnoty se v tomto běhu znovu nečtou (nedrží se v paměti) */
+  add(prefix: string, values: Record<string, unknown>, keep?: boolean): void;
   flush(): void;
 };
 
@@ -30,14 +31,16 @@ export function journalIn(dir: string, stamp: string, now: () => number = Date.n
   let fresh = false;
   let wait: string[] = [];
   let last = now();
+  let size = 0;
   const read = (): Map<string, unknown> => {
     if (all) return all;
     all = new Map();
     try {
-      const size = fs.statSync(file).size;
-      const lines = size > MAX_BYTES ? [] : fs.readFileSync(file, "utf8").split("\n");
+      size = fs.statSync(file).size;
+      const lines = size > 2 * MAX_BYTES ? [] : fs.readFileSync(file, "utf8").split("\n");
       if (lines[0] !== head) {
         fresh = true;
+        size = 0;
         return all;
       }
       for (const l of lines.slice(1)) {
@@ -56,6 +59,8 @@ export function journalIn(dir: string, stamp: string, now: () => number = Date.n
     if (!wait.length) return;
     const text = wait.join("");
     wait = [];
+    size += text.length;
+    if (size > MAX_BYTES) return; // plný soubor zůstane, další výsledky se příště spočítají znovu
     try {
       fs.mkdirSync(dir, { recursive: true });
       if (fresh) fs.writeFileSync(file, `${head}\n`);
@@ -72,10 +77,10 @@ export function journalIn(dir: string, stamp: string, now: () => number = Date.n
       for (const [k, v] of read()) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v as T;
       return out;
     },
-    add(prefix, values) {
+    add(prefix, values, keep = true) {
       const m = read();
       for (const [k, v] of Object.entries(values)) {
-        m.set(prefix + k, v);
+        if (keep) m.set(prefix + k, v);
         const body = JSON.stringify([prefix + k, v]);
         wait.push(`${mark(stamp, body)} ${body}\n`);
       }

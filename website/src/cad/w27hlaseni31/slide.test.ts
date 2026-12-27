@@ -56,6 +56,16 @@ describe("klouzání v sestavě (jádro)", async () => {
     const r = await go([...PARTS, ...GUIDE("Pouzdro"), 'pohyb motor lineární vazba "Z" -20..-50 tam a zpět', "pohyb kroky 13 čas 2 kolize"]);
     expect([r.codes.has("clash.uncertain"), r.codes.has("clash.real")]).toEqual([false, false]);
   }, 120_000);
+  it("desky s dírami klouzající po sobě: spojitě bez průniku; čep napříč pohybu deska dál najde", async () => {
+    const plates = ['nový díl "Deska"', "kvádr 200 120 20", "díra 9 skrz v 30 60 20", "díra 9 skrz v 100 60 20", 'nový díl "Vozík"', "kvádr 60 60 15", "díra 5 skrz v 10 10 15", "díra M6 průchozí v 45 45 15", 'nový díl "Kolík"', "válec 10 40"];
+    const asm = (y: number) => ['nová sestava "S"', 'vložit "Deska" ukotvit', 'vložit "Vozík" v 0 30 20', `vložit "Kolík" ukotvit v 100 ${y} 20.5`, 'sestava vazba vzdálenost "Vozík" -X "Deska" -X 0 název "Z"', 'pohyb motor lineární vazba "Z" 0..-140 tam a zpět', "pohyb kroky 7 čas 2 kolize"];
+    const free = await go([...plates, ...asm(110)]);
+    expect([free.codes.has("clash.uncertain"), free.codes.has("clash.real")]).toEqual([false, false]);
+    expect(free.text).toMatch(/kontrolováno spojitě i mezi polohami/);
+    // kolík v cestě mezi polohami
+    const hit = await go([...plates, ...asm(60)]);
+    expect(hit.codes.has("clash.real")).toBe(true);
+  }, 120_000);
   it("otáčení hladkého čepu v dotyku: spojitě bez průniku", async () => {
     const r = await go([...PARTS, ...GUIDE("Pouzdro").slice(0, 3), 'sestava vazba závěs "Čep" Ø20 -Z "Pouzdro" Ø20 -Z', "pohyb motor rotační vazba 1 0..360", "pohyb kroky 5 čas 2 kolize"]);
     expect([r.codes.has("clash.uncertain"), r.codes.has("clash.real")]).toEqual([false, false]);

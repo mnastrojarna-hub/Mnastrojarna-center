@@ -352,6 +352,9 @@ export function stepTravel(a: Record<string, Placement>, b: Record<string, Place
 
 /* ───────────────────────── kontrola ───────────────────────── */
 
+/** kontrola mezi polohami: úsek končící polohou `k` z `n`, počty úseků dosud a neprokázané úseky */
+export type RefineProgress = { k: number; n: number; refined: number; proven: number; unproven: number; contacts: number; open: readonly OpenSeg[]; /** čas zjemňování dosud a nejvýš celkem [ms] (∞ = bez časové meze) */ ms: number; maxMs: number };
+
 export type ClearanceOptions = {
   /** kontrolovat kolize spojitě mezi polohami (studie s kolizemi) */
   collisions: boolean;
@@ -368,6 +371,8 @@ export type ClearanceOptions = {
   resume?: ClearanceExt;
   /** N22-04: kolize mezi polohami jen mezi těmito komponentami (null = všechny) */
   group?: ReadonlySet<string> | null;
+  /** průběh zjemňování (vlna 27) – volá se při každém zkoumaném úseku */
+  onProgress?: (p: RefineProgress) => void;
   /** Q-P1: předběžný test obálek před přesnou vzdáleností (výchozí zapnutý; vypnutí jen pro porovnání v testech) */
   prefilter?: boolean;
 };
@@ -393,6 +398,8 @@ export type ClearanceTracker = {
   step(row: MotionStep, prev: MotionStep | null, poseAt?: PoseAt): Promise<void>;
   /** výsledek studie s poli `clearance`, `sweep`, `between` */
   finish<R extends MotionResult>(res: R): R & ClearanceExt;
+  /** číslo poslední polohy (průběh) */
+  total?(n: number): void;
 };
 
 /**
@@ -430,6 +437,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const hitLimits = () => {
     info.limits = { depth: depthMax, budget: budget0, ...(auto ? { auto: true as const } : {}), ...(timeUp ? { time: timeMs / 1000 } : {}) };
   };
+  let lastK = o.steps ?? study.steps;
   const comps = (doc.components ?? []).filter((c) => !c.hidden);
   /** pružiny mění tvar s polohou – spojitě se nekontrolují (jen v polohách), sledovat je jako dvojici vůle lze */
   const springs = new Set(comps.filter((c) => c.spring).map((c) => c.id));
@@ -800,6 +808,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
    */
   const interval = async (s0: Sample, s1: Sample, list: { a: string; b: string; cc: boolean; clr: boolean }[], poseAt: PoseAt | undefined, depth: number, k0: number, k1: number): Promise<void> => {
     if (!list.length || o.cancel?.()) return;
+    o.onProgress?.({ k: k1, n: lastK, refined: info.refined, proven: info.bounded + info.swept + info.covered, unproven: info.unproven, contacts: info.contacts, open: info.open ?? [], ms: refineMs + Date.now() - refineT0, maxMs: timeMs + SLIDE_MS });
     const cut = (x: { a: string; b: string; clr: boolean }) => (x.clr && !moving ? Infinity : x.clr ? reach : 1e-6);
     // mezipoloha (jednou pro úsek): mez posunu přes ni (pohyb tam a zpět v úseku), přímost posuvu
     let mid: Sample | null | undefined;
@@ -851,12 +860,15 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       const m = getMid();
       let slid: "ok" | "pass" | null = null;
       let late = false; // chyběl čas na mezipolohu – neurčeno kvůli limitu, ne kvůli dotyku
-      if (touching && !x.clr) {
+      if (touching) {
         const mm = m ?? (poseAt && slideLeft() ? freeMid(s0, s1, poseAt) : null);
         late = !mm && !!poseAt;
         if (mm || !poseAt) slid = await slide(s0, s1, mm, x.a, x.b, true);
         if (slid === "ok") {
           info.swept++;
+          // sledovaná dvojice: menší vůle než 0 na kraji úseku už být nemůže
+          const p = x.clr && limit !== null && limit > 0 ? pairs.get(pk) : undefined;
+          if (p) addBelowBetween(p, [k0, k1]);
           continue;
         }
       }
@@ -1082,6 +1094,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   };
 
   return {
+    total: (n) => void (lastK = n),
     async step(row, prev, poseAt) {
       if (o.cancel?.() || row.status === "invalid") return;
       if (prev?.status === "invalid") prev = null;
@@ -1197,6 +1210,7 @@ export async function clearancePost<R extends MotionResult>(res: R, tracker: Cle
   const steps = res.steps;
   const checked = steps.filter((s) => s.clashes !== undefined || !res.collisionsChecked);
   let prev: MotionStep | null = null;
+  tracker.total?.(steps[steps.length - 1]?.i ?? 0);
   for (const s of checked.length ? checked : steps) {
     const p = prev;
     const inside = p ? steps.filter((x) => x.t > p.t && x.t < s.t) : [];

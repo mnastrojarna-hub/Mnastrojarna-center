@@ -26,4 +26,11 @@ hotové dvojice se průběžně ukládají do výstupní složky – po přeruš
 k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina "A" "B")	about {0} MB is available, the run may not finish: run one computation at a time, or only a group of parts (motion group "A" "B")
 pohyb s kolizemi: hotovo {0} z {1} poloh, zbývá asi {2}; paměť běhu {3} MB, na konci asi {4} MB	motion with clashes: {0} of {1} positions done, about {2} left; run memory {3} MB, about {4} MB at the end
 poloha pohybu	motion position
-kolize: {0} dvojic převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek	clashes: {0} pairs taken from an earlier run in this output folder – only the rest was computed
+kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek	clashes: {0} results taken from an earlier run in this output folder – only the rest was computed
+ (poslední dokončený: L{0} {1})	 (last completed: L{0} {1})
+jádro CAD má z toho {0} MB (jeho strop 4096 MB je pevný, --max-mem ho nezvýší; od {1} MB se samo obnoví)	the CAD kernel takes {0} MB of it (its 4096 MB ceiling is fixed, --max-mem does not raise it; from {1} MB it renews itself)
+jádro CAD spadlo – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3}, nebo celým skriptem s --continue (stejný --out); hotové části výpočtu zůstaly ve výstupní složce; nic nepředávej, výstupy běhu nejsou hotové	the CAD kernel crashed – session saved after line {0}: continue with script lines {1}–{2} using --resume {3}, or with the whole script and --continue (same --out); finished parts of the computation stayed in the output folder; hand nothing over, the run outputs are not finished
+kontrola mezi polohami po polohu {0} z {1}: prokázáno {2} úseků, neprokázáno {3}, kolizí mezi polohami {4}	check between positions up to position {0} of {1}: {2} sections proven, {3} unproven, {4} clashes between positions
+kontrola mezi polohami: {0} mezipoloh, neprokázaných úseků {1}	check between positions: {0} intermediate positions, {1} unproven sections
+minulý výpočet pohybu v této složce nedoběhl – hotovo: {0}. Hotové výsledky se převezmou, počítá se zbytek	the previous motion computation in this folder did not finish – done: {0}. Finished results are reused, only the rest is computed
+polohy {0} z {1}	positions {0} of {1}

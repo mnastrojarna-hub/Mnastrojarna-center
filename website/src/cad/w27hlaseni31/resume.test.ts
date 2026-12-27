@@ -2,9 +2,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearInterferenceCache } from "../asm-kernel";
 import { clashRulesScript } from "../agent-clash";
+import { clearClearanceCache } from "../clearance-kernel";
+import type { ClrReq } from "../clearance-types";
 import { clearClashDetailCache } from "../clash-detail";
 import { ruleActive } from "../clash-rules";
 import type { EngineHost } from "../engine/host";
@@ -20,6 +22,8 @@ import { pairStoreIn } from "../w26pohyb/pair-store";
 import { withAsmWorkers } from "../w26vykon/asm-jobs";
 import { JOURNAL_FILE, journalIn } from "./journal";
 import { MotionEstimate } from "./motion-resume";
+import { KernelRenewal, renewal } from "./kernel-renew";
+import { MotionLog, motionStateText } from "./motion-state";
 import { windowSteps } from "./rule-window";
 
 let dir = "";
@@ -56,6 +60,32 @@ describe("průběžný zápis", () => {
   });
 });
 
+describe("obnova jádra a stav pohybu", () => {
+  it("jádro se vymění až nad mezí a po dalším růstu, ne pořád dokola", () => {
+    const r = new KernelRenewal(400);
+    r.configure(0);
+    expect([r.due(500), r.due(2300), r.due(2500)]).toEqual([false, false, true]);
+    r.done();
+    // díly samy zaberou víc než mez
+    expect([r.due(2600), r.due(2900), r.due(3010)]).toEqual([false, false, true]);
+    r.configure(2048);
+    expect(r.limitMB).toBeLessThan(1000);
+  });
+  it("po pádu zůstanou polohy, úseky a neprokázané dvojice s časy; po doběhnutí nic", () => {
+    const names: Record<string, string> = { a: "Vozík", b: "Deska" };
+    const j = journalIn(dir, "v");
+    const log = new MotionLog(j, (id) => names[id]);
+    log.step(400, 400, 0);
+    const open = [0.1, 0.2].map((t) => ({ a: "a", b: "b", k0: 1, k1: 2, t0: t, t1: t + 0.05, p0: 1, p1: 2, why: "depth" as const }));
+    log.refine({ k: 31, n: 400, refined: 90, proven: 60, unproven: 2, contacts: 0, open, ms: 1, maxMs: 2 }, 100);
+    log.end(true);
+    const text = motionStateText(new MotionLog(journalIn(dir, "v"), String).before()!);
+    expect(text).toBe("polohy 401 z 401; kontrola mezi polohami po polohu 31 z 400: prokázáno 60 úseků, neprokázáno 2, kolizí mezi polohami 0 – Vozík × Deska: 2 (t 0,1–0,25 s)");
+    log.end();
+    expect(new MotionLog(journalIn(dir, "v"), String).before()).toBeNull();
+  });
+});
+
 describe("odhad pohybu", () => {
   const mem = (rssMB: number, freeMB = 8000) => ({ rssMB, freeMB, maxMB: 4096 });
   it("řekne čas a paměť jednou; krátký výpočet nic; málo paměti varuje", () => {
@@ -83,13 +113,14 @@ const go = async (lines: string[], o: Partial<EngineHost> = {}) => {
   clearInterferenceCache();
   clearClashDetailCache();
   const k = (await realKernel()) as unknown as KernelApi;
-  const calls = { detail: 0 };
-  const kernel = { ...k, clashDetail: (...a: Parameters<KernelApi["clashDetail"]>) => ((calls.detail += a[1].length), k.clashDetail(...a)) } as KernelApi;
+  clearClearanceCache();
+  const calls = { detail: 0, clr: 0 };
+  const kernel = { ...k, clashDetail: (...a: Parameters<KernelApi["clashDetail"]>) => ((calls.detail += a[1].length), k.clashDetail(...a)), clearance: (q: ClrReq) => ((calls.clr += (q.dist?.length ?? 0) + (q.sweep?.length ?? 0)), k.clearance(q)) } as KernelApi;
   const ws = new MemoryWorkspace();
   const r = await runScript(ws, lines.join("\n"), { ...hostOf(kernel), ...o });
   expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
   const kv = r.entries.filter((e) => /motion steps=/.test(e.text)).at(-1)!.text;
-  return { r, ws, calls, kv, taken: Number(/(\d+) dvojic převzato/.exec(r.entries.find((e) => e.code === "clash.resumed")?.text ?? "")?.[1] ?? 0), txt: formatConsole(r) };
+  return { r, ws, calls, kv, taken: Number(/(\d+) výsledků převzato/.exec(r.entries.find((e) => e.code === "clash.resumed")?.text ?? "")?.[1] ?? 0), txt: formatConsole(r) };
 };
 const store = () => pairStoreIn(dir, journalIn(dir, "v", () => Number.MAX_SAFE_INTEGER), "v");
 
@@ -124,6 +155,43 @@ describe("pohyb s kolizemi (jádro)", () => {
     expect(full.calls.detail).toBe(0);
     expect(full.kv).toBe(plain.kv);
   }, 180_000);
+
+  it("kontrola mezi polohami: převezme se i s neprokázanými úseky, jádro znovu nepočítá nic", async () => {
+    // jezdec nad deskou s vůlí 0,4 se natáčí a posouvá – úseky se půlí, část zůstane neprokázaná
+    const run = [...LINES.slice(0, 5), "nová sestava \"S\"", 'vložit "Deska" ukotvit', 'vložit "Jezdec" v 30 0 20.4', 'sestava vazba vzdálenost "Jezdec" -Y "Deska" -Y 0 název "Z"', 'pohyb motor lineární vazba "Z" 0..240', 'pohyb vůle "Jezdec" "Deska" min 0,5', "pohyb vůle zjemnit hloubka 3 mezipolohy 40", "pohyb kroky 12 kolize"];
+    const plain = await go(run);
+    expect(plain.calls.clr).toBeGreaterThan(12);
+    const seen: number[] = [];
+    const first = await go(run, { pairs: pairStoreIn(dir, tick(), "v"), motionRefine: (p) => void seen.push(p.k) });
+    expect(first.kv).toBe(plain.kv);
+    expect(new Set(seen).size).toBeGreaterThanOrEqual(12);
+    const again = await go(run, { pairs: store() });
+    expect(again.kv).toBe(plain.kv);
+    expect(again.calls.clr).toBe(0);
+    expect(again.r.entries.filter((e) => e.level === "warn").map((e) => e.text)).toEqual(plain.r.entries.filter((e) => e.level === "warn").map((e) => e.text));
+  }, 180_000);
+
+  it("výměna jádra uprostřed studie výsledek nezmění a postavený díl zůstane k dispozici", async () => {
+    const run = [...LINES, 'pohyb vůle "Jezdec" "Deska"', "pohyb kroky 24 kolize"];
+    const plain = await go(run);
+    const n = renewal.count;
+    const heap = vi.spyOn(renewal, "due").mockImplementation(() => true);
+    try {
+      const often = await go(run);
+      expect(renewal.count).toBeGreaterThan(n + 5);
+      expect(often.kv).toBe(plain.kv);
+      expect(often.r.entries.filter((e) => e.level === "warn").map((e) => e.text)).toEqual(plain.r.entries.filter((e) => e.level === "warn").map((e) => e.text));
+      // těleso posledního dílu se po výměně jádra postaví znovu
+      const k = await realKernel();
+      const box = { ...emptyDoc("K"), features: [{ id: "f1", name: "Kvádr", type: "box", size: [10, 20, 30], position: [0, 0, 0], centered: false, mode: "new" }] } as unknown as CadDoc;
+      await k.build(box);
+      const area = await k.face(0);
+      await k.interference(often.ws.present());
+      expect(await k.face(0)).toEqual(area);
+    } finally {
+      heap.mockRestore();
+    }
+  }, 240_000);
 
   it("okno pracovního kontaktu v krocích se po změně počtu kroků přepočítá podle času a ukáže se i zdvih", async () => {
     const a = await go([...LINES, "pohyb kroky 24 kolize", 'kolize pravidlo pracovní "Jezdec" "Deska" kroky 0..4', "pohyb kroky 48", "kolize pravidla"]);

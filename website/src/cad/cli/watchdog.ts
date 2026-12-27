@@ -168,6 +168,8 @@ export function trackProgress(c: Pick<Current, "phase" | "progress">, m: { op: s
     return;
   }
   if (!c.phase) c.phase = { op: m.op, phase: "model" };
+  // vlna 27: dvojice jedné polohy nepřepíšou, kolikátá poloha pohybu se počítá
+  if (c.progress?.op === "asm:motion" && /^(?:interference|clearance|clashDetail|process)$/.test(m.op)) return;
   c.progress = { op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase === "mesh" ? { mesh: true } : {}) };
 }
 
@@ -181,6 +183,7 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   const p = c.progress;
   const count = p?.total ? `${Math.min((p.index ?? 0) + 1, p.total)}/${p.total}` : "";
   const progress = p ? (p.mesh ? `${p.op}: mesh` : count ? `${p.op} ${count}${p.name ? ` ${p.name}` : ""}` : "") : "";
+  if (p?.op === "asm:motion") return { phase: c.phase.phase, progress, text: tr(" ({0} {1})", p.name ?? "", count) };
   // vlna 26 N20-08: přesná kontrola tělesa hlásí prověřené plochy
   const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
   if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
@@ -388,7 +391,7 @@ export class JobThread {
     const files = c.files.map((f) => ({ ...f, run: "fail" as const }));
     // kolo 16 (CLI16-03): J a P i po zásahu (dokument ze snímku), Σ docs = dokument snímku, P = jak pokračovat (--resume)
     const docs = c.snap ? [{ ref: "d0", name: c.snap.doc.name, kind: c.snap.doc.kind ?? "part", main: true }] : [];
-    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess);
+    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess, kind === "crash");
   }
 
   /** zásah hlídače: ukončí vlákno (přeruší i běžící volání WASM) a uzavře běžící požadavek */
