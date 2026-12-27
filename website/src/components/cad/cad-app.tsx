@@ -1247,6 +1247,20 @@ export function CadApp() {
   const runAgentRef = useRef(runAgentText);
   const jobPanel = useJobPanel();
   runAgentRef.current = runAgentText;
+  const activateTabRef = useRef(activateTab);
+  activateTabRef.current = activateTab;
+  /** `přepočítat vše` tlačítkem (MG27-17): běh projde i karty podsestav a dílů – kdo ho spustil z výkresu, zůstane ve výkrese */
+  const recomputeAll = async (): Promise<string> => {
+    const from = docTabsRef.current.find((t) => t.id === tabIdRef.current);
+    const sheets = (await import("@/cad/drawing-agent")).activeSheet;
+    const sheet = sheets.get();
+    const out = await runAgentRef.current("přepočítat vše");
+    if (from?.kind === "drawing" && tabIdRef.current !== from.id && docTabsRef.current.some((t) => t.id === from.id)) {
+      if (sheet) sheets.set(sheet);
+      activateTabRef.current(from.id);
+    }
+    return out;
+  };
   // GUI-B09: formulář odvozeného dílu čte sestavy záložek (stav vazby na zdroj, Obnovit ze sestavy)
   useEffect(() => {
     setDerivedAsmLookup((n) => asmDocOf(engineRef.current?.ws.listDocs().map((x) => x.doc) ?? [], n));
@@ -5033,7 +5047,7 @@ export function CadApp() {
   familySaved.current = family.onSaved;
   familyRef.current = family;
   useFamilyKeys(family.keys);
-  const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
+  const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={recomputeAll} jobs={<ExportHistory />} />;
 
   // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
   const sharedBanner = (pos: string) =>
@@ -5906,7 +5920,7 @@ export function CadApp() {
               rows={bom}
               assumed={assumedDensityParts(doc)}
               notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null, (n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null))}
-              onRefresh={() => void runAgentRef.current(doc.drawings?.length ? `přepočítat vše` : `sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
+              onRefresh={() => void (doc.drawings?.length ? recomputeAll() : runAgentRef.current(`sestava obnovit vše`)).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}
               onCsv={() => download(`${safeName(doc.name)}_kusovnik.csv`, bomCsv(bom), "text/csv;charset=utf-8")}
@@ -6107,7 +6121,7 @@ export function CadApp() {
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
             onModelEdit={(fn) => commitWith(fn)}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
-            onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
+            onRecomputeAll={() => void recomputeAll().then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
             onRefindMarks={doc.kind !== "assembly" && doc.kind !== "draft" ? () => void runAgentRef.current("funkční dohledat").then((t) => flash(t.split("\n").find((l) => /^\s*(→|✗)/.test(l)) ?? t.split("\n")[0])) : undefined}
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}

@@ -19,10 +19,11 @@ async function flow(b, kind) {
   const p = await K.openCad(b, kind);
   await step(`${kind}-barvy-dil`, p, async () => {
     await K.run(p, 'nový díl "Barevný"\nkvádr 60 40 20');
-    await K.tab(p, 'Zobrazit'); await K.ribbon(p, 'color'); await K.menuItem(p, 'Modrá'); await K.idle(p);
+    await K.tab(p, 'Zobrazení'); await K.ribbon(p, 'color'); await K.menuItem(p, 'Modrá'); await K.idle(p);
     ok((await K.doc(p)).color === '#4f81bd', `${kind}: Barva tělesa › Modrá`);
     await K.run(p, 'vyber F1');
-    await K.ribbon(p, 'faceColor'); await K.menuItem(p, 'Červená'); await K.idle(p);
+    if (kind === 'tel' && !(await p.locator('[data-vis="color"]').isVisible().catch(() => false))) { await K.press(p, p.locator('[data-vis="flip"]').first()); await p.waitForTimeout(400); }
+    await K.press(p, p.locator('[data-vis="color"]')); await K.menuItem(p, 'Červená'); await K.idle(p);
     ok(Object.values((await K.doc(p)).faceColors ?? {}).includes('#e03930'), `${kind}: Barva plochy › Červená`);
     const d = await exportStep(p);
     const c = stepColors(d.bytes);
@@ -41,6 +42,7 @@ async function flow(b, kind) {
     if (kind === 'tel') { const m = p.getByRole('button', { name: /^(Strom|Správce|Historie)/ }).first(); if (await m.isVisible().catch(() => false)) await K.press(p, m); await p.waitForTimeout(400); }
     const row = p.locator('span', { hasText: /^Rám B/ }).last();
     await row.scrollIntoViewIfNeeded(); await K.press(p, row); await p.waitForTimeout(700);
+    const grab = p.locator('[data-low-toggle][aria-expanded="false"]').first(); if (kind === 'tel' && await grab.isVisible().catch(() => false)) { await K.press(p, grab); await p.waitForTimeout(500); }
     const col = p.locator('label', { hasText: /^Barva$/ }).locator('input[type=color]').last(); await col.waitFor(); await col.scrollIntoViewIfNeeded();
     await col.fill('#22aa44'); await K.idle(p);
     const cs = (await K.doc(p)).components;
@@ -55,10 +57,10 @@ async function flow(b, kind) {
     await K.tab(p, 'Sestava'); await K.ribbon(p, 'bom'); await p.waitForTimeout(500);
     ok((await p.locator('[data-bom-mass-assumed]').count()) === 0, `${kind}: známý materiál se jako předpoklad neoznačí`);
     await K.escAll(p);
-    await K.run(p, 'nový díl "Bez materiálu"\nkvádr 100 100 100\nzáložka "Podsestava P"\nvložit "Bez materiálu" v 200 0 0\nzáložka "Celek P"\nsestava obnovit vše');
+    await K.run(p, 'nový díl "Bez materiálu"\nkvádr 100 100 100\nmateriál S235\nmateriál nerez\nzáložka "Podsestava P"\nvložit "Bez materiálu" v 200 0 0\nzáložka "Celek P"\nsestava obnovit vše');
     await K.tab(p, 'Sestava'); await K.ribbon(p, 'bom');
     const n = p.locator('[data-bom-mass-assumed]').first(); await n.waitFor(); await n.scrollIntoViewIfNeeded();
-    ok(/Bez materiálu/.test(await n.innerText()) && !/Odhad/.test(await n.innerText()), `${kind}: Kusovník – součet z předpokladů jmenuje díl z podsestavy`);
+    ok((await n.getAttribute("title")) === "Bez materiálu", `${kind}: Kusovník – součet z předpokladů jmenuje díl z podsestavy`);
     await p.screenshot({ path: `${S}${kind}-predpoklad.png` });
     await K.escAll(p);
   });
@@ -70,13 +72,14 @@ async function flow(b, kind) {
     await drawn(); await panel();
     const auto = p.locator('[data-drawing-auto]').first(); await auto.scrollIntoViewIfNeeded(); await K.press(p, auto); await p.waitForTimeout(800); await drawn(); await panel();
     const sw = p.locator('[data-dim-overview]').first(); 
-    if (!(await sw.isVisible().catch(() => false))) { const s = p.getByText(/^Co chybí/).first(); if (await s.count()) { await s.scrollIntoViewIfNeeded(); await K.press(p, s); await p.waitForTimeout(400); } }
+    if (!(await sw.isVisible().catch(() => false))) { const s = p.getByRole('button', { name: 'Kontrola kót – co chybí' }).first(); { await s.scrollIntoViewIfNeeded(); await K.press(p, s); await p.waitForTimeout(400); } }
     await sw.waitFor(); await sw.scrollIntoViewIfNeeded(); await K.press(p, sw); await drawn();
     ok(/PŘEHLEDOVÝ LIST/.test(await p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent).join('|'))), `${kind}: Přehledový list – patička to říká`);
     await p.screenshot({ path: `${S}${kind}-prehled.png` });
     await K.run(p, 'záložka "Trám O"\nupravit "Kvádr 1" size=400;40;40\nzáložka "Hala O"');
-    if (!(await p.locator('[data-sheet] svg text').count())) { await K.tab(p, 'Výkres'); await K.ribbon(p, 'drw'); }
+    if (!(await p.locator('[data-sheet] svg text').count())) await K.press(p, p.locator('button', { hasText: /^\s*Výkres\s*✓/ }).locator('visible=true').first()); // krok „Výkres ✓“ v horní liště (Výkres › Výkres by založil druhý)
     await drawn();
+    ok(!/Výkres 2/.test(await p.evaluate(() => document.body.innerText)), `${kind}: otevřel se týž výkres`);
     const re = p.locator('[data-drawing-stale-copy-refresh]').first(); await re.waitFor(); await re.scrollIntoViewIfNeeded(); await K.press(p, re);
     await p.locator('[data-change-marks]').first().waitFor({ state: 'attached', timeout: 90000 }); await K.idle(p); await drawn();
     const t = await p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((x) => x.textContent.trim()));
