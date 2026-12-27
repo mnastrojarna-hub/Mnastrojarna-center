@@ -4,6 +4,7 @@
  * text vloženým písmem Roboto (čeština, Type0 / Identity-H, ToUnicode – text jde v PDF hledat a kopírovat).
  * Bez písma (např. offline) se použije Helvetica a diakritika se odstraní.
  */
+import { jpegBytes, jpegSize } from "../w27vykres2d/image-core";
 import type { PathCmd, PlotItem, PlotPage, RGB } from "./plot";
 import { parseTtf, type TtfFont } from "./ttf";
 import { SYMBOL_EM, glyphLines } from "../../drawing-symbols";
@@ -95,7 +96,7 @@ function pathOps(cmds: PathCmd[], out: string[]) {
 }
 
 /** obsah stránky (operátory PDF); souřadnice v mm, jednotky převede `cm` na začátku */
-function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number>): string {
+function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number>, imgs: string[] = []): string {
   const out: string[] = [`q ${pn(PT)} 0 0 ${pn(PT)} 0 0 cm`, "1 j"];
   type GS = { stroke: string; fill: string; lw: number; cap: string };
   let gs: GS = { stroke: "", fill: "", lw: -1, cap: "" };
@@ -125,6 +126,9 @@ function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number
       if (gs.fill !== fc) out.push(`${fc} rg`), (gs.fill = fc);
       pathOps(it.cmds, out);
       out.push("f*");
+    } else if (it.k === "img") {
+      if (!imgs.includes(it.src)) imgs.push(it.src);
+      out.push(`q /GS${it.fade} gs ${[...it.u, ...it.v, ...it.p].map(pn).join(" ")} cm /Im${imgs.indexOf(it.src)} Do Q`);
     } else if (it.k === "clip") {
       stack.push({ ...gs });
       out.push("q");
@@ -244,10 +248,25 @@ export async function pagesToPdf(pages: PlotPage[], opts: PdfOpts = {}): Promise
   const fontObj = add(null);
   const used = new Map<number, number>();
   const kids: number[] = [];
+  const imgs: string[] = [];
+  const imgObj: number[] = [];
   for (const p of pages) {
-    const content = enc.encode(pageContent(p, font, used));
+    const content = enc.encode(pageContent(p, font, used, imgs));
+    for (let i = imgObj.length; i < imgs.length; i++) {
+      const data = jpegBytes(imgs[i]);
+      const z = jpegSize(data);
+      const head = enc.encode(`<< /Type /XObject /Subtype /Image /Width ${z?.w ?? 1} /Height ${z?.h ?? 1} /ColorSpace /${z?.n === 1 ? "DeviceGray" : z?.n === 4 ? "DeviceCMYK" : "DeviceRGB"} /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`);
+      const o = new Uint8Array(head.length + data.length + 10);
+      o.set(head, 0);
+      o.set(data, head.length);
+      o.set(enc.encode("\nendstream"), head.length + data.length);
+      imgObj.push(add(o));
+    }
+    const mine = [...new Set(p.items.flatMap((x) => (x.k === "img" ? [x.src] : [])))];
+    const fades = [...new Set(p.items.flatMap((x) => (x.k === "img" ? [x.fade] : [])))];
+    const extra = mine.length ? ` /XObject << ${mine.map((s) => `/Im${imgs.indexOf(s)} ${imgObj[imgs.indexOf(s)]} 0 R`).join(" ")} >> /ExtGState << ${fades.map((f) => `/GS${f} << /ca ${pn(1 - f / 100)} >>`).join(" ")} >>` : "";
     const cId = add(await stream("", content));
-    const pid = add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pn(p.w * PT)} ${pn(p.h * PT)}] /Resources << /Font << /F1 ${fontObj} 0 R >> >> /Contents ${cId} 0 R >>`);
+    const pid = add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pn(p.w * PT)} ${pn(p.h * PT)}] /Resources << /Font << /F1 ${fontObj} 0 R >>${extra} >> /Contents ${cId} 0 R >>`);
     kids.push(pid);
   }
   set(pagesObj, `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`);

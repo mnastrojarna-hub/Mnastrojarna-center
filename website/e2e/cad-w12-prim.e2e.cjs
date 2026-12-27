@@ -125,7 +125,9 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   // ── příklad z návodu vložený beze změny ──
   const guide = await p.evaluate(() => window.mncad.guide());
   const gi = guide.indexOf('### Primitiva – poloha a osa odkazem');
-  const ga = guide.indexOf('```', gi) + 3;
+  // vlna 27: první ukázka kapitoly = tvary s N hranami, druhá = poloha a osa odkazem
+  const g1 = guide.indexOf('```', guide.indexOf('```', gi) + 3) + 3;
+  const ga = guide.indexOf('```', g1) + 3;
   log = await run('nový díl W12 návod\n' + guide.slice(ga, guide.indexOf('```', ga)).trim());
   await idle();
   ok(!/(^|\n)✗/.test(log) && /Tělesa: .*Pružina/.test(await p.evaluate(() => window.mncad.status())), 'příklad z návodu (primitiva odkazem) – všechny řádky ✓: ' + (log.match(/(^|\n)✗[^\n]*/) || [''])[0]);

@@ -3,7 +3,7 @@
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 ✗ řádek 4: neznámý příkaz „blabla“ – příkazy: … ← „blabla 5“
 ✗ řádek 5: kvádr: neznámé slovo „deset“ – kvádr X Y Z [střed] [v x y z | na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na začátek|konec hrany E2 | na bod "Bod 1" | na mezi V1 V5] [osa X|Y|Z|-Z | osa x y z | osa hrana E3 | osa plocha F2 | osa "Osa 1" | osa body V1 V2] [obráceně] [přidat|odebrat|průnik|nové] [těleso "Název"] ← „kvádr deset 10 10“
-✗ řádek 6: vložit: otevřený dokument není sestava – nejdřív „nová sestava“
+✗ řádek 6: vložit: díl „Něco“ není mezi otevřenými záložkami ani v knihovně normálií – otevřené díly: Nový díl. Díl ze souboru nejdřív otevřete (otevřít "soubor.step").
 ✗ řádek 7: kolize: otevřený dokument není sestava
 → Zaoblení 1 (fillet) přidán – výsledek po výpočtu níže
 → Válec 1 (cylinder) přidán – výsledek po výpočtu níže

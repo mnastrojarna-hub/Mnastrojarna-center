@@ -15,6 +15,7 @@ import { annoMultiplier, annoScaleLabel, cannoscaleOf, parseAnnoScale } from "./
 import { centerMark, dimSizes, dimTextAt, ordinateAxes } from "./dimgeom";
 import { angleRounding, countDims, createDimStyle, currentDimStyle, DIM_VARS, deleteDimStyle, dimStyles, dimVarDef, ensureDimStyles, findDimStyle, materializeDimStyles, modifyDimStyle, parseDimVar, renameDimStyle, resolveDimStyle, setCurrentDimStyle } from "./dimstyle";
 import { dimGeom, dimMeasuredText } from "./kinds-annot";
+import { extents } from "../status";
 import { askText } from "./cmd-text";
 import { mtextPlain } from "./mtext";
 import type { DDimension } from "./types";
@@ -53,16 +54,50 @@ export const KD = {
 const list = (c: CmdCtx) => spaceEntities(c.tx.model, c.session.space) ?? c.tx.model.entities;
 const kctx = (c: CmdCtx): KindCtx => c.kctx();
 /** nová kóta aktuálním stylem; anotativní styl (DIMANNO) = anotativní kóta (výřezy rozvržení ji kreslí v měřítku výřezu) */
-const newDim = (c: CmdCtx, d: Omit<DDimension, "id" | "layer" | "type">): Omit<DDimension, "id" | "layer"> => {
+export const newDim = (c: CmdCtx, d: Omit<DDimension, "id" | "layer" | "type">): Omit<DDimension, "id" | "layer"> => {
   const m = c.tx.model;
   const style = currentDimStyle(m);
+  const k = autoScale(c);
+  if (k !== 1) d = { ...d, overrides: { ...d.overrides, dimscale: k } };
   return { type: "dimension", style, ...(resolveDimStyle(m, style).dimanno ? { annotative: true } : {}), ...d };
 };
+/**
+ * První kóta klikáním ve velkém nebo drobném výkresu: písmo a šipky stylu se přizpůsobí velikosti výkresu, aby se kóta dala
+ * přečíst (DD27-04). Jen dokud styl nikdo nenastavil a výkres žádnou kótu nemá; textové příkazy styl nemění.
+ */
+const autoScale = (c: CmdCtx): number => {
+  const cc = c as CmdCtx & { _auto?: number };
+  if (cc._auto !== undefined) return cc._auto;
+  const m = c.tx.model;
+  const st = resolveDimStyle(m, currentDimStyle(m));
+  if (!c.interactive || c.moreInput?.() || c.session.space !== "model" || st.dimscale !== 1 || st.dimanno || m.vars.cannoscale || list(c).some((e) => e.type === "dimension")) return (cc._auto = 1);
+  const b = extents(m, list(c));
+  return (cc._auto = b ? readableScale(Math.max(b.x1 - b.x0, b.y1 - b.y0)) : 1);
+};
+/** měřítko kót pro velikost výkresu: řada 1–2–5, okolo běžného dílu (do 600 mm) zůstává 1 */
+export function readableScale(size: number): number {
+  const k = size / 250;
+  if (!(k > 0) || (k > 0.35 && k < 2.4)) return 1;
+  const p = 10 ** Math.floor(Math.log10(k));
+  const n = k / p;
+  return +((n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p).toPrecision(3);
+}
 const tmp = (d: Omit<DDimension, "id" | "layer">): DDimension => ({ ...d, id: "~dim", layer: "0" }) as DDimension;
 
 /** vytvoří kótu a vypíše naměřenou hodnotu */
-function addDim(c: CmdCtx, d: Omit<DDimension, "id" | "layer">): string {
+export function addDim(c: CmdCtx, d: Omit<DDimension, "id" | "layer">): string {
   ensureDimStyles(c);
+  const k = autoScale(c);
+  if (k !== 1) {
+    const { dimscale: _k, ...rest } = d.overrides ?? {};
+    void _k;
+    d = { ...d, overrides: Object.keys(rest).length ? rest : undefined };
+    if (!d.overrides) delete d.overrides;
+    if (resolveDimStyle(c.tx.model, d.style).dimscale !== k) {
+      c.tx.setModel((m) => modifyDimStyle(m, d.style ?? currentDimStyle(m), { dimscale: k }));
+      c.log(tr("Velikost písma a šipek kót je přizpůsobená výkresu (DIMSCALE {0}); změna: Kótovací styly", k));
+    }
+  }
   const id = c.tx.add(d as NewEntity);
   const e = c.tx.get(id) as DDimension;
   const val = dimMeasuredText(e, kctx(c));
@@ -569,7 +604,13 @@ registerCommand({
   usage: () => tr("kóta e3 50,-15 | kóta e5 60,40 (kružnice → Ø) | kóta body 0,0 100,0 50,-15 | kóta úhlová e1 e2 40,15"),
   run: function* (c): CmdGen {
     const kws = [KD.points, KD.angular, KD.baseline, KD.cont, KD.ordinate, KD.aligned, KD.radius, KD.diameter, KD.arclen, KD.jogged];
-    const i = yield { k: "entity", msg: tr("Vyberte objekt nebo zvolte druh kóty"), filter: (x) => entityCurves(x, kctx(c)).length > 0 && x.type !== "dimension", kw: kws };
+    // DD27-04: čára / kružnice, nebo rovnou dva body – bez volby druhu kóty
+    const i = yield { k: "point", msg: tr("Klikněte na čáru, kružnici nebo na první ze dvou bodů"), pick: (x) => entityCurves(x, kctx(c)).length > 0 && x.type !== "dimension", kw: kws };
+    if (i.k === "point") {
+      const b = yield { k: "point", msg: tr("Klikněte na druhý bod"), base: i.p, preview: (q) => [{ type: "line", a: i.p, b: q }] };
+      if (b.k === "point") yield* placeLinear(c, i.p, b.p, false);
+      return;
+    }
     if (i.k === "kw") {
       const map: Record<string, string> = { angular: "DIMANGULAR", baseline: "DIMBASELINE", continue: "DIMCONTINUE", ordinate: "DIMORDINATE", aligned: "DIMALIGNED", radius: "DIMRADIUS", diameter: "DIMDIAMETER", arclength: "DIMARC" };
       if (i.id === "points") {

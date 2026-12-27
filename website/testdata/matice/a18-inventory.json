@@ -51,6 +51,34 @@
    ],
    "rows": 2
   },
+  "nhranol": {
+   "cat": "model",
+   "scenarios": [
+    "nhranol"
+   ],
+   "rows": 1
+  },
+  "jehlan": {
+   "cat": "model",
+   "scenarios": [
+    "jehlan"
+   ],
+   "rows": 1
+  },
+  "klín": {
+   "cat": "model",
+   "scenarios": [
+    "klin"
+   ],
+   "rows": 1
+  },
+  "prstenec": {
+   "cat": "model",
+   "scenarios": [
+    "prstenec"
+   ],
+   "rows": 1
+  },
   "pružina": {
    "cat": "model-speciální",
    "scenarios": [
@@ -366,6 +394,40 @@
    "cat": "model",
    "scenarios": [
     "slouceni"
+   ],
+   "rows": 1
+  },
+  "umístit": {
+   "cat": "model",
+   "scenarios": [
+    "umistit"
+   ],
+   "rows": 1
+  },
+  "odečíst": {
+   "cat": "model",
+   "scenarios": [
+    "odecist"
+   ],
+   "rows": 1
+  },
+  "smazat těleso": {
+   "cat": "úpravy",
+   "scenarios": [
+    "smazat-teleso"
+   ],
+   "rows": 1
+  },
+  "těleso aktualizovat": {
+   "cat": "model",
+   "scenarios": [],
+   "gap": "potřebuje druhý otevřený díl, který se mezitím změnil – ověřuje w27tvary/bodies-text.test.ts a e2e cad-w27-telesa",
+   "rows": 1
+  },
+  "pole celé": {
+   "cat": "model",
+   "scenarios": [
+    "pole-celeho"
    ],
    "rows": 1
   },
@@ -2005,15 +2067,23 @@
   "ATTDEF",
   "ATTEDIT",
   "ATTEXT",
+  "BALLOON",
   "BCLOSE",
   "BEDIT",
   "BLOCK",
+  "BOM",
   "BREAK",
   "BREAKATPOINT",
+  "BREAKLINE",
   "CENTERMARK",
   "CHAMFER",
+  "CHECKEXPORT",
   "CIRCLE",
+  "COMPARE",
   "COPY",
+  "COPYCLIP",
+  "COUNT",
+  "CUTCLIP",
   "DIM",
   "DIMALIGNED",
   "DIMANGULAR",
@@ -2024,9 +2094,12 @@
   "DIMLINEAR",
   "DIMORDINATE",
   "DIMRADIUS",
+  "DIMSPACE",
   "DIMSTYLE",
+  "DIMTOL",
   "DIST",
   "DIVIDE",
+  "DONUT",
   "DRAWORDER",
   "DSETTINGS",
   "ELLIPSE",
@@ -2037,21 +2110,32 @@
   "EXTEND",
   "EXTENTS",
   "FILLET",
+  "FIND",
   "GRIPEDIT",
+  "GROUP",
   "HATCH",
   "HATCHEDIT",
   "HELP",
   "HISTORY",
+  "HOLE",
+  "HOLECIRCLE",
+  "HOLEGRID",
   "ID",
+  "IMAGEATTACH",
   "IMPORT",
   "INSERT",
   "JOIN",
+  "LAYDEL",
   "LAYER",
   "LAYFRZ",
+  "LAYISO",
   "LAYLCK",
   "LAYMCUR",
+  "LAYMERGE",
+  "LAYMOVE",
   "LAYOFF",
   "LAYOUT",
+  "LAYUNISO",
   "LENGTHEN",
   "LINE",
   "LINETYPE",
@@ -2060,6 +2144,7 @@
   "LWDISPLAY",
   "MATCHPROP",
   "MEASURE",
+  "MEASUREGEOM",
   "MIRROR",
   "MLEADER",
   "MOVE",
@@ -2070,37 +2155,56 @@
   "OVERKILL",
   "PAGESETUP",
   "PANEL",
+  "PASTECLIP",
   "PEDIT",
+  "PERPLINE",
   "PLINE",
   "PLOT",
+  "PLOTAREA",
   "POINT",
   "POLYGON",
   "PROPERTIES",
   "PSPACE",
   "PURGE",
+  "QDIM",
   "RAY",
   "RECTANG",
   "REVCLOUD",
   "REVERSE",
   "ROTATE",
   "SCALE",
+  "SCALEFIX",
   "SELECT",
+  "SELECTBY",
+  "SELECTINVERT",
+  "SELECTSIMILAR",
   "SETGEOM",
   "SETVAR",
+  "SHEETPICK",
+  "SLOT",
   "SPLINE",
   "SPLINEDIT",
   "STATUS",
+  "STDPART",
   "STRETCH",
   "STYLE",
   "SURFSYM",
+  "TABLE",
+  "TABLEDIT",
+  "TANLINE",
   "TEXT",
   "TEXTEDIT",
+  "TEXTSCALE",
   "TOLERANCE",
   "TRIM",
+  "UNGROUP",
   "UNITS",
+  "USESKETCH",
   "VERIFYPDF",
   "VPLAYER",
   "WBLOCK",
+  "WELD",
+  "WIPEOUT",
   "XLINE",
   "ZOOM"
  ],
@@ -4015,6 +4119,137 @@
    "cmd": "díra 9 skrz polárně Ø216 0 polárně Ø216 180",
    "gap": "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts"
   },
+  "prim.prism": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "nhranol 6 18 7,5 v 0 0 40",
+   "scenarios": [
+    "nhranol"
+   ]
+  },
+  "prim.pyramid": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "jehlan 4 30 20 nahoře 10",
+   "scenarios": [
+    "jehlan"
+   ]
+  },
+  "prim.wedge": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "klín 40 20 15 nahoře 10",
+   "scenarios": [
+    "klin"
+   ]
+  },
+  "prim.torus": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "prstenec 40 5",
+   "scenarios": [
+    "prstenec"
+   ]
+  },
+  "body.insert": {
+   "cat": "model",
+   "where": "Tělesa › Vložit",
+   "cmd": "vložit \"Čep\" v 0 0 20",
+   "gap": "potřebuje druhou otevřenou kartu nebo soubor – klik na PC i telefonu ověřuje e2e cad-w27-telesa, text bodies-text.test.ts"
+  },
+  "menu:body.insert/body-file": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
+  "menu:body.insert/body-library": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
+  "menu:body.insert/*": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
+  "body.place": {
+   "cat": "model",
+   "where": "Tělesa › Umístit",
+   "cmd": "umístit \"Čep\" F3 k F12",
+   "scenarios": [
+    "umistit"
+   ]
+  },
+  "body.move": {
+   "cat": "model",
+   "where": "Tělesa › Umístit",
+   "cmd": "posunout 20 0 0",
+   "scenarios": [
+    "posunout"
+   ]
+  },
+  "body.add": {
+   "cat": "model",
+   "where": "Tělesa › Spojit a odečíst",
+   "cmd": "sloučit 1 2",
+   "scenarios": [
+    "slouceni"
+   ]
+  },
+  "body.cut": {
+   "cat": "model",
+   "where": "Tělesa › Spojit a odečíst",
+   "cmd": "odečíst 1 2 vůle 0,1",
+   "scenarios": [
+    "odecist"
+   ]
+  },
+  "body.intersect": {
+   "cat": "model",
+   "where": "Tělesa › Spojit a odečíst",
+   "cmd": "sloučit 1 2 průnik",
+   "scenarios": [
+    "slouceni"
+   ]
+  },
+  "body.copy": {
+   "cat": "model",
+   "where": "Tělesa › Další kusy",
+   "cmd": "kopie těleso 1 posun 50 0 0",
+   "scenarios": [
+    "kopie"
+   ]
+  },
+  "body.pattern": {
+   "cat": "model",
+   "where": "Tělesa › Další kusy",
+   "cmd": "pole celé 4 rozteč 20 směr X vynechat 2",
+   "scenarios": [
+    "pole-celeho"
+   ]
+  },
+  "body.mirror": {
+   "cat": "model",
+   "where": "Tělesa › Další kusy",
+   "cmd": "zrcadlit YZ",
+   "scenarios": [
+    "zrcadlit"
+   ]
+  },
+  "body.scale": {
+   "cat": "model",
+   "where": "Tělesa › Upravit těleso",
+   "cmd": "prvek transform scale=1,005",
+   "gap": "pole Měřítko prvku Přesunout / otočit – klik ověřuje e2e cad-w27-telesa"
+  },
+  "body.delete": {
+   "cat": "model",
+   "where": "Tělesa › Upravit těleso",
+   "cmd": "smazat těleso 2",
+   "scenarios": [
+    "smazat-teleso"
+   ]
+  },
   "kbd:view.iso": {
    "cat": "zobrazení",
    "where": "klávesa (model)"
@@ -4207,26 +4442,49 @@
   "arraypath",
   "arraypolar",
   "arrayrect",
+  "balloon2d",
+  "bgToggle",
+  "bom2d",
   "break",
+  "breakLine",
   "chamfer",
   "circle",
+  "compare2d",
+  "convert2d",
   "copy",
+  "copy2d",
+  "count2d",
   "cur",
+  "cut2d",
+  "dimSpace",
+  "dimTol",
   "dist",
   "divide",
+  "donut2d",
   "draworder",
   "ellipse",
   "erase",
   "explode",
   "extend",
   "fillet",
+  "find2d",
+  "group2d",
+  "hole2d",
+  "holeCircle2d",
+  "holeGrid2d",
   "id",
+  "invertSel",
   "io-export",
   "io-insert",
   "io-open",
   "io-panel",
   "join",
   "lall",
+  "layDel",
+  "layIso",
+  "layMerge",
+  "layMove",
+  "layUniso",
   "lengthen",
   "lfrz",
   "line",
@@ -4262,31 +4520,55 @@
   "lwt",
   "matchprop",
   "mcur",
+  "meas",
+  "measAngle",
+  "measArea",
   "measure",
   "mirror",
   "move",
   "none",
   "offset",
   "overkill",
+  "pan",
+  "paste2d",
+  "pdf2d",
   "pedit",
+  "perp2d",
+  "photo2d",
   "pline",
   "point",
   "polygon",
   "props",
+  "qdim",
   "ray",
   "rect",
   "reverse",
   "rotate",
   "save",
   "scale",
+  "scaleFix",
+  "selBy",
   "share",
+  "similar2d",
+  "slot2d",
   "spline",
   "splinedit",
   "src-model",
+  "stdPart",
   "stretch",
+  "table2d",
+  "tangent2d",
   "text",
   "text2",
+  "textScale",
   "trim",
-  "xline"
+  "ungroup2d",
+  "use3d",
+  "weld2d",
+  "wipeout",
+  "xline",
+  "zoomFit",
+  "zoomPrev",
+  "zoomWin"
  ]
 }

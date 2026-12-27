@@ -76,7 +76,7 @@
      "kind": "překlep slova",
      "line": "kvádrr 40 30 10 v 5 0 0",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „kvádrr“ – myslíte „kvadr“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnice, "
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „kvádrr“ – myslíte „kvadr“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pru"
     },
     {
      "path": "překlep",
@@ -144,7 +144,7 @@
      "kind": "překlep slova",
      "line": "válc 20 30 v 10 10 0",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „válc“ – myslíte „valec“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnice, mn"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „válc“ – myslíte „valec“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pruži"
     },
     {
      "path": "překlep",
@@ -206,7 +206,7 @@
      "kind": "překlep slova",
      "line": "koulle 20 v 0 0 10",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „koulle“ – myslíte „koule“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnice, "
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „koulle“ – myslíte „koule“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pru"
     }
    ]
   },
@@ -267,7 +267,7 @@
      "kind": "překlep slova",
      "line": "kužle 30 10 20",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „kužle“ – myslíte „kuzel“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnice, m"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „kužle“ – myslíte „kuzel“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pruž"
     }
    ]
   },
@@ -322,7 +322,7 @@
      "kind": "překlep slova",
      "line": "trubak 30 20 40",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „trubak“ – myslíte „trubka“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnice,"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „trubak“ – myslíte „trubka“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pr"
     }
    ]
   },
@@ -390,7 +390,7 @@
      "kind": "překlep příkazu",
      "line": "skica XY: obdélník 40 20\nvysunoout 12,5",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „vysunoout“ – myslíte „vysunout“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kruž"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „vysunoout“ – myslíte „vysunout“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstene"
     },
     {
      "path": "překlep",
@@ -541,7 +541,7 @@
      "kind": "překlep slova",
      "line": "rotovta 270 osa Z",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „rotovta“ – myslíte „rotovat“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kružnic"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „rotovta“ – myslíte „rotovat“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, "
     }
    ]
   },
@@ -813,7 +813,7 @@
      "kind": "překlep slova",
      "line": "skořepna 2 otevřít horní",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „skořepna“ – myslíte „skorepina“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, pružina, skica, obdélník, kruž"
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „skořepna“ – myslíte „skorepina“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstene"
     },
     {
      "path": "překlep",
@@ -2111,6 +2111,252 @@
      "line": "sloučit 1",
      "status": "prošlo",
      "detail": "✗ parse.error chyba zápisu: sloučit potřebuje dvě tělesa: sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – např. sloučit 1 2 odebrat ← „sloučit 1“"
+    }
+   ]
+  },
+  {
+   "id": "umistit",
+   "ref": {
+    "V": 41424.778,
+    "bbox": [
+     -90,
+     40,
+     -10,
+     40,
+     0,
+     50
+    ],
+    "faces": 9,
+    "edges": 15,
+    "solids": 2,
+    "tree": [
+     "box",
+     "cylinder",
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "umístit 2 F2 k F9",
+     "status": "prošlo",
+     "detail": "V=41424.778 F=9 E=15 S=2 [box,cylinder,ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "place 2 F2 at F9",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "platzieren 2 F2 an F9",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "umistit 2 F2 k F9",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "předložka na",
+     "line": "umístit 2 F2 na F9",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "chybí druhá plocha",
+     "line": "umístit 2 F2 k",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: umístit: k „F2“ chybí druhá plocha nebo hrana – umístit <těleso> <plocha nebo hrana na něm> k <plocha nebo hrana jinde> [další dvojice] [odsazení N] [obráceně] [natočit úhe"
+    }
+   ]
+  },
+  {
+   "id": "odecist",
+   "ref": {
+    "V": 30365.744,
+    "bbox": [
+     0,
+     40,
+     0,
+     40,
+     0,
+     20
+    ],
+    "faces": 7,
+    "edges": 15,
+    "solids": 1,
+    "tree": [
+     "box",
+     "cylinder",
+     "combine"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "odečíst 1 2 vůle 0,1",
+     "status": "prošlo",
+     "detail": "V=30365.744 F=7 E=15 S=1 [box,cylinder,combine]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "subtract 1 2 clearance 0.1",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "abziehen 1 2 spiel 0,1",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "odecist 1 2 vule 0,1",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "jednotky mm",
+     "line": "odečíst 1 2 vůle 0,1mm",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "jen jedno těleso",
+     "line": "odečíst 1",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: odečíst potřebuje dvě tělesa: odečíst <od čeho> <co> [vůle 0,1] [ponechat] – např. odečíst 1 2 ← „odečíst 1“"
+    },
+    {
+     "path": "překlep",
+     "kind": "záporná vůle",
+     "line": "odečíst 1 2 vůle -1",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: vůle potřebuje kladné číslo – mezera na stranu v mm: sloučit 1 2 odebrat vůle 0,1 ← „odečíst 1 2 vůle -1“"
+    }
+   ]
+  },
+  {
+   "id": "pole-celeho",
+   "ref": {
+    "V": 3000,
+    "bbox": [
+     0,
+     50,
+     0,
+     10,
+     0,
+     10
+    ],
+    "faces": 18,
+    "edges": 36,
+    "solids": 3,
+    "tree": [
+     "box",
+     "pattern"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "pole celé 3 rozteč 20",
+     "status": "prošlo",
+     "detail": "V=3000.000 F=18 E=36 S=3 [box,pattern]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "pattern whole 3 spacing 20",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "muster ganz 3 abstand 20",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "pole cele 3 roztec 20",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "překlep volby",
+     "line": "pole celé 3 rozteeč 20",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: pole potřebuje počet a rozteč: pole 4 rozteč 25 [směr X] [počet 3 rozteč 20 směr Y] ← „pole celé 3 rozteeč 20“"
+    }
+   ]
+  },
+  {
+   "id": "smazat-teleso",
+   "ref": {
+    "V": 2356.194,
+    "bbox": [
+     55,
+     65,
+     -5,
+     5,
+     0,
+     30
+    ],
+    "faces": 3,
+    "edges": 3,
+    "solids": 1,
+    "tree": [
+     "box",
+     "cylinder",
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "smazat těleso 1",
+     "status": "prošlo",
+     "detail": "V=2356.194 F=3 E=3 S=1 [box,cylinder,ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "delete body 1",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "löschen körper 1",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "smazat teleso 1",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "dvě tělesa naráz",
+     "line": "smazat těleso 1 2",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: smazat těleso bere jeden název nebo číslo: smazat těleso 2 · smazat těleso \"Čep\" ← „smazat těleso 1 2“"
     }
    ]
   },
@@ -3800,6 +4046,245 @@
      "line": "prvek adv.twst sketch=$last height=30 angle=45",
      "status": "prošlo",
      "detail": "✗ parse.error chyba zápisu: neznámý typ prvku „adv.twst“ – typy: sketch, extrude, revolve, box, cylinder, sphere, cone, tube, hole, fillet, chamfer, shell, pattern, mirror, import, sweep, loft, draft,"
+    }
+   ]
+  },
+  {
+   "id": "nhranol",
+   "ref": {
+    "V": 2104.442,
+    "bbox": [
+     -10.392,
+     10.392,
+     -9,
+     9,
+     0,
+     7.5
+    ],
+    "faces": 8,
+    "edges": 18,
+    "solids": 1,
+    "tree": [
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "nhranol 6 18 7,5",
+     "status": "prošlo",
+     "detail": "V=2104.442 F=8 E=18 S=1 [ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "prism 6 18 7.5",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "prisma 6 18 7,5",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "počet hran slovem",
+     "line": "hranol 6 hran 18 7,5",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "desetinná tečka",
+     "line": "nhranol 6 18 7.5",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "jednotky mm",
+     "line": "nhranol 6 18mm 7,5mm",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "překlep slova",
+     "line": "nhranlo 6 18 7,5",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „nhranlo“ – myslíte „hranol“? Příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, p"
+    },
+    {
+     "path": "překlep",
+     "kind": "málo hran",
+     "line": "nhranol 2 18 7,5",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: Hranol: počet hran je 2 – zadejte 3 až 100 (víc hran už vypadá jako válec: použijte Válec nebo Kužel). ← „nhranol 2 18 7,5“"
+    }
+   ]
+  },
+  {
+   "id": "jehlan",
+   "ref": {
+    "V": 8666.667,
+    "bbox": [
+     -15,
+     15,
+     -15,
+     15,
+     0,
+     20
+    ],
+    "faces": 6,
+    "edges": 12,
+    "solids": 1,
+    "tree": [
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "jehlan 4 30 20 nahoře 10",
+     "status": "prošlo",
+     "detail": "V=8666.667 F=6 E=12 S=1 [ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "pyramid 4 30 20 top 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "pyramide 4 30 20 oben 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "jehlan 4 30 20 nahore 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "překlep slova",
+     "line": "jelhan 4 30 20 nahoře 10",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „jelhan“ – příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pružina, skica, obdé"
+    }
+   ]
+  },
+  {
+   "id": "klin",
+   "ref": {
+    "V": 7500,
+    "bbox": [
+     0,
+     40,
+     0,
+     20,
+     0,
+     15
+    ],
+    "faces": 6,
+    "edges": 12,
+    "solids": 1,
+    "tree": [
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "klín 40 20 15 nahoře 10",
+     "status": "prošlo",
+     "detail": "V=7500.000 F=6 E=12 S=1 [ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "wedge 40 20 15 top 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "keil 40 20 15 oben 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "bez diakritiky",
+     "line": "klin 40 20 15 nahore 10",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "překlep slova",
+     "line": "kiln 40 20 15 nahoře 10",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „kiln“ – příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pružina, skica, obdéln"
+    }
+   ]
+  },
+  {
+   "id": "prstenec",
+   "ref": {
+    "V": 2158.976,
+    "bbox": [
+     -20,
+     20,
+     -20,
+     20,
+     -2.5,
+     2.5
+    ],
+    "faces": 2,
+    "edges": 4,
+    "solids": 1,
+    "tree": [
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "prstenec 40 5",
+     "status": "prošlo",
+     "detail": "V=2158.976 F=2 E=4 S=1 [ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "torus 40 5",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "torus 40 5",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "Ø a jednotky",
+     "line": "prstenec Ø40 5mm",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "překlep slova",
+     "line": "prstence 40 5",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: neznámý příkaz „prstence“ – příkazy: nový díl, nová sestava, název, materiál, barva, kvádr, válec, koule, kužel, trubka, nhranol, jehlan, klín, prstenec, pružina, skica, ob"
     }
    ]
   },

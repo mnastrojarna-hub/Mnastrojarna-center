@@ -222,9 +222,16 @@ function drawingModelDocs(doc: CadDoc): CadDoc[] {
   return out;
 }
 /** všechna místa s daty importu v dokumentu (prvky importu, komponenty ze souboru, vnořené díly a podsestavy, modely ve výkresech) */
+/** dokument uložený v datech prvku (snímek zdroje vloženého nebo odvozeného dílu) */
+const nestedDoc = (f: Feature): CadDoc | null => {
+  const d = f.type === "ext" ? ((f.data as { doc?: unknown } | undefined)?.doc as CadDoc | undefined) : undefined;
+  return d && typeof d === "object" && (Array.isArray(d.features) || Array.isArray(d.components)) ? d : null;
+};
 function holders(doc: CadDoc, out: DataHolder[] = [], depth = 0): DataHolder[] {
   if (depth > 20) return out;
-  for (const f of doc.features ?? []) if (f.type === "import") out.push(f as Extract<Feature, { type: "import" }>);
+  for (const f of doc.features ?? [])
+    if (f.type === "import") out.push(f as Extract<Feature, { type: "import" }>);
+    else if (nestedDoc(f)) holders(nestedDoc(f)!, out, depth + 1); // vložený díl jako těleso, odvozený díl (TV27-02)
   for (const c of doc.components ?? []) {
     const s = c.source;
     if (s.kind === "file") out.push(s);
@@ -270,6 +277,13 @@ const mapDoc = (doc: CadDoc, fn: (data: string) => string, depth = 0): CadDoc =>
   if (depth > 20) return doc;
   let changed = false;
   const features = (doc.features ?? []).map((f) => {
+    const inner = nestedDoc(f);
+    if (inner && f.type === "ext") {
+      const sub = mapDoc(inner, fn, depth + 1);
+      if (sub === inner) return f;
+      changed = true;
+      return { ...f, data: { ...f.data, doc: sub } };
+    }
     if (f.type !== "import") return f;
     const d = fn(f.data);
     if (d === f.data) return f;

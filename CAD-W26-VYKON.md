@@ -172,9 +172,26 @@ Uložení na disk (první otevření → otevření z disku):
 - **OPFS proti IndexedDB**, tytéž záznamy (3 061 kusů, 17,1 MB): zápis 215–234 ms IndexedDB, 1,85–2,0 s OPFS; čtení po dílech 118–121 ms
   proti 1,27–1,31 s; OPFS přečtené jako jeden celek 93–159 ms. Zůstává IndexedDB, druhé úložiště se nezakládá.
 - Chromium si volné místo pamatuje asi 30 s, zápis na právě zaplněný disk proto může krátce ještě projít.
-- První otevření po startu (mez 200 ms na jednu úlohu): čas zabralo čekání na vykreslení, ne výpočet. Během načítání se teď kreslí jen
-  tolik dílů, kolik stroj stihne; nejdelší úloha 108–167 ms ve 12 bězích na 4 strojích (předtím 126–224 ms, na jiné sadě strojů 186–363 ms).
-  Kontrola kolizí navíc dvakrát překreslovala nezměněnou sestavu, to odpadlo (`w27velke/same-views.ts`).
+
+### Odezva okna při otevření (`cad-perf-responsive`, mez 200 ms na jednu úlohu)
+
+Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení střídavě na témže stroji:
+
+| | výchozí větev 97336907 | tahle větev |
+|---|---|---|
+| otevření: medián (rozptyl) | 193 ms (94–396) | 110 ms (79–194) |
+| otevření: přes 200 ms | 9 z 20 | 0 z 20 |
+| kontrola kolizí: medián (rozptyl) | 116 ms (61–190) | bez dlouhé úlohy (0–59) |
+| délka otevření, medián | 3,7 s | 3,3 s |
+
+- **Co byla ta úloha:** z 90 % čekání stránky na vykreslení celé sestavy (převzetí obrazu z plátna), vlastní práce stránky 5–15 ms. Bez
+  grafické karty kreslí procesor, o který se ve stejnou chvíli dělí s jádrem CADu. Podle vytížení stroje vyšlo 90 až 400 ms.
+- **Úprava:** velká sestava se bez grafické karty v klidu kreslí stranou a do okna se překopíruje až hotová
+  (`src/components/cad/w27velke/async-paint.ts`). Obraz je do posledního bodu stejný (porovnáno, 0 rozdílů). S grafickou kartou a při
+  otáčení se nic nemění.
+- Ozdobné animace tlačítka Sdílet nutily stránku kreslit 60× za sekundu i během výpočtu; za výpočtu teď stojí.
+- Kontrola kolizí navíc překreslovala nezměněnou sestavu, to odpadlo (`w27velke/same-views.ts`).
+- Protokol brány vypisuje naměřené hodnoty i u zeleného běhu (`scripts/e2e-ci.sh`).
 
 ## Červené zkoušky
 

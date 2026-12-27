@@ -29,6 +29,9 @@ import layoutDe from "../help/tips/draft-layout.de";
 import ioCs from "../help/tips/draft-io.cs";
 import ioEn from "../help/tips/draft-io.en";
 import ioDe from "../help/tips/draft-io.de";
+import domuCs from "../help/tips/draft-domu.cs";
+import domuEn from "../help/tips/draft-domu.en";
+import domuDe from "../help/tips/draft-domu.de";
 
 type Tip = { what: string; when: string; select?: string; steps: string[]; cmd?: string; note?: string };
 type Map3 = { cs: Record<string, Tip>; en: Record<string, Tip>; de: Record<string, Tip> };
@@ -38,6 +41,7 @@ const PKGS: Record<string, Map3> = {
   annot: { cs: annotCs, en: annotEn, de: annotDe },
   layout: { cs: layoutCs, en: layoutEn, de: layoutDe },
   io: { cs: ioCs, en: ioEn, de: ioDe },
+  domu: { cs: domuCs, en: domuEn, de: domuDe },
 };
 // limity jako TIP_LIMITS v help/tips.ts (čeština; angličtina a němčina + 35 %, cmd bez rezervy)
 const LIM = { what: 120, when: 120, select: 140, step: 90, cmd: 60, note: 130, steps: 3 };

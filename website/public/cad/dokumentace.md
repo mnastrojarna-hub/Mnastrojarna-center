@@ -152,7 +152,7 @@ Desetinnou čárku i tečku berou všechna pole stejně (23,5 = 23.5). Souřadni
 | Data | Zakázka (začít, zadání, stav, deník), Předání (předat, předávací zpráva, blokovat); nastavení, paleta příkazů, úvodní obrazovka, otevřít / import, uložit, export (3D formáty i textový skript dokumentu), sestavy, ukázky. |
 | Skica | Objeví se při otevřené skice: uchopení, kreslení, úpravy, vazby, kóty a nástroje (kapitola 5). |
 
-2D výkres má vlastní pás karet (Kreslení, Úpravy, Hladiny, Poznámky, Bloky, Rozvržení, Výstup) a příkazový řádek – viz kapitola 14.
+2D výkres má vlastní pás karet (Výkres, Kreslení, Úpravy, Hladiny, Poznámky, Bloky, Rozvržení, Výstup) a příkazový řádek – viz kapitola 14.
 
 ### Zakázka a předání
 
@@ -439,6 +439,14 @@ Vystouplý nebo gravírovaný text (písmo Roboto) na libovolné rovině (12 def
 
 Kvádr, Válec, Trubka, Kužel, Koule – poloha čísly nebo odkazem (vrchol, střed kružnice, střed plochy, odvozený bod…), osa X/Y/Z nebo libovolným směrem (vektor, hrana, osa válcové plochy, dva body) a Operace Přidat / Odebrat / Průnik / Nové těleso. Kužel s operací Odebrat tak udělá kuželové sedlo, válec podél vektoru šikmý průchod; kužel s horním průměrem 0 má špičku. Textem např. kužel 20 0 25 v 0 0 70 osa 0 0,5 -0,866 odebrat (kapitola 22).
 
+Tvary s N hranami. Šipka u tlačítka Primitiva nabídne i Hranol, Jehlan, Klín a Prstenec. Hranol a jehlan mají 3 až 100 hran; rozměr se měří přes plochy (otvor klíče), přes rohy, nebo jako délka strany. Výchozí je šestihran a seznam Hlava šroubu podle normy doplní klíč i výšku (M12 → 18 × 7,5). Jehlan s horním rozměrem větším než 0 je komolý, klín s délkou nahoře 0 má ostrou hranu. Boky jsou přesné roviny, ne mnohostěn místo válce. Poloha, osa a Operace fungují stejně jako u kvádru. Další tvar v dílu se nabídne posazený na vrchu dílu, uprostřed; po přepnutí na Odebrat se do dílu zapustí. Když tvar těleso nemění, okno řekne proč a jedním tlačítkem ho přesadí.
+
+Rozměry tažením. Dokud je otevřený formulář primitiva, má tvar v modelu šipky: tažením se mění šířka, výška nebo průměr, klepnutím na číslo u šipky ho napíšete přesně. Rozměr řízený proměnnou se táhnout nedá, program to řekne.
+
+1. Šroub se šestihrannou hlavou: Tvorba › Primitiva › Válec, průměr 12, výška 40, OK.
+2. Šipka u Primitiva › Hranol; v seznamu Hlava šroubu zvolte M12.
+3. Hlava se posadí na vrch dříku sama, Operace Přidat, OK.
+
 ### Díra (H) – průvodce
 
 ![Formulář díry s typem, řadou ISO 273, ukončením K dalšímu a polohami děr](https://www.mnastrojarna.cz/cad/docs/dira.webp)
@@ -531,6 +539,21 @@ Zrcadlit lze i jen vybrané prvky (díry, výstupky): ve formuláři zvolte „V
 ### Více těles v dílu
 
 Díl může obsahovat několik samostatných těles. Vždy jedno je aktivní – s ním pracují nové prvky. Další těleso vznikne operací Nové těleso u vysunutí, rotace nebo primitiva, nebo nástroji ve skupině Tvorba → Tělesa: Rozdělit na tělesa (rovina rozdělí těleso na dvě), Kopie tělesa (posunutá kopie) a Sloučit tělesa (sjednotit, odebrat nebo průnik dvou těles, volitelně s ponecháním nástroje). Jakmile má díl víc těles, správce historie ukáže jejich seznam s objemy – kliknutím se těleso stane aktivním – a formuláře prvků nabídnou pole Těleso, kterým prvek zamíříte na jiné než aktivní těleso.
+
+### Karta Tělesa: vložit díl, umístit, sloučit, odečíst
+
+Karta Tělesa je pro práci s hotovými tvary uvnitř jednoho dílu, bez sestavy. Vložit díl nabídne díly z ostatních karet, soubor (.mncad, STEP, IGES, STL) a knihovnu normálií; vložený díl je v historii jedním krokem. Když otevřený zdrojový díl později změníte, objeví se nabídka Aktualizovat – sám program nic nepřepíše.
+
+Umístit k posadí těleso na místo dvěma kliknutími: nejdřív plocha nebo osa tělesa, které se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep a díra se srovnají do osy. Podle potřeby doplníte odsazení, otočení na druhou stranu, natočení a další dvojici. Poloha drží i po změně rozměrů; když ji už splnit nejde, krok zčervená a napíše proč.
+
+Sloučit, Odečíst, Průnik: zelené těleso zůstane, oranžové je nástroj. U odečtení zadáte vůli na každou stranu a můžete nástroj v dílu ponechat. Když se tělesa neprotínají, program napíše, jak velká je mezi nimi mezera.
+
+Klik na hotové těleso ukáže, co s ním jde udělat: umístit, přesunout, otočit, kopírovat, pole, zrcadlit, sloučit, odečíst, měřítko, smazat. Totéž nabízí tlačítko ⋯ v seznamu těles ve správci historie; okem se tam těleso skryje. Pole má v modelu na každém kusu číslo – klikem kus vynecháte – a pod modelem počet s tlačítky − a +; rozteč táhnete šipkou.
+
+1. Deska mínus jiný díl: otevřete oba díly a přejděte na desku.
+2. Karta Tělesa › Vložit díl › název druhého dílu.
+3. Posadit na místo (Umístit k…): klikněte na čep a pak do díry desky, OK.
+4. Tělesa › Odečíst, zadejte vůli, třeba 0,1, OK.
 
 ### Reference: Rovina, Osa, Bod, Souřadný systém
 
@@ -908,7 +931,7 @@ Samostatný druh dokumentu 2D výkres: kreslíte v rovině jako v AutoCADu nebo 
 
 - Nový 2D výkres je na úvodní obrazovce a v nabídce Soubor. Výkres se otevře ve vlastní záložce (ikona lomené čáry), ukládá se jako projekt .mncad (Ctrl+S), má Zpět / Znovu (jeden příkaz = jeden krok) a jde sdílet odkazem.
 - Soubor DWG nebo DXF otevřený přes Ctrl+O, tlačítkem Otevřít nebo přetažením do okna se načte jako 2D výkres v nové záložce – s hladinami, bloky, kótami i rozvrženími. Velký soubor se čte na pozadí s průběhem a tlačítkem Zrušit.
-- Hláška po otevření vypíše počty entit, hladin, bloků a rozvržení a řekne, co se převedlo jinak nebo nepřevedlo. Je v ní i tlačítko Otevřít jako 3D skicu – pro případ, že jste z výkresu chtěli obrys pro 3D díl. Do už otevřené skici se DXF vkládá přes Skica → Nástroje → Import DXF….
+- Hláška po otevření řekne velikost výkresu a co se nenačetlo; počty entit, hladin, bloků a rozvržení a co se převedlo jinak, je pod Podrobnosti. Je v ní i tlačítko Otevřít jako 3D skicu – pro případ, že jste z výkresu chtěli obrys pro 3D díl. Do už otevřené skici se DXF vkládá přes Skica → Nástroje → Import DXF….
 - Vložit výkres (karta Výstup, skupina DWG / DXF) přidá obsah jiného DWG / DXF do otevřeného výkresu: chybějící hladiny, styly a bloky se doplní, jiné jednotky se převedou měřítkem a vložené objekty zůstanou vybrané, abyste je mohli hned posunout. Ctrl+Z vrátí celé vložení jedním krokem.
 
 ### Obrazovka 2D výkresu
@@ -917,12 +940,67 @@ Samostatný druh dokumentu 2D výkres: kreslíte v rovině jako v AutoCADu nebo 
 
 *2D výkres: pás karet, plátno s kótami, osami a šrafou, vpravo panel Hladiny, dole příkazový řádek a stavový řádek s přepínači MŘÍŽKA, KROK, ORTHO, POLÁRNÍ, UCHOP a TLOUŠŤKY.*
 
-- Pás karet má sedm karet: Kreslení (úsečka, křivka, kružnice, oblouk, obdélník, mnohoúhelník, elipsa, spline, přímka, polopřímka, bod, text, dotazy), Úpravy, Hladiny, Poznámky (texty, kóty, odkazy, šrafy, styly), Bloky, Rozvržení a Výstup (uložení, sdílení, DWG / DXF, tisk). Každé tlačítko má mikronávod (kapitola 3).
+- Pás karet má osm karet: Výkres (nejčastější práce pohromadě: zobrazit, změřit, kóty, kreslit, upravit, měřítko, vrstvy, výstup), Kreslení (úsečka, křivka, kružnice, oblouk, obdélník, mnohoúhelník, elipsa, spline, přímka, polopřímka, bod, text, dotazy), Úpravy, Hladiny, Poznámky (texty, kóty, odkazy, šrafy, styly), Bloky, Rozvržení a Výstup (uložení, sdílení, DWG / DXF, tisk). Každé tlačítko má mikronávod (kapitola 3).
 - Příkazový řádek dole: stačí začít psát kdekoli nad plátnem. Název příkazu lze napsat česky, anglicky, německy nebo zkratkou AutoCADu (L, C, PL, REC, TR…); při psaní se nabízí doplnění (Tab). Enter nebo mezerník potvrdí, Esc zruší, prázdný Enter zopakuje poslední příkaz, šipky nahoru / dolů vracejí předchozí zadání a F2 rozbalí historii. Volby příkazu ve výzvě (Uzavřít, Zpět, Průměr…) jdou napsat i kliknout.
 - Stavový řádek: přepínače MŘÍŽKA (F7), KROK (F9), ORTHO (F8), POLÁRNÍ (F10, přírůstek 5–90°), UCHOP (F3, s nabídkou režimů uchopení) a TLOUŠŤKY, tmavé / světlé pozadí, počet entit a výběru, jednotky. Vlevo jsou záložky Model a jednotlivá rozvržení.
 - Panely vpravo: Vlastnosti (hladina, barva, typ a tloušťka čáry, měřítko typu čáry, geometrie vybraných objektů – hodnoty se dají přepsat) a Hladiny; další panely otevírají karty Poznámky (styly), Bloky, Rozvržení (Stránka) a Výstup (Tisk, DWG / DXF).
 - Myš: kolečko přibližuje k místu pod kurzorem, tažení prostředním tlačítkem posouvá, poklepání prostředním tlačítkem zobrazí celý výkres. Klik vybere objekt, tažení zleva doprava vybere jen objekty celé uvnitř okna (modré), zprava doleva vše, čeho se okno dotkne (křížení, zelené čárkované); u okna se ukazuje počet objektů. Okno lze začít i na čáře, takže funguje i v hustém výkresu (tažení z úchopu vybrané entity dál úchop přesouvá). Bez klávesy výběr nahradí, Ctrl / Shift přidá (klik entitu přepne), Ctrl+Shift nebo Alt odebere, Ctrl+A vybere vše, Esc zruší jen rozpracované okno. Ve výzvě „Vyberte objekty“ (SMAZAT, POSUN, KOPIE…) se okna sčítají a volby Okno / Křížení (o / k) zadají rohy dvěma kliky; textem 2d vyber o 0,0 100,50. Pravé tlačítko otevře nabídku (Potvrdit, Zrušit, Opakovat poslední příkaz, Smazat, Vlastnosti, Zoom – rozsah). Na dotykovém displeji jeden prst posouvá, klepnutí kliká a dva prsty přibližují.
 - Úchopy: vybraný objekt ukáže úchopy. Tažením úchopu ho protáhnete (s uchopením a ORTHO); klik na úchop spustí úpravu úchopem, kde mezerník přepíná Protáhnout → Posun → Otočit → Měřítko → Zrcadlit.
+
+### Rychle s výkresem od zákazníka
+
+Otevřete DWG nebo DXF a zůstaňte na kartě Výkres. Každé tlačítko řekne nahoře nad výkresem, na co máte kliknout. Hotovo nebo Esc nástroj ukončí.
+
+| Potřebuji | Kliknu | Textem |
+| --- | --- | --- |
+| Prohlédnout výkres bez kolečka | vpravo dole +, −, celý výkres, lupa oknem, posun (na telefonu i dvěma prsty) | 2d zoom rozsah · 2d zoom okno 0,0 50,50 |
+| Zjistit rozměr nebo průměr | Změřit a čára, kružnice, nebo dva body. Druhá rovnoběžná čára ukáže rozteč, vedle jsou Úhel a Plocha | 2d změřit e3 · 2d změřit 0,0 120,0 · 2d změřit plocha 60,40 |
+| Okótovat | Kóta (nebo Udělat kótu přímo u změřené míry): čára, kružnice nebo dva body a pak místo pro číslo. Kótuje se dál, dokud nedáte Hotovo | 2d kóta e3 60,-15 |
+| Opravit měřítko, když kóty nesedí | Opravit měřítko, kóta nebo čára se známou mírou, napsat skutečnou míru, zkontrolovat náhled, Opravit | 2d opravit-měřítko e5 120 |
+| Opravit výkres stažený jen v jedné ose | totéž a v okně Jen X nebo Jen Y | 2d opravit-měřítko 0,0 60,0 jen-x 120 · 2d opravit-měřítko poměr 2 1 |
+| PDF, PNG, SVG | červené PDF vpravo nahoře, zkontrolovat náhled, Uložit | 2d navrhni-list · 2d tisk model pdf A4 na-šířku měřítko 1:2 mono |
+| Z výkresu 3D díl | Skica do 3D, vybrat pohled a Vysunout (tloušťka), Rotovat nebo Jen skicu, zkontrolovat náhled, potvrdit | 2d použít-jako-skicu vysunout 12 · 2d použít-jako-skicu rotovat x |
+| DWG na DXF, DXF na DWG, starší verze | Soubor → Převést soubory, formát, verze, Převést, Uložit. Lze přidat víc souborů najednou | 2d ověřit-převod dwg R2010 · 2d export dwg verze R2010 |
+
+- Měřítko: míra se píše s čárkou, tečkou i jako výraz (4,72*25,4). Program pozná obvyklé příčiny (palce, centimetry, 1:2) a nabídne přesný násobek. Když čísla kót ve výkresu nesedí s čarami, nabídne opravu sám. Volba Jen čísla kót nechá čáry být a změní jen to, co kóty ukazují. Jen vybrané opraví jeden pohled nebo detail. Celá oprava je jeden krok Zpět.
+- Různě v ose X a Y: z kružnic a oblouků se stanou elipsy, pokud nebyly už stažené; okno to řekne před potvrzením. Když se tím stažené elipsy narovnají, vzniknou z nich zase kružnice.
+- Ručně psané kóty (číslo přepsané textem) výkres nehlídá. Okno je vypíše a na přání je vrátí na skutečnou míru.
+- PDF navrhne papír A4 až A0 a normalizované měřítko, do kterého se výkres vejde; podle nakresleného rámečku pozná i formát. Tisknout jde celý výkres, část vybraná dvěma rohy, nebo list uložený v DWG. Čáry i texty jsou vektorové.
+- Výkres jako skica do 3D: program sám vynechá rámeček s razítkem, kóty, texty, šrafy, osy a na přání nechá i čárkované hrany. Když je na výkresu víc pohledů, každý je zvlášť a vybíráte ten, ze kterého má být díl. Drobné mezery mezi čarami spojí (výchozí 0,05 mm). V náhledu je uzavřený obrys černý, neuzavřený červený; neuzavřený vysunout nejde, ale skicu vložíte a dokreslíte. Díra uvnitř obrysu je rovnou dírou v dílu. Volba do otevřeného dílu přidá materiál nebo ho odebere (2d použít-jako-skicu pohled 2 rovina XZ vysunout 5 odebrat do "Deska").
+- Převod se kontroluje: hotový soubor se hned přečte zpět a porovnají se počty objektů, vrstvy, texty a rozměr výkresu. Co zvolený formát neunese (například R12 bez listů a elips), uvidíte před uložením. DWG zapisuje program ve verzích 2000 až 2018; R12 a R14 jen jako DXF.
+
+### Všechno z dílny na jeden klik
+
+Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazového řádku a pro agenty se slovem 2d na začátku.
+
+| Potřebuji | Kliknu | Textem |
+| --- | --- | --- |
+| Díra s osami, závit, imbus | karta Kreslení, Díra: napsat 9, 9/15, M8 nebo M8-imbus a klikat na středy | 2d díra M8 15,15 105,65 |
+| Víc děr najednou | Díry na kružnici, Díry v mřížce | 2d díry-na-kružnici 60,40 100 6 M8 · 2d díry-v-mřížce 15,15 2 2 90 50 9 |
+| Drážka | Drážka: šířka a dva středy | 2d drážka 10 20,40 60,40 |
+| Tečna, kolmice, přerušení, tečka, zakrytí | karta Kreslení, skupina Pomocné: Tečna, Kolmice, Čára přerušení, Plný kroužek, Zakrýt místo | 2d tečna e1@10,10 e2@50,10 · 2d kolmice 60,40 e3 · 2d čára-přerušení 40,-5 40,85 · 2d plný-kroužek 0 4 10,10 · 2d zakrýt 10,10 40,25 |
+| Obkreslit výkres z papíru | Podložit fotku (JPG, PNG), pak Opravit měřítko podle jedné známé míry a obkreslit | 2d podložit-obrázek "foto.jpg" <base64 JPEG> 0,0 šířka 210 |
+| Kopírovat i do jiného výkresu | Kopírovat, Vyjmout, Vložit nebo Ctrl+C, Ctrl+X, Ctrl+V | 2d kopírovat-do-schránky e3 e5 · 2d vyjmout e3 · 2d vložit-ze-schránky 200,0 |
+| Vybrat všechny stejné díry | karta Úpravy: Vybrat podobné, Vybrat podle míry, Obrátit výběr | 2d vybrat-podobné e4 · 2d vybrat-podle průměr 8..10 · 2d obrátit-výběr |
+| Spočítat díry a díly | Spočítat (výběr nebo celý výkres) | 2d spočítat |
+| Držet prvky pohromadě | Seskupit, Zrušit skupinu | 2d seskupit e3 e4 · 2d zrušit-skupinu e3 |
+| Vidět jen obrys, uklidit vrstvy | Nechat jen vrstvu, Vrstvy zpět, na kartě Hladiny Na jinou vrstvu, Sloučit vrstvu, Smazat vrstvu | 2d nechat-vrstvu e3 · 2d vrstvy-zpět · 2d na-vrstvu e3 OSY · 2d sloučit-vrstvu e3 OBRYS · 2d smazat-vrstvu e3 |
+| Okótovat celý díl najednou | Okótovat vše | 2d rychlé-kóty |
+| Tolerance: ±, +/+, −/−, H7 | Tolerance kóty, kóta a hodnota | 2d tolerance-kóty e5 "-0,1 -0,3" · 2d tolerance-kóty e5 H7 · 2d tolerance-kóty e5 bez |
+| Srovnat kóty nad sebou | Srovnat kóty, první zůstane | 2d srovnat-kóty e5 e6 e7 |
+| Tabulka, i z Excelu | Tabulka: vyplnit nebo vložit Ctrl+V, umístit; poklepáním se otevře znovu | 2d tabulka "Poz;Název\|1;Deska" 150,80 · 2d upravit-tabulku e5 "Poz;Název\|1;Víko" |
+| Čísla pozic a kusovník | Pozice, pak Kusovník | 2d pozice 1 60,40 90,70 · 2d kusovník 150,80 |
+| Značka svaru ISO 2553 | Svar: druh, velikost, místo, značka | 2d svar koutový a5 60,40 90,70 kolem |
+| Změnit text všude | Najít a nahradit, Výška textů | 2d najít "M8" "M10" · 2d výška-textů vše 5 |
+| Šroub, matice, podložka, ložisko | karta Bloky, Díl z normy | 2d normálie šroub M8x30 bok 60,40 |
+| Co je v nové revizi jinak | otevřít obě, Porovnat výkresy na kartě Výstup | 2d porovnat "deska stará" |
+| Vrátit pohled, změnit pozadí | Předchozí pohled, Tmavé pozadí / Světlé pozadí | 2d zoom zpět · 2d režimy pozadí světlé |
+
+- Porovnání revizí udělá nový výkres: shodné šedě, odebrané červeně, přidané zeleně. Porovnává tvary a texty, ne vrstvy a barvy.
+- Tolerance se do DWG a DXF ukládají jako skutečná tolerance kóty, ne jako přepsaný text. U H7 program vypíše úchylky podle ISO 286.
+- Skupiny a znovuotevření tabulky umí jen MNCAD. V DWG a DXF je tabulka blok z čar a textů, který uvidí každý program; skupina se nepřenáší.
+- Podložená fotka zůstává v projektu a v PDF. DWG ani DXF obrázek uvnitř souboru neumí, program to před uložením řekne.
+- Zakryté místo je v DWG a DXF bílá plocha, čáry pod ní zůstávají.
 
 ### První výkres za pět minut
 
@@ -1010,7 +1088,7 @@ V modelu se kreslí vždy 1:1 v jednotkách výkresu. Měřítko se volí až na
 | DXF R12 | ano | ano (jen textový) | pro CAM a starší programy: elipsy a spline jako lomené křivky (odchylka do 0,005 mm), odstavcový text jako jednořádkový, šrafy rozložené na čáry, bez rozvržení; názvy velkými písmeny bez diakritiky |
 
 - Co se přenáší: hladiny (barva, typ čáry, tloušťka, stavy, popis), typy čar, textové a kótovací styly, bloky s atributy, rozvržení s papírem a výřezy, body, úsečky, přímky, polopřímky, křivky, kružnice, oblouky, elipsy, spline, texty, kóty všech druhů, odkazy, šrafy, tolerance a jednotky výkresu.
-- Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
+- Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a cizí WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
 - Co se nenačte: externí reference (XREF) – hláška je vyjmenuje. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
 - Jednotky výkresu (mm, cm, m, palce) se ukládají do souboru; změna jednotek geometrii nepřepočítá, jen říká, v čem čísla jsou.
 - Velké soubory: čtení běží na pozadí s průběhem a tlačítkem Zrušit. Automatické testy hlídají, že se zkušební DXF o 10 MB načte do 5 sekund a DWG o 20 MB do 15 sekund; na pomalejším počítači to trvá déle.
@@ -1286,7 +1364,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | Příkaz | Význam |
 | --- | --- |
 | nový díl [název] · nová sestava | nový dokument v nové záložce |
-| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
+| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · nhranol N S H [klíč\|rohy\|strana] · jehlan N S H [nahoře T] · klín X Y Z [nahoře T] · prstenec D d · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
 | skica XY\|XZ\|YZ [odsazení N]: kružnice 165; obdélník 60 40 … | skica s entitami (obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, bod, elipsa; „pomocná“ = konstrukční) |
 | vysunout H\|výška H [směr …] [sklon a [k +X]] [symetricky] [skrz\|k tělesu\|k dalšímu\|k ploše F3\|k vrcholu V3] [odebrat] [obráceně] [úkos a [dovnitř\|ven] [břit N]] · rotovat [úhel] [osa X\|Y\|Z] | tvarové prvky z poslední skici; vysunutí i šikmo a s úkosem dovnitř / ven a břitem (viz níže) |
 | díra D [hloubka H [dno ploché \| hrot 118]\|skrz\|k tělesu] v x y [z] [zahloubení D2 H2] [kuželové D2] [závit M8 [jádro \| vrták N]] | bez z = na horní plochu tělesa; u závitu se vrtá tabulkový vrták, jádro = D1 podle ISO 965-1, zadaný průměr má přednost; dno ploché = slepá díra bez kužele |
@@ -1297,7 +1375,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | skica počátek x y z normála nx ny nz [osax …] | skica na obecné rovině |
 | díra D skrz [obousměrně] … · díra D … směr vx vy vz · díra D … sklon 13,5 · díra D skrz v x y z v x y z | díra skrz jen ve směru vrtání / na obě strany · šikmá díra · více děr naráz |
 | rotovat [úhel] [odebrat\|přidat\|průnik\|nové] | rotace s booleovským režimem (vysoustružení profilu) |
-| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat | více těles v dílu; „… nové těleso Název“ a „… těleso 2“ u prvků |
+| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat · vložit "Čep" · umístit "Čep" F3 k F12 · odečíst 1 2 vůle 0,1 · pole celé 4 rozteč 20 · smazat těleso 2 · těleso aktualizovat | více těles v dílu; vložený díl, usazení k ploše nebo ose a odečet s vůlí; „… nové těleso Název“ a „… těleso 2“ u prvků |
 | prvek <typ\|rozšíření> klíč=hodnota … | kterýkoli typ prvku i prvek rozšíření bez JSON, např. prvek adv.twist sketch=$last height=30 angle=45 |
 | prvek nápověda <typ> · nápověda díra · prvek nápověda | vypíše všechna pole typu prvku pro příkazy prvek a upravit – název, jednotku, povolené hodnoty, výchozí hodnotu; bez typu přehled všech typů |
 | normálie M8x30 · vložit "Hřídel" v 0 0 10 ukotvit · výkres | díl z knihovny · komponenta sestavy z otevřené záložky · výkres dokumentu |

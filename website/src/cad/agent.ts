@@ -19,7 +19,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { threadByName, threadLabel } from "./defaults";
 import { rectRadiusError } from "./sketch";
 import { mergeThreadText, mergeThreadTokens } from "./thread-spec";
-import { allExt } from "./ext/registry";
+import { allExt, getExt } from "./ext/registry";
 import { parseDimension, parseDrawing, type DrawingCmd } from "./agent-drawing";
 import { asmStatusLines, parseAsmText, type AsmCmd } from "./agent-asm";
 import { parseMotionText } from "./agent-motion";
@@ -51,6 +51,8 @@ import type { DraftApiResult } from "./draft/agent";
 import type { DraftStatus } from "./draft/status";
 import { extrudeFromText, extrudeOptTokens, extrudeSummary } from "./agent-extr";
 import { parsePrimLine, primSummary } from "./agent-prim";
+import { parseSolidLine } from "./w27tvary/text";
+import { parseBodiesLine, patternExtras, takeClearance } from "./w27tvary/text-bodies";
 import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
@@ -145,7 +147,7 @@ export type AgentOp =
    */
   | { k: "select"; feature: Feature; rule: Rule; line: number; into?: { path: string; kind: "faces" | "edges" }; /** referenční plocha pravidlem (`srazit 2 úhel 30 plocha horní` – RPL-68) */ faceRule?: Rule }
   /** další prvky pracují s tímto tělesem dílu (více těles) */
-  | { k: "body"; name: string; line: number }
+  | { k: "body"; name: string; /** těleso aktualizovat = vložené díly podle otevřených (TV27-02) */ refresh?: true; line: number }
   /** normálie z knihovny podle textu („M8x30“, „ložisko 6204“): v dílu nová záložka, v sestavě komponenta */
   | { k: "library"; query: string; at?: Vec3; line: number }
   /** sestava: vloží komponentu z otevřené záložky (díl podle názvu) */
@@ -854,6 +856,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "feature", feature: f, line: no });
         return;
       }
+      // TV27: umístit k, odečíst, smazat těleso, těleso aktualizovat (w27tvary/text-bodies.ts) – null = jiný příkaz
+      const bl = parseBodiesLine(tokenize(line), (label) => `${label} ${(counts[label] = (counts[label] ?? 0) + 1)}`);
+      if (bl) {
+        endBlock();
+        ops.push("refresh" in bl ? { k: "body", name: "", refresh: true, line: no } : { k: "feature", feature: bl.feature, line: no });
+        return;
+      }
       const ed = parseEditLine(line, block !== null, no);
       if (ed) {
         if ("pop" in ed) {
@@ -996,7 +1005,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
       // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
-      const tokens = humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon);
+      const px = patternExtras(cmd, humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon)); // pole: „celé“, „vynechat 2 3“ (w27tvary)
+      const tokens = px.tokens;
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
       const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
@@ -1019,7 +1029,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       // primitiva (kvádr, válec, koule, kužel, trubka, pružina, závit): poloha odkazem, osa směrem, operace (agent-prim.ts);
       // osa / směr / rovina odkazem u rotace, pole, zrcadlení a sražení s úhlem (agent-gaps.ts) – null = běžný zápis níže
       const po = { parse: parseOpts, canon, isKey: (t: string) => FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) };
-      const prim = parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
+      const prim = parseSolidLine(tokenize(line)[0] ?? "", tokens, po, (x, given) => given ?? nm ?? `${tr(getExt(x)?.label ?? x)} ${(counts[x] = (counts[x] ?? 0) + 1)}`, no) ?? parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
       if (prim) {
         ops.push(prim);
         ownBody = true;
@@ -1249,14 +1259,15 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           // sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – tělesa číslem (2 = „Těleso 2“) nebo názvem v uvozovkách
           const names: string[] = [];
           const flags = new Set<string>();
-          for (const t of tokens) {
+          const cl = takeClearance(tokens);
+          for (const t of cl.tokens) {
             const c = canon(t);
             if (c === "body") continue;
             if (c === "cut" || c === "intersect" || c === "add" || c === "keep") flags.add(c);
             else names.push(bodyName([t]));
           }
           if (names.length !== 2) throw new Error(tr("sloučit potřebuje dvě tělesa: sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – např. sloučit 1 2 odebrat"));
-          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep") }, line: no });
+          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep"), ...(cl.clearance && flags.has("cut") ? { clearance: cl.clearance } : {}) }, line: no });
           return;
         }
         case "library": {
@@ -1329,6 +1340,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       } finally {
         // „nové“ bez názvu = nové těleso s dalším volným názvem (doplní aplikace); u prvního tělesa dílu se nic nemění
+        if (px.apply) for (const op of ops.slice(before)) if (op.k === "feature") px.apply(op.feature);
         const body = ownBody ? "" : targetBody || (o.flags.has("newbody") ? "$new" : "");
         if (body) for (const op of ops.slice(before)) if ((op.k === "feature" || op.k === "select") && !op.feature.body) op.feature.body = body;
         if (switched && ops.length > before && UNUSED_CHECK[cmd]) {
@@ -1786,7 +1798,7 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
     case "copyBody":
       return tr("kopie tělesa {0}, posun [{1}]", f.source ? `„${f.source}“` : tr("(aktivní)"), f.translate.map((v) => fmt(v)).join("; "));
     case "combine":
-      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, f.keepTool ? tr(", nástroj ponechán") : "");
+      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, (f.clearance && f.op === "cut" ? tr(", vůle {0} mm", fmt(f.clearance)) : "") + (f.keepTool ? tr(", nástroj ponechán") : ""));
     default:
       return sheetSummary(f) || shapeSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
   }
@@ -1900,6 +1912,10 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]", en: "sphere", de: "kugel", desc: tr("koule průměr; poloha = střed koule") },
   { cmd: "kužel D1 D2 H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "cone", de: "kegel", desc: tr("kužel / komolý kužel: D1 = průměr podstavy v poloze, D2 = průměr ve výšce H po ose (0 = špička); „odebrat“ = kuželový otvor, zahloubení, sedlo hrotu (v ústí díry na výkrese ⌵ Ø × úhel)") },
   { cmd: "trubka D d H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "tube", de: "rohr", desc: tr("trubka vnější / vnitřní průměr × délka; poloha = střed podstavy") },
+  { cmd: "nhranol N S H [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "prism", de: "prisma", desc: tr("hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)") },
+  { cmd: "jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "pyramid", de: "pyramide", desc: tr("jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)") },
+  { cmd: "klín X Y Z [nahoře T] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "wedge", de: "keil", desc: tr("klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)") },
+  { cmd: "prstenec D d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "torus", de: "torus", desc: tr("prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence") },
   { cmd: "pružina D stoupání P závity N|délka L drát d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "spring", de: "feder", desc: tr("šroubovitá pružina: D = střední průměr (osa drátu), stoupání a počet závitů nebo volná délka, průměr drátu; poloha = začátek osy; EN spring D pitch P turns N wire d, DE feder D steigung P windungen N draht d") },
   { cmd: "kvádr|válec|koule|kužel|trubka|pružina|závit … [v x y z | na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na začátek|konec hrany E2 | na bod \"Bod 1\" | na mezi V1 V5 | na počátek] [osa X|Y|Z|-Z | osa 1 0 1 | osa hrana E3 | osa plocha F2 | osa \"Osa 1\" | osa body V1 V5] [obráceně]", en: "box, cylinder, sphere, cone, tube, spring, thread", de: "quader, zylinder, kugel, kegel, rohr, feder, gewinde", desc: tr("poloha a osa primitiv jako ve formuláři: poloha čísly nebo odkazem na vrchol / hranu / kružnici / plochu (F, E, V jako popisky pro výběr) / pomocný bod; osa X|Y|Z, vektor, podél hrany nebo osy kružnice, normála plochy nebo osa válcové plochy, pomocná osa, dva body; „směr“ = „osa“; EN at V3 / at mid edge E2 / at center circle E5 / axis edge E3, DE bei V3 / bei mitte kante E2 / achse kante E3; odkaz je asociativní (počítá se na tělese před prvkem)") },
   { cmd: "skica XY|XZ|YZ [odsazení N]: entita; entita… · skica počátek x y z normála nx ny nz [osax ux uy uz]: …", en: "sketch", de: "skizze", desc: tr("nová skica na základní nebo obecné rovině (osa X skici se bez zadání zvolí kolmo na normálu); entity i na dalších řádcích") },
@@ -1938,7 +1954,12 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "šablonovat \"Skica 1\" \"Skica 2\" [\"Skica 3\" …] [uzavřené] [přímkové] [odebrat|nové] · tažení \"Profil\" po \"Dráha\" [odebrat|nové]", en: "loft, sweep", de: "ausformen, ziehen", desc: tr("šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)") },
   { cmd: "pole kruhové 6 90° kolem osy Z · pole 4x rozteč 25 mm · zaoblit R2 · srazit 1x45° · rotuj · zrcadli · vysuň · zaobli · sraz", en: "circular pattern, fillet R2, chamfer 1x45", de: "verrunden R2, fase 1x45", desc: tr("lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)") },
   { cmd: "text \"ABC\" výška H hloubka D v x y [z] [gravírovat]", en: "text", de: "text", desc: tr("nápis vystouplý / gravírovaný") },
-  { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "umístit <těleso> <F|E na něm> k <F|E jinde> [další dvojice] [odsazení N] [obráceně] [natočit A]", en: "place <body> F3 at F12 [offset N] [flip] [turn A]", de: "platzieren <körper> F3 an F12 [abstand N] [umgekehrt] [drehen A]", desc: tr("posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit \"Čep\" F3 k F12 F1 k F6") },
+  { cmd: "odečíst <od čeho> <co> [vůle N] [ponechat]", en: "subtract 1 2 [clearance N] [keep]", de: "abziehen 1 2 [spiel N] [behalten]", desc: tr("odečte těleso od tělesa, vůle = mezera na každou stranu; stejné jako sloučit 1 2 odebrat vůle N") },
+  { cmd: "smazat těleso N", en: "delete body N", de: "löschen körper N", desc: tr("odstraní celé těleso z dílu, ostatní zůstanou (krok v historii)") },
+  { cmd: "těleso aktualizovat", en: "body update", de: "körper aktualisieren", desc: tr("převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit \"Díl\" v otevřeném dílu); samo se nikdy neaktualizuje") },
+  { cmd: "pole celé N rozteč P [směr X] [vynechat 2 3]", en: "pattern whole N spacing P [skip 2 3]", de: "muster ganz N abstand P [auslassen 2 3]", desc: tr("pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové 6 osa Z") },
   { cmd: "rozříznout XY|XZ|YZ [odsazení N] [obráceně]", en: "split YZ offset 15 [reverse]", de: "trennen YZ versatz 15 [umkehren]", desc: tr("prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)") },
   ...SHEET_COMMANDS,
   ...DEVELOP_COMMANDS,
@@ -1951,7 +1972,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "nápověda hledat <slova> · nápověda <slova> · nápověda tahák", en: "help search, help cheatsheet", de: "hilfe suchen, hilfe spickzettel", desc: tr("hledání v návodu pro AI, v tabulce příkazů a v příručce (bez diakritiky, začátek slova i překlep, česky / anglicky / německy): 5–8 nejlepších oddílů s příkazy a větou, ≤ 1,5 kB, výpis „= L3 help hits=6 q=…“; „nápověda <slova>“ hledá, když slovo není typ prvku; tahák = nejčastější příkazy (≤ 5 kB, /cad/tahak.md, mncad help cheat); v CLI také mncad help search <slova>") },
   { cmd: "normálie <označení> [v x y z]", en: "library", de: "normteil", desc: tr("díl z knihovny podle textu (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta") },
   { cmd: "otevřít \"díl.mncad\" · otevřít \"sestava.step\"", en: "open \"part.mncad\"", de: "öffnen \"teil.mncad\"", desc: tr("otevře dokument ze vstupních souborů v nové záložce (CLI: --files a složka skriptu, HTTP: files, v prohlížeči přiložené soubory): .mncad / JSON, STEP (velká sestava se rozdělí na díly), BREP, STL, OBJ, 3MF, DXF jako skica; chybějící soubor = ✗ file.missing se seznamem dostupných") },
-  { cmd: "vložit \"název záložky\" [v x y z] [otočení rx ry rz] [ukotvit] [jako \"přezdívka\"]", en: "insert … as", de: "einfügen … als", desc: tr("sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako \"K48\"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie)") },
+  { cmd: "vložit \"název záložky\" [v x y z] [otočení rx ry rz] [ukotvit] [jako \"přezdívka\"]", en: "insert … as", de: "einfügen … als", desc: tr("sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako \"K48\"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit \"šroub M8x30\") jako další těleso") },
   { cmd: "výkres", en: "drawing", de: "zeichnung", desc: tr("otevře výkres otevřeného dokumentu v záložce") },
   { cmd: "výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,levý,pravý,zadní,spodní,iso] [řez XZ|YZ|XY [odsazení N|Y=N]|ano|ne] [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [promítání E|A]", en: "drawing A3 landscape scale 1:2 views front,top,iso section XZ offset 0 hidden no axes yes holetable no projection E", de: "zeichnung A3 quer maßstab 1:2 ansichten vorne,oben,iso schnitt XZ versatz 0 verdeckt nein achsen ja bohrungstabelle nein projektion E", desc: tr("volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty") },
   { cmd: "kótovat [chytře|celkově|nic] [řetězově|od základny]", en: "dimension smart chain / dimension smart baseline / dimension overall / dimension none", de: "bemaßen intelligent kette / bemaßen intelligent basis / bemaßen gesamt / bemaßen keine", desc: tr("(pře)generuje Chytré kóty podle prvků modelu – nahradí jen vygenerované, vlastní kóty zůstanou; vypíše počet kót podle pohledů a co se nevešlo") },
