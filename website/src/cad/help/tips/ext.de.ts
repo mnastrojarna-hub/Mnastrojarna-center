@@ -352,7 +352,7 @@ export default {
     when: "Zuschnitt prüfen, Maße für den Laser, Grundlage für die Zeichnung der Abwicklung.",
     steps: ["Auf Abwickeln klicken – das Feature kommt ans Ende der Historie.", "Die gebogene Form kehrt zurück, wenn das Feature Abwickeln unterdrückt wird."],
     cmd: "element sheet.unfold",
-    note: "Features außerhalb der Registerkarte Blech (z. B. Bohrung) und Biegefreistiche fehlen in der Abwicklung, mit Warnung. Öffnungen mit Ausschnitt machen.",
+    note: "Öffnungen aus Bohrung oder Extrudieren liegen richtig. Was nicht abwickelbar ist (Sackloch, schräge Bohrung), stoppt die Abwicklung. Biegefreistiche werden nur gemeldet.",
   },
   "sheet.dxf": {
     what: "Speichert die Abwicklung als DXF: Kontur, Öffnungen, Biegelinien und Biegetabelle.",

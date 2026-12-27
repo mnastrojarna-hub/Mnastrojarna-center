@@ -527,6 +527,29 @@ function revolvedAlongAny(profile: [number, number][], dir: Vec3, at: Vec3): Sha
   return s.translate(at);
 }
 
+/**
+ * Začíná díra uvnitř materiálu? Vrták pak odebere i materiál nad bodem (nástup v délce poloměru hlavy) – vrátí upozornění.
+ * Zkouší se bod těsně nad začátkem: na ploše (rovné, šikmé i válcové) je ve vzduchu, uvnitř tělesa má od něj vzdálenost 0.
+ */
+function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
+  const rc = rctx(ctx);
+  const h = holeHead(f);
+  const pts: Vec3[] = f.points?.length ? f.points.map((p) => pointOf(rc, p, tr("bod díry"))) : [f.position];
+  const d: Vec3 = f.dirDef ? resolveDirection(rc, f.dirDef, { normal: axisVec(f.axis) }) : axisVec(f.axis);
+  const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
+  const lift = Math.min(0.2, h.back / 4);
+  const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
+  const inside = pts.filter((at) => {
+    try {
+      return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
+    } catch {
+      return false; // vzdálenost nejde změřit – bez upozornění, tvar díry se nemění
+    }
+  });
+  if (!inside.length) return null;
+  return tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", inside[0].map(fmtDrill).join("; "), fmtDrill(h.back));
+}
+
 /** Všechny díry prvku (více poloh), s ukončením slepá / skrz / k dalšímu / k ploše. */
 function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
   // R11 (vlna 24, kolo 4 – OPP1-8): třída závitu díry zadaná vlastností (upravit … threadClass=, JSON) prochází stejnou
@@ -1460,6 +1483,9 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           tools.set(f.id, { tool: tool.clone(), mode });
           next = applyMode(body, tool, mode);
           if (f.type === "hole" && body && !f.bothWays) {
+            // bod uvnitř materiálu: nástup odebere i kus nad bodem (dutina, nebo otvor až k povrchu) – nikdy tiše
+            const over = holeStartInside(f, ctxOf(), body);
+            if (over) noteFeatureWarning(over, "hole.start-inside");
             // Krátký nástup nad zadaným bodem nesmí být jediné, co díra odebrala: bod na spodní ploše s vrtáním ven z tělesa
             // by jinak tiše vyřízl mělkou kapsu. Je-li úbytek jen v rozsahu nástupu, ověří se díra přesně od bodu.
             const h = holeHead(f);

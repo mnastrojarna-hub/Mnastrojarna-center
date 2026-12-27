@@ -352,7 +352,7 @@ export default {
     when: "Kontrola přířezu, rozměry pro laser, podklad pro výkres rozvinu.",
     steps: ["Klikněte na Rozvinout – prvek se přidá na konec historie.", "Ohnutý tvar vrátíte potlačením prvku Rozvinout."],
     cmd: "prvek sheet.unfold",
-    note: "Prvky mimo kartu Plech (např. Díra) a úlevy ohybu rozvin vynechá a ohlásí to varováním. Otvory dělejte Výřezem.",
+    note: "Otvory z Díry i Vysunutí jsou na svém místě. Co rozvinout nejde (slepá, šikmá díra), rozvin zastaví. Úlevy ohybu jen ohlásí.",
   },
   "sheet.dxf": {
     what: "Uloží rozvin do DXF: obrys, otvory, čáry ohybů a tabulku ohybů.",

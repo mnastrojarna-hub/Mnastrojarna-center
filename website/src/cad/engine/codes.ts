@@ -100,6 +100,7 @@ export const CODES = [
   { code: "weld.overhang", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.no-reach", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.wrong-side", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "hole.start-inside", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.pitch-nonstandard", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "feature.unverified", level: "warn", key: "prvek „{0}“ nebyl ověřen stavbou" },
   // prvek vznikl, ale platnost tělesa se po něm nekontrolovala (velké těleso) – nikdy ✓ (vlna 22, úrovně stavu prvku)
