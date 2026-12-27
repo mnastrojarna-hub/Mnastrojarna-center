@@ -55,7 +55,9 @@ const UK = [
       const tDoc = (Date.now() - t0) / 1000;
       // první obraz: pozadí je svislý přechod – řádek snímku, ve kterém se jas mění, patří modelu
       const obraz = await p.waitForFunction(() => {
-        const c = [...document.querySelectorAll('canvas')].sort((x, y) => y.width * y.height - x.width * x.height)[0];
+        // velkou sestavu kreslí bez grafické karty procesor do vlastního plátna – pak je vidět to
+        const cpu = document.querySelector('canvas[data-cpu-view]');
+        const c = cpu && cpu.style.display !== 'none' ? cpu : [...document.querySelectorAll('canvas:not([data-cpu-view])')].sort((x, y) => y.width * y.height - x.width * x.height)[0];
         if (!c) return false;
         const q = document.createElement('canvas'); q.width = 64; q.height = 48;
         const g = q.getContext('2d'); g.drawImage(c, 0, 0, 64, 48);
