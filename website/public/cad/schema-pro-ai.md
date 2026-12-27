@@ -1788,7 +1788,8 @@ navaření (135 MAG / 131 MIG 0,9; 111 obalená elektroda 0,6; 136 0,85; 141 TIG
 `svar tabulka` (= `akce tabulka svarů`) vypíše tabulku všech svarů se součty (v CLI i soubor `<díl>_tabulka_svaru.csv`).
 Kusovník řezů svary nemění. Rameno koutového svaru musí ležet na druhém dílu: hrana, pod jejímž ramenem plocha druhého dílu
 není (lícující čelo stojiny s okrajem desky, i druhá strana u `oboustranně`), se vynechá s ⚠ `weld.unsupported` (rameno jen
-zčásti na ploše = ⚠ `weld.overhang`); obojí je otevřený bod a výkres dílu je PRACOVNÍ, ne HOTOVO.
+zčásti na ploše = ⚠ `weld.overhang`); obojí je otevřený bod a výkres dílu je PRACOVNÍ, ne HOTOVO. `kolem` vede svar po obvodu
+dosedací plochy; kde v koutu stojí jiný díl (žebro opřené o stěnu), hranu vynechá se stejným ⚠.
 
 **Spoj se zadává** (indexy = popisky F1 / E1 zobrazeného modelu přes všechna tělesa, aktivní těleso první –
 `window.mncad.hints()`; nebo pravidlem jako u zaoblení na aktivním tělese; nebo **bodem** `hrana u x y z` / `plocha u x y z`

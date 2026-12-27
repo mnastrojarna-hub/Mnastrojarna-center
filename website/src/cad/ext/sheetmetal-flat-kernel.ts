@@ -150,7 +150,7 @@ function faceSegs(face: R.Face, map: (p: Vec3) => Vec2, flat: boolean): Seg[] {
 }
 
 /** Plochy tvaru, jejichž všechny hrany leží na zadané ploše (`on` = odchylka bodu od ní). */
-const facesOn = (s: Shape, on: (p: Vec3) => number) => s.faces.filter((f) => f.edges.length > 0 && f.edges.every((e) => [0, 0.23, 0.5, 0.81, 1].every((t) => Math.abs(on(vt(e.pointAt(t)))) < 2e-4)));
+export const facesOn = (s: Shape, on: (p: Vec3) => number) => s.faces.filter((f) => f.edges.length > 0 && f.edges.every((e) => [0, 0.23, 0.5, 0.81, 1].every((t) => Math.abs(on(vt(e.pointAt(t)))) < 2e-4)));
 
 const invFlat = (p: FlatPanel, q: Vec2): Vec2 => {
   const m = p.toFlat;
@@ -218,7 +218,7 @@ export async function kernelCutter(doc: CadDoc): Promise<FlatCutter> {
     if (bodyName === null) bodyName = (n === baseIndex ? res : await buildShape(doc, baseIndex)).bodies[0]?.name ?? "";
     return { shape: (res.bodies.find((b) => b.name === bodyName)?.shape as Shape | undefined) ?? null, status: res.status.find((s) => s.id === doc.features[n]?.id) };
   };
-  return async ({ index, f, baseIndex, panels, zones, outer, holes, t, k }) => {
+  const cut: FlatCutter = async ({ index, f, baseIndex, panels, zones, outer, holes, t, k }) => {
     const stop = (why: string): never => {
       throw new Error(tr("Rozvin zastaven – prvek „{0}“ v něm nejde správně zakreslit: {1}", f.name, why));
     };
@@ -347,6 +347,14 @@ export async function kernelCutter(doc: CadDoc): Promise<FlatCutter> {
     if (!res) return stop(tr("po jeho odebrání by rozvin nebyl jeden souvislý plech."));
     return { outer: res.outer, holes: [...holes.filter((h) => !near.includes(h)), ...res.holes], warnings };
   };
+  return Object.assign(cut, {
+    subtract: (outer: Seg[], holes: Seg[][], loops: Seg[][]) => {
+      const near = holes.filter((h) => loops.some((l) => loopDist(l, h) <= 1e-3));
+      const res = cutLoops(r, solidsOf as (s: Shape) => Shape[], outer, near, loops);
+      return res && { outer: res.outer, holes: [...holes.filter((h) => !near.includes(h)), ...res.holes] };
+    },
+    volumeStep: async (index: number, baseIndex: number) => volOf(r, (await bodyAfter(index, baseIndex)).shape) - volOf(r, (await bodyAfter(index - 1, baseIndex)).shape),
+  });
 }
 
 const ptSeg = (q: Vec2, s: Seg): number => {

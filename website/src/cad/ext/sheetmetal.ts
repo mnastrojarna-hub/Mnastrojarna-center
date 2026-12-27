@@ -14,7 +14,7 @@ import { noteFeatureWarning } from "../feature-notes";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
 import type { Ref } from "../refs";
 import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
-import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
+import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flangeRelief, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -189,18 +189,7 @@ const FLANGE_PARAMS = [
   { key: "reliefDepth", label: tr("Hloubka úlevy"), kind: "number" as const, min: 0, hint: tr("za začátek ohybu; 0 = tloušťka plechu") },
 ];
 
-/**
- * Úleva ohybu z dat prvku: šířka (výchozí t) a hloubka za začátek ohybu (0 = automaticky tloušťka plechu); null = bez úlevy.
- * Platí pro obě polohy materiálu (Ohyb vně i Materiál uvnitř); lem úlevu nemá.
- */
-export function flangeRelief(d: Record<string, unknown>, t: number): { rw: number; rd: number } | null {
-  if (!d.relief || d.relief === "none") return null;
-  const rw = num(d.reliefWidth, t);
-  const rd = num(d.reliefDepth, 0);
-  if (!(rw > 0)) throw new Error(tr("Šířka úlevy musí být kladná."));
-  if (rd < 0) throw new Error(tr("Hloubka úlevy nesmí být záporná (0 = tloušťka plechu)."));
-  return { rw, rd: rd > 0 ? rd : t };
-}
+export { flangeRelief };
 
 /**
  * Stav polí formuláře Ohyb z hrany / Lem podle ostatních hodnot (vlastní formulář `FlangeForm`): `off` = pole se neuplatní
@@ -365,9 +354,14 @@ registerExt({
     const angle = num(d.angle, 90);
     const R = bendRadius(d, p);
     const ba = bendAllowance(angle, R, t, p.k);
-    const pm = mul(add(p0, p1), 0.5);
-    const matAbove = await materialOn(ctx.body, pm, ns, t);
-    const matBelow = await materialOn(ctx.body, pm, mul(ns, -1), t);
+    // střed čáry může padnout do otvoru – zkusí se i další místa na ní
+    let [matAbove, matBelow] = [false, false];
+    for (const k of [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]) {
+      const pm = add(p0, mul(sub(p1, p0), k));
+      matAbove = await materialOn(ctx.body, pm, ns, t);
+      matBelow = await materialOn(ctx.body, pm, mul(ns, -1), t);
+      if (matAbove || matBelow) break;
+    }
     if (!matAbove && !matBelow) throw new Error(tr("Čára ohybu musí ležet na ploše plechu (skica na horní nebo spodní ploše) a procházet materiálem."));
     const down = d.direction === "down";
     const nEff = down ? mul(ns, -1) : ns;
@@ -387,20 +381,10 @@ registerExt({
       }
     };
     if (vol(fixed) < 1e-6 || vol(moving) < 1e-6) throw new Error(tr("Čára ohybu musí rozdělit plech na dvě části (leží mimo plech nebo u okraje)."));
-    // rozsah materiálu podél osy ohybu
-    const corners = strip.boundingBox.bounds;
-    const us = [corners[0], corners[1]].flatMap((c) => [[c[0], corners[0][1], corners[0][2]], [c[0], corners[1][1], corners[1][2]]]);
-    let umin = Infinity;
-    let umax = -Infinity;
-    for (const x of [corners[0][0], corners[1][0]]) for (const y of [corners[0][1], corners[1][1]]) for (const z of [corners[0][2], corners[1][2]]) {
-      const v = dot([x, y, z], u);
-      umin = Math.min(umin, v);
-      umax = Math.max(umax, v);
-    }
-    void us;
-    const uBase = dot(innerOrigin, u);
-    const start = add(innerOrigin, mul(u, umin - uBase));
-    const arc = await bendSolid(start, w, nEff, u, umax - umin, angle, R, t, 0, 0);
+    // oblouk přes rozsah materiálu podél osy ohybu; otvory, zářezy a obrys pruhu se do něj přenesou (nebo se ohyb zastaví)
+    const { cutBend, extentAlong } = await import("./sheetmetal-bend-cut");
+    const [umin, umax] = extentAlong(strip, innerOrigin, u);
+    const arc = cutBend(await bendSolid(add(innerOrigin, mul(u, umin)), w, nEff, u, umax - umin, angle, R, t, 0, 0), strip, { o: innerOrigin, u, w, n: nEff, ba, R, t, angle }, umin, umax);
     const c = add(innerOrigin, mul(nEff, R));
     const moved = moving.translate(mul(w, -ba)).rotate(angle, c, u) as Shape;
     return fixed.fuse(arc).fuse(moved) as Shape;
