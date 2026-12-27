@@ -321,7 +321,7 @@ předat pdf step
 | `sestava komponenta "X" [v x y z] [otočení …] [posun …] [ukotvit|uvolnit] [skrýt|zobrazit] [řez ano|ne|auto] [barva #hex] [název "…"] [číslo "…"] [skupina "…"] [materiál …] [přezdívka "…"]` · `sestava odebrat|duplikovat|izolovat "X"` · `sestava zobrazit vše` | vlastnosti komponenty jako v panelu |
 | `sestava pružina "P" mezi "A" [F3] "B" [F7] [volná L0] [blok Ln] [tuhost c] [vedená ano|ne]` · `sestava pružina "P" odebrat` · `sestava pružiny` | pružina mezi komponentami: délka podle dosedacích ploch při přepočtu vazeb i v pohybové studii, síla, kontrola dorazu (viz „Pružina v sestavě“) |
 | `sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [tuhost c] [blok Ln] mezi "A" Ø21 "B" horní [v x y z] [do děr vzoru] [název "P"]` · `sestava pružina "P" mezi "A" "B" do děr vzoru` | nová pružina z tabulky mezi díly (osa z díry / roviny, zámek k A) a kopie do všech děr vzoru (viz „Pružina v sestavě“) |
-| `pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e]` · `pohyb hmotnost "X" kg` · `pohyb síla vazba N F` · `pohyb kinematika` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
+| `pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]]` · `pohyb hmotnost "X" kg` · `pohyb síla vazba N F` · `pohyb kinematika` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
 | `pohyb kvazistatika` · `pohyb kinematika` · `pohyb automaticky` · `pohyb motor … na mezi stop|chyba` · `sestava vazba N preferovat min|max|ne` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
 | `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ [tvar]` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení (`tvar` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
 | `sestava odvozený díl [jako "Rám"] [oddělené]` · `sestava odvozený obnovit` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
@@ -1021,7 +1021,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    „prohledána jen část dílu (400 z N hran)“ nebo „prohledán celý díl (N ploch)“.
 3. `sestava vazba <druh> "A" <plocha A> "B" <plocha B> [hodnota N] [obráceně] [název "…"]` – druh `kontakt`, `zarovnat`,
    `vystředit` (kontakt + středy, také `kontakt … střed`), `souosost` (válcové plochy), `vzdálenost`, `úhel`, `rovnoběžně`;
-   `sestava vazba ukotvit "A"`. Plocha = `F12` nebo pravidlo: `+Z|-X|…`, `horní|spodní` (= ±Z) – rovinná plocha s touto
+   `sestava vazba ukotvit "A"`. Plocha = `F12` nebo pravidlo: `+Z|-X|…`, `horní|dolní|přední|zadní|levá|pravá` (= ±Z, ∓Y,
+   ∓X jako pohledy výkresu; EN top/bottom/front/back/left/right, DE oben/unten/vorne/hinten/links/rechts) – rovinná plocha s touto
    normálou (u souososti osa v tomto směru), více ploch → krajní ve směru; `největší|nejmenší`; `válcová|rovinná`; `Ø8` / `R4`.
    Pohybuje se komponenta A (je-li ukotvená, pak B). Vzdálenost / Úhel bez hodnoty = naměřená (komponenty zůstanou).
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: `✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]`.
@@ -1399,8 +1400,9 @@ pravidlem jako u vazeb. Polohu napříč (osu) určuje umístění pružiny (`vl
   stejných názvů `"P #3"` (pořadí) nebo `"P [P2]"` (přezdívka). Kolize v kroku počítají s pružinou v délce kroku.
 - **Řídicí × odvozené (vlna 22, bod 7):** ŘÍDÍ polohy komponent, dosedací plochy A/B a L0 / Ln / tuhost; `length`, `offset` a
   `seat` v JSON jsou jen odvozená mezipaměť. Po načtení dokumentu (řádek JSON, `otevřít`, CLI `--open`, `window.mncad.setDocument`,
-  Soubor › Otevřít v aplikaci) se délka odvodí z ploch v nynějších polohách; rozpor nad 0,01 mm = ⚠ `spring.stale` „pružina „P“:
-  uložená délka 25 mm neodpovídá dosedacím plochám (15 mm) – délka odvozena z ploch“ a oprava jedním krokem historie (zpět ji vrátí).
+  Soubor › Otevřít v aplikaci) se délka odvodí z ploch v nynějších polohách; rozpor nad 0,01 mm program srovná sám
+  jedním krokem historie (zpět ho vrátí) a řekne to jednou za celé načtení: ℹ `spring.stale` „délka pružin srovnána podle dosedacích
+  ploch: „P“ 25 → 15 mm“ (není to varování, přísný režim na něm nestojí).
   Dosedací plocha, kterou díl nemá (číslo plochy mimo díl), se při načtení označí jako ztracená: ⚠ `spring.lost` na řádku načtení
   i při každém `stav` (přísný režim zastaví), řádek D / `= … status` / Σ nesou `springs.lost=1`.
   `stav` ověří délku proti plochám: `Pružiny: „P“ 15 mm (L0 32 · Ln 14) · F 340 N ✓ – délka odvozená z dosedacích ploch (řídí
@@ -1465,7 +1467,11 @@ mezi kontrolovanými snímky se kontroluje spojitě přes zaznamenané snímky (
 ostatní snímky `pohyb krok` / CSV označí „nekontrolováno“. Kinematická studie zůstává výchozí –
 `pohyb kinematika` přepne zpět (nastavení dynamiky zůstane).
 
-- `pohyb dynamika čas 0,5 krok 0,0005 gravitace -Z tlumení 0,05 odraz 0,2` – zapne a spočítá; `gravitace vyp|+Y|0 0 -1`.
+- `pohyb dynamika čas 0,5 krok 0,0005 gravitace -Z tlumení 0,05 odraz 0,2 [snímky N] [kolize [vyp]]` – zapne a spočítá;
+  `gravitace vyp|+Y|0 0 -1`; `kolize` zapne kontrolu kolizí jako u `pohyb kroky N kolize` (počet poloh s kontrolou = `pohyb kroky N`).
+- **Opora ve směru gravitace:** program před výpočtem zjistí díly, které tíhou nic nedrží (hřídel jen na souosostech, bez dosedací
+  plochy) → ⚠ `motion.unsupported` s názvem a hotovým příkazem vazby (Závěs nebo Kontakt). Když takový díl opustí obálku sestavy,
+  ⚠ `motion.left-envelope` řekne čas a snímek a kolize se dál nepočítají. Kinematika tuto chybu neukáže.
 - `pohyb hmotnost "Stírací deska" 2,4` · `pohyb síla vazba 3 120` [N] · `pohyb moment vazba "Klika" 5` [N·m] (kladná hodnota
   zvětšuje hodnotu vazby: vzdálenost / posuv / natočení A vůči B) · `… smazat`.
 - Motor `tam a zpět` (EN `there and back`, DE `hin und zurück`): od → do → od sinusově (výstředníkový lis), i v kinematice.
@@ -1704,6 +1710,14 @@ došla paměť (halda … MB z 4096 MB); nejde o vadu topologie modelu“ s post
 ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na rozsah hrany (šikmý otvor přes zaoblení – soubor
 po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ `solid.invalid` řekne, že vadu má
 vstupní soubor (`data.source` = `import`), ne prvek stromu.
+**Přerušený dlouhý výpočet pokračuje** (vlna 27): kolize pohybu po polohách a kontrola dílů velké sestavy (platnost před exportem,
+zpětné načtení STEP) se průběžně zapisují do výstupní složky (`.mncad-prubeh.jsonl`). Po zabití, `--timeout` nebo `--max-mem`
+pusťte stejný příkaz se stejným `--out` (nebo `--continue`, začne spadlým řádkem): hotové polohy i prokázané a
+neprokázané úseky mezi polohami se převezmou (ℹ `clash.resumed`) a výsledek je stejný jako bez přerušení;
+i jemnější kroky převezmou společné polohy. Změněný díl a jiná verze programu se počítají znovu, `mncad overit` nepřebírá nic.
+Další běh nejdřív řekne, kde minulý skončil (polohy, úseky, neprokázané dvojice s časy). Dlouhý pohyb s kolizemi po prvních
+polohách sám vypíše odhad času a paměti (i bez `--progress`). Strop 4096 MB jádra CAD je pevný a `--max-mem` (paměť celého
+procesu) ho nezvýší; při dlouhé kontrole se jádro před ním samo obnoví, výsledek se nemění.
 
 ### Rozviny stáčených tvarů a ploch (`rozvin …`, EN `develop …`, DE `abwickeln …`)
 
@@ -4979,6 +4993,8 @@ je přenáší. `kolize seznam [skutečné|závit|dotyk|pracovní|závady|vše]`
 počítá jen kroky se skutečnou (nebo nevyhodnotitelnou) kolizí, šrouby v závitu zvlášť (`thread=`), na konci `touch=` /
 `work=` (jen nenulové). Panel Kolize: přepínače tříd s počty (`data-clash-filter`), skupiny (`data-clash-group`,
 `data-clash-cls`), u závady „Pracovní kontakt…“ / „Je to závit“, pravidla a tolerance dotyku; ve 3D svítí jen listy se závadou.
+Okno `kroky K0..K1` zadané po výpočtu kolizí patří k tomu počtu kroků: po změně (120 → 240) se přepočítá podle času a výpis
+ukáže obojí (`v krocích 80–200 (čas …; zadáno kroky 40–100 z 120)`); hláška nabídne i okno podle zdvihu, které na počtu kroků nezávisí.
 
 **Vůle a spojitá kontrola v pohybu** (vlna 22, bod 6): **žádný průnik není „bez kolizí“ ani „nic nedře“.** Statická `kolize` bez
 průniku hlásí `kolize: žádný průnik (objem nad 0,001 mm³) – N komponent · vůle nekontrolována` (žádné ✓), panel Kolize „Bez průniku ·
@@ -4990,7 +5006,7 @@ dráhou z jádra (těleso B ∪ hranoly ploch B – nůž 1 mm přes kolík Ø2 
 se kontrolovalo: ` kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; …)` / ` spojitě jen částečně: …
 nepotvrzeno v N úsecích (od kroku …; dotyk bez objemu v poloze …) – tam jen v polohách` (⚠ `clash.uncertain`) / ` kontrolováno
 jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno` (ℹ `clash.discrete`, po `pohyb kolize
-diskrétně`). Díl klouzající po ploše (dotyk bez objemu) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
+diskrétně`). Díl klouzající po ploše (dotyk bez objemu, i deska s dírami po desce s dírami) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
 „nepotvrzeno“. Neřešitelné kroky se nekontrolují ani se přes ně nedokazuje spojitost. Počet takových kroků vypíšou `clash.invalid` a `clear.invalid`. Strojový řádek `= … motion …` končí `clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
 clash.maxstep=5mm [clash.unproven=N] [clash.between=1 first.between=17.5]`.
 **Sledovaná vůle** (`MotionStudy.clearance`): `pohyb vůle "Střižník" "Vodítko" min 0,05` (další dvojice dalším příkazem; EN
@@ -5026,6 +5042,10 @@ rovnou dělí na tolik dílů, kolik mez posunu potřebuje (δ / (d₀ + d₁)),
 studii; do hloubky 6 se půlí vždy (hledání průniku mezi kroky jako dřív). Co nejde dokázat (díly mezi polohami téměř v dotyku, časový
 limit), zůstane poctivě ⚠ `clash.uncertain` s důvodem („automatické zjemnění skončilo na časovém limitu 40 s“ / „díly jsou mezi
 polohami téměř v dotyku“); skutečný průnik mezi kroky se dál najde (⚠ `clash.real` „mezi kroky 11 a 12 … v krocích samotných není“).
+**Klouzání v dotyku** (vlna 27): dvojice, která po sobě jede přímo (i s rozjezdem, dojezdem nebo tam a zpět), a hladké rotační těleso
+otáčené kolem své osy se rozhodnou přesně tělesem vytaženým podél dráhy – čep v pouzdru bez vůle už za každý krok nevypíše
+„nepotvrzeno“ (i po vypršení času zjemnění, vlastní čas nejvýš 80 s). Nepotvrzené zůstává jen natáčení nerotačního dílu v dotyku
+a posuv v dotyku po oblouku: tam pomůže vůle v modelu, jemnější krok nebo vlastní posouzení.
 Pevná mez z textu nebo pole (`pohyb vůle zjemnit hloubka 6 mezipolohy 64` = dřívější výchozí) platí bez časového limitu;
 `pohyb vůle zjemnit auto` (EN `motion clearance refine auto`, DE `bewegung spiel verfeinern automatisch`) ji smaže a vrátí
 automatiku. V aplikaci zaškrtávátko „Zjemnění automaticky“ (`data-refine-auto`, výchozí zaškrtnuté) – odškrtnutím se ukážou pole

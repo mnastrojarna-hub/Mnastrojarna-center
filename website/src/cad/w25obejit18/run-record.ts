@@ -203,6 +203,10 @@ export function killedTailLines(r: VaultRun): string[] {
   return [head, tr("ℹ {0}: výsledky jeho dokončených řádků (posledních {1}) – soubory zapsané těmito řádky jsou ve výstupní složce:", RUN_KILLED, r.tail.length), ...r.tail.map((t) => `  ${t}`)];
 }
 
+/** vlna 27: operace, jejichž hotové části jsou ve výstupní složce (w27hlaseni31/journal.ts) – jak pokračovat */
+export const resumeHint = (op: string): string =>
+  /^(?:asm:motion|clash|check|out|export)\b/.test(op) ? tr(" – hotové části (kolize po polohách, kontrola dílů velké sestavy) zůstaly ve výstupní složce: pusťte stejný příkaz se stejným --out, dopočítá se jen zbytek") : "";
+
 /** po tvrdém ukončení: hlášení do fronty složky běhu; vrací řádky pro stderr */
 export async function reportKilledRuns(o: { env: Record<string, string | undefined>; version: string; cwd: string; outs: string[]; /** volá hlídač pádu (N22-13) */ watchdog?: boolean }): Promise<string[]> {
   if (o.watchdog) {
@@ -215,7 +219,7 @@ export async function reportKilledRuns(o: { env: Record<string, string | undefin
   const lines: string[] = [];
   for (const r of runs) {
     if (r.reported) {
-      lines.push(...killedTailLines(r), tr("ℹ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – nahlásil ho už hlídač běhu", RUN_KILLED, r.pid, r.line ?? "-", r.op));
+      lines.push(...killedTailLines(r), tr("ℹ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – nahlásil ho už hlídač běhu", RUN_KILLED, r.pid, r.line ?? "-", r.op) + resumeHint(r.op));
       continue;
     }
     const rep = cliReporter({ env: o.env, version: o.version, dir: r.out, source: "cli", cwd: o.cwd });
@@ -228,7 +232,7 @@ export async function reportKilledRuns(o: { env: Record<string, string | undefin
     for (const f of r.friction) rep.note(fingerprint("report.friction", "-", o.version, fpKey(`${r.pid}>${r.started}>${f.line}>${f.text}`)), frictionIssue(f, o.version));
     const sent = await rep.flush(10);
     lines.push(...killedTailLines(r));
-    lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending) + killedMemoryHint(r.rssMB)); // kolo 19 (N19-04): paměť
+    lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending) + killedMemoryHint(r.rssMB) + resumeHint(r.op)); // kolo 19 (N19-04): paměť
   }
   return lines;
 }

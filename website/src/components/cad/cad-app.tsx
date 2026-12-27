@@ -34,7 +34,7 @@ import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
 import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
-import { springComps, springDrift, springDriftText, springSeatMates, withSprings } from "@/cad/asm-spring";
+import { springComps, springDrift, springDriftList, springSeatMates, withSprings } from "@/cad/asm-spring";
 import { conflictText, solveStatic } from "@/cad/mates-static";
 import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
@@ -2338,7 +2338,7 @@ export function CadApp() {
     // po načtení: rozpor uložené délky pružin s plochami se ohlásí (ne tiše – vlna 22, bod 7); oprava níže (withSprings)
     if (o.equilibrium === false && springs) {
       const drift = springDrift(withMates, geoProvider(withMates));
-      if (drift.length) flash(`⚠ ${drift.map(springDriftText).join("; ")}`);
+      if (drift.length) flash(tr("délka pružin srovnána podle dosedacích ploch: {0}", springDriftList(drift)));
     }
     if (r.mates) mates.splice(0, mates.length, ...r.mates); // pokročilé vazby: výchozí stav stupňů volnosti se uloží do dokumentu
     const matesChanged = JSON.stringify(mates) !== JSON.stringify(d.mates ?? []);
@@ -2458,7 +2458,7 @@ export function CadApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asmVer, hasMates, mateSigNow, mateState, docKeyNow, resVer]);
   // pružiny po načtení / přepnutí záložky (vlna 22, bod 7) – i v sestavě BEZ vazeb: délka se odvodí z dosedacích ploch; rozpor
-  // s uloženou délkou se opraví jedním krokem historie a ohlásí stejnou větou jako text (⚠ spring.stale); každý stav jednou
+  // s uloženou délkou se srovná jedním krokem historie a řekne jednou, stejnou větou jako text (ℹ spring.stale)
   const springTried = useRef("");
   useEffect(() => {
     if (!isAsm || engineBusy.current || !springComps(doc).length) return;
@@ -2471,9 +2471,7 @@ export function CadApp() {
       const drift = springDrift(d, geoProvider(d));
       if (!drift.length) return;
       commitWith((cur) => (cur === d ? withSprings(cur, geoProvider(cur)) : cur));
-      const text = drift.map(springDriftText).join("; ");
-      flash(`⚠ ${text}`);
-      console.warn(`spring.stale ${text}`);
+      flash(tr("délka pružin srovnána podle dosedacích ploch: {0}", springDriftList(drift)));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, doc, asmVer, docKeyNow]);

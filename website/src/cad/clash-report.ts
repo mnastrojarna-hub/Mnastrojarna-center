@@ -12,6 +12,7 @@
  *    „4× „Přidržovač“ × „Šroub M12“ [#3, #4, #5, #6]“ (instance a místa zůstávají v položkách skupiny);
  *  - kolize pohybu po krocích: kroky se SKUTEČNOU kolizí, šrouby v závitu zvlášť, první skutečná kolize.
  */
+import { windowSteps, windowTime } from "./w27hlaseni31/rule-window";
 import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
 import { fmtNum } from "@/lib/mesh-metrics";
 import { countClasses, type ClashClass, type ClashCounts, type ClashDetail } from "./clash-class";
@@ -330,7 +331,13 @@ export function ruleText(doc: CadDoc, r: ClashRule): string {
   const w = r.when;
   let when = tr("vždy");
   // jeden krok 6. pádem „v kroku 6“ (kolo 7 – dřív „v krocích 6–6“)
-  if (w?.steps) when = w.steps[0] === w.steps[1] ? tr("v kroku {0}", w.steps[0]) : tr("v krocích {0}–{1}", w.steps[0], w.steps[1]);
+  const win = windowSteps(w, doc.motion?.steps);
+  if (win) {
+    when = win[0] === win[1] ? tr("v kroku {0}", win[0]) : tr("v krocích {0}–{1}", win[0], win[1]);
+    const t = windowTime(doc, win);
+    const was = w!.of && w!.of !== doc.motion?.steps ? tr("; zadáno kroky {0}–{1} z {2}", w!.steps![0], w!.steps![1], w!.of) : "";
+    if (t) when += ` (${tr("čas {0}–{1} s", nf(t[0], 3), nf(t[1], 3))}${was})`;
+  }
   else if (w?.mate !== undefined) {
     const m = doc.mates?.find((x) => x.id === w.mate);
     when = tr("při hodnotě vazby „{0}“ {1}–{2}", m?.name ?? w.mate, nf(w.from ?? -Infinity, 3), nf(w.to ?? Infinity, 3));

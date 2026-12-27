@@ -31,7 +31,7 @@ import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): 
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
 import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
-import { splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
+import { SUMMARY_CODES, splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -94,7 +94,11 @@ export type AutoReporterInit = {
   notices?: string[];
   /** vlna 26 (Q26-09): dnešní den `RRRR-MM-DD` (UTC) pro denní souhrn stavů verdiktu; výchozí podle hodin */
   today?: () => string;
+  /** vlna 27: kniha denních souhrnů stroje (w27hlaseni31/day-ledger.ts) – souhrn odejde jednou denně i z různých výstupních složek */
+  ledger?: DayLedger;
 };
+/** otisk denního souhrnu → potvrzené ID z fronty */
+export type DayLedger = { get(fp: string): string | null; set(fp: string, id: string): void };
 
 export type AutoRunInfo = {
   script: string;
@@ -244,6 +248,8 @@ function modelState(run: RunReport): string {
     .join(" ");
 }
 
+const OUTSIDE_CAUSE: ReadonlySet<string> = new Set(["share.fallback-link", "share.store-unavailable"]);
+
 export type Candidate = { fp: string; report: CadIssueReport; trigger: "error" | "warn" | "stop" | "interrupt" | "friction" | "bypass" };
 
 /** hlášení z jednoho běhu (bez deduplikace); `vocab` jen pro testy */
@@ -252,6 +258,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const lines = info.script.split(/\r?\n/);
   const out: Candidate[] = [];
   const base = (e: Entry) => {
+    // vlna 27: příčina mimo model (nedostupné úložiště odkazů) je jedna, ať ji potká „sdílet“, --share nebo jiné znění řádku
+    if (e.code && OUTSIDE_CAUSE.has(e.code)) return { op: "sdílet", feature: "sdilet" };
     const raw = e.line ? (lines[e.line - 1] ?? "") : "";
     const op = raw.trim() ? maskCommand(raw, vocab) : `(${info.path})`;
     const feature = raw.trim() ? featureOf(raw, vocab) : "-";
@@ -492,6 +500,7 @@ export class AutoReporter {
           const r = await t(q.request);
           if (q.dropped) overflowDelivered(this.state, q);
           else (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
+          if (SUMMARY_CODES.has(q.request.p_report.code ?? "")) this.o.ledger?.set(q.fp, r.id);
           this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
           ok++;
         } catch (e) {
@@ -560,7 +569,12 @@ export class AutoReporter {
     const all0 = verdicts.rest.filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
     // kolo 19 (hlaseni, N19-24 + N19-12): příčina × následek, seskupení klíče, náhradní cesta, fáze/rozsah/změna; ⚠ předpokladů na zakázku
     const all: Candidate[] = chainRun(all0, { run, script: info.script, version: this.o.version, source: this.o.source, job: this.lock?.job ?? null, earlierFailures: [...this.state.failures] }, { featureOf: (l) => featureOf(l), maskCommand: (l) => maskCommand(l), fingerprint });
-    if (verdicts.summary) all.push(verdicts.summary);
+    for (const s of [verdicts.summary, verdicts.results]) {
+      if (!s) continue;
+      all.push(s);
+      const id = st.seen[s.fp] ? null : this.o.ledger?.get(s.fp); // odesláno dnes z jiné složky téhož stroje
+      if (id) st.seen[s.fp] = { count: 0, id };
+    }
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);

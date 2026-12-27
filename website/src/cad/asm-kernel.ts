@@ -4,6 +4,7 @@
  */
 import { drawStep } from "./w27velky/progress";
 import { stablePartKey } from "./w26pohyb/part-key";
+import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
 import * as r from "replicad";
@@ -374,8 +375,12 @@ export type InterferenceStats = {
   /** vlna 26 (N22-03): dvojice bez výsledku (nestihly se v čase, jádro selhalo) – nejvýš OPEN_MAX; `openCount` = nestihnuté celkem */
   open?: OpenPair[];
   openCount?: number;
+  /** z `reused`: převzaté z dřívějšího běhu (`ClashOpts.seed`) */
+  seeded?: number;
   /** nově spočtené dvojice k uložení mezi běhy (`ClashOpts.fresh`) */
   fresh?: Record<string, PairRecord>;
+  /** klíče nalezených dvojic (pořadí výsledku), pod kterými si volající uloží jejich zařazení (vlna 27) */
+  keys?: string[];
 };
 
 /* ───── přírůstková kontrola kolizí: mezipaměť dvojic (stav modulu ve vlákně jádra) ───── */
@@ -426,6 +431,9 @@ const PAIR_MAX = 200_000;
 /** od kolika nerozhodnutých dvojic se hrubá fáze použije i na díly jen z rovin a válců (sítě se zaplatí mnoha dvojicemi) */
 const WIDE_FROM = 40;
 const BOX_MAX = 4000;
+/** uložené dvojice dřívějších běhů a klíče obsahu dílů, které běh přežijí – jádro si je drží, kroky pohybu je neposílají znovu */
+const seeds = new Map<string, PairRecord>();
+const longKeys = new Map<string, string>();
 let lastStats: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
 
 function localBox(key: string, body: Shape): [Vec3, Vec3] {
@@ -655,7 +663,9 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       pairCache.set(key, hit);
     };
     // trvalý klíč: soubor (STEP…) má v klíči dílu jen délku a kraje dat – mezi běhy rozhoduje otisk celého obsahu
-    const long = new Map<string, string>();
+    if (opts.seed) for (const k in opts.seed) seeds.set(k, opts.seed[k]);
+    const long = longKeys;
+    if (long.size > PAIR_MAX) long.clear();
     const persist = !!(opts.seed || opts.fresh);
     const longKey = (c: Cand) => `${long.get(items[c.i].key)}|${long.get(items[c.j].key)}|${c.key.slice(c.key.lastIndexOf("|") + 1)}`;
     if (persist)
@@ -669,9 +679,12 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       cands.push(c);
       if (!opts.full) {
         c.hit = pairCache.get(c.key);
-        if (!c.hit && opts.seed) {
-          const s = opts.seed[longKey(c)];
-          if (s) remember(c.key, (c.hit = { ...s, v: s.v ?? NaN } as PairHit));
+        if (!c.hit && persist && seeds.size) {
+          const s = seeds.get(longKey(c));
+          if (s) {
+            remember(c.key, (c.hit = { ...s, v: s.v ?? NaN } as PairHit));
+            st.seeded = (st.seeded ?? 0) + 1;
+          }
         }
       }
       if (c.hit) st.reused++;
@@ -754,7 +767,9 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       if (Number.isNaN(v)) {
         st.undetermined++;
         open(c, "kernel");
-      } else if (v > tolerance)
+      } else if (v > tolerance) {
+        // zařazení dvojice závisí i na názvu (vodicí sloupek, kolík… není šroub)
+        if (persist) (st.keys ??= []).push(longKey(c) + ([c.i, c.j].some((k) => items[k].source.kind === "part" && notScrewDoc((items[k].source as { doc: CadDoc }).doc)) ? "n" : ""));
         out.push({
           a: items[c.i].path[0],
           b: items[c.j].path[0],
@@ -767,6 +782,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
           ...(hit.d !== undefined ? { depth: hit.d } : {}),
           ...(hit.mesh ? { mesh: true as const } : {}),
         });
+      }
     }
   } finally {
     for (const b of held.values()) b.delete();
@@ -863,6 +879,7 @@ export const interferenceStats = (): InterferenceStats => ({ ...lastStats });
 export function clearInterferenceCache(): void {
   pairCache.clear();
   boxCache.clear();
+  seeds.clear();
 }
 
 export function cachedBody(key: string): Shape | null {
@@ -873,10 +890,10 @@ export function cachedBody(key: string): Shape | null {
  * Zapomene díly v mezipaměti (nová instance jádra ve stejném vlákně – `kernel-ops.ts` `resetKernel`). Tělesa se nemažou:
  * patří staré, možná spadlé instanci OCCT.
  */
-export function clearPartCache(): void {
+export function clearPartCache(keepKnown = false): void {
   cache.clear();
   building.clear();
-  known.clear();
+  if (!keepKnown) known.clear();
   cacheBytes = 0;
   budget = PART_BUDGET;
   heapAtFlush = 0;

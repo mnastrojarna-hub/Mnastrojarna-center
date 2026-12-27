@@ -1,0 +1,36 @@
+# vlna 27: hlášení 31
+; kolize se od toho snímku nepočítají, výsledek pohybu není použitelný, dokud díly nepodepřete	; ab diesem Bild werden keine Kollisionen berechnet, das Ergebnis ist erst brauchbar, wenn die Teile abgestützt sind
+; výsledek pohybu není použitelný, dokud díly nepodepřete	; das Ergebnis ist erst brauchbar, wenn die Teile abgestützt sind
+„{0}“ posun začátku {1} mm	„{0}“ Anfang um {1} mm verschoben
+"<opora>"	"<Auflage>"
+<dosedací plocha>	<Auflagefläche>
+dalších dílů bez opory ve směru gravitace: {0}	weitere Teile ohne Abstützung in Schwerkraftrichtung: {0}
+délka pružin srovnána podle dosedacích ploch: {0}	Federlänge nach den Auflageflächen gesetzt: {0}
+díl „{0}“ nic nedrží ve směru gravitace (vazby, motory, meze ani pružiny) – v dynamice padá volným pádem; doplňte oporu: {1}	Teil „{0}“ wird in Schwerkraftrichtung von nichts gehalten (keine Verknüpfung, kein Antrieb, keine Grenze, keine Feder) – in der Dynamik fällt es frei; Abstützung ergänzen: {1}
+díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {2})	nicht abgestützte Teile haben die Hülle der Baugruppe verlassen: {0} – erstmals bei t = {1} s (Bild {2})
+vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy "{1}") – {2}	Verknüpfung: „{0}“ nach Komponente „{1}“ ist keine Fläche – F12, +Z, oben, unten, vorne, hinten, links, rechts, größte oder zylindrisch Ø8 angeben (Liste: baugruppe flächen "{1}") – {2}
+sestava vazba závěs {0} {1} {2} {3} {4} {5}	baugruppe verknüpfung scharnier {0} {1} {2} {3} {4} {5}
+sestava vazba kontakt {0} {1} {2} {3}	baugruppe verknüpfung kontakt {0} {1} {2} {3}
+díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	das Teil fällt in der Dynamik: eine Verknüpfung ergänzen, die es in Schwerkraftrichtung abstützt (Befehl steht in der Meldung, baugruppe flächen listet die Auflageflächen), oder schwerkraft aus; dann bewegung starten
+výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	das Ergebnis ist der freie Fall eines nicht abgestützten Teils: zuerst die Abstützung nach motion.unsupported ergänzen und die Studie neu starten
+model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier größer als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
+model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier kleiner als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
+  totéž podle zdvihu (nezávisí na počtu kroků): kolize pravidlo … pohyb {0} {1}..{2}	  dasselbe nach Hub (unabhängig von der Schrittzahl): kollision regel … bewegung {0} {1}..{2}
+ – hotové části (kolize po polohách, kontrola dílů velké sestavy) zůstaly ve výstupní složce: pusťte stejný příkaz se stejným --out, dopočítá se jen zbytek	 – fertige Teile (Kollisionen je Lage, Teileprüfung einer großen Baugruppe) blieben im Ausgabeordner: denselben Befehl mit demselben --out starten, nur der Rest wird berechnet
+; zadáno kroky {0}–{1} z {2}	; eingegeben als Schritte {0}–{1} von {2}
+{0} min	{0} min
+{0} h	{0} h
+{0} s	{0} s
+čas {0}–{1} s	Zeit {0}–{1} s
+hotové dvojice se průběžně ukládají do výstupní složky – po přerušení pusťte stejný příkaz se stejným --out, pokračuje, kde skončil	fertige Paare werden laufend im Ausgabeordner gespeichert – nach einem Abbruch denselben Befehl mit demselben --out starten, er setzt dort fort, wo er endete
+k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina "A" "B")	etwa {0} MB sind verfügbar, der Lauf wird eventuell nicht fertig: Berechnungen einzeln starten oder nur eine Teilegruppe (bewegung gruppe "A" "B")
+pohyb s kolizemi: hotovo {0} z {1} poloh, zbývá asi {2}; paměť běhu {3} MB, na konci asi {4} MB	Bewegung mit Kollisionen: {0} von {1} Lagen fertig, noch etwa {2}; Speicher des Laufs {3} MB, am Ende etwa {4} MB
+poloha pohybu	Lage der Bewegung
+kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek	Kollisionen: {0} Ergebnisse aus einem früheren Lauf in diesem Ausgabeordner übernommen – nur der Rest wurde berechnet
+ (poslední dokončený: L{0} {1})	 (zuletzt fertig: Z{0} {1})
+jádro CAD má z toho {0} MB (jeho strop 4096 MB je pevný, --max-mem ho nezvýší; od {1} MB se samo obnoví)	davon belegt der CAD-Kern {0} MB (seine Obergrenze von 4096 MB ist fest, --max-mem erhöht sie nicht; ab {1} MB erneuert er sich selbst)
+jádro CAD spadlo – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3}, nebo celým skriptem s --continue (stejný --out); hotové části výpočtu zůstaly ve výstupní složce; nic nepředávej, výstupy běhu nejsou hotové	der CAD-Kern ist abgestürzt – Sitzung nach Zeile {0} gespeichert: mit den Skriptzeilen {1}–{2} und --resume {3} fortsetzen oder mit dem ganzen Skript und --continue (gleiches --out); fertige Teile der Berechnung liegen im Ausgabeordner; nichts übergeben, die Ausgaben des Laufs sind nicht fertig
+kontrola mezi polohami po polohu {0} z {1}: prokázáno {2} úseků, neprokázáno {3}, kolizí mezi polohami {4}	Prüfung zwischen den Lagen bis Lage {0} von {1}: {2} Abschnitte nachgewiesen, {3} nicht nachgewiesen, {4} Kollisionen zwischen den Lagen
+kontrola mezi polohami: {0} mezipoloh, neprokázaných úseků {1}	Prüfung zwischen den Lagen: {0} Zwischenlagen, {1} nicht nachgewiesene Abschnitte
+minulý výpočet pohybu v této složce nedoběhl – hotovo: {0}. Hotové výsledky se převezmou, počítá se zbytek	die vorige Bewegungsberechnung in diesem Ordner wurde nicht fertig – erledigt: {0}. Fertige Ergebnisse werden übernommen, nur der Rest wird gerechnet
+polohy {0} z {1}	Lagen {0} von {1}

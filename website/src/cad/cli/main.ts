@@ -139,6 +139,7 @@ export const fmtEvent = (e: ThreadEvent): string | null => {
       if (e.phase) return `  ${e.op}: ${progressPhaseText(e.op, e.phase)}`;
       return e.total ? `  ${e.op} ${Math.min((e.index ?? 0) + 1, e.total)}/${e.total}${e.name ? ` ${e.name}` : ""}` : null;
     case "dead":
+    case "note":
       return null;
   }
 };
@@ -247,7 +248,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     out: { kind: "dir", dir: outDir },
     resume,
     saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
-    ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd, outDir)), // kolo 18 (OB18-05): zakázka ze značky
+    ...(a.verifyOnly ? { recompute: true } : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd, outDir)), // kolo 18 (OB18-05): zakázka ze značky
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
     ...(liveBox ? { liveBox: { ...liveBox, ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
@@ -260,6 +261,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
     tick.event(e, Date.now());
+    if (e.t === "note") return void io.stderr(e.text); // vlna 27: odhad dlouhého pohybu i bez --progress
     if (!a.progress) return;
     const th = e.t === "progress" ? thin.next(e, Date.now()) : { pct: -1, restSec: null }; // vlna 26 (A9): tisíce dílů = řádek za sekundu
     const s = th && fmtEvent(e);

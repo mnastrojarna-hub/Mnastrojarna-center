@@ -74,6 +74,8 @@ export const noteText = (n: MaterialNote): string => (n.unknown ? tr("materiál 
  * oceli proti nim NENÍ rozpor tříd (kolo 7b: dřív „ČSN 11 523 je třídy Ocel, hustota podle třídy 1.2311 … si odporují“)
  */
 export const materialFamily = (id: string): string => (MATERIALS.some((x) => x.id === id) ? (materialClass(id) ?? id) : id);
+/** rychlořezná ocel je ocel: s jinou třídou oceli rozdíl hustoty 3 %, ne odporující si označení (vlna 27) */
+const steelOf = (id: string): string => (id === "hss" ? "ocel" : id);
 
 /**
  * Hláška k označení materiálu dokumentu: třída rozpoznaná z označení = třída dokumentu → ℹ `material.class`; jinak ⚠
@@ -86,7 +88,7 @@ export function designationNote(materialName: string | undefined, material: stri
   const of = materialClass(n);
   if (of === cls.id) return { code: "material.class", args: [n, `${cls.label} (${cls.density} g/cm³)`] };
   // označení oceli u podtřídy oceli (ČSN 11 523 × 1.2311): stejná skupina – hustota podle zvolené podtřídy, žádný rozpor (ℹ)
-  if (of && of === materialFamily(cls.id)) return { code: "material.class-family", args: [n, MATERIALS.find((x) => x.id === of)?.label ?? of, cls.label, cls.density] };
+  if (of && steelOf(of) === steelOf(materialFamily(cls.id))) return { code: "material.class-family", args: [n, MATERIALS.find((x) => x.id === of)?.label ?? of, cls.label, cls.density] };
   // označení JINÉ rozpoznané třídy (ČSN 11 423 = ocel, třída dokumentu nerez – `materiál nerez` po označení, nabídka Materiál
   // v GUI): hustota podle třídy dokumentu odporuje označení v razítku – ⚠, nikdy tiše (vlna 22, bod 22g – kolo 7)
   const ofCls = of ? MATERIALS.find((x) => x.id === of) : undefined;
@@ -141,7 +143,7 @@ export function withDesignation<T extends MassSource & { material: string }>(doc
  * díl sám, u sestavy díly komponent (i v podsestavách, každý díl jednou). Pro `stav`, kusovník (text i panel GUI) a export
  * výkresu / kusovníku – konflikt se dřív hlásil jen na řádku příkazu `materiál` a pod polem GUI (kolo 7b, bod 22g).
  */
-export function materialConflicts(doc: { kind?: string; name: string; material?: string; materialName?: string; components?: readonly { source: { kind: string; doc?: unknown } }[] }): { part: string; note: MaterialNote }[] {
+export function materialConflicts(doc: { kind?: string; name: string; material?: string; materialName?: string; massEach?: number; density?: number; components?: readonly { source: { kind: string; doc?: unknown } }[] }): { part: string; note: MaterialNote }[] {
   const out: { part: string; note: MaterialNote }[] = [];
   const seen = new Set<string>();
   const visit = (d: typeof doc, depth: number) => {
@@ -150,6 +152,8 @@ export function materialConflicts(doc: { kind?: string; name: string; material?:
       for (const c of d.components ?? []) if ((c.source.kind === "part" || c.source.kind === "asm") && c.source.doc) visit(c.source.doc as typeof doc, depth + 1);
       return;
     }
+    // vlastní hmotnost kusu nebo hustota (katalogový díl jako obálka): třída se nepoužije, nemá co odporovat (vlna 27)
+    if (d.massEach || d.density) return;
     const note = designationNote(d.materialName, d.material);
     const key = `${d.name}|${d.materialName}|${d.material}`;
     if (note?.code !== "material.class-conflict" || seen.has(key)) return;

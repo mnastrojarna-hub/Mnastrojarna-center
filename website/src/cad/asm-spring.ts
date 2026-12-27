@@ -157,7 +157,7 @@ export const withSprings = (doc: CadDoc, geo: GeoProvider): CadDoc => (springCom
 /**
  * Rozpor uložené (odvozené) délky pružiny s dosedacími plochami (vlna 22, bod 7): ŘÍDÍ polohy komponent a plochy, `length` /
  * `offset` / `seat` jsou jen mezipaměť posledního přepočtu. `stored` = uložená délka, `derived` = délka z ploch v nynějších
- * polohách; nad 0,01 mm (délka nebo poloha začátku) je to rozpor – po načtení dokumentu se ohlásí ⚠ `spring.stale` a délka se
+ * polohách; nad 0,01 mm (délka nebo poloha začátku) je to rozpor – po načtení dokumentu se délka srovná a řekne ℹ `spring.stale`; délka se
  * odvodí znovu. Pružina bez uložené délky (ještě nepřepočtená) rozpor nemá.
  */
 export type SpringDrift = { id: string; name: string; stored: number; derived: number; seat: number; offset: number };
@@ -178,14 +178,18 @@ export function springDriftBetween(before: CadDoc, after: CadDoc): SpringDrift[]
 }
 /** Rozpor uložené délky pružin s dosedacími plochami v polohách dokumentu (čistá funkce – geometrie ploch od volajícího). */
 export const springDrift = (doc: CadDoc, geo: GeoProvider): SpringDrift[] => springDriftBetween(doc, withSprings(doc, geo));
-/** Věta hlášení ⚠ spring.stale (stejná v protokolu, konzoli i v aplikaci). */
+/** Věta rozporu délky pružiny v řádku `stav` (dokument, který neprošel srovnáním při načtení). */
 export function springDriftText(d: SpringDrift): string {
   if (Math.abs(d.stored - d.derived) <= SPRING_DRIFT_EPS)
     return tr("pružina „{0}“: uložená poloha začátku neodpovídá dosedací ploše (posun {1} mm, délka {2} mm) – odvozeno z ploch", d.name, fmt(d.offset, 3), fmt(d.derived, 3));
   return tr("pružina „{0}“: uložená délka {1} mm neodpovídá dosedacím plochám ({2} mm) – délka odvozena z ploch; řídí polohy komponent, uložená délka je jen odvozená hodnota", d.name, fmt(d.stored, 3), fmt(d.derived, 3));
 }
-/** argumenty krátkého textu kódu `spring.stale` (registr kódů) */
-export const springDriftArgs = (d: SpringDrift): string[] => [d.name, `${fmt(d.stored, 3)} mm`, `${fmt(d.derived, 3)} mm`];
+/** seznam srovnaných pružin do jednoho ℹ spring.stale: „P1“ 25 → 15 mm, „P2“ … (nejvýš 6, zbytek počtem) */
+export const springDriftList = (list: readonly SpringDrift[]): string =>
+  list
+    .slice(0, 6)
+    .map((d) => (Math.abs(d.stored - d.derived) <= SPRING_DRIFT_EPS ? tr("„{0}“ posun začátku {1} mm", d.name, fmt(d.offset, 3)) : `„${d.name}“ ${fmt(d.stored, 3)} → ${fmt(d.derived, 3)} mm`))
+    .join(", ") + (list.length > 6 ? tr(" a dalších {0}", list.length - 6) : "");
 
 /** Stav kroku pohybové studie (MotionStep.springs). */
 export function springSteps(doc: CadDoc, geo: GeoProvider): Record<string, SpringStep> {

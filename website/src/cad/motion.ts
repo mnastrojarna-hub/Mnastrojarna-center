@@ -25,6 +25,7 @@ import { groupLines, rigidMotionGroups } from "./motion-groups";
 import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateComps, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
+import { unsupportedNotes } from "./w27hlaseni31/unsupported";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -998,7 +999,8 @@ export function motorText(mo: MotionMotor, doc: CadDoc, duration = doc.motion?.d
 export function motionMotorNotes(res: MotionResult, doc: CadDoc): MotorNote[] {
   const mates = res.mates ?? doc.mates ?? [];
   const duration = doc.motion?.duration ?? res.steps[res.steps.length - 1]?.t ?? 0;
-  return motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo);
+  // dynamika: díly bez opory ve směru gravitace nejdřív (vlna 27 – w27hlaseni31/unsupported.ts)
+  return [...unsupportedNotes(res, doc), ...motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo)];
 }
 
 /** Tabulka studie jako CSV (středník, desetinná čárka, BOM pro Excel): krok, čas, motory, poloha a natočení komponent, stopa, kolize. */

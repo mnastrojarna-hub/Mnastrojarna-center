@@ -165,7 +165,7 @@ smazána	gelöscht
 strukturovaný	strukturiert
 střed osy	Achsmitte
 šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry	Schraubverbindung in die zylindrische Bohrungsfläche (F12 oder Ø9): Schraube ISO 4762 nach Bohrungsdurchmesser, Länge nach Klemmdicke, Scheibe (Standard) und Mutter, Verknüpfung Konzentrisch; Kopf oben, „umkehren“ = am anderen Bohrungsende
-trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	dauerhafte Verknüpfung wie im Baugruppen-Panel: Fläche = F12 (baugruppe flächen) oder Regel +Z|-X|oben|unten|größte|kleinste|zylindrisch|eben|Ø8|R4; ohne Wert nehmen Abstand / Winkel den gemessenen; danach wird die Baugruppe neu berechnet und das Protokoll zeigt Status und neue Lage der Komponente
+trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|dolní|přední|zadní|levá|pravá|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	dauerhafte Verknüpfung wie im Baugruppen-Panel: Fläche = F12 (baugruppe flächen) oder Regel +Z|-X|oben|unten|vorne|hinten|links|rechts|größte|kleinste|zylindrisch|eben|Ø8|R4; ohne Wert nehmen Abstand / Winkel den gemessenen; danach wird die Baugruppe neu berechnet und das Protokoll zeigt Status und neue Lage der Komponente
 ukotvená	fixiert
 ukotvená ⚓	fixiert ⚓
 úprava v kontextu je dostupná jen v aplikaci	Bearbeiten im Kontext ist nur in der Anwendung verfügbar
@@ -180,7 +180,7 @@ vazba {0}: chybí komponenta A – {1}	Verknüpfung {0}: Komponente A fehlt – 
 vazba potřebuje dvě různé komponenty – „{0}“ je A i B	eine Verknüpfung braucht zwei verschiedene Komponenten – „{0}“ ist A und B
 vazba Ukotvit má jen jednu komponentu: sestava vazba ukotvit "A"	die Verknüpfung Fixiert hat nur eine Komponente: baugruppe verknüpfung fixiert "A"
 vazba: {0}	Verknüpfung: {0}
-vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}	Verknüpfung: unbekannte Option „{0}“ (Fläche direkt nach dem Komponentennamen angeben: F12, +Z, oben, größte, zylindrisch Ø8) – {1}
+vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}	Verknüpfung: unbekannte Option „{0}“ (Fläche direkt nach dem Komponentennamen angeben: F12, +Z, oben, vorne, links, größte, zylindrisch Ø8) – {1}
 vazbu Ukotvit nelze otočit	die Verknüpfung Fixiert kann nicht umgekehrt werden
 Vazby sestavy „{0}“: {1}	Verknüpfungen der Baugruppe „{0}“: {1}
 Vazby: {0}	Verknüpfungen: {0}

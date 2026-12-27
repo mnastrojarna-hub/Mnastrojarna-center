@@ -20,6 +20,7 @@ import { asmIsNum, asmNum, asmTokens, asmWords as W, findComp, fold } from "./ag
 import type { ClashClass } from "./clash-class";
 import { withRule, withoutRule } from "./clash-rules";
 import { tr } from "./i18n";
+import { windowSteps } from "./w27hlaseni31/rule-window";
 import type { CadDoc, ClashRule } from "./types";
 
 export type ClashListFilter = ClashClass | "faults" | "all";
@@ -231,7 +232,8 @@ export function clashRulesScript(doc: CadDoc, li: 0 | 1 | 2, ref: (path: readonl
       continue;
     }
     let l = `${w("clash")} ${w("rule")} ${w(r.kind === "work" ? "work" : "thread")} ${a}${b ? ` ${b}` : ""}`;
-    if (r.when?.steps) l += ` ${w("steps")} ${r.when.steps[0]}..${r.when.steps[1]}`;
+    const win = windowSteps(r.when, doc.motion?.steps);
+    if (win) l += ` ${w("steps")} ${win[0]}..${win[1]}`;
     else if (r.when?.mate !== undefined) {
       const no = mateNo(r.when.mate);
       if (no === undefined) {

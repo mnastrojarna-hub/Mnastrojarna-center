@@ -10,7 +10,7 @@
 //  6. opravy po kontrole: chyba výpočtu v panelu jen u svého dokumentu, data-motion-verdict (mates-ok × ok), starý dokument
 //     s nepoužitým koncem motoru (⚠ při načtení, převod na rozsah × rychlost), posun dílu uvnitř podsestavy → „stale“.
 //  7. etapa M2 (body 2, 7, 8): přepínač režimu studie (kinematika / kvazistatika / dynamika / auto) a úroveň simulace v panelu,
-//     kvazistatika s předpětím (přidržovač 19,325), ⚠ neurčená poloha v kinematice, pružina po načtení JSON (⚠ spring.stale, 15 mm),
+//     kvazistatika s předpětím (přidržovač 19,325), ⚠ neurčená poloha v kinematice, pružina po načtení JSON (ℹ spring.stale, 15 mm),
 //     motor na mezi (stopped + odchylky), „na mezi: chyba“ → neplatný krok s rámečkem v 3D, statická úprava za mezí ⚠, preferovaná strana.
 //  kolo 4 (fáze 2, bod 20 – pružina): díl změněn v záložce → klik „Obnovit z dílu“ → seznam vazeb ukazuje pružinu se ztracenou dosedací
 //     plochou (data-mate-spring, data-springs-lost), nic se nepřichytí jinam, panel pružiny ✗ bez délky; oprava = Upravit pružinu → ✓.
@@ -350,8 +350,6 @@ async function mainPass(args) {
   ok(!GREEN.test(await mp.innerText()), 'podsestava: žádný starý souhrn v panelu');
 
   // ── 7. etapa M2 (body 2, 7, 8): režim a úroveň studie, kvazistatika s předpětím, motor na mezi, neplatný krok, pružina po načtení ──
-  const warns = [];
-  p.on('console', (m) => { if (m.type() === 'warning') warns.push(m.text()); });
   await run(['nový díl "Rám M"', 'kvádr 100 100 10', 'nový díl "Deska M"', 'kvádr 100 100 10', 'nový díl "Přidržovač M"', 'kvádr 60 60 8', 'nový díl "Pružina M"', 'pružina 18 stoupání 5 závity 6 drát 2'].join('\n'));
   log = await run([
     'nová sestava "Mechanika M2"', 'vložit "Rám M" ukotvit', 'vložit "Deska M" v 0 0 67.5', 'vložit "Přidržovač M" v 20 20 34.5', 'vložit "Pružina M" v 50 50 42.5',
@@ -379,7 +377,7 @@ async function mainPass(args) {
   await mp.locator('[data-motion-mode-btn="auto"]').click();
   await p.waitForTimeout(300);
   ok(!(await getDoc()).motion?.mode && (await modeBox.getAttribute('data-motion-mode-effective')) === 'quasistatic', 'klik Auto: režim smazán, efektivně kvazistatika');
-  // c) bod 7: externě upravený JSON (Deska o 10 mm níž, ZDVIH 47,5, spring.length 25) → ⚠ spring.stale a délka 15 z ploch
+  // c) bod 7: externě upravený JSON (Deska o 10 mm níž, ZDVIH 47,5, spring.length 25) → ℹ spring.stale a délka 15 z ploch
   const stale = await p.evaluate(() => {
     const d = window.mncad.getDocument();
     for (const c of d.components) if (c.name === 'Deska M') c.placement.position[2] = 57.5;
@@ -389,11 +387,11 @@ async function mainPass(args) {
   });
   log = await run(`${stale}\nstav`);
   const spr = () => getDoc().then((d) => (d.components || []).find((c) => c.name === 'Pružina M')?.spring?.length);
-  ok(/uložená délka 25 mm neodpovídá dosedacím plochám \(15 mm\)/.test(log) && /„Pružina M“ 15 mm .* – délka odvozená z dosedacích ploch/.test(log) && Math.abs((await spr()) - 15) < 1e-3, `bod 7: ⚠ spring.stale a stav 15 mm – ${line(log, /uložená délka/).slice(0, 120)}`);
-  // GUI cesta (setDocument bez skriptu, jako otevření souboru): efekt pružin opraví délku a ohlásí ⚠ (console.warn + flash)
+  ok(/délka pružin srovnána podle dosedacích ploch: „Pružina M“ 25 → 15 mm/.test(log) && /„Pružina M“ 15 mm .* – délka odvozená z dosedacích ploch/.test(log) && Math.abs((await spr()) - 15) < 1e-3, `bod 7: ℹ spring.stale a stav 15 mm – ${line(log, /délka pružin/).slice(0, 120)}`);
+  // GUI cesta (setDocument bez skriptu, jako otevření souboru): efekt pružin srovná délku a řekne to jednou (flash, vlna 27)
   await p.evaluate((j) => window.mncad.setDocument(JSON.parse(j)), stale).catch(() => {});
   await p.waitForTimeout(1500);
-  ok(Math.abs((await spr()) - 15) < 1e-3, `bod 7 GUI: délka pružiny po otevření 15 mm (uloženo 25) – ${await spr()}${warns.some((w) => /spring\.stale/.test(w)) ? ' · console.warn spring.stale' : ''}`);
+  ok(Math.abs((await spr()) - 15) < 1e-3, `bod 7 GUI: délka pružiny po otevření 15 mm (uloženo 25) – ${await spr()}`);
   // d) bod 8: pevná vazba + mez × motor – motor na mezi stojí (panel „stopped“ s odchylkami); s „chyba“ neplatný krok a rámeček v 3D
   log = await run(['nová sestava "Mechanika K"', 'vložit "Rám M" ukotvit', 'vložit "Deska M" v 0 0 67.5', 'vložit "Přidržovač M" v 0 0 34.5',
     'sestava vazba vzdálenost "Deska M" spodní "Rám M" horní hodnota 57.5 název "ZDVIH"',

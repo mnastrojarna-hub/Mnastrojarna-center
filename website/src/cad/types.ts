@@ -782,7 +782,7 @@ export type ClashRule = {
   kind: "work" | "thread";
   a: string[];
   b?: string[];
-  when?: { steps?: [number, number]; mate?: string; from?: number; to?: number };
+  when?: { steps?: [number, number]; /** počet kroků studie, ke kterému `steps` patří (vlna 27) */ of?: number; mate?: string; from?: number; to?: number };
   note?: string;
 };
 export type MotionLoad = { mate: string; kind: "force" | "torque"; value: number };

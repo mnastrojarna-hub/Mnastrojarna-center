@@ -38,7 +38,9 @@ export function continueHint(dir: string, script: string): string | null {
   const s = read(dir);
   if (!s) return null;
   const fix = s.errorLine !== null ? tr("opravte řádek {0} a ", s.errorLine) : "";
-  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1);
+  const text = (s.prefix[s.line - 1] ?? "").trim();
+  const last = text ? tr(" (poslední dokončený: L{0} {1})", s.line, text.length > 60 ? `${text.slice(0, 59)}…` : text) : "";
+  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1) + last;
 }
 
 export type Continued = { script: string; point: RunPoint<Uint8Array> };
