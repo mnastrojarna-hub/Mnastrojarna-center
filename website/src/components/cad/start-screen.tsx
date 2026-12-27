@@ -48,7 +48,7 @@ export function StartScreen({
   actions: StartAction[];
   /** další akce (ozubení, knihovna, paleta, nastavení, dokumentace…) – řada velkých ikon */
   secondary?: StartAction[];
-  examples: { id: string; label: string; art: StartArt; run: () => void }[];
+  examples: { id: string; label: string; short: string; art: StartArt; run: () => void }[];
   onOpenRecent: (r: RecentDoc) => void;
   /** otevře sdílený dokument podle ručně zadaného kódu (nebo vloženého odkazu); null = otevřeno, jinak text chyby */
   onOpenShare?: OpenShareInput;
@@ -146,10 +146,11 @@ export function StartScreen({
                 {tr("Ukázkové modely")}
               </h2>
               <div className={s.examples}>
-                {examples.map((e) => (
-                  <button key={e.id} type="button" onClick={e.run} data-start-example={e.id} className={s.example}>
-                    <Pic name={e.art} dark={dark} w={480} h={320} lazy className={s.examplePic} />
+                {examples.map((e, i) => (
+                  <button key={e.id} type="button" onClick={e.run} data-start-example={e.id} data-wide={i === 0 || undefined} className={s.example}>
+                    <Pic name={e.art} dark={dark} w={i === 0 ? 900 : 480} h={i === 0 ? 600 : 320} lazy className={s.examplePic} />
                     <span className={s.exampleName}>{e.label}</span>
+                    <span className={s.exampleShort}>{e.short}</span>
                   </button>
                 ))}
               </div>

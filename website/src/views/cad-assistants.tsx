@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { CopyCommand, LatestVersion } from "@/components/latest-command";
 import { CAD_ASSISTANTS } from "@/content/cad-assistants";
 import { cadAppHref, cadDocsHref } from "@/content/cad-links";
+import { CadRemoteSection } from "@/views/cad-remote";
 import { SITE } from "@/content/site";
 import { href, type Locale } from "@/i18n/config";
 import { pageMeta } from "@/lib/seo";
@@ -47,6 +48,8 @@ export function CadAssistantsView({ locale }: { locale: Locale }) {
           </figure>
         </div>
       </section>
+
+      <CadRemoteSection locale={locale} />
 
       <section className="section container" aria-labelledby="assistants">
         <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14">

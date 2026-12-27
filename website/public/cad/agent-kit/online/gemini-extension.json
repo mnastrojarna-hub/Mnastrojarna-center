@@ -1,0 +1,9 @@
+{
+  "name": "mncad-online",
+  "version": "1.0.0",
+  "description": "MNCAD online – Mnástrojárna CAD bez instalace / CAD without installation",
+  "contextFileName": "skills/mncad-online/SKILL.md",
+  "mcpServers": {
+    "mncad-online": { "type": "http", "url": "https://www.mnastrojarna.cz/mcp", "timeout": 90000 }
+  }
+}

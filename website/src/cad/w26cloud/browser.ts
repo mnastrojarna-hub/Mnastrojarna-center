@@ -5,6 +5,7 @@ import { getSaved, type Opener, type Result } from "./asm";
 import { deleteSet, openSet, type CloudLink, type OpenedSet } from "./cloud";
 import type { CloudAsk, CloudMsg } from "./cloud.worker";
 import { cloudConfig } from "./config";
+import { exampleParts } from "../w27ukazky/load";
 import { viewDoc, viewRef } from "./format";
 import { CloudError } from "./net";
 import { cloudState, updateCloudState, type CloudRecord } from "./state";
@@ -100,6 +101,10 @@ export async function cloudParts(parts: { key: string; source: ComponentSource }
     for (const r of res) hits.add(r.key), served.add(r.key);
     if (res.length) onChunk(res);
   };
+  // vlna 27 (UK27): díly otevřené ukázky mají síť v jejím souboru
+  await exampleParts(parts, give);
+  if (hits.size) parts = parts.filter((p) => !hits.has(p.key));
+  if (!parts.length) return hits;
   const view = new Map(parts.flatMap((p) => (refOf(p.source) ? [[refOf(p.source)!, p.key] as const] : [])));
   if (!view.size) {
     if (!cloudConfig()) return hits;
@@ -121,7 +126,7 @@ export async function cloudParts(parts: { key: string; source: ComponentSource }
     pass(view.keys());
   }
   // náhled nemá přesná data, z nichž by se díl dal spočítat
-  if (hits.size < view.size && o.more() && !o.signal.aborted) throw new CloudError("not-found");
+  if ([...view.values()].some((k) => !hits.has(k)) && o.more() && !o.signal.aborted) throw new CloudError("not-found");
   return hits;
 }
 

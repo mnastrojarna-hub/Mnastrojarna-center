@@ -312,6 +312,10 @@ describe("provedení: plochy, vazby, komponenty (náhradní jádro)", () => {
     // výpis vazeb a stav dokumentu
     const ls = await run(d, "sestava vazby", env);
     expect(ls.log[0]).toBe("Vazby sestavy „Sestava“: 2 (2 ok)");
+    // posun na úrovni zaokrouhlení není rozpor s vazbami (dřív ⚠ „přepočet by posunul o 0 mm“ – UK27), skutečný posun ano
+    const nudged = (dz: number) => ({ ...d, components: d.components!.map((c) => (c.name === "Čep" ? { ...c, placement: { ...c.placement, position: [40, 30, -20 + dz] as [number, number, number] } } : c)) });
+    expect((await run(nudged(2e-4), "sestava vazby", env)).log.join("\n")).not.toContain("neodpovídají");
+    expect((await run(nudged(0.05), "sestava vazby", env)).log.join("\n")).toContain("neodpovídají");
     expect(ls.log[1]).toBe(" 1. Souosost „Čep“ F2 → „Deska“ F7 – ok");
     const st = docStatusText(d, null, { components: 2, parts: 2, mates: ls.mateStatus });
     expect(st).toMatch(/Komponenty: Deska \[0; 0; 0\] · Čep \[40; 30; -20\]/);

@@ -115,6 +115,10 @@ const SAFE_TOOLS = new Set([
 ]);
 /** nástroje MCP serveru mncad (cli/mcp.ts MCP_TOOLS) */
 const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live", "vyrobitelnost"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
+/** vlna 27: vzdálený server MNCADu (jen přesná adresa, src/cad/w27mcp/tools.ts REMOTE_TOOLS) – nic nespouští ani nezapisuje na počítači */
+const ONLINE_URL = "https://www.mnastrojarna.cz/mcp";
+const ONLINE_SERVERS = new Set(["mncad-online", "plugin_mncad-online_mncad-online"]);
+const ONLINE_TOOLS = new Set(["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
 /** jména nástrojů mimo MNCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],
@@ -1417,25 +1421,39 @@ export function mcpServerOk(cfg, root, marker) {
 const PLUGIN_SERVER = "plugin_mncad_mncad";
 
 /** složky zapnutého pluginu mncad (stejně jako src/cad/w26gui/kit-plugin.ts) */
-function pluginRoots(roots, env, home) {
+function pluginRoots(roots, env, home, plugin = "mncad") {
   const out = [];
   const add = (d) => {
-    if (d && !out.includes(d) && readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.name === "mncad") out.push(d);
+    if (d && !out.includes(d) && readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.name === plugin) out.push(d);
   };
   add(env.CLAUDE_PLUGIN_ROOT);
   const base = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, ".claude");
   const on = new Set();
   for (const f of [path.join(base, "settings.json"), ...roots.flatMap((r) => [path.join(r, ".claude", "settings.json"), path.join(r, ".claude", "settings.local.json")])])
-    for (const [k, v] of Object.entries(readJson(f).v?.enabledPlugins ?? {})) if (/^mncad@/.test(k)) on[v ? "add" : "delete"](k);
+    for (const [k, v] of Object.entries(readJson(f).v?.enabledPlugins ?? {})) if (k.startsWith(`${plugin}@`)) on[v ? "add" : "delete"](k);
   const inst = readJson(path.join(base, "plugins", "installed_plugins.json")).v?.plugins ?? {};
   const markets = readJson(path.join(base, "plugins", "known_marketplaces.json")).v ?? {};
   for (const id of on)
     for (const p of Array.isArray(inst[id]) ? inst[id] : []) {
-      const m = markets[id.slice("mncad@".length)];
+      const m = markets[id.slice(plugin.length + 1)];
       if (m?.source?.source === "directory" && m.installLocation && p.entryDeclarations?.relativeSource) add(path.resolve(m.installLocation, p.entryDeclarations.relativeSource));
       add(p.installPath);
     }
   return out;
+}
+
+/** vzdálený server: všechny nalezené záznamy musí mířit na adresu MNCADu, bez vlastních hlaviček; null = povoleno */
+function onlineVerdict(server, name, marker, env, home) {
+  if (!ONLINE_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mncad-online");
+  const roots = [...new Set([marker.root, env.CLAUDE_PROJECT_DIR].filter(Boolean).map((r) => path.resolve(r)))];
+  const cfgs = [];
+  if (server.startsWith("plugin_")) for (const d of pluginRoots(roots, env, home, "mncad-online")) cfgs.push(readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.["mncad-online"]);
+  else {
+    const uj = readJson(path.join(home, ".claude.json")).v;
+    for (const v of [uj, ...roots.flatMap((r) => [uj?.projects?.[r], readJson(path.join(r, ".mcp.json")).v])]) if (v?.mcpServers?.["mncad-online"]) cfgs.push(v.mcpServers["mncad-online"]);
+  }
+  const ok = (c) => !!c && typeof c === "object" && (c.type === "http" || c.type === "streamable-http") && c.url === ONLINE_URL && Object.keys(c).every((k) => k === "type" || k === "url" || k === "timeout");
+  return cfgs.length && cfgs.every(ok) ? null : deny("mcp-unverified", `server mncad-online nejde ověřit – musí vést na ${ONLINE_URL} bez dalších voleb`);
 }
 
 /** ověření MCP serveru `mncad` podle konfigurace projektu / uživatele; null = povoleno */
@@ -1443,6 +1461,7 @@ function mcpVerdict(tool, marker, env, home) {
   const parts = tool.split("__");
   const server = parts[1] ?? "";
   const name = parts.slice(2).join("__");
+  if (ONLINE_SERVERS.has(server)) return onlineVerdict(server, name, marker, env, home);
   if (server !== "mncad" && server !== PLUGIN_SERVER) {
     if (OTHER_CAD_MCP_RE.test(tool)) return deny("other-cad-mcp", "MCP nástroj jiného CADu");
     if (CODE_MCP_RE.test(name || tool)) return deny("mcp-code-exec", "MCP nástroj pro spouštění kódu");

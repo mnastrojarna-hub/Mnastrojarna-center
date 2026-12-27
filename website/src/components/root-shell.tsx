@@ -12,6 +12,7 @@ import "../app/globals.css";
 import "../app/cad-light.css";
 import "../app/cad-ui.css";
 import "./cad/w27okna/okna.css";
+import "./cad/w27oznameni/stack.css";
 
 export function rootMetadata(locale: Locale): Metadata {
   const t = getDict(locale);

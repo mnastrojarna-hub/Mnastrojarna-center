@@ -289,7 +289,7 @@ class PhpRoomImpl {
 /** úložiště slotů živé relace: šifrované bloby podle tématu; zápis jen se správným tokenem */
 export interface LiveStore {
   get(topic: string): Promise<Uint8Array | null>;
-  put(topic: string, data: Uint8Array, token: string, days: number, opts?: { keepalive?: boolean }): Promise<boolean>;
+  put(topic: string, data: Uint8Array, token: string, days: number, opts?: { keepalive?: boolean; /** jen přepsat platný slot a jeho platnost neprodloužit */ only?: boolean }): Promise<boolean>;
   del(topic: string, token: string): Promise<boolean>;
 }
 
@@ -309,9 +309,9 @@ export class PhpStore implements LiveStore {
       return null;
     }
   }
-  async put(topic: string, data: Uint8Array, token: string, days: number, opts: { keepalive?: boolean } = {}): Promise<boolean> {
+  async put(topic: string, data: Uint8Array, token: string, days: number, opts: { keepalive?: boolean; only?: boolean } = {}): Promise<boolean> {
     try {
-      const res = await this.f(`${this.base}?live=slot&t=${encodeURIComponent(topic)}&days=${Math.max(1, Math.min(10, Math.ceil(days)))}`, {
+      const res = await this.f(`${this.base}?live=slot&t=${encodeURIComponent(topic)}&days=${Math.max(1, Math.min(10, Math.ceil(days)))}${opts.only ? "&only=1" : ""}`, {
         method: "POST",
         headers: { "Content-Type": "application/octet-stream", "X-Live-Token": token },
         body: data as BodyInit,
@@ -344,15 +344,16 @@ export class MemoryStore implements LiveStore {
     const s = this.slots.get(topic);
     return s && s.exp > Date.now() ? s.data.slice() : null;
   }
-  async put(topic: string, data: Uint8Array, token: string, days: number): Promise<boolean> {
+  async put(topic: string, data: Uint8Array, token: string, days: number, opts: { only?: boolean } = {}): Promise<boolean> {
     if (this.down) return false;
     const s = this.slots.get(topic);
+    if (opts.only && !(s && s.exp > Date.now())) return false;
     if (s && s.tok !== token) {
       this.stats.denied++;
       return false;
     }
     this.stats.put++;
-    this.slots.set(topic, { data: data.slice(), tok: token, exp: Date.now() + days * 86_400_000 });
+    this.slots.set(topic, { data: data.slice(), tok: token, exp: opts.only && s ? s.exp : Date.now() + days * 86_400_000 });
     return true;
   }
   async del(topic: string, token: string): Promise<boolean> {

@@ -223,7 +223,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
       ok((await p.locator('[data-page-qr]').getAttribute('data-page-qr')) === `https://www.mnastrojarna.cz${url}`, `${n}: QR vede na tutéž stránku`);
       ok((await p.locator('[data-assistant="claude-desktop"] a[download]').getAttribute('href')) === '/cad/cli/mncad.mcpb', `${n}: stažení balíku pro Claude Desktop`);
       const tested = await p.locator('[data-tested]').evaluateAll((x) => x.map((e) => e.dataset.tested).join());
-      ok(tested === 'install,package,files,files', `${n}: stav ověření u každého asistenta (${tested})`);
+      ok(tested === 'install,package,install,install', `${n}: stav ověření u každého asistenta (${tested})`);
       ok((await p.locator('[data-cheat] svg[data-icon-set="b"]').count()) >= 12, `${n}: tahák má ikony ze sady`);
       const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(o <= 1, `${n}: nepřetéká do šířky (${o} px)`);

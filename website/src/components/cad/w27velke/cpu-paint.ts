@@ -18,6 +18,22 @@ const JIT = [[-0.125, -0.375], [0.375, -0.125], [-0.375, 0.125], [0.125, 0.375]]
 /** kolik vláken: jedno jádro zůstane stránce */
 export const cpuThreads = (cores: number) => Math.max(1, Math.min(3, cores - 1));
 
+/** barvy ploch z barev vrcholů (vrcholy sousedních ploch jsou samostatné, stačí první vrchol trojúhelníku) */
+export function facePaint(rgb: ArrayLike<number> | undefined, idx: Uint32Array): CpuMesh["paint"] {
+  if (!rgb) return null;
+  const colors: [number, number, number][] = [];
+  const seen = new Map<string, number>();
+  const of = new Uint16Array(idx.length / 3);
+  for (let t = 0; t < of.length; t++) {
+    const v = idx[t * 3] * 3;
+    const key = `${rgb[v]},${rgb[v + 1]},${rgb[v + 2]}`;
+    let k = seen.get(key);
+    if (k === undefined) seen.set(key, (k = colors.push([rgb[v], rgb[v + 1], rgb[v + 2]]) - 1));
+    of[t] = k;
+  }
+  return { colors, of };
+}
+
 export class CpuPaint {
   private ws: Worker[] = [];
   private cv: HTMLCanvasElement;
@@ -103,9 +119,10 @@ export class CpuPaint {
         const nrm = new Int8Array(pos.length);
         if (n) for (let i = 0; i < nrm.length; i++) nrm[i] = Math.round(n[i] * 127);
         const ix = x.getIndex();
-        return { pos, nrm, idx: ix ? (ix.array instanceof Uint32Array ? own(ix.array) : Uint32Array.from(ix.array)) : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i) };
+        const idx = ix ? (ix.array instanceof Uint32Array ? own(ix.array) : Uint32Array.from(ix.array)) : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
+        return { pos, nrm, idx, paint: facePaint(x.getAttribute("color")?.array, idx) };
       };
-      const geo: CpuGeo = { ...m(g), lines: edges.getAttribute("position") ? own(edges.getAttribute("position").array as Float32Array) : null, lod: lod ? m(lod) : null };
+      const geo: CpuGeo = { ...m(g), lines: edges.getAttribute("position") ? own(edges.getAttribute("position").array as Float32Array) : null, lod: lod && !g.getAttribute("color") ? m(lod) : null };
       this.all({ t: "geo", id, geo });
     }
     return id;
@@ -191,6 +208,10 @@ export class CpuPaint {
     if (this.fineAt < 0) this.fineAt = 0;
     this.send(this.view!, false, this.fineAt);
     return false;
+  }
+  /** ukázaný obraz jako PNG (průhledné pozadí jako u WebGL) */
+  shot(): string {
+    return this.cv.toDataURL("image/png");
   }
   get idle(): boolean {
     return !this.want && !this.busy;

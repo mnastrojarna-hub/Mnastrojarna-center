@@ -17,8 +17,8 @@
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: /cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 „Jinde:“ = příklady zvlášť.
 
@@ -68,6 +68,10 @@ Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost z
 - **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.
 - **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
 
+> **Bez instalace: vzdálený MCP server** `https://www.mnastrojarna.cz/mcp` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
+> `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
+> a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka a výsledek vrátí `stav`. Bez něj model není hotový ani ověřený.
+>
 > **První volba pro agenty: MCP server a MNCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server `npx -y mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,
 > `export` a `nahlasit`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P
@@ -352,7 +356,7 @@ předat pdf step
 | `upravit` · `potlačit` / `zapnout` · `smazat <prvek>` · `přejmenovat` · `přesunout` · `duplikovat` · `zpět` / `znovu` · `proměnná` · `konfigurace` · `skica "Skica 1"` · `entita` · `kóta k1` · `odsadit` · `promítnout hrany` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | `zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit` · `řez X|Y|Z [poloha] [obráceně]` · `řez vyp` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | `barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí` · `akce <id|popisek>` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| `ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6]` · `program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|assistants|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový díl = nová záložka se stejnými prvky jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`); `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
+| `ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7]` · `program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|assistants|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`). `nástroj` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, `převodovka` = dvoustupňová se skříní, `svařenec`, `kryt` (plech s rozvinem) a `drážkovaná` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly `příruba | hřídel | úhelník | madlo` fungují dál, jen nejsou v nabídce; `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
 | `analýza úkosů|tloušťky|křivosti|zebra|vyp` · `dělicí rovina` · `vyhazovače …` · `chlazení …` · `smrštění 0,5` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; `odebrat` odečte, `průnik` ponechá
@@ -1009,7 +1013,7 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
 1. Díly jako záložky (`nový díl Deska` …), pak `nová sestava` a `vložit "Deska" ukotvit`, `vložit "Čep" v 100 0 0`.
 2. `sestava plochy "Čep" [rovinné|válcové]` vypíše plochy komponenty v **souřadnicích sestavy**: `F3 · rovinná · normála −Z ·
    střed [40; 30; 10] · 122,5 mm²`, `F2 · válcová Ø10 · osa Z · střed osy […] · délka 30 mm` (u dílu v podsestavě `Díl › F3`,
-   odkaz `F3@Díl`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu). Plochy dílu se pro vazby čtou
+   odkaz `F3@Díl`, totéž pravidlem `+Z@"Základová deska"`, `Ø30@"Vodicí sloupek"`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu). Plochy dílu se pro vazby čtou
    **celé** (kolo 19 – dřív jen prvních 400, válcová Ø42 za nimi „neexistovala“; ⚠ `asm.faces-truncated` až nad 20 000 ploch);
    hrany a obecné plochy nejdřív 400, zbytek dílu se dočte, když výběr v první části nic nenajde – chyba pak řekne
    „prohledána jen část dílu (400 z N hran)“ nebo „prohledán celý díl (N ploch)“.
@@ -4213,7 +4217,9 @@ grafika, pomůže `zobraz odlehčit pohyb` (při otáčení jen největší díl
 `zobraz odlehčit normálie` nebo `zobraz odlehčit jen "Podsestava"`; `zobraz odlehčit vyp` vrátí vše, `zobraz odlehčit` vypíše stav.
 Mění se jen 3D okno, model, kusovník ani export ne. `mezipaměť uložit počítač` uloží zobrazení sestavy na disk počítače: příští
 otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. `mezipaměť smazat počítač` uložené smaže, `mezipaměť stav`
-vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat. Bez grafické karty
+(prohlížeč hlásí softwarové kreslení) kreslí velkou sestavu procesor a příkazy se nemění; kartu může zapnout jen člověk (Windows:
+Správce zařízení → Grafické adaptéry, pak akcelerace v nastavení prohlížeče). `window.mncad` a snímek obrazu dávají totéž.
 
 **Velká sestava v cloudu (vlna 26).** `mezipaměť uložit cloud [dní N]` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. `mezipaměť odkaz` vypíše odkaz pro jiné zařízení – klíč je jeho

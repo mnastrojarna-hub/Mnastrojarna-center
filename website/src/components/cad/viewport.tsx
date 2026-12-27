@@ -107,7 +107,8 @@ export type ViewportHandle = {
   clickHint: (id: string, additive?: boolean) => boolean;
   setView: (v: ViewName) => void;
   fit: () => void;
-  snapshot: () => string | null;
+  /** `cheap` = jen když je hotový obraz po ruce (náhled do nedávných); bez grafické karty se kvůli němu nekreslí znovu */
+  snapshot: (cheap?: boolean) => string | null;
   bounds: () => { center: Vec3; radius: number };
   /** přiblíží pohled na kouli (střed, poloměr) při zachování směru pohledu */
   focus: (center: Vec3, radius: number) => void;
@@ -222,7 +223,18 @@ const SEL_HEX = 0xe03930;
 type GeoInfo = { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry; /** hrubší síť pro kreslení (A4) */ lod: THREE.BufferGeometry | null; faceOf: Int32Array; edgeOf: Int32Array; mesh: MeshData };
 type SnapCand = { item: SelItem; p: THREE.Vector3 };
 
+/** od tolika dílů se kliknutý díl zvýrazní dřív, než program překreslí okolí */
+const EARLY_PARTS = 200;
 type St = {
+  /** právě kliknutý výběr (null = nic) dřív, než ho zpracuje program; undefined = platí `selection` */
+  clicked?: SelItem | null;
+  /** hotový obraz z vláken procesoru, když platí pro současný pohled i scénu; null = kreslí WebGL nebo ještě není */
+  cpuShot: () => string | null;
+  /** kreslí teď vlákna procesoru (WebGL by okno zdrželo na vteřiny)? */
+  cpuOnly: () => boolean;
+  lightUp: () => void;
+  /** jednou po dalším ukázaném snímku */
+  onPaint: (() => void) | null;
   /** velkou sestavu kreslí vlákna, ne WebGL (w27velke/cpu-paint.ts) */
   cpuOn: () => boolean;
   renderer: THREE.WebGLRenderer;
@@ -578,7 +590,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    /** odlesky okolí: s kartou hned; bez ní (vteřiny softwarového WebGL při startu) až se jím opravdu kreslí model */
+    const lightUp = () => {
+      if (!scene.environment) scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    };
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
     const persp = new THREE.PerspectiveCamera(30, 1, 0.1, 1e6);
     persp.up.set(0, 0, 1);
@@ -705,7 +720,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     /** rozměr okna; čtení z prvku by v každém snímku vynutilo rozložení celé stránky */
     const size = { w: el.clientWidth, h: el.clientHeight };
     let cpuPosed = "";
-    batch.bakeOn = probe.software && !cpu; // vrcholy se předpočítávají jen pro pohyb přes WebGL
+    if (!cpu) lightUp();
+    const poseOf = (c: THREE.Camera) => `${c.matrixWorld.elements.join()}|${c.projectionMatrix.elements.join()}|${size.w}x${size.h}`;
+    // spojená geometrie na všech zařízeních; když kreslí vlákna procesoru, nemá co zrychlit
+    batch.bakeOn = !cpu;
+    const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 4;
+    batch.packMaxV = window.matchMedia("(pointer: coarse)").matches ? (memory >= 8 ? 2_000_000 : memory >= 4 ? 1_500_000 : 800_000) : memory >= 8 ? 6_000_000 : 3_000_000;
+    batch.packRuns = renderer.extensions.has("WEBGL_multi_draw") ? 6 : 3;
     let glStaleAt = 0;
     let cpuShown = 0;
     if (cpu)
@@ -717,6 +738,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         el.dataset.cpuLevel = String(cpu.tuner.level);
         if (mv && cpuShown && now - cpuShown < 5000) propsRef.current.onMotionFrame?.(now - cpuShown, 0);
         cpuShown = mv ? now : 0;
+        if (S.current?.onPaint) requestAnimationFrame(() => setTimeout(() => S.current?.onPaint?.())); // až je obraz na obrazovce
       };
     const cpuParts = () => (S.current ? [...S.current.pick.byId.values()] : []);
     const cpuSync = () => {
@@ -807,9 +829,11 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       prevMoved = moved;
       // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
       if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
-      // bez grafické karty: v klidu předpočítat vrcholy, otáčení je pak rychlejší (w27velke/asm-bake.ts)
+      // v klidu po kouscích spojit geometrii, otáčení je pak jen pár volání karty (w27velke/asm-pack.ts)
+      batch.bakeOn = !cpu || cpu.dead;
       if (batch.bakePending && !moving && !interacting && !propsRef.current.loading && batch.bakeStep(now, 8)) dirty = true;
-      const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= 2 * ASYNC_PARTS && !loupeAt; // díl = plochy + hrany
+      // díl = plochy + hrany; při načítání od prvního dílu, ať se kvůli pár dílům nepřipravuje WebGL
+      const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= (propsRef.current.loading ? 2 : 2 * ASYNC_PARTS) && !loupeAt;
       if (cpuOn && (moved || dirty) && side?.pending) side.cancel();
       const done = !!side?.ready();
       // scéna se mezitím změnila (řez, barva, výběr): zastaralý obraz neukazovat a hned kreslit nový. Podruhé za sebou už ano,
@@ -834,7 +858,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           const first = !cpu.on;
           const changed = first || !moved ? cpuSync() : false;
           // stejný pohled i scéna (React jen překreslil okno): obraz platí
-          const pose = `${cam.matrixWorld.elements.join()}|${cam.projectionMatrix.elements.join()}|${size.w}x${size.h}`;
+          const pose = poseOf(cam);
           if (changed || pose !== cpuPosed || paintNow || first) {
             cpuPosed = pose;
             cpu.request(cpuPose, moving || interacting);
@@ -858,6 +882,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (calm && !propsRef.current.loading && !batch.bakePending && side!.begin()) {
             glStale = false;
             const t = performance.now();
+            lightUp();
             renderer.render(scene, cam);
             side!.end();
             drawMs = performance.now() - t;
@@ -877,6 +902,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           side?.cancel(); // rozdělaný obraz je starší než tenhle
+          if (model.children.length || s.asmGroup.children.length) lightUp();
           const waiting = aside && side!.begin();
           renderer.render(scene, s.camera);
           paintNow = false;
@@ -887,6 +913,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (loupeAt) drawLoupe(s.camera, loupeAt);
           if (waiting) side!.end();
           drawn(s, tRender);
+          if (s.onPaint) requestAnimationFrame(() => setTimeout(() => s.onPaint?.()));
           marks(s);
         }
         dirty = false;
@@ -974,13 +1001,18 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
     tuner.light = !!propsRef.current.lightMotion;
     S.current = {
+      onPaint: null,
+      lightUp,
+      cpuOnly: () => !!cpu?.on,
+      cpuShot: () => (cpu?.on && !glStale && !dirty && !propsRef.current.section && S.current && poseOf(S.current.camera) === cpuPosed ? cpu.shot() : null),
       cpuOn: () => !!cpu?.on,
       renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, frameMs: 0, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
     resize();
-    const warm = setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
+    // když velké sestavy kreslí procesor, není na co WebGL zahřívat
+    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)
@@ -1000,7 +1032,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         s.gizmoStart.copy(proxy.matrixWorld);
         for (const o of movedObjects()) {
           s.dragStarts.set(o, o.matrix.clone());
-          s.batch.solo(o, true); // tažená komponenta se kreslí zvlášť (její kopie v dávce se skryje)
+          s.batch.solo(o, true, true); // tažená komponenta se kreslí zvlášť (její kopie v dávce se skryje)
         }
       } else {
         const delta = deltaMatrix();
@@ -1638,6 +1670,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const spec = boxSpecFor(p.pickMode, effFilter() ?? p.selFilter ?? "all", isAsm());
       return spec ? queryBox(boxSceneNow(), r, crossing, spec) : null;
     };
+    /** odložený výběr zpracovat před dalším pokynem (Delete hned po kliknutí) */
+    const flushPick = () => S.current?.onPaint?.();
+    window.addEventListener("keydown", flushPick, true);
+    window.addEventListener("pointerdown", flushPick, true);
     const onDown = (e: PointerEvent) => {
       downAt = [e.clientX, e.clientY, e.button];
     };
@@ -1706,7 +1742,28 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       if (propsRef.current.pickMode === "none") return;
       const tapped = e.pointerType === "touch" ? tapNext(candidatesAt(e, effFilter())) : null;
-      propsRef.current.onPick?.(tapped?.item ?? pinnedAt(e) ?? pickSel(e, effFilter()), tapped ? false : e.ctrlKey || e.shiftKey || e.metaKey);
+      const it = tapped?.item ?? pinnedAt(e) ?? pickSel(e, effFilter());
+      const add = tapped ? false : e.ctrlKey || e.shiftKey || e.metaKey;
+      const pick = () => propsRef.current.onPick?.(it, add);
+      const mode = propsRef.current.pickMode;
+      if (add || (it && it.kind !== "component") || (mode !== "select" && mode !== "component") || asmGroup.children.length < 2 * EARLY_PARTS) return pick();
+      // velká sestava: zvýraznění hned, teprve po jeho ukázání program překreslí strom, pás karet a panely (stovky ms)
+      s.onPaint?.();
+      s.clicked = it;
+      drawHilite();
+      const go = () => {
+        clearTimeout(late);
+        s.onPaint = null;
+        pick();
+        // program výběr nepřevzal (třeba ho nedovolí rozdělaný příkaz): zvýraznění nesmí zůstat viset
+        setTimeout(() => {
+          if (S.current !== s || s.clicked !== it) return;
+          s.clicked = undefined;
+          drawHilite();
+        }, 1000);
+      };
+      const late = setTimeout(go, 200);
+      s.onPaint = go;
     };
     const onCtx = (e: MouseEvent) => e.preventDefault();
     const onLeave = (e: PointerEvent) => {
@@ -1738,6 +1795,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       boxDrag.dispose();
       boxApi.current = undefined;
       renderer.domElement.removeEventListener("pointermove", onMove);
+      window.removeEventListener("keydown", flushPick, true);
+      window.removeEventListener("pointerdown", flushPick, true);
+      if (S.current) S.current.onPaint = null; // okno zaniká, výběr už nemá kdo převzít
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("pointerleave", onLeave);
@@ -1917,8 +1977,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (mesh.geometry && !mesh.userData.shared) mesh.geometry.dispose();
       (mesh.material as THREE.Material | undefined)?.dispose?.();
     }
-    const items: [SelItem, number][] = [...(propsRef.current.selection ?? []).map((x) => [x, SEL_HEX] as [SelItem, number])];
-    if (s.hoverItem && !(propsRef.current.selection ?? []).some((x) => sameSel(x, s.hoverItem!))) items.push([s.hoverItem, HOVER_HEX]);
+    const chosen = s.clicked === undefined ? (propsRef.current.selection ?? []) : s.clicked ? [s.clicked] : [];
+    const items: [SelItem, number][] = [...chosen.map((x) => [x, SEL_HEX] as [SelItem, number])];
+    if (s.hoverItem && !chosen.some((x) => sameSel(x, s.hoverItem!))) items.push([s.hoverItem, HOVER_HEX]);
     const asm = !!propsRef.current.assembly?.length;
     const clipping = propsRef.current.section ? [s.clip] : [];
     // emise komponent / těles
@@ -1937,6 +1998,11 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         const mt = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if (!(o as THREE.Mesh).isMesh || !mt?.emissive) continue;
         const c = emiss.get(o.userData.id) ?? emiss.get(o.userData.topId);
+        const lit = s.batch.glow(o, c === SEL_HEX || (c == null && o.userData.selected) ? 1 : c != null ? 2 : 0);
+        if (lit !== null) {
+          if (lit) s.render();
+          continue;
+        }
         if (o.userData.sharedMat) {
           // zástupný objekt dávky má materiál společný s ostatními – zvýrazněný dostane vlastní, po zhasnutí zpět společný
           const own = mt !== o.userData.sharedMat;
@@ -2423,7 +2489,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   useEffect(paint, [props.selectedEdges, props.selectedFaces, props.pickMode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => subscribeListHint(() => paint()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const selKeyStr = (props.selection ?? []).map((x) => JSON.stringify(x)).join("|");
-  useEffect(drawHilite, [selKeyStr, props.assembly]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (S.current) S.current.clicked = undefined; // program výběr převzal
+    drawHilite();
+  }, [selKeyStr, props.assembly]); // eslint-disable-line react-hooks/exhaustive-deps
   // živý odkaz (L3): zvýrazněný výběr pro kolegy – výběr a plochy / hrany, které má otevřený formulář prvku
   const shownFE = `${props.selectedFaces.join(",")}|${props.selectedEdges.join(",")}`;
   useEffect(() => propsRef.current.onShownSel?.([...(propsRef.current.selection ?? []), ...propsRef.current.selectedFaces.map((index): SelItem => ({ kind: "face", index })), ...propsRef.current.selectedEdges.map((index): SelItem => ({ kind: "edge", index }))]), [selKeyStr, shownFE, !!props.onShownSel]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2475,6 +2544,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     // komponenty stejného vzhledu sdílejí barvu i materiál zástupných objektů (30 000 výskytů = pár materiálů, ne 60 000)
     const pool = new Map<string, { col: THREE.Color; mat: THREE.Material; line: THREE.Material }>();
     const EDGE = new THREE.Color(wireLight ? LIGHT_EDGE : 0x1b2430);
+    const SEL_EDGE = new THREE.Color(0xe03930);
     const WHITE = new THREE.Color(0xffffff);
     const capHex: string[] = [];
     const capHatch: string[] = [];
@@ -2495,7 +2565,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const mtx = new THREE.Matrix4().fromArray(c.matrix);
       const op = bodyOpacity(c, display);
       const tinted = c.faceColors && !c.clash && display !== "hiddenLine" && display !== "wireframe" ? c.faceColors : null; // barvy ploch (MG27-10)
-      const shared = useBatch && !c.selected && !c.mesh.open && !tinted; // díl s volnými plochami má vlastní oboustranný materiál
+      const inBatch = useBatch && !c.mesh.open && !tinted; // díl s volnými plochami nebo barvami ploch má vlastní síť a materiál
+      const shared = inBatch && !c.selected;
       const look = shared ? `${c.clash ? "#ff3b30" : c.color}|${op}|${c.dim ? 1 : 0}` : "";
       let hit = shared ? pool.get(look) : undefined;
       if (!hit) {
@@ -2535,8 +2606,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       enableBvhRaycast(e);
       s.asmGroup.add(e);
       picks.push({ mesh, edges: e, view: c });
-      if (shared)
+      if (inBatch)
         items.push({
+          src: c.mesh,
+          selected: c.selected,
           id: c.id,
           geo: g.geo,
           edges: g.edges,
@@ -2544,8 +2617,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           matrix: mtx,
           faceColor: display === "wireframe" ? null : display === "hiddenLine" ? WHITE : col,
           faceAlpha: op,
-          edgeColor: display === "shaded" ? null : EDGE,
-          edgeAlpha: c.dim ? 0.25 : 0.75,
+          edgeColor: display === "shaded" ? null : c.selected ? SEL_EDGE : EDGE,
+          edgeAlpha: c.dim ? 0.25 : c.selected ? 1 : 0.75,
           faceProxy: mesh,
           edgeProxy: e,
         });
@@ -2697,10 +2770,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (softView.current) return softView.current.fit();
       fitKeepDir();
     },
-    snapshot: () => {
+    snapshot: (cheap) => {
       if (softView.current) return softView.current.snapshot();
       const s = S.current;
       if (!s) return null;
+      const shot = s.cpuShot();
+      if (shot || (cheap && s.cpuOnly())) return shot;
+      s.lightUp();
       s.renderer.render(s.scene, s.camera);
       return s.renderer.domElement.toDataURL("image/png");
     },
@@ -2731,6 +2807,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (softView.current) return softView.current.frame?.() ?? null;
       const s = S.current;
       if (!s) return null;
+      s.lightUp();
       s.renderer.render(s.scene, s.camera);
       return [s.renderer.domElement];
     },

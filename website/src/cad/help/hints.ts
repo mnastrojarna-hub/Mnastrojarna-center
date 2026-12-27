@@ -28,4 +28,5 @@ export const COMMAND_HINTS: readonly { cmd: string; kw: string }[] = [
   { cmd: "normálie", kw: "šroub matice podložka ložisko kolík z knihovny bolt screw nut washer bearing pin from library schraube mutter scheibe lager" },
   { cmd: "pohyb motor", kw: "zdvih pohyb simulace kolize při pohybu stroke travel simulation collisions hub simulation" },
   { cmd: "zobraz stínovaný", kw: "průhledné zobrazení modelu drátový model transparent wireframe display durchsichtig" },
+  { cmd: "sestava rozložit", kw: "rozložený pohled sestavy rozstřel rozstřelený exploded view explosion explosionsansicht explosionsdarstellung" },
 ];

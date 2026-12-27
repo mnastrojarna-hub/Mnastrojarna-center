@@ -896,12 +896,21 @@ export async function runMotion(
   const turns: number[] = [];
   if (opts.extremes && !opts.extremes.length && !opts.cancel?.() && steps.every((s) => !s.status) && !phases.length) {
     const roots = [...new Set(comps.filter((c) => M.moving(c.id)).map((c) => M.rootOf(c.id)))];
+    // velká sestava: hledání má nejvýš TURN_MS, pak platí nejkrajnější nalezený krok (vlna 27 – dřív až 1 500 řešení, minuty)
+    const turnPoses = new Map<string, Map<string, Vec3 | null> | null>();
+    const turnEnd = now() + TURN_MS;
     turns.push(
       ...findTurns(steps, roots, (kBase, tm, id) => {
+        const hit = turnPoses.get(`${kBase}|${tm}`);
+        if (hit !== undefined) return hit?.get(id) ?? null;
+        if (now() > turnEnd) return null;
         for (const [cid, pl] of Object.entries(steps[kBase].place)) if (poses.has(cid)) poses.set(cid, poseOf(pl));
         state = states[kBase].state;
         tState = tPose = states[kBase].t;
-        return solveAt(tm).out.status === "ok" ? (poses.get(id)?.p ?? null) : null;
+        // stejný čas se ptá každý díl v každé ose: poloha všech dílů z jednoho řešení
+        const at = solveAt(tm).out.status === "ok" ? new Map(roots.map((r) => [r, poses.get(r) ? ([...poses.get(r)!.p] as Vec3) : null] as const)) : null;
+        turnPoses.set(`${kBase}|${tm}`, at);
+        return at?.get(id) ?? null;
       }),
     );
   }
@@ -942,6 +951,8 @@ export async function runMotion(
 }
 /** tolerance posuvu v rovině [mm] / natočení [°] nevedeného dílu mezi kroky */
 const UNGUIDED_EPS = 0.01;
+/** nejdelší hledání úvratí mezi kroky [ms] */
+const TURN_MS = 4000;
 /** mez skoku výchozí polohy studie proti dokumentu (mm / °) – menší rozdíl je zaokrouhlení řešiče */
 export const START0_EPS = 0.01;
 

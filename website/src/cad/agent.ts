@@ -206,6 +206,9 @@ const diag = (code: string, ...args: unknown[]) => void lineDiags?.push({ code, 
 
 /* ───────────────────────── pomocné ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** slova příkazů pro návrh opravy překlepu – jedna množina na běh modulu, ať drží mezipaměť `typoOf` */
+let synSet: Set<string> | null = null;
+const synWords = () => (synSet ??= new Set(Object.keys(SYN)));
 const isNum = (t: string) => /^[+-]?ø?(\d+[.,]?\d*|[.,]\d+)(mm|°)?$/i.test(t.replace(/^[øØ]/, ""));
 export const num = (t: string): number => {
   const m = /^[+-]?(\d+[.,]?\d*|[.,]\d+)/.exec(t.replace(/^[øØ]/, ""));
@@ -701,7 +704,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
   const ops: AgentOp[] = [];
   const errors: AgentError[] = [];
   const counts: Record<string, number> = {}; // čítače názvů podle typu prvku
-  const lines = trimmed.split(/\r?\n/);
+  const lines = text.trimEnd().split(/\r?\n/); // prázdné řádky na začátku se počítají: číslo řádku v protokolu = číslo řádku v souboru
   const named = (type: Feature["type"], name?: string) => name ?? `${tr(FEATURE_LABEL[type] ?? type)} ${(counts[type] = (counts[type] ?? 0) + 1)}`;
   /** blok skici (řádek skica + entity, vazby, kóty): jeho řádky patří ke skice bloku; skončí-li blok entitami, skica se pak vyřeší (`end`) */
   let block: { sketch?: SketchTarget; last?: Extract<AgentOp, { k: "entities" }> } | null = null;
@@ -850,7 +853,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       // šablonovat "A" "B" / tažení "Profil" po "Dráha" = prvek loft / sweep (vlna 25, agent-loft.ts)
       {
-        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))));
+        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, synWords())));
         if (ls) line = ls;
       }
       // pole po křivce "Skica 1" 5 [rozteč P] [pevně] = prvek pattern kind=curve (vlna 25, agent-loft.ts)
@@ -1351,7 +1354,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         }
         default:
           {
-            const hint = typoOf(headTokens[0], Object.keys(SYN));
+            const hint = typoOf(headTokens[0], synWords());
             if (hint) throw new Error(tr("neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}", headTokens[0], hint, commandWords().join(", ")));
           }
           throw new Error(tr("neznámý příkaz „{0}“ – příkazy: {1}", headTokens[0], commandWords().join(", ")));
@@ -1365,7 +1368,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           const skip = new Set([...UNUSED_CHECK[cmd], ...(cmd === "hole" && hasPhrase(tokens, TO_BODY) ? TO_BODY.flat() : [])]);
           const left = tracked.unused().filter((w) => !skip.has(canon(w)) && !skip.has(fold(w)));
           // překlep klíčového slova (hlubka, kolm, roztc) = ✗ s radou, žádný tiše jiný výsledek (vlna 25, A18)
-          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))] as const).find(([, t]) => t);
+          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, synWords())] as const).find(([, t]) => t);
           if (typo) {
             ops.length = before;
             // eslint-disable-next-line no-unsafe-finally
@@ -2110,7 +2113,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné", en: "catalog search m8x30 / catalog category / catalog favorites add ISO 4762 / catalog recent", de: "katalog suchen m8x30 / katalog kategorie / katalog favoriten hinzufügen ISO 4762 / katalog zuletzt", desc: tr("katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu") },
   { cmd: "podklad · podklad kalibrovat x1 y1 x2 y2 délka L · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N", en: "underlay / underlay calibrate 0 0 100 0 length 120 / underlay move 10 0 / underlay remove / underlay convert", de: "unterlage / unterlage kalibrieren 0 0 100 0 länge 120 / unterlage verschieben 10 0 / unterlage entfernen / unterlage umwandeln", desc: tr("podklad skici (panel Podklad skici) textem: výpis, kalibrace měřítka dvěma body (x y v mm skici, px x y = pixel obrázku, e3.a = bod entity) a skutečnou vzdáleností, posun / střed, šířka, natočení, krytí 5–100 %, skrýt, odebrat; převod vektorových čar PDF na entity skici (e…, pomocné) a jiná strana PDF jen v aplikaci (čtečka PDF a původní soubor relace); cíl jako u úprav skici (skica bloku, otevřená ve skicáři, jinak poslední); podklad se vkládá tlačítkem Podklad ve skicáři") },
   { cmd: "akce <id|popisek>", en: "action", de: "aktion", desc: tr("akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mncad.action()") },
-  { cmd: "ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [flange|shaft|bracket|handle|bolt|transition|1–6], program docs|manual|palette|start", de: "beispiel [flansch|welle|winkel|griff|bolzen|übergang|1–6], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
+  { cmd: "ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [tool|gearbox|weldment|cover|gearshaft|transition|bolt|1–7], program docs|manual|palette|start", de: "beispiel [werkzeug|getriebe|schweißteil|haube|keilwelle|übergang|bolzen|1–7], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
   { cmd: "výplň E3 E4 E5 [G0|G1|G2] [sešít] · přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] · prodloužit plochu E5 10 [G1|G2]", en: "fill, blend, extend surface", de: "füllen, übergang, verlängern fläche", desc: tr("plochy třídy A: N-stranná výplň otvoru s návazností na sousední plochy, přechodová plocha mezi dvěma hranami (napětí 1 = přirozené), prodloužení plochy přes hranu (G1 tečně, G2 s křivostí)") },
   { cmd: "plocha F3 cv · plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5 · plocha F3 cv řada u 2 posun 0 0 1", en: "face F3 cv", de: "fläche F3 cv", desc: tr("řídicí body (CV) B-spline plochy: seznam, posun bodu [u v] nebo celé řady o vektor; síť = přesné zjemnění (stupeň 3)") },
   { cmd: "analýza návaznosti [E3 E5 …] [zobrazit] · analýza hřebenu [E3 …] [měřítko 50] [zobrazit]", en: "analyze continuity / analyze comb", de: "analyse stetigkeit / analyse kamm", desc: tr("návaznost ploch napříč hranami: G0 mezera (mm), G1 úhel normál (°), G2 rozdíl křivostí (1/mm) a třída G0/G1/G2; hřebeny křivosti hran; „zobrazit“ obarví hrany / ukáže hřebeny v 3D okně") },

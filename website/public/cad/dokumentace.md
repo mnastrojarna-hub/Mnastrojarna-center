@@ -100,6 +100,17 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 6. Výkres: pás Výkres → Nový výkres. Vznikne list s pohledy a izometrií; doplňte kóty a drsnosti, pak PDF (nebo DXF/DWG).
 7. Export: Soubor → Export 3D → STEP pro jiný CAD nebo CAM; Uložit projekt (.mncad) uchová celou historii prvků. Při každém uložení a exportu se program zeptá, kam a pod jakým názvem soubor uložit (v Chrome a Edge systémovým dialogem; další Ctrl+S ukládá do téhož souboru, Uložit jako… se zeptá znovu). Tlačítko Poptat výrobu připraví STEP a e-mail naší nástrojárně.
 
+### Ukázkové modely
+
+Na úvodní obrazovce a v kartě Data → Ukázky jsou hotové modely, na kterých je vidět, co program umí. Dají se rozebrat, měřit i upravovat; složité se stáhnou až po kliknutí.
+
+- Postupový nástroj, 16 kroků – střih, dva tahy, kalibrace, lemy, tvářené závity M4, ražení, ohyby, boční střih klínem a ustřižení. Karta Sestava → Pohyb přehraje celý zdvih.
+- Převodovka se šikmými zuby – dva stupně, ložiska, dělená skříň, vazby ozubení a pohyb.
+- Svařovaný ložiskový stojan – housenky svarů jako tělesa, obrábění po svaření, výkres se značkami svarů.
+- Plechový kryt s rozvinem – ohyby, lemy, žaluzie, prolisy, průchodky a rozvin s čarami ohybů.
+- Hřídel převodovky – drážkování, drážka pro pero, zápichy, závit a výkres s tolerancemi a drsností.
+- Přechodový kus a Čep M20 – šablonování a jeden díl ve více velikostech.
+
 ![Formulář vysunutí s ukončením K ploše a rozbalenou sekcí Začátek, směr, tenká stěna](https://www.mnastrojarna.cz/cad/docs/vysunuti.webp)
 
 *Formulář prvku: hodnoty lze psát, vybírat klikem v modelu nebo zvolit pravým tlačítkem z nabídky způsobů zadání.*
@@ -220,7 +231,7 @@ Trvá-li výpočet déle než vteřinu, objeví se u spodního okraje ukazatel �
 
 Běhy a čekání na dokončení. Textové příkazy (konzole, automatizace) i exporty běží jeden po druhém ve frontě; každý běh má číslo (r12) a stav čeká – počítá – dokončeno – zrušeno – chyba. Konzole ukazuje stav běhu, během běhu nikdy neukáže starý protokol (předchozí je jen sbalený pod nadpisem Předchozí běh) a tlačítkem Zrušit běh běh zastaví i po zavření a novém otevření konzole. Uložit, Export a Sdílet pracují s dokončeným stavem: hodnota napsaná do pole (i bez opuštění pole) a rozpracovaná změna výkresu se nejdřív zapíšou do svého dokumentu, a běží-li výpočet, objeví se „Čekám na dokončení výpočtu…“ s tlačítkem Zrušit. Uložený soubor .mncad nese revizi modelu (r·a1b2c3).
 
-Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Malý seznam Exporty vpravo dole ukazuje fázi a čas běhu a po konci stav, soubor, velikost, výsledek kontroly a revizi modelu – zůstane, dokud ho nezavřete. Pokud zpětná kontrola zjistí neplatný STEP nebo BREP, úloha skončí chybou a data nevydá. Po zrušení exportu zůstane existující soubor vybraný v dialogu zachovaný.
+Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Vpravo dole má každý export, uložení i výpočet svůj řádek: co se dělá, kolik procent, zbývající čas a Zrušit. Můžete spustit další export, zatímco první ještě běží – počká, až přijde na řadu. Po dokončení řádek nabídne Otevřít nebo Uložit znovu a po chvíli zmizí; chyba zůstane, dokud ji nezavřete. Víc než tři úlohy se sbalí do jednoho řádku, klepnutím se rozbalí. Všechny soubory najdete v Přehledu. Pokud zpětná kontrola zjistí neplatný STEP nebo BREP, úloha skončí chybou a data nevydá. Po zrušení exportu zůstane existující soubor vybraný v dialogu zachovaný.
 
 ### Paleta příkazů
 
@@ -1547,6 +1558,8 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mncad-out → npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 
+Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MNCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
+
 Stejné jádro a stejné textové příkazy, které běží v prohlížeči, běží i v Node.js – bez prohlížeče, na serveru nebo v dávce. Skript pro konzoli prohlížeče (window.mncad.run) projde v příkazové řádce beze změny; příkazy, které jen mění zobrazení, se přeskočí s ℹ. Balík se publikuje spolu s webem na adrese /cad/cli/ ve složce pojmenované číslem verze (soubory mncad.mjs, replicad_single.wasm, písma, balíček .tgz pro npx a kontrolní součty SHA256SUMS); aktuální verzi a cesty uvádí /cad/cli/latest.json. Potřebuje Node.js 22 nebo novější.
 
 | Příkaz / volba | Význam |
@@ -1814,6 +1827,10 @@ Program se u velké sestavy sám zeptá v rohu okna, jestli má uložit její zo
 **Velká sestava se při otáčení seká. Co s tím?**
 
 Model se počítá a kreslí ve vašem počítači, po internetu při otáčení nic nejde. Když se sestava začne sekat, program pozná příčinu a jednou nabídne pomoc; totéž je kdykoli v Zobrazení → Odlehčit. Nestíhá-li grafika, zapněte „Při otáčení jen velké díly“: během otáčení se kreslí jen největší díly a po zastavení se ukážou všechny, obraz zůstává ostrý. Pomůže i „Skrýt normálie“ nebo „Ukázat jen vybranou podsestavu“; skrývá se jen na obrazovce, v sestavě, kusovníku i exportu díly zůstávají. Dochází-li paměť, uložte sestavu do počítače (Soubor → Rychlé znovuotevření sestavy…): příště se otevře rychleji a s menší pamětí, po načtení stránky i bez internetu. Samotné otáčení uložení nezrychlí a sestavu z pár stejných dílů v tisících kusů (třeba šroubů) také ne; na to vás program upozorní. Uložené sestavy smažete v Nastavení → Soubory. Textem: „zobraz odlehčit pohyb“, „zobraz odlehčit vyp“, „mezipaměť smazat počítač“.
+
+**MNCAD píše, že kreslí bez grafické karty. Co to znamená?**
+
+Prohlížeč se ke grafické kartě nedostal, proto velké sestavy kreslí procesor. Otáčet, vybírat i řezat jde dál, jen drobné díly mohou při rychlém otáčení na okamžik zmizet; po zastavení je obraz úplný a ostrý. S kartou je to plynulejší. Ve Windows otevřete Správce zařízení → Grafické adaptéry: zakázanou kartu povolte, u karty s vykřičníkem přeinstalujte ovladač od výrobce počítače. V Chromu a Edgi pak v Nastavení → Systém zapněte grafickou (hardwarovou) akceleraci a prohlížeč spusťte znovu. Vzdálená plocha kartu často nepoužije.
 
 **Export velké sestavy skončil „out of memory“ nebo STEP po načtení hlásí neplatné těleso. Co s tím?**
 

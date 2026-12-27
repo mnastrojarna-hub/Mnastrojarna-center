@@ -87,6 +87,9 @@ const W: Record<PathLang, PathWords> = {
   },
 };
 
+/** řádky vzorového skriptu celé cesty (vzdálený MCP server, vlna 27 – nástroj start) */
+export const agentPathScript = (lang: PathLang): string[] => [W[lang].start, ...W[lang].model, ...W[lang].finish];
+
 const fence = (info: string, lines: readonly string[]) => ["```" + info, ...lines, "```"].join("\n");
 
 /** blok MCP: start → run (model) → run (dokončení + předat) → export */

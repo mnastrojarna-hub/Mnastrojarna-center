@@ -179,7 +179,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["menu:asm/na", "Nová prázdná sestava", "Data › Sestava › Sestava ▼"],
     ["menu:asm/nc", "Sestava z aktuálního dílu", "Data › Sestava › Sestava ▼"],
     ["menu:asm/mold", "Rám vstřikovací formy…", "Data › Sestava › Sestava ▼"],
-    ["menu:ex/*", "* (Příruba DN50, Hřídel s osazením, Úhelník – konzola, Madlo s patkami (tažení), Čep M20 (závit, stavy, rovnice), Přechodový kus (šablonování))", "Data › Ukázky › Ukázkové díly ▼"],
+    ["menu:ex/*", "* (Postupový nástroj, 16 kroků, Převodovka se šikmými zuby, Svařovaný ložiskový stojan, Plechový kryt s rozvinem, Hřídel převodovky, Přechodový kus (šablonování), Čep M20 (závit, stavy, rovnice))", "Data › Ukázky › Ukázkové díly ▼"],
     ["quick/sk", "Nová skica na ploše", "rychlá lišta u výběru ()"],
     ["quick/pp", "Vytáhnout / Zatlačit", "rychlá lišta u výběru ()"],
     ["quick/of", "Odsadit plochu", "rychlá lišta u výběru ()"],

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { freeSpot, freeSpotEnd, noticeSpot, type Box } from "./place";
+import { freeSpot, freeSpotEnd, type Box } from "./place";
 import { SheetStack } from "./sheet-stack";
 import { tipSpot } from "./tip-place";
 import { describe, expect, it } from "vitest";
@@ -126,16 +126,6 @@ describe("nápověda u kurzoru a naměřená hodnota", () => {
         expect(p.x >= 0 && p.y >= 0 && p.x + t.w <= phone.w && p.y + t.h <= phone.h, `${x},${y}`).toBe(true);
         expect(keep.some((k) => p.x < k.x + k.w && p.x + t.w > k.x && p.y < k.y + k.h && p.y + t.h > k.y), `${x},${y}`).toBe(false);
       }
-  });
-  it("hláška se postaví nad lištu a list, když jsou dole", () => {
-    const a = { w: 390, h: 540 };
-    expect(noticeSpot(a, { w: 130, h: 34 }, 56, [])).toEqual({ x: 130, y: 450 });
-    const taken = [{ x: 0, y: 260, w: 390, h: 280 }, { x: 130, y: 200, w: 130, h: 54 }];
-    expect(noticeSpot(a, { w: 130, h: 34 }, 56, taken).y + 34).toBeLessThan(200);
-    // těsno mezi kostkou, tlačítky a lištou: uhne do strany
-    const tight = [{ x: 0, y: 227, w: 390, h: 313 }, { x: 135, y: 161, w: 120, h: 58 }, { x: 60, y: 12, w: 52, h: 50 }, { x: 258, y: 6, w: 130, h: 118 }];
-    const p = noticeSpot(a, { w: 132, h: 35 }, 56, tight);
-    expect(tight.some((k) => p.x < k.x + k.w && p.x + 132 > k.x && p.y < k.y + k.h && p.y + 35 > k.y)).toBe(false);
   });
 });
 

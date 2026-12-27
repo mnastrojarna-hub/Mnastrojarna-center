@@ -316,7 +316,15 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     }
     return ids;
   };
-  const foreign = (p: Vec2, a: Vec2, it: BItem, v: BView): number => foreignIds(p, a, it, v).size;
+  // tentýž odkaz zkouší řada i kruh pozic v několika kolech (vlna 27)
+  const foreignMemo = new Map<string, number>();
+  const foreign = (p: Vec2, a: Vec2, it: BItem, v: BView): number => {
+    if (!v.seen) return 0;
+    const k = `${v.key}|${indexOf.get(it)}|${p[0]}|${p[1]}|${a[0]}|${a[1]}`;
+    const m = foreignMemo.get(k) ?? foreignIds(p, a, it, v).size;
+    foreignMemo.set(k, m);
+    return m;
+  };
   const rectOf = (b: [Vec3, Vec3], v: BView): [number, number, number, number] => {
     const q = [0, 1, 2, 3, 4, 5, 6, 7].map((m) => v.project([b[m & 1][0], b[(m >> 1) & 1][1], b[(m >> 2) & 1][2]]));
     return [Math.min(...q.map((c) => c[0])), Math.min(...q.map((c) => c[1])), Math.max(...q.map((c) => c[0])), Math.max(...q.map((c) => c[1]))];
@@ -694,11 +702,16 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
         Object.assign(b, { view: v.key, x: row[i].p[0], y: row[i].p[1], a: row[i].a });
         delete b.lost;
       });
+    type Ln = { p: Vec2; a: Vec2 };
     /** pozice `own` (podle čísel) kolem pohledu po směru hodin */
     const ring = (v: BView, own: PlacedBalloon[]) => {
       const its = own.map((b) => itemOf.get(b.id)!);
       const rest0 = placed.filter((b) => !own.includes(b));
       const gap = 2 * R + 2;
+      // odkazy s obálkami dál od sebe než kterákoli mez se nesrazí nikdy
+      const M = Math.max(R + 0.3, ANCHOR_GAP) + 1e-6;
+      const off1 = (x: Ln, y: Ln, k: 0 | 1) => Math.max(x.p[k], x.a[k]) + M < Math.min(y.p[k], y.a[k]) || Math.max(y.p[k], y.a[k]) + M < Math.min(x.p[k], x.a[k]);
+      const apart = (x: Ln, y: Ln) => off1(x, y, 0) || off1(x, y, 1);
       let best: { row: { p: Vec2; a: Vec2 }[]; cost: number } | null = null;
       for (let k = 0; k < 3; k++) {
         const spots = ringSpots(v.rect, (s) => Math.max(8, (v.pad?.[s] ?? 0) + 3) + R + k * gap).filter((s) => freeBut(s.p, own));
@@ -709,7 +722,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
             if (L > clearLead(v) || lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
             return L + FOREIGN * foreign(p, a, its[i], v);
           },
-          clash: (x, y) => segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP,
+          clash: (x, y) => !apart(x, y) && (segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP),
         });
         if (found && (!best || found.cost + 10 * k < best.cost)) best = { row: found.row, cost: found.cost + 10 * k };
       }

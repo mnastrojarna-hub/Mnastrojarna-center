@@ -51,7 +51,7 @@ const watchTexts = () => {
       if (!window.__seen.some((x) => x.text === m)) window.__seen.push({ at: Date.now(), text: m });
   };
   let timer = 0;
-  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 80); }).observe(document, { subtree: true, childList: true, characterData: true });
+  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 80); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] }) /* zásobník se ukáže až na svém místě (visibility) */;
 };
 const seen = (p) => p.evaluate(() => window.__seen || []);
 const perf = (p) => p.evaluate(() => (window.mncad.perf ? window.mncad.perf() : []));

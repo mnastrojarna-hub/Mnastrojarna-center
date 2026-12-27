@@ -416,7 +416,7 @@ function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
 function call(c: Ctx, req: CallReq, what: string, quiet = false): boolean {
-  const m = `C:${req.lines.join("|")}`;
+  const m = `C:${req.lines.join("|")}${req.opp ? `@${req.view}` : ""}`;
   if (c.seen.has(m)) return true;
   if (c.lay.placeCall(req)) {
     c.seen.add(m);
@@ -1054,7 +1054,7 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
   return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
 }
 type HoleInst = { line: GAxis; head: number };
-type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number };
+type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[] };
 
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
   const g = c.g;
@@ -1071,9 +1071,19 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     let cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-4 && !claimed.has(x));
     const exp = featureInstances(c.doc, f);
     const lines: GAxis[] = [];
+    // vlna 27 (UK27-02): slepé díry proti sobě na společné ose (M8 z obou čel) – každá skupina si bere válec nejbližší svému
+    // bodu a jen úseky do své hloubky; dřív první skupina zabrala i protější a druhá se hlásila „díra v geometrii nenalezena“
+    const gap = (x: GCyl, p: Vec3) => {
+      const q = onAxis(x, p);
+      return q.rad < Math.max(tol, 0.01) ? Math.max(0, Math.min(x.t0, x.t1) - q.t, q.t - Math.max(x.t0, x.t1)) : Infinity;
+    };
+    const mine = new Set<GCyl>();
     for (const p of exp) {
-      const hit = cands.find((x) => onAxis(x, p).rad < Math.max(tol, 0.01));
-      if (hit && !lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      const on = cands.map((x) => ({ x, d: gap(x, p) })).filter((h) => h.d < Infinity).sort((a, b) => a.d - b.d);
+      if (!on.length) continue;
+      const hit = on[0].x;
+      if (!lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      for (const h of on) if (!(f.depth > 0) || h.d <= on[0].d + f.depth + 1e-3) mine.add(h.x);
     }
     // rozvinutý plech (prvek Rozvinout až za dírou): díra z příruby leží v rovině plechu jinde a jiným směrem než v zadání
     const flat = lines.length ? null : unfoldNormal(c.doc, f);
@@ -1082,7 +1092,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, flat)) - 1) < 1e-4 && !claimed.has(x));
       for (const x of cands) if (!lines.some((l) => sameAxis(l, x, tol))) lines.push({ dir: x.dir, p: x.p });
     }
-    for (const x of cands) if (lines.some((l) => sameAxis(l, x, tol))) claimed.add(x);
+    for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
       c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
@@ -1096,7 +1106,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}`;
     const e = groups.get(key);
     const inst = lines.map((l) => ({ line: l, head }));
-    if (e) e.inst.push(...inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol))));
+    if (e) {
+      const fresh = inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol)));
+      // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
+      if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
+      e.inst.push(...fresh);
+    }
     else groups.set(key, { lines: base, f, inst, dir, head });
     out.push(...lines);
   }
@@ -1209,6 +1224,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const tag = peers.length > 1 && peers.includes(grp) ? String.fromCharCode(65 + Math.min(25, peers.indexOf(grp))) : undefined;
     if (tag) callLines[0] += ` (${tag})`;
     callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag ? { tag } : {}) }, callLines[0]);
+    for (const o of grp.opp ?? []) {
+      const ov = fvs.find((v) => v.key !== fv!.key && o.inst.some((h) => visibleArc(v, P(v, h.line.p), h.head) || visibleArc(v, P(v, h.line.p), holeR(o.f))));
+      if (!ov) continue;
+      const or = o.inst.map((h) => ({ c: P(ov, h.line.p), r: Math.max(h.head, major) }));
+      callQ(c, { key: `hole:${o.f.id}`, view: ov.key, tip: or[0].c, lines: grp.lines.map((l, i) => (i === 0 && or.length > 1 ? `${or.length}× ${l}` : l)), rings: or, opp: true }, callLines[0]);
+    }
   }
 }
 

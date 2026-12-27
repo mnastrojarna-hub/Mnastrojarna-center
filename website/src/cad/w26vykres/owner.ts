@@ -8,6 +8,7 @@ import type * as r from "replicad";
 import type { BalloonItem, Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { meshOf, occsOf } from "../w27velky/parts";
+import { short, taped } from "../w27ukazky/tape";
 import { componentOf } from "./uncut";
 
 type Mesh = { item: number; v: Float32Array; t: Uint32Array };
@@ -83,16 +84,39 @@ export function ownerMap(shape: r.Shape3D, items: readonly BalloonItem[], cam: C
   if (!memo) mapMemo.set(shape, (memo = new Map()));
   const done = memo.get(key);
   if (done) return done;
-  const meshes = meshesOf(shape, items, sig);
-  if (!meshes?.length) return null;
-  const map = rasterize(meshes, cam, box, cut);
+  // záznam ukázky: klíč bez obálek (přesnost sítě), mřížka vlastníků po úsecích stejných bodů
+  const view = [cam.d, cam.x, [box.x0, box.y0, box.w, box.h]].map((l) => l.map((x) => (Math.abs(x) < 5e-5 ? 0 : x).toFixed(4)).join()).join("|");
+  const rle = taped(shape, `owner|${view}|${cut ? cut.depth.toFixed(4) : ""}|${short(items.map((i) => i.pos).join())}`, () => {
+    const meshes = meshesOf(shape, items, sig);
+    return meshes?.length ? packGrid(gridOf(meshes, cam, box, cut)) : null;
+  });
+  if (!rle) return null;
+  const map = ownersIn(unpackGrid(rle), box);
   if (memo.size > 24) memo.clear();
   memo.set(key, map);
   return map;
 }
 
 /** čistá část bez jádra (testy): síť těles → mapa */
-export function rasterize(meshes: readonly Mesh[], cam: Cam, box: { x0: number; y0: number; w: number; h: number }, cut?: OwnerCut): OwnerMap {
+export const rasterize = (meshes: readonly Mesh[], cam: Cam, box: { x0: number; y0: number; w: number; h: number }, cut?: OwnerCut): OwnerMap => ownersIn(gridOf(meshes, cam, box, cut), box);
+
+type Grid = { own: Int16Array; nx: number; ny: number; step: number };
+type GridRle = { nx: number; ny: number; step: number; /** hodnota, počet, … */ runs: number[] };
+function packGrid(g: Grid): GridRle {
+  const runs: number[] = [];
+  for (let i = 0, j = 0; i < g.own.length; i = j) {
+    while (j < g.own.length && g.own[j] === g.own[i]) j++;
+    runs.push(g.own[i], j - i);
+  }
+  return { nx: g.nx, ny: g.ny, step: g.step, runs };
+}
+function unpackGrid(r: GridRle): Grid {
+  const own = new Int16Array(r.nx * r.ny);
+  for (let k = 0, at = 0; k < r.runs.length; k += 2) own.fill(r.runs[k], at, (at += r.runs[k + 1]));
+  return { own, nx: r.nx, ny: r.ny, step: r.step };
+}
+
+function gridOf(meshes: readonly Mesh[], cam: Cam, box: { x0: number; y0: number; w: number; h: number }, cut?: OwnerCut): Grid {
   const step = Math.max(box.w, box.h) / N;
   const nx = Math.max(1, Math.ceil(box.w / step));
   const ny = Math.max(1, Math.ceil(box.h / step));
@@ -136,6 +160,10 @@ export function rasterize(meshes: readonly Mesh[], cam: Cam, box: { x0: number; 
         }
     }
   });
+  return { own, nx, ny, step };
+}
+
+function ownersIn({ own, nx, ny, step }: Grid, box: { x0: number; y0: number; w: number; h: number }): OwnerMap {
   const count = new Map<number, number>();
   for (const o of own) count.set(o, (count.get(o) ?? 0) + 1);
   /** vzdálenost od okraje viditelné plochy (dvouprůchodová, v bodech mřížky) */

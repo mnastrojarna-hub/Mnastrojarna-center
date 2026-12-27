@@ -5,8 +5,6 @@ import { densityConfirmed, withClass, withDesignation } from "@/cad/material-des
 import { densityInfo, effectiveDensity, massSource, pieceMass } from "@/cad/mass-model";
 import { bomMass } from "@/cad/w26vykres/asm-mass";
 import { classValue, densityLabel, materialChip, MassFields, UnknownOption } from "./mass-fields";
-import { ShareOriginBadge } from "./share-origin-badge";
-import { ShareHandoverBadge } from "./share-handover-badge";
 import { sharedHandover, type SharedHandover } from "@/cad/share-handover";
 import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
@@ -51,7 +49,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -79,6 +77,8 @@ import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
+import { ScriptLinkDialog } from "./w27mcp/script-link"; // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
@@ -141,7 +141,9 @@ import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
-import { cancelOpen } from "@/cad/w26vykon/open-progress";
+import { beginOpen, cancelOpen } from "@/cad/w26vykon/open-progress";
+import { exampleBuild, loadExampleFile } from "@/cad/w27ukazky/load";
+import { preloadSheets } from "@/cad/w27ukazky/ready";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
@@ -191,7 +193,13 @@ import type { EngineHost } from "@/cad/engine/host";
 import type { Workspace } from "@/cad/engine/workspace";
 import { isAutomation } from "@/lib/automation";
 import { browserPoint, browserPoints, firstErrorLine, prefixOf, takeBrowserPoint } from "@/cad/w26pohyb/continue-run";
-import { ComputeChip, progressLabel } from "./compute-chip";
+import { progressLabel } from "./compute-chip";
+import { discardEmptyTarget } from "./export-discard";
+import { exportNotes } from "./w27oznameni/export-notes";
+import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
+import { fileButtons } from "./w27oznameni/save-op";
+import { StackSlot, Toast } from "./w27oznameni/slot";
+import { TaskStack } from "./w27oznameni/stack";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
 import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, resultIsStale, withoutPending } from "@/cad/pending-edit";
@@ -204,7 +212,7 @@ import { exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
 import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failures";
 import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
-import { ExportHistory, ExportList, RunWaitChip } from "./run-chip";
+import { ExportHistory } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
@@ -222,7 +230,6 @@ import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { CommandHead, CommandOk, CommandWindow } from "./w27okna/command-window";
 import { FilterRow, FilterStatus } from "./w27okna/filter-pick";
-import { Notice } from "./w27okna/notice";
 import { VisBar, type VisBarProps } from "./w27okna/vis-bar";
 import { usePickFilter } from "./w27okna/use-pick-filter";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -338,7 +345,6 @@ export function CadApp() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   /** výsledek kontroly posledního objemového exportu z menu (22c: ✗ bez tělesa, ⚠ volné plochy, ✓ věrná kopie) – do změny dokumentu */
-  const [exportChk, setExportChk] = useState<GuiExportCheck | null>(null);
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
@@ -408,6 +414,7 @@ export function CadApp() {
   /** dokument otevřený ze sdíleného odkazu (informační pruh nad pracovní plochou) */
   const [shared, setShared] = useState<{ tabId: string; from?: string; exp: number | null; /** štítek původu a id v úložišti (vlna 25, A10) */ origin?: string; storeId?: string; /** stav předání v odkazu (vlna 25 a15b, A21) */ handover?: SharedHandover | null } | null>(null);
   /** sdílený odkaz chráněný heslem – dotaz na heslo */
+  const [scriptLink, setScriptLink] = useState<ScriptLink | null>(null);
   const [sharePass, setSharePass] = useState<{ parsed: ParsedShare; value: string; error?: string; busy?: boolean } | null>(null);
   /** dialog „Otevřít sdílený dokument“ (zadání kódu): příchod přes …/s bez kódu, překlep v kódu, nabídka Soubor */
   const [shareAsk, setShareAsk] = useState<{ value: string; error?: string } | null>(null);
@@ -1006,6 +1013,10 @@ export function CadApp() {
   const openShareEntry = (entry: ShareEntry) => {
     if (!entry) return;
     if (entry.kind === "ask") return setShareAsk({ value: entry.value, error: entry.error });
+    if (entry.kind === "script") {
+      setStartOpen(false);
+      return setScriptLink(entry.link);
+    }
     if (entry.kind === "cloud") return void openCloud(entry.link).then((err) => err && setNotice({ title: tr("Sestavu z cloudu nelze otevřít"), body: err }));
     const { parsed } = entry;
     void openParsedShare(parsed, entry.hash).then((fail) => {
@@ -1029,6 +1040,12 @@ export function CadApp() {
     }
     const cloud = parseCloudLink(text);
     if (cloud) return openCloud(cloud);
+    const script = parseScriptLink(text);
+    if (script) {
+      setShareAsk(null);
+      openShareEntryRef.current({ kind: "script", link: script });
+      return null;
+    }
     const parsed = parseShareInput(text);
     if (!parsed) return shareCodeProblem(text);
     const fail = await openParsedShare(parsed, shareInputHash(text));
@@ -1603,7 +1620,7 @@ export function CadApp() {
       },
     }, () => apiHostRef.current);
     // každé volání nejdřív zapíše rozepsané změny (22e, 22f); výstupy počkají na dokončený stav (12) – run-host.ts guardApi
-    window.mncad = guardApi(api, { flush: (why) => flushPending(why), wait: (what) => waitOutputsRef.current(what) });
+    window.mncad = guardApi(api, { flush: (why) => flushPending(why), wait: (what, title) => waitOutputsRef.current(what, false, title) });
     // testovací háček e2e (vlna 22 kolo 7, bod 20 – cad/screen-probe.ts): kde kliknout myší na plochu / hranu / vrchol komponenty
     // (WebGL i softwarový náhled, ověřeno týmž výběrem jako klik); výběr ani dokument nemění – kliká test skutečnou myší
     (window as unknown as { mncadTest?: unknown }).mncadTest = {
@@ -1656,14 +1673,17 @@ export function CadApp() {
   // UI26-09: náhled do nedávných souborů až z hotového modelu (dřív se fotilo prázdné okno 0,6 s po otevření), nejvýš 1× za 10 s
   useEffect(() => {
     if (!loaded.current || busy || core !== "ready" || !docHasContent(doc)) return;
-    const t = setTimeout(
-      () => {
+    let t: ReturnType<typeof setTimeout>;
+    let tries = 0;
+    t = setTimeout(
+      function take() {
         // díl: v okně musí být výsledek právě tohoto dokumentu (sestava a 2D výkres se kreslí bez něj)
         const shown = resultFor.current;
         if (docTabKind(doc) === "part" && (shown?.key !== docId.current || shown.geo !== geoKey(doc))) return;
         if (persistMode() !== "encrypted" || !isUnlocked()) return;
-        const snap = vp.current?.snapshot();
-        if (!snap) return;
+        const snap = vp.current?.snapshot(true);
+        // bez grafické karty se kvůli náhledu nekreslí znovu; vezme se klidový obraz, až bude hotový
+        if (!snap) return void (tries++ < 20 && (t = setTimeout(take, 3000)));
         lastThumb.current = Date.now();
         const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
         void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch(() => undefined);
@@ -1745,6 +1765,11 @@ export function CadApp() {
     if (pend) pend.start();
     buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
+      const pre = await exampleBuild(d); // vlna 27: díl z ukázky má hotovou síť – ukáže se hned, přesné těleso počítá jádro
+      if (pre && owner === docId.current && !queued.current) {
+        resultFor.current = { key: owner, geo: "" };
+        setResult(pre);
+      }
       const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
@@ -1819,12 +1844,12 @@ export function CadApp() {
    * Uložit / export / sdílet z dokončeného stavu (vlna 22, bod 12): nejdřív bariéra rozepsaných změn, pak počkat na frontu
    * běhů a stavbu (chip „Čekám na dokončení výpočtu…“ se Zrušit – run-chip.tsx). false = čekání zrušeno, akce se neprovede.
    */
-  const waitOutputs = async (what: string, data = false): Promise<boolean> => {
+  const waitOutputs = async (what: string, data = false, title?: string): Promise<boolean> => {
     flushPending(what);
     const ok = await outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
       await appRuns.idle();
       await buildIdle();
-    });
+    }, title);
     // vlna 26 (A1, A5): uložení a sdílení (`data`) potřebují i data dílů, která se dotahují na pozadí nebo zůstala v souboru;
     // export 3D si je bere jádro samo po dílech
     if (ok && data && blobsPending(docBlobRefs(histRef.current.present))) {
@@ -3691,8 +3716,6 @@ export function CadApp() {
     cancelKernel: () => cancelRef.current(),
     onProgress: (fn) => cad.onProgress((p) => fn(p && p.phase === "feature" ? { index: p.index, total: p.total, ...(p.name ? { name: p.name } : {}) } : null)),
   });
-  /** rozpracovaný export z menu (záznam neúspěchu – bod 22h kolo 7) */
-  const failRef = useRef<{ format: string; file: string; modelRev: string; ms: number } | null>(null);
   const exportDepsRef = useRef(exportDeps);
   exportDepsRef.current = exportDeps;
   /**
@@ -3703,23 +3726,24 @@ export function CadApp() {
   const exportModel = async (format: ExportFormat) => {
     const meta = EXPORTS.find((e) => e.f === format)!;
     flushPending("export");
+    // záznam neúspěchu patří své úloze: dalších exportů může mezitím běžet a čekat víc (OK27-08)
+    let mine: { format: string; file: string; modelRev: string; t0: number } | null = null;
     try {
       const target = await pickSaveTarget(`${safeName(histRef.current.present.name)}.${meta.ext}`, meta.mime);
       if (!target) return flash(tr("Export {0} zrušen.", meta.label));
-      if (!(await waitOutputs(tr("export {0}", meta.label)))) {
+      if (!(await waitOutputs(tr("export {0}", meta.label), false, `${meta.label} · ${target.name}`))) {
+        void discardEmptyTarget(target);
         return flash(tr("Export {0} zrušen – soubor nebyl zapsán.", meta.label));
       }
       const h = exportRun(appRuns, { format: format as ExportFormat3d, label: `${meta.label} · ${target.name}`, source: "menu", target }, exportDeps(meta.mime));
       const t0 = Date.now();
-      failRef.current = { format, file: target.name, modelRev: exportModelRev(histRef.current.present), get ms() { return Date.now() - t0; } };
-      flash(tr("Export {0}: úloha {1} – průběh a výsledek v seznamu Exporty", meta.label, h.id));
-      setExportChk(null);
+      mine = { format, file: target.name, modelRev: exportModelRev(histRef.current.present), t0 };
       const r = await h.done;
       if (!r.data) {
         const detail = `${r.check.line} – ${tr("soubor nebyl zapsán")}`;
         const sameRevision = modelId(histRef.current.present).sig === modelId(r.doc).sig;
         recordOutput((cur) => recordExportFailure(cur, { format, file: target.name, state: "error", phase: "verify", error: failText(detail), modelRev: r.modelRev, ms: Date.now() - t0 }));
-        if (sameRevision) setExportChk({ level: "error", text: detail, format });
+        if (sameRevision) exportNotes.set(h.id, { level: "error", text: detail, format });
         else flash(detail);
         reportGuiAction({ action: "export", format, phase: "overeni" });
         return;
@@ -3738,25 +3762,25 @@ export function CadApp() {
       recordOutput((cur) => recordExportJob(cur, rec).doc);
       // posuvník stromu vrácen (kolo 18): soubor nese jen prvky nad posuvníkem – ⚠ s hláškou, nikdy tiše jako úplný model
       const rolled = rollOpenPoint(r.doc);
-      setExportChk(changed ? null : rolled ? { level: "warn", text: `⚠ ${rolled}`, format } : chk);
-      flash((rolled ? `⚠ ${rolled} · ` : "") + savedFileText(tr("Export {0}", meta.label), target) + ` (${bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`})` + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
+      exportNotes.set(h.id, changed ? null : rolled ? { level: "warn", text: `⚠ ${rolled}`, format } : chk, fileButtons({ name: target.name, mime: meta.mime, data: r.data as BlobPart }));
+      // výsledek je v řádku exportu; hláška jen když říká víc: soubor šel do stažených, nebo už neodpovídá modelu
+      if (changed || !target.handle) flash((rolled ? `⚠ ${rolled} · ` : "") + savedFileText(tr("Export {0}", meta.label), target) + ` (${bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`})` + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
       track("cad_export", { format });
     } catch (e) {
       // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
-      if (failRef.current) recordOutput((cur) => recordExportFailure(cur, { ...failRef.current!, state: isRunCancelled(e) || isCancelled(e) ? "cancelled" : "error", phase: failedPhaseOf(e), error: failText(e) }));
+      const { t0, ...rec } = mine ?? {};
+      if (mine) recordOutput((cur) => recordExportFailure(cur, { ...(rec as { format: string; file: string; modelRev: string }), ms: Date.now() - t0!, state: isRunCancelled(e) || isCancelled(e) ? "cancelled" : "error", phase: failedPhaseOf(e), error: failText(e) }));
       if (isRunCancelled(e) || isCancelled(e)) flash(tr("Export {0} zrušen – soubor nebyl zapsán.", meta.label));
       else {
         flash((e as Error).message);
         reportGuiAction({ action: "export", format, phase: "zapis" });
       }
-    } finally {
-      failRef.current = null;
     }
   };
   // výsledek kontroly exportu platí jen pro model, ze kterého export vznikl – po změně modelu / záložky zmizí. Klíčem jsou části
   // dokumentu, které určují exportovanou geometrii, ne celý dokument: záznam exportu (recordExport, doc.outputs – bod 20) mění
   // dokument hned po exportu a lišta s výsledkem kontroly by jinak zmizela dřív, než ji uživatel uvidí.
-  useEffect(() => setExportChk(null), [doc.features, doc.components, doc.variables, doc.bindings, doc.configs, doc.activeConfig]);
+  useEffect(() => exportNotes.clear(), [doc.features, doc.components, doc.variables, doc.bindings, doc.configs, doc.activeConfig]);
   /** Data ▸ Export ▸ Textový skript: dokument jako textové příkazy `.mncad.txt` (cad/doc-script.ts) */
   const exportScript = async () => {
     if (!(await waitOutputs(tr("export skriptu")))) return flash(tr("Export skriptu zrušen."));
@@ -4072,7 +4096,25 @@ export function CadApp() {
     }
   };
   // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
-  const loadExample = (make: () => CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(make()));
+  const openExampleDoc = (doc: CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(doc));
+  /** ukázka: malá hned, velká se stáhne (průběh a Zrušit v ukazateli výpočtu) */
+  const loadExample = async (ex: Example) => {
+    if (ex.make) return openExampleDoc(ex.make());
+    const net = new AbortController();
+    const run = beginOpen("example", 1, () => net.abort());
+    try {
+      const d = await loadExampleFile(ex.file!, { signal: net.signal, onBytes: (got, total) => run.step(got, undefined, total) });
+      run.end();
+      openExampleDoc(d);
+      preloadSheets(d);
+      setExplode(ex.explode ?? 0); // obsah uvnitř (soukolí, kroky nástroje) je vidět hned; Zobrazení › Složit
+    } catch (e) {
+      run.end();
+      if (net.signal.aborted) return flash(tr("Stahování ukázky zrušeno."));
+      flash((e as Error).message);
+      reportGuiError("open.example", e);
+    }
+  };
 
   // ---------- nástroje ----------
   const toggleMeasure = () => {
@@ -4795,7 +4837,7 @@ export function CadApp() {
           },
         ],
       },
-      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })) }] },
+      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })) }] },
     ],
   };
 
@@ -5022,7 +5064,7 @@ export function CadApp() {
     runs: appRuns,
     exportDeps: (mime) => exportDepsRef.current(mime),
     extras: () => drawEnvRef.current,
-    wait: (what) => waitOutputs(what),
+    wait: (what, title) => waitOutputs(what, false, title),
     flush: () => flushPending("export"),
     run: (text) => runAgentRef.current(text),
     partOf: (n, w) => engineRef.current?.ws.findPart(n, w) ?? null,
@@ -5050,30 +5092,13 @@ export function CadApp() {
   useFamilyKeys(family.keys);
   const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={recomputeAll} jobs={<ExportHistory />} />;
 
-  // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
-  const sharedBanner = (pos: string) =>
-    shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId) ? (
-      <div role="status" className={`${pos} left-1/2 flex max-w-[94%] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#f3c6c2] bg-[#fff7f6]/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow`}>
-        <CadIcon name="share" className="h-4 w-4 shrink-0 text-brand" />
-        <span>
-          <strong>{tr("Sdílený dokument")}</strong>
-          {shared.from ? ` od ${shared.from}` : ""} · {shared.exp ? tr("platí do {0}", new Date(shared.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti")} {tr("· snímek – vaše úpravy se odesílateli nepromítnou")}
-        </span>
-        <ShareOriginBadge origin={shared.origin} storeId={shared.storeId} run={(t) => runAgentRef.current(t, { protocol: "short" })} />
-        <ShareHandoverBadge h={shared.handover} />
-        <button type="button" onClick={() => void saveProjectAs()} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50">
-          {tr("Uložit kopii…")}
-        </button>
-        <button type="button" onClick={() => setShared(null)} aria-label={tr("Skrýt")} className="rounded p-0.5 text-[#6b7785] hover:bg-white">
-          <CadIcon name="x" className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    ) : null;
+  /** pruh sdíleného dokumentu patří záložce s dokumentem z odkazu (i jejímu výkresu) */
+  const sharedHere = !!shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId);
   return (
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
       <AsmPickContext.Provider value={asmPickCtx}>
-      <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933] [--cad-top:80px] max-sm:[--cad-top:88px]" onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
+      <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933] [--cad-top:calc(80px+var(--cad-pruhy,0px))] max-sm:[--cad-top:calc(88px+var(--cad-pruhy,0px))]" onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
         {dropHint && (
           <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#1b191a]/40">
             <div className="rounded-2xl border-2 border-dashed border-white/80 bg-white/95 px-10 py-8 text-center shadow-2xl">
@@ -5216,6 +5241,10 @@ export function CadApp() {
           />
         </header>
         {narrow ? <FamilyPhone c={family.cards} p={family.strip} outputs={outputsPanel} /> : <FamilyStrip {...family.strip} outputs={outputsPanel} />}
+        <InfoBars>
+          {sharedHere && <SharedBar shared={shared!} run={(t) => runAgentRef.current(t, { protocol: "short" })} onSave={() => void saveProjectAs()} onClose={() => setShared(null)} />}
+          {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} />}
+        </InfoBars>
 
         {/* Záložky pásu */}
         {/* řádek záložek pásu: na úzké obrazovce vodorovně posuvný (jen vodorovně – žádné svislé „plavání“) */}
@@ -5252,7 +5281,7 @@ export function CadApp() {
                     { divider: true, label: tr("Sestavy") },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
-                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),
+                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })),
                     { divider: true },
                     { id: "library", label: tr("Knihovna normálií…"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
@@ -5627,20 +5656,11 @@ export function CadApp() {
             {isAsm && clashOpen && (
               <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
-            {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
-            {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-14" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
-            {isAsm && <LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} />}
-            {bigAsm && <SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} />}
-            {bigAsm && <GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} />}
-            {toast && <Notice base={56} watch={toast} data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</Notice>}
-            {exportChk && (
-              <Notice base={96} watch={exportChk} data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
-                <span>{exportChk.text}</span>
-                <button type="button" aria-label={tr("Zavřít")} className="ml-1 shrink-0 opacity-60 hover:opacity-100" onClick={() => setExportChk(null)}>×</button>
-              </Notice>
-            )}
-
+            {isAsm && <StackSlot name="note"><LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} /></StackSlot>}
+            {bigAsm && <StackSlot name="question2"><SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} /></StackSlot>}
+            {bigAsm && <StackSlot name="note"><GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} /></StackSlot>}
+            <Toast text={toast} />
             {!sketch && prefs.showChips && (
               <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>
                 {/* B10e (U8): během přepočtu jsou rozměry, objem a hmotnost z předchozího výpočtu – zešednou a ukáže se „Počítám…“ */}
@@ -5988,9 +6008,7 @@ export function CadApp() {
             }}
           />
         )}
-        <ComputeChip onCancel={cancelCompute} />
-        <RunWaitChip />
-        <ExportList />
+        <TaskStack onCancel={cancelCompute} />
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
@@ -6003,6 +6021,7 @@ export function CadApp() {
         <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
+        {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
         {sharePass && (
           <Modal
             title={tr("Sdílený dokument je chráněný heslem")}
@@ -6067,7 +6086,7 @@ export function CadApp() {
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
               { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), art: "pdf", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
             ]}
-            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, art: `ex-${ex.id}`, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
+            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}`, run: () => { setStartOpen(false); void loadExample(ex); } }))}
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {
@@ -6097,7 +6116,6 @@ export function CadApp() {
         {isDraftDoc(doc) && !drawingOpen && (
           <>
             <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} models={() => engineRef.current?.ws.listDocs().map((x) => x.doc) ?? []} onPart={(p) => void partFromDraft(p)} />
-            {sharedBanner("fixed bottom-36 z-40")}
           </>
         )}
         {drawingOpen && (isAsm || result?.metrics) && (

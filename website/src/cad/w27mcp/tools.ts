@@ -1,0 +1,359 @@
+/**
+ * Nástroje vzdáleného MCP serveru MNCADu (vlna 27, PL26-01). Server je bezstavový a nepočítá geometrii: nástroje, které dělají
+ * totéž co místní `mncad mcp` (start, stav, nahlasit), se jmenují stejně; ostatní místní (run, export, predat…) tu nejsou
+ * a volání vysvětlí proč. Pravidla vynucuje kód: odkaz se nevydá na skript s chybou, `verified` je vždy 0 a výsledek
+ * z prohlížeče se předává jen jako „hlásí prohlížeč“.
+ */
+import { AGENT_GUIDE } from "../agent-guide";
+import { AGENT_CHEATSHEET } from "../agent-cheatsheet";
+import { agentPathScript } from "../agent-path";
+import { AGENT_RULES_URL, AGENT_STRICT_POLICY, rulesStamp } from "../agent-strict-policy";
+import { helpIndex, slug } from "../help/search-corpus";
+import { searchAnswer } from "../help/answer";
+import { setLang } from "../i18n";
+import { JOB_KINDS, jobStartText, newJob, type JobKind } from "../job";
+import type { LiveStore } from "../live/php";
+import { encodeQr } from "../qr";
+import { qrPng } from "../w26gui/image-file";
+import { checkScript, type CheckResult } from "./check";
+import { getResult, inlineLink, jobLink, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
+import { TX, RLANGS, type RLang } from "./texts";
+
+export type Json = Record<string, unknown>;
+export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
+type Head = { cmd: "ok" | "fail"; open: number; link?: boolean; next: string };
+
+export const REMOTE_TOOLS = ["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
+export type RemoteTool = (typeof REMOTE_TOOLS)[number];
+/** nástroje místního serveru, které vzdálený nemá – volání dostane vysvětlení, ne holé „neznámý nástroj“ */
+export const LOCAL_ONLY = ["run", "export", "vykres", "kontrola", "vyrobitelnost", "predat", "sdilet", "odpoved", "live"] as const;
+
+export type ToolDeps = {
+  store: LiveStore;
+  site: string;
+  now(): number;
+  /** hlášení zádrhelu od asistenta; vrací id nebo null (příjem nedostupný) */
+  report(text: string): Promise<string | null>;
+};
+
+/* ───────────────────────── definice ───────────────────────── */
+const str = (description: string, extra: Json = {}) => ({ type: "string", description, ...extra });
+const LANG = { type: "string", enum: [...RLANGS], description: "jazyk odpovědi / answer language (cs, en, de)" };
+const obj = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
+/** pole, která nese každá strojová odpověď */
+const COMMON = {
+  ok: { type: "boolean", description: "volání splnilo účel / the call did what was asked" },
+  verified: { type: "boolean", const: false, description: "vždy false: tento server model nepočítá / always false: this server does not compute the model" },
+  next: { type: "string", description: "další krok / next step" },
+};
+const out = (p: Json, required: string[] = []): Json => ({ type: "object", properties: { ...COMMON, ...p }, required: ["ok", "verified", "next", ...required] });
+const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const ISSUES = { type: "array", items: { type: "object", properties: { line: { type: "integer" }, level: { type: "string", enum: ["error", "warning", "note"] }, code: { type: "string" }, text: { type: "string" }, source: { type: "string" }, fix: { type: "string" } }, required: ["line", "level", "code", "text"] } };
+const SCRIPT = str("textové příkazy MNCADu, jeden na řádek / MNCAD text commands, one per line");
+
+/** pořadí je stálé (klienti seznam ukládají do mezipaměti) */
+export function remoteToolDefs(): Json[] {
+  return [
+    {
+      name: "start",
+      title: "zakázka začít / job start",
+      description:
+        "Use this first when the user wants a CAD part, assembly or technical drawing made in MNCAD. Returns the binding rules, the mandatory guide chapters, a script template and what this server can and cannot do. | Volej jako první: závazná pravidla, povinné kapitoly návodu, vzor skriptu a co server umí.",
+      inputSchema: obj({ kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy / kind of job (default model)" }, title: str("název dílu / part name, without customer data", { maxLength: 120 }), lang: LANG }),
+      outputSchema: out({ kind: { type: "string" }, rules: { type: "string" }, rules_url: { type: "string" }, template: { type: "string" } }, ["rules", "template"]),
+      annotations: { title: "MNCAD: job start", ...RO },
+    },
+    {
+      name: "hledat",
+      title: "hledat v nápovědě / search help",
+      description: "Use this to find the exact MNCAD command syntax (feature, dimension, drawing, 2D command) before writing a script. | Najde přesný zápis příkazu v návodu, tabulce příkazů, taháku a příručce.",
+      inputSchema: obj({ query: str("co hledáš, např. „závit“ / what to look for, e.g. “thread”", { minLength: 2, maxLength: 200 }), lang: LANG }, ["query"]),
+      outputSchema: out({ query: { type: "string" }, hits: { type: "array", items: { type: "object", properties: { title: { type: "string" }, source: { type: "string" }, text: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["title", "text"] } } }, ["hits"]),
+      annotations: { title: "MNCAD: search help", ...RO },
+    },
+    {
+      name: "navod",
+      title: "návod a tahák / guide and cheat sheet",
+      description: "Use this to read the MNCAD cheat sheet, the full rules or one chapter of the guide. Without a topic it returns the cheat sheet and the list of chapters. | Tahák, pravidla nebo kapitola návodu.",
+      inputSchema: obj({ tema: str("tahak | pravidla | název kapitoly / cheatsheet | rules | chapter title", { maxLength: 200 }), lang: LANG }),
+      outputSchema: out({ topic: { type: "string" }, chapters: { type: "array", items: { type: "string" } } }, ["topic"]),
+      annotations: { title: "MNCAD: guide", ...RO },
+    },
+    {
+      name: "kontrola_zapisu",
+      title: "kontrola zápisu skriptu / script syntax check",
+      description:
+        "Use this on every MNCAD script before giving the user a link. Runs the same parser as MNCAD and really executes 2D drafting commands; it does not compute 3D geometry. Fix the script until there are 0 errors. | Přesná kontrola zápisu stejným parserem; 2D příkazy skutečně provede, 3D těleso nepočítá.",
+      inputSchema: obj({ script: SCRIPT, lang: LANG }, ["script"]),
+      outputSchema: out({ syntax_ok: { type: "boolean" }, commands: { type: "integer" }, errors: { type: "integer" }, warnings: { type: "integer" }, issues: ISSUES }, ["syntax_ok", "errors", "warnings", "issues"]),
+      annotations: { title: "MNCAD: syntax check", ...RO },
+    },
+    {
+      name: "otevrit",
+      title: "otevřít a přepočítat v MNCADu / open and compute in MNCAD",
+      description:
+        "Use this when the script passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MNCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
+      inputSchema: obj({ script: SCRIPT, title: str("název pro člověka / title shown to the user", { maxLength: 120 }), lang: LANG }, ["script"]),
+      outputSchema: out({ url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, issues: ISSUES }),
+      annotations: { title: "MNCAD: open in browser", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    {
+      name: "stav",
+      title: "zakázka stav / job status",
+      description: "Use this after the user has opened the link from otevrit. Returns the real result computed by MNCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
+      inputSchema: obj({ code: str("kód nebo celý odkaz z nástroje otevrit / code or link from otevrit", { maxLength: 8000 }), lang: LANG }, ["code"]),
+      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown"] }, browser_reports: { type: "object" } }, ["state"]),
+      annotations: { title: "MNCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    {
+      name: "odkaz",
+      title: "QR kód odkazu / link QR code",
+      description: "Use this to make a QR code for an existing MNCAD link (shared model or drawing, live session, script link) and to learn what kind of link it is. Accepts only links on mnastrojarna.cz; it does not open the link. | QR kód a druh existujícího odkazu MNCADu.",
+      inputSchema: obj({ url: str("odkaz na mnastrojarna.cz / link on mnastrojarna.cz", { maxLength: 2000 }), lang: LANG }, ["url"]),
+      outputSchema: out({ url: { type: "string" }, kind: { type: "string", enum: ["script", "share", "live", "cloud", "page"] } }),
+      annotations: { title: "MNCAD: link QR code", ...RO },
+    },
+    {
+      name: "nahlasit",
+      title: "nahlásit / report",
+      description: "Use this to report an MNCAD error or missing feature to its developers. Secrets and contacts are masked; do not include customer data. | Nahlásí chybu nebo zádrhel MNCADu; tajemství a kontakty se zamaskují.",
+      inputSchema: obj({ text: str("co nešlo a nejmenší příkaz, na kterém se to ukáže / what failed, with the smallest command", { minLength: 3, maxLength: 4000 }), lang: LANG }, ["text"]),
+      outputSchema: out({ delivered: { type: "boolean" }, id: { type: "string" } }, ["delivered"]),
+      annotations: { title: "MNCAD: report a problem", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+  ];
+}
+
+/* ───────────────────────── společné kousky ───────────────────────── */
+/** řádky J / P / MNCAD-RULES – tvar jako místní server; `verified=0` natvrdo */
+export function headLines(h: Head, lang: RLang): string {
+  return [
+    `J job=none verified=0 open=${h.open} missing=0 cmd=${h.cmd} solid=unchecked origin=undetermined export=none link=${h.link ? "unverified" : "none"} rev=-`,
+    `P ${h.next}`,
+    `${rulesStamp()} · ${AGENT_RULES_URL[lang]}`,
+  ].join("\n");
+}
+
+/** v odpovědi nesmí cizí text (skript, výsledek z prohlížeče) vypadat jako hlavička serveru */
+const quoteLines = (s: string): string => s.split(/\r?\n/).map((l) => `│ ${l}`).join("\n");
+
+function checkText(r: CheckResult, lang: RLang): string {
+  const t = TX[lang];
+  const mark = { error: "✗", warning: "⚠", note: "ℹ" } as const;
+  const total = r.counts.errors + r.counts.warnings + r.counts.notes;
+  return [
+    r.ok ? `✓ ${t.checkOk(r.commands)}` : `✗ ${t.checkBad(r.counts.errors)}`,
+    t.counts(r.counts.errors, r.counts.warnings, r.draft.run),
+    ...r.entries.map((e) => `${mark[e.level]} ${e.line ? `L${e.line} ` : ""}[${e.code}] ${e.text}${e.source ? `\n    │ ${e.source}` : ""}${e.fix ? `\n    ? ${e.fix}` : ""}`),
+    ...(total > r.entries.length ? [t.more(total - r.entries.length)] : []),
+    t.notComputed,
+  ].join("\n");
+}
+
+const KINDS: Record<string, JobKind> = { model: "model", výkres: "drawing", drawing: "drawing", sestava: "assembly", assembly: "assembly", překreslení: "redraw", redraw: "redraw" };
+const START: Record<RLang, (k: JobKind, title: string) => string> = {
+  cs: (k, title) => `zakázka začít ${{ model: "model", drawing: "výkres", assembly: "sestava", redraw: "překreslení" }[k]} "${title}"`,
+  en: (k, title) => `job start ${k} "${title}"`,
+  de: (k, title) => `auftrag beginnen ${{ model: "modell", drawing: "zeichnung", assembly: "baugruppe", redraw: "nachzeichnen" }[k]} "${title}"`,
+};
+const clean = (s: string) => s.replace(/["„“”\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+
+/** vzor skriptu podle druhu úlohy – každý prochází kontrolou zápisu (tools.test.ts) */
+export function template(kind: JobKind, title: string, lang: RLang): string {
+  const name = clean(title);
+  if (kind === "drawing" || kind === "redraw") {
+    const n = name || { cs: "Rám", en: "Frame", de: "Rahmen" }[lang];
+    return [`2d nový "${n}" mm`, "2d obdélník 0,0 120,80", "2d kružnice 60,40 10", "2d dimlinear 0,0 120,0 60,-12", "2d dimlinear 0,0 0,80 -12,40"].map((l) => (lang === "cs" ? l : TRANSLATE_2D[lang](l))).join("\n");
+  }
+  const [, ...rest] = agentPathScript(lang);
+  const n = name || { cs: "Deska", en: "Plate", de: "Platte" }[lang];
+  return [START[lang](kind === "assembly" ? "model" : kind, n), ...rest].join("\n");
+}
+const swap = (pairs: [RegExp, string][]) => (l: string) => pairs.reduce((s, [a, b]) => s.replace(a, b), l);
+const TRANSLATE_2D: Record<"en" | "de", (l: string) => string> = {
+  en: swap([[/nový/, "new"], [/obdélník/, "rectangle"], [/kružnice/, "circle"]]),
+  de: swap([[/nový/, "neu"], [/obdélník/, "rechteck"], [/kružnice/, "kreis"]]),
+};
+
+/** kapitoly návodu (nadpisy ## a ###) */
+let chapterCache: { title: string; text: string }[] | null = null;
+export function guideChapters(): { title: string; text: string }[] {
+  if (chapterCache) return chapterCache;
+  const res: { title: string; text: string }[] = [];
+  for (const block of AGENT_GUIDE.split(/^(?=##\s)/m)) {
+    const m = /^##\s+(.+)/.exec(block);
+    if (m) res.push({ title: m[1].trim(), text: block.trim() });
+  }
+  return (chapterCache = res);
+}
+const CHAPTER_MAX = 24_000;
+
+/* ───────────────────────── odkazy ───────────────────────── */
+/** jen odkazy na vlastní web (žádné QR na cizí adresu – jinak by šlo pod jménem MNCADu šířit cokoli) */
+export function linkKind(text: string): { url: string; kind: "script" | "share" | "live" | "cloud" | "page" } | null {
+  let u: URL;
+  try {
+    u = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || !/^(www\.)?mnastrojarna\.cz$/.test(u.hostname) || u.port || u.username || u.password) return null;
+  const p = u.pathname.replace(/\/+$/, "");
+  const cad = /^(\/(en|de))?\/cad$/.test(p);
+  const kind = parseScriptLink(u.hash) ? "script" : /#c=/.test(u.hash) ? "cloud" : /\/l$/.test(p) || /[?&]zive=1/.test(u.search) || /^#l=/.test(u.hash) ? "live" : (cad || /\/s$/.test(p)) && u.hash.length > 1 ? "share" : "page";
+  return { url: u.href, kind };
+}
+
+/* ───────────────────────── volání ───────────────────────── */
+const fail = (text: string, lang: RLang, next = TX[lang].next.error): ToolOut => ({ text: `✗ ${text}`, structured: { ok: false, verified: false, next }, isError: true, head: { cmd: "fail", open: 0, next } });
+
+export const langOf = (args: Json, fallback: RLang): RLang => (RLANGS.includes(args.lang as RLang) ? (args.lang as RLang) : fallback);
+
+/** jedno volání nástroje; jazyk textů enginu je globální, proto volající volání řadí za sebe (server.ts) */
+export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLang, d: ToolDeps): Promise<ToolOut> {
+  const lang = langOf(args, fallback);
+  const t = TX[lang];
+  setLang(lang);
+  const def = remoteToolDefs().find((x) => x.name === name)!;
+  const bad = badArg(def.inputSchema as Json, args);
+  if (bad) return fail(t.param(bad[0], bad[1]), lang);
+  const s = (k: string) => (typeof args[k] === "string" ? (args[k] as string) : "");
+  switch (name) {
+    case "start": {
+      const kind = KINDS[s("kind") || "model"];
+      const script = template(kind, s("title"), lang);
+      const text = [
+        t.limits,
+        "",
+        ...jobStartText(newJob(kind, clean(s("title")) || undefined, d.now()), lang).slice(1), // 1. řádek („zakázka … začata“) by tvrdil, že zakázka běží
+        "",
+        t.template,
+        "```mncad",
+        script,
+        "```",
+      ].join("\n");
+      return { text, structured: { ok: true, verified: false, next: t.next.start, kind: JOB_KINDS.includes(kind) ? kind : "model", rules: rulesStamp(), rules_url: AGENT_RULES_URL[lang], template: script }, head: { cmd: "ok", open: 0, next: t.next.start } };
+    }
+    case "hledat": {
+      const a = searchAnswer(s("query"), lang, 6000);
+      const hits = a.sections.map((x) => ({ title: [x.chunk.title, x.chunk.sub].filter(Boolean).join(" › ").slice(0, 160), source: x.chunk.src, text: x.chunk.text.slice(0, 600), commands: x.chunk.cmds.slice(0, 8).map((c) => c.slice(0, 200)) }));
+      return { text: hits.length ? a.lines.join("\n") : `${a.lines.join("\n")}\n${t.noHit}`, structured: { ok: hits.length > 0, verified: false, next: t.next.hledat, query: s("query"), hits }, head: { cmd: "ok", open: 0, next: t.next.hledat } };
+    }
+    case "navod": {
+      const q = s("tema").trim();
+      const chapters = guideChapters();
+      const list = chapters.map((c) => c.title);
+      const key = slug(q);
+      let text: string;
+      let topic: string;
+      if (!q || /^(tahak|cheat-?sheet|spickzettel)$/.test(key)) {
+        topic = "tahak";
+        text = `${AGENT_CHEATSHEET[lang]}\n\n${t.chapters}\n${list.map((c) => `- ${c}`).join("\n")}`;
+      } else if (/^(pravidla|rules|regeln)$/.test(key)) {
+        topic = "pravidla";
+        text = AGENT_STRICT_POLICY[lang];
+      } else {
+        const hit = chapters.find((c) => slug(c.title) === key) ?? chapters.find((c) => slug(c.title).includes(key));
+        if (!hit) return { ...fail(`${t.noChapter(q.slice(0, 80))}\n${t.chapters}\n${list.map((c) => `- ${c}`).join("\n")}`, lang, t.next.navod) };
+        topic = hit.title;
+        text = hit.text.length > CHAPTER_MAX ? `${hit.text.slice(0, CHAPTER_MAX)}\n…` : hit.text;
+      }
+      return { text, structured: { ok: true, verified: false, next: t.next.navod, topic, chapters: list }, head: { cmd: "ok", open: 0, next: t.next.navod } };
+    }
+    case "kontrola_zapisu": {
+      const r = await checkScript(s("script"), lang);
+      const next = r.ok ? t.next.open : t.next.fix;
+      return { text: checkText(r, lang), structured: { ok: r.ok, verified: false, next, syntax_ok: r.ok, commands: r.commands, errors: r.counts.errors, warnings: r.counts.warnings, issues: r.entries }, check: r, head: { cmd: r.ok ? "ok" : "fail", open: r.counts.errors + r.counts.warnings, next } };
+    }
+    case "otevrit": {
+      const r = await checkScript(s("script"), lang);
+      if (!r.ok) return { text: `✗ ${t.openRefused}\n${checkText(r, lang)}`, structured: { ok: false, verified: false, next: t.next.fix, issues: r.entries }, isError: true, check: r, head: { cmd: "fail", open: r.counts.errors, next: t.next.fix } };
+      const title = clean(s("title") || r.title);
+      // skript bez zakázky: MNCAD by vedl výsledek bez deníku a původu – řádek doplní server a přizná to
+      const auto = !r.job && !r.draftFirst; // samostatný 2D výkres zakázku nemá
+      const script = auto ? `${START[lang]("model", title || "MNCAD")}\n${s("script")}` : s("script");
+      const job: ScriptJob = { v: 1, script, title, lang, at: d.now() };
+      const code = newJobCode();
+      const stored = await putJob(d.store, code, job).catch(() => false);
+      const site = lang === "cs" ? d.site : `${d.site}/${lang}`;
+      const url = stored ? jobLink(code, site) : await inlineLink(job, site);
+      if (!url) return fail(t.openTooBig, lang, t.next.open);
+      const expires = new Date(d.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+      const text = [`✓ ${t.openHead}`, url, "", t.openTell, stored ? t.openValid : t.openNoStore, ...(auto ? [t.autoJob] : []), ...(r.counts.warnings ? [checkText(r, lang)] : [t.notComputed]), ...(stored ? [`code=${code}`] : [])].join("\n");
+      let png: Uint8Array | undefined;
+      try {
+        png = await qrPng(encodeQr(url, stored ? "M" : "L"), stored ? 8 : 4);
+      } catch {
+        /* dlouhý vložený odkaz se do QR nevejde – odkaz stačí */
+      }
+      const next = t.next.opened;
+      return { text, structured: { ok: true, verified: false, next, url, ...(stored ? { code, expires } : {}), returns_result: stored, issues: r.entries }, ...(png ? { png } : {}), head: { cmd: "ok", open: r.counts.warnings, link: true, next } };
+    }
+    case "stav": {
+      const raw = s("code").trim();
+      const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
+      if (!l) return fail(t.stBad, lang);
+      if (!("code" in l)) return { text: t.stInline, structured: { ok: true, verified: false, next: t.next.waiting, state: "unknown" }, head: { cmd: "ok", open: 1, link: true, next: t.next.waiting } };
+      const r = await getResult(d.store, l.code).catch(() => null);
+      if (!r) return { ...fail(t.stNone, lang, t.next.open), structured: { ok: false, verified: false, next: t.next.open, state: "unknown" } };
+      return statusOut(r, lang);
+    }
+    case "odkaz": {
+      const l = linkKind(s("url"));
+      if (!l) return fail(t.linkBad, lang);
+      let png: Uint8Array | undefined;
+      try {
+        png = await qrPng(encodeQr(l.url), 8);
+      } catch {
+        /* moc dlouhý odkaz */
+      }
+      return { text: `✓ ${l.url}\n${t.linkKind[l.kind]}`, structured: { ok: true, verified: false, next: t.next.link, url: l.url, kind: l.kind }, ...(png ? { png } : {}), head: { cmd: "ok", open: 0, link: true, next: t.next.link } };
+    }
+    case "nahlasit": {
+      const id = await d.report(s("text").trim());
+      return { text: id ? `✓ ${t.reported} (${id})` : `⚠ ${t.reportQueued}`, structured: { ok: !!id, verified: false, next: t.next.reported, delivered: !!id, ...(id ? { id } : {}) }, head: { cmd: id ? "ok" : "fail", open: 0, next: t.next.reported } };
+    }
+  }
+}
+
+function statusOut(r: JobResult, lang: RLang): ToolOut {
+  const t = TX[lang];
+  const bad = r.state === "failed" || (r.state === "done" && !r.ok);
+  const next = r.state === "waiting" ? t.next.waiting : r.state === "running" ? t.next.running : bad ? t.next.failed : t.next.done;
+  const lines =
+    r.state === "waiting"
+      ? [t.stWaiting]
+      : r.state === "running"
+        ? [t.stRunning]
+        : [
+            bad ? `✗ ${t.stFailed}` : `✓ ${t.stDone}`,
+            ...(r.counts ? [`✓ ${r.counts.ok} · ⚠ ${r.counts.warnings} · ✗ ${r.counts.errors}`] : []),
+            t.stUnverified,
+            ...(r.text ? [quoteLines(r.text)] : []),
+          ];
+  return {
+    text: lines.join("\n"),
+    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
+  };
+}
+
+/** kontrola argumentů podle vlastního inputSchema (typ, výčet, délka, neznámá pole) → [jméno, co se čeká] */
+export function badArg(schema: Json, args: Json): [string, string] | null {
+  const props = schema.properties as Record<string, { type?: string; enum?: string[]; minLength?: number; maxLength?: number }>;
+  for (const k of Object.keys(args)) if (!Object.prototype.hasOwnProperty.call(props, k)) return [k.slice(0, 40), Object.keys(props).join(" | ")];
+  for (const k of (schema.required as string[] | undefined) ?? []) if (args[k] === undefined || args[k] === null) return [k, "string"];
+  for (const [k, v] of Object.entries(args)) {
+    const p = props[k];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== "string") return [k, "string"];
+    if (p.enum && !p.enum.includes(v)) return [k, p.enum.join(" | ")];
+    if (p.maxLength && v.length > p.maxLength) return [k, `≤ ${p.maxLength}`];
+    if (p.minLength && v.trim().length < p.minLength) return [k, `≥ ${p.minLength}`];
+  }
+  return null;
+}
+
+/** pro zahřátí pracovníka: sestaví rejstřík nápovědy */
+export const warmUp = (lang: RLang) => void helpIndex(lang);
+

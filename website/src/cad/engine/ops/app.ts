@@ -8,7 +8,8 @@
  */
 import type { AppCmd } from "../../agent-app";
 import { exampleWord, programUsage } from "../../agent-app";
-import { EXAMPLES } from "../../defaults";
+import { EXAMPLES, exampleById } from "../../defaults";
+import { loadExampleFile } from "../../w27ukazky/load";
 import { hostAssets } from "../../host-assets";
 import { getLang, langMeta, tr } from "../../i18n";
 import { CAD_LINKS, cadAssistantsHref } from "@/content/cad-links";
@@ -53,20 +54,22 @@ export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
   }
   if (cmd.kind === "example") {
     if (!cmd.id) {
-      say(ctx, tr("Ukázky (Data › Ukázky › Ukázkové díly) – otevře se jako nový dokument v nové záložce:"), ...EXAMPLES.map((e, i) => `  ${i + 1} ${exampleWord(e.id)} – ${e.label}`), tr("zápis: ukázka {0} · ukázka 2", exampleWord(EXAMPLES[0].id)));
+      say(ctx, tr("Ukázky (Data › Ukázky › Ukázkové díly) – otevře se jako nový dokument v nové záložce:"), ...EXAMPLES.map((e, i) => `  ${i + 1} ${exampleWord(e.id)} – ${e.label}${e.short ? ` (${e.short})` : ""}`), tr("zápis: ukázka {0} · ukázka 2", exampleWord(EXAMPLES[0].id)));
       return;
     }
-    const ex = EXAMPLES.find((e) => e.id === cmd.id)!;
+    const ex = exampleById(cmd.id)!;
     const r = runOf(ctx);
     await flush(ctx);
     r.currentBody = null;
-    const doc = ex.make();
+    const doc = ex.make ? ex.make() : await loadExampleFile(ex.file!);
     // REG4-3-6: druhá tatáž ukázka v běhu = „Příruba DN50 (2)“, ne druhá záložka stejného názvu
     const base = doc.name;
     doc.name = freeRunDocName(ctx.ws, base, docTabKind(doc), "new");
     const st = await startRunDoc(ctx, doc, { origin: "new" }); // opakovaný běh: záložka téže ukázky z dřívějšího běhu (engine/runs.ts)
     const n = doc.features?.length ?? 0;
-    sayKv(ctx, `example=${ex.id} features=${n}`, st.reused ? tr("✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu ({1} prvků)", doc.name, n) : tr("✓ ukázka „{0}“ – nová záložka ({1} prvků)", doc.name, n));
+    const parts = doc.components?.length ?? 0;
+    if (parts) sayKv(ctx, `example=${ex.id} components=${parts}`, st.reused ? tr("✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu (sestava, komponent {1})", doc.name, parts) : tr("✓ ukázka „{0}“ – nová záložka (sestava, komponent {1})", doc.name, parts));
+    else sayKv(ctx, `example=${ex.id} features=${n}`, st.reused ? tr("✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu ({1} prvků)", doc.name, n) : tr("✓ ukázka „{0}“ – nová záložka ({1} prvků)", doc.name, n));
     st.report();
     if (doc.name !== base) coded(ctx, "msg.note", { doc: doc.name, text: tr("záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka \"{1}\")", base, doc.name) });
     return;

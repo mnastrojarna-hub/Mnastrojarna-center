@@ -120,6 +120,8 @@ type Tok = { t: string; q: boolean };
 /** tokeny řádku; text v uvozovkách = jeden token (`q`); `klíč=hodnota` se rozdělí na dva tokeny */
 export function asmTokens(s: string): Tok[] {
   const out: Tok[] = [];
+  // vlna 27 (UK27): `+Z@"Základová deska"` = plocha dílu v podsestavě, jehož název má mezery
+  s = s.replace(/([^\s="„']@)(?:"([^"]*)"|„([^“]*)“)/g, (_, a: string, b?: string, d?: string) => a + (b ?? d ?? "").replace(/\s/g, "\u0001"));
   const re = /([^\s="„']+)=(?:"([^"]*)"|„([^“]*)“|(\S*))|"([^"]*)"|„([^“]*)“|'([^']*)'|(\S+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
@@ -129,7 +131,7 @@ export function asmTokens(s: string): Tok[] {
       if (v !== undefined) out.push({ t: v, q: true });
       else if (m[4]) out.push({ t: m[4], q: false });
     } else if (m[5] !== undefined || m[6] !== undefined || m[7] !== undefined) out.push({ t: m[5] ?? m[6] ?? m[7], q: true });
-    else out.push({ t: m[8], q: false });
+    else out.push({ t: m[8].replace(/\u0001/g, " "), q: false });
   }
   return out;
 }
@@ -286,8 +288,9 @@ export const F_POINT = W("vrchol", "vertex", "ecke");
 const KIND_WORDS = [F_PLANE, F_CYL, F_SPHERE, F_CIRCLE, F_LINE, F_POINT];
 const isFaceWord = (tk: Tok | undefined): boolean => {
   if (!tk || tk.q) return false;
-  const w = fold(tk.t);
-  return /^[fev]\d+(@.+)?$/.test(w) || w in SIDE || KIND_WORDS.some((k) => k.has(w)) || F_LARGEST.has(w) || F_SMALLEST.has(w) || F_DIAM.has(w) || /^[øØ⌀]\d/.test(tk.t) || /^r\d+([.,]\d+)?$/.test(w);
+  const bare = tk.t.replace(/@.+$/, "");
+  const w = fold(bare);
+  return /^[fev]\d+$/.test(w) || w in SIDE || KIND_WORDS.some((k) => k.has(w)) || F_LARGEST.has(w) || F_SMALLEST.has(w) || F_DIAM.has(w) || /^[øØ⌀]\d/.test(bare) || /^r\d+([.,]\d+)?$/.test(w);
 };
 
 /* ───────────────────────── čtení ───────────────────────── */
@@ -354,15 +357,17 @@ function faceArg(c: Cur, split = false): FaceSpec | undefined {
       // „Ø10 -Z“ = válec Ø10 a rovina −Z (Závěs: osa + dosedací rovina)
       if ((spec.diameter !== undefined || spec.radius !== undefined) && (w0 in SIDE || KIND_WORDS.some((k) => k.has(w0)))) break;
     }
-    const t = c.next()!.t;
-    raw.push(t);
+    const full = c.next()!.t;
+    raw.push(full);
+    const at = full.indexOf("@");
+    const t = at > 0 ? full.slice(0, at) : full;
+    if (at > 0) spec.leaf = full.slice(at + 1);
     const w = fold(t);
-    const f = /^([fev])(\d+)(?:@(.+))?$/.exec(w);
+    const f = /^([fev])(\d+)$/.exec(w);
     if (f) {
       if (Number(f[2]) < 1) throw new Error(f[1] === "e" ? tr("číslo hrany začíná E1") : f[1] === "v" ? tr("číslo vrcholu začíná V1") : tr("číslo plochy začíná F1"));
       spec.index = Number(f[2]) - 1;
       if (f[1] !== "f") spec.ent = f[1] === "e" ? "edge" : "vertex";
-      if (f[3]) spec.leaf = t.slice(t.indexOf("@") + 1);
     } else if (/^[øØ⌀]\d/.test(t) || (isNum(t) && raw.length > 1)) spec.diameter = num(t);
     else if (/^r\d/.test(w)) spec.radius = num(t.slice(1));
     else if (!F_DIAM.has(w)) spec.rule.push(w);
@@ -1262,6 +1267,9 @@ const unitOf = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
+/** `@Díl` za plochou: název dílu v podsestavě, nebo celá cesta „Podsestava › Díl“ */
+export const leafMatch = (part: string | undefined, leaf: string): boolean => fold(part?.split(" › ").pop() ?? "") === fold(leaf) || fold(part ?? "") === fold(leaf);
+
 /**
  * Výběr plochy podle čísla nebo pravidla. `need` = druh, který vazba potřebuje (Souosost / šroub válcovou, ostatní rovinnou).
  * Pravidlo: `+Z|-X…|horní|spodní` = rovinná plocha s touto normálou (válcová s osou v tomto směru), `válcová|rovinná` = druh,
@@ -1281,13 +1289,14 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
     throw new Error(tr("{0}chybí plocha komponenty „{1}“ – zadejte F-číslo (sestava plochy \"{1}\") nebo pravidlo (+Z, horní, největší, válcová Ø8); {2}", what, compName, offer(rows)));
   }
   if (spec.index !== undefined) {
-    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || fold(r.part?.split(" › ").pop() ?? "") === fold(spec.leaf) || fold(r.part ?? "") === fold(spec.leaf)));
+    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r.part, spec.leaf)));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá plochu {2}, kterou by vazba uměla použít – {3}", what, compName, spec.raw, offer(rows)));
     if (hit.length > 1) throw new Error(tr("{0}plocha {1} je ve více dílech podsestavy „{2}“ – upřesněte díl: {3}", what, spec.raw, compName, hit.map(faceRefText).join(", ")));
     if (need && hit[0].kind !== need) throw new Error(tr("{0}plocha {1} komponenty „{2}“ je {3} – vazba potřebuje {4} plochu; {5}", what, spec.raw, compName, kindText(hit[0]), need === "cylinder" ? tr("válcovou") : tr("rovinnou"), offer(rows)));
     return { row: hit[0] };
   }
-  let list = rows;
+  let list = spec.leaf ? rows.filter((r) => leafMatch(r.part, spec.leaf!)) : rows;
+  if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf));
   let order: "largest" | "smallest" | null = null;
   let side: Vec3 | null = null;
   for (const w of spec.rule) {

@@ -64,13 +64,18 @@ const picture = () => {
         await p.locator('input[type=file]').first().setInputFiles(file);
         await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
         await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
-        await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 4000 }).catch(() => undefined);
+        await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 15000 }).catch(() => undefined);
         await run('zobraz iso');
         await rest();
         pics[mode] = await p.evaluate(picture);
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `bez-karty-${who}-${mode}.png`), Buffer.from(pics[mode].url.split(',')[1], 'base64')); }
         ok(pics[mode].from === mode, `${who}: klidový obraz kreslí ${pics[mode].from} (má ${mode})`);
         if (mode === 'vlákna') {
+          // náhled do nedávných souborů (asi 10 s po otevření) se vezme z hotového obrazu, WebGL se kvůli němu nekreslí
+          const quiet = await p.evaluate(() => window.__gl);
+          await p.waitForTimeout(12000);
+          const drew = (await p.evaluate(() => window.__gl)) - quiet;
+          ok(drew === 0, `${who}: v klidu po otevření žádné kreslení WebGL na pozadí (${drew})`);
           const c = await p.locator('main canvas').first().boundingBox();
           const [x, y] = [c.x + c.width / 2, c.y + c.height / 2];
           const state = () => p.evaluate(() => ({ gl: window.__gl, frames: Number(document.querySelector('[data-gl-host]').dataset.cpuFrames || 0) }));
