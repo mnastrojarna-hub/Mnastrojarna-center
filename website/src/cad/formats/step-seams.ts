@@ -14,12 +14,14 @@
  * vypadnou, okraje otvorů se spojí do samostatných vnitřních drátů a vnější drát je jako u celé koule: nový šev (přesná
  * kružnice poledníku) a obě degenerované hrany v pólech. Geometrie (plochy, 3D křivky, vrcholy) ani hrany sdílené s
  * jinými plochami se nemění, mění se jen parametrizace té jedné plochy. Výsledek se ověří přesnou kontrolou a objemem;
- * při čemkoli nečekaném (umístění, plocha bez obou pólů, hrana přes pól, žádná volná mezera, text se nenačte, kontrola
- * neprojde) se vrátí null a zapíše se původní tvar.
+ * při čemkoli nečekaném (umístění, text se nenačte, kontrola neprojde) se vrátí null a zapíše se původní tvar.
+ *
+ * W27: když šev nemá kam (pól leží na okraji plochy, okraj obíhá osu), natočí se celá osa koule mimo okraj, viz step-poles.ts.
  */
 import * as r from "replicad";
 import { exactCheck, solidsVolume } from "../check";
 import { splitCurve2ds } from "./step-pcurves";
+import { frameOf, sphereFrame, spherePcurve, type Curve3, type V3 } from "./step-poles";
 import { splitSurfaces } from "./step-surfaces";
 
 type Rec = { kind: string; body: string[]; refs: { o: string; to: Rec; l: string }[] };
@@ -113,7 +115,7 @@ const ends = (ed: Rec, o: string): [Rec, Rec] | null => {
 };
 const fmt = (v: number) => (Object.is(v, -0) ? "0" : String(v));
 
-export type SeamFix = { shape: r.AnyShape; faces: number };
+export type SeamFix = { shape: r.AnyShape; faces: number; /** plochy s natočenou osou koule */ turned: number };
 
 /** Má tvar aspoň jednu kulovou plochu? (rychlé předběžné síto) */
 function hasSphere(o: any, shape: r.AnyShape): boolean {
@@ -136,9 +138,9 @@ function hasSphere(o: any, shape: r.AnyShape): boolean {
 
 /**
  * Tvar, ve kterém má každá plocha koule s oběma póly a švem přerušeným jinými hranami šev na volném poledníku, nebo null
- * (není co měnit / nejde to bezpečně). `left.faces` = plochy se smíšeným drátem, kterým šev přesunout nešlo. Vstupní tvar se nemění; vrácený patří volajícímu (uvolnit `delete()`).
+ * (není co měnit / nejde to bezpečně). `turn` = kde šev přesunout nejde, natočit osu koule. Vstupní tvar se nemění; vrácený patří volajícímu (uvolnit `delete()`).
  */
-export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left?: { faces: number }): SeamFix | null {
+export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, turn = true): SeamFix | null {
   const o = r.getOC() as any;
   if (!hasSphere(o, shape)) return null; // bez koule nic – bez zápisu textu BREP (u velkých dílů stovky ms)
   let text: string;
@@ -184,7 +186,40 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
   const added3: string[] = [];
   const addedS: string[] = [];
   const newC2 = (txt: string) => (added2.push(txt.trimEnd()), n2 + added2.length);
+  const P3 = keep(new o.gp_Pnt(0, 0, 0));
+  const V1 = keep(new o.gp_Vec(0, 0, 0));
+  const V2 = keep(new o.gp_Vec(0, 0, 0));
+  /** 3D křivky hran (samostatné hrany bez ploch načtené z téže sekce Curves); null = hrana s umístěním nebo bez křivky */
+  const curves3 = (eds: Rec[]): { at: Curve3; f: number; l: number; breaks: number[] }[] | null => {
+    const reps = eds.map((e) => repLines(e).map((k) => e.body[k].trim().split(/\s+/)).find((t) => t[0] === "1"));
+    if (reps.some((t) => !t || t[2] !== "0")) return null;
+    const recs3: Rec[] = reps.map((t) => ({ kind: "Ed", body: [" 1e-07 1 1 0", t!.join(" "), "0", "", "0101000"], refs: [] }));
+    const root: Rec = { kind: "Co", body: ["", "1100000"], refs: recs3.map((to) => ({ o: "+", to, l: "0" })) };
+    const txt = [...lines.slice(0, iC2), "Curve2ds 0", ...lines.slice(iC3, iP3), "Polygon3D 0", "PolygonOnTriangulations 0", "Surfaces 0", "Triangulations 0", "", ...writeTShapes([...recs3, root], { o: "+", to: root, l: "0" }), ""];
+    const sh = keep(o.BRepToolsWrapper.Read(txt.join("\n")));
+    const ex = keep(new o.TopExp_Explorer());
+    const out: { at: Curve3; f: number; l: number; breaks: number[] }[] = [];
+    for (ex.Init(sh, o.TopAbs_ShapeEnum.TopAbs_EDGE, o.TopAbs_ShapeEnum.TopAbs_SHAPE); ex.More(); ex.Next()) {
+      const c = keep(new o.BRepAdaptor_Curve(keep(o.TopoDS.Edge(ex.Current()))));
+      const [f, l] = [c.FirstParameter() as number, c.LastParameter() as number];
+      const n = c.NbIntervals(o.GeomAbs_Shape.GeomAbs_C2) as number;
+      const mid: number[] = [];
+      if (n > 1 && n < 2000) {
+        const arr = keep(new o.NCollection_Array1_double(1, n + 1));
+        c.Intervals(arr, o.GeomAbs_Shape.GeomAbs_C2);
+        for (let i = 2; i <= n; i++) if (arr.Value(i) - f > 1e-9 * (l - f) && l - arr.Value(i) > 1e-9 * (l - f)) mid.push(arr.Value(i));
+      } else mid.push(f + (l - f) / 3, f + (2 * (l - f)) / 3);
+      out.push({
+        at: (t) => (c.D2(t, P3, V1, V2), [[P3.X(), P3.Y(), P3.Z()], [V1.X(), V1.Y(), V1.Z()], [V2.X(), V2.Y(), V2.Z()]]),
+        f,
+        l,
+        breaks: [f, ...mid, l],
+      });
+    }
+    return out.length === eds.length ? out : null;
+  };
   let fixed = 0;
+  let turned = 0;
   try {
     for (const face of [...recs]) {
       if (face.kind !== "Fa") continue;
@@ -194,10 +229,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
       const sTok = surfs[Number(sIdx) - 1];
       if (!sTok || sTok[0] !== "4" || sTok.length !== 14) continue;
       const wires = face.refs;
-      if (wires.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed"))) {
-        if (left) left.faces++;
-        continue;
-      }
+      if (wires.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed"))) continue;
       type Use = { o: string; ed: Rec; rep: PRep };
       const uses: Use[][] = [];
       let ok = true;
@@ -214,7 +246,107 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
       const kindOf = (u: Use) => (u.rep.kind === "3" ? "seam" : isDegenerated(u.ed) ? "pole" : "other");
       const mixed = uses.some((l) => l.some((u) => kindOf(u) === "seam") && l.some((u) => kindOf(u) === "other"));
       if (!mixed) continue;
-      if (left) left.faces++;
+      /** okraj bez švu a pólů spojený podle vrcholů do uzavřených smyček (pořadí a orientace z drátu) */
+      const loopsOf = (list: Use[]): Use[][] => {
+        const rest = list.filter((u) => kindOf(u) === "other");
+        const used = new Set<number>();
+        const out: Use[][] = [];
+        for (let s0 = 0; s0 < rest.length; s0++) {
+          if (used.has(s0)) continue;
+          const loop: Use[] = [];
+          let cur = s0;
+          const e0 = ends(rest[s0].ed, rest[s0].o);
+          if (!e0) throw new Error("vrcholy");
+          for (;;) {
+            used.add(cur);
+            loop.push(rest[cur]);
+            const e = ends(rest[cur].ed, rest[cur].o);
+            if (!e) throw new Error("vrcholy");
+            if (e[1] === e0[0]) break;
+            let nx = -1;
+            for (let k = 1; k <= rest.length && nx < 0; k++) {
+              const c = (cur + k) % rest.length;
+              if (!used.has(c) && ends(rest[c].ed, rest[c].o)?.[0] === e[1]) nx = c;
+            }
+            if (nx < 0) throw new Error("smyčka");
+            cur = nx;
+          }
+          out.push(loop);
+        }
+        return out;
+      };
+      const wire = (loop: { o: string; ed: Rec }[]): Rec => ({ kind: "Wi", body: ["", "0101100"], refs: loop.map((u) => ({ o: u.o, to: u.ed, l: "0" })) });
+      /** W27: osa koule mimo okraj (šev přesunout nejde) */
+      const turnAxis = (why: string) => {
+        dbg?.(`plocha koule: ${why}`);
+        if (!turn || wires.some((w) => w.o !== "+")) return;
+        try {
+          const n = sTok.slice(1).map(Number);
+          const v3 = (k: number) => n.slice(k, k + 3) as V3;
+          const from = frameOf(v3(3), v3(6));
+          const R = n[12];
+          const border = uses.flat().filter((u) => kindOf(u) === "other");
+          if (border.some((u) => u.rep.kind !== "2")) return;
+          const O = v3(0);
+          const c3 = curves3(border.map((u) => u.ed));
+          if (!c3) return;
+          const rims = c3.map((c) => Array.from({ length: 65 }, (_, k) => c.at(c.f + ((c.l - c.f) * k) / 64)[0].map((x, i) => (x - O[i]) / R) as V3));
+          const ax = sphereFrame(rims);
+          if (!ax) return;
+          const to = frameOf(ax.z, ax.x);
+          if (from.y.some((x, i) => Math.abs(x - n[9 + i]) > 1e-9)) return; // levotočivá soustava (zrcadlená koule)
+          const news = new Map<Rec, { text: string; uv: [number, number][]; f: string; l: string }>();
+          for (const [i, u] of border.entries()) {
+            if (news.has(u.ed)) continue;
+            const { at, f, l, breaks } = c3[i];
+            if (Math.abs(Number(u.rep.f) - f) + Math.abs(Number(u.rep.l) - l) > 1e-9 * Math.max(1, l - f)) return;
+            const c = spherePcurve(at, breaks, O, to, R);
+            if (!c) return dbg?.("plocha koule: p-křivka na natočené kouli nejde proložit");
+            news.set(u.ed, { ...c, f: u.rep.f, l: u.rep.l });
+          }
+          const loops = uses.flatMap(loopsOf);
+          const area = (l: Use[]) => {
+            const p = l.flatMap((u) => (u.o === "-" ? [...news.get(u.ed)!.uv].reverse() : news.get(u.ed)!.uv));
+            return p.reduce((a, q, k) => a + (q[0] * p[(k + 1) % p.length][1] - p[(k + 1) % p.length][0] * q[1]) / 2, 0);
+          };
+          const order = loops.map((l) => ({ l, a: area(l) })).sort((x, y) => y.a - x.a);
+          const whole = order.reduce((a, x) => a + x.a, 0) < 0; // jen otvory: nultý poledník a póly leží v ploše
+          addedS.push(["4", ...n.slice(0, 3), ...to.z, ...to.x, ...to.y, R].map((x) => (typeof x === "number" ? fmt(x) : x)).join(" "));
+          const s1 = String(nS + addedS.length);
+          for (const [ed, c] of news) {
+            const k = repLines(ed);
+            ed.body.splice((k.length ? k[k.length - 1] : 0) + 1, 0, `2  ${newC2(c.text)} ${s1} 0 ${c.f} ${c.l}`);
+          }
+          const recsNew: Rec[] = [];
+          const outer: Rec[] = [];
+          if (whole) {
+            const [tA, tB] = [fmt(-HALF_PI), fmt(HALF_PI)];
+            const N = [0, 1, 2].map((i) => -to.y[i]);
+            added3.push(["2", ...n.slice(0, 3), ...N, ...to.x, ...to.z, R].map((x) => (typeof x === "number" ? fmt(x) : x)).join(" "));
+            const iSeam = n3 + added3.length;
+            const [vS, vN] = [-1, 1].map((sg): Rec => ({ kind: "Ve", body: ["1e-07", [0, 1, 2].map((i) => fmt(n[i] + sg * R * to.z[i])).join(" "), "0 0", "", "0101101"], refs: [] }));
+            const deg = (v: Rec, vv: string): Rec => ({ kind: "Ed", body: [" 1e-07 1 1 1", `2  ${newC2(`1 0 ${vv} 1 0`)} ${s1} 0 0 ${TWO_PI}`, "0", "", "0101000"], refs: [{ o: "+", to: v, l: "0" }, { o: "-", to: v, l: "0" }] });
+            const [eS, eN] = [deg(vS, tA), deg(vN, tB)];
+            const seam: Rec = {
+              kind: "Ed",
+              body: [" 1e-07 1 1 0", `1  ${iSeam} 0 ${tA} ${tB}`, `3  ${newC2(`1 ${TWO_PI} 0 0 1`)} ${newC2("1 0 0 0 1")}CN ${s1} 0 ${tA} ${tB}`, "0", "", "0101000"],
+              refs: [{ o: "+", to: vS, l: "0" }, { o: "-", to: vN, l: "0" }],
+            };
+            const w = wire([{ o: "+", ed: eS }, { o: "+", ed: seam }, { o: "-", ed: eN }, { o: "-", ed: seam }]);
+            recsNew.push(vS, vN, eS, eN, seam, w);
+            outer.push(w);
+          }
+          const outRims = order.map((x) => wire(x.l));
+          recs.splice(recs.indexOf(face), 0, ...recsNew, ...outRims);
+          face.body[0] = `0  ${g[1]} ${s1} ${g.slice(3).join(" ")}`;
+          face.refs = [...outer, ...outRims].map((w) => ({ o: "+", to: w, l: "0" }));
+          fixed++;
+          turned++;
+          dbg?.(`plocha koule: osa natočena, okrajů ${outRims.length}${whole ? " + celá koule" : ""}`);
+        } catch (e) {
+          dbg?.(`plocha koule: osu natočit nejde (${e instanceof Error ? e.message : String(e)})`);
+        }
+      };
       // póly: dvě degenerované hrany na v = ±π/2 přes celou periodu u
       const poles = uses.flat().filter((u) => kindOf(u) === "pole");
       const pole = new Map<number, { u: Use; du: number; u0: number }>();
@@ -229,7 +361,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
       const north = pole.get(1);
       const south = pole.get(-1);
       if (poles.length !== 2 || !north || !south) {
-        dbg?.("plocha koule: nejsou oba póly");
+        turnAxis("nejsou oba póly");
         continue;
       }
       // úhlové rozsahy ostatních hran (p-křivka je spojitá – interval v ℝ); hrana přes pól = nejde
@@ -253,13 +385,19 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
         const pad = 1e-4 + (hi - lo) / 256;
         spans.push([lo - pad, hi + pad]);
       }
-      if (!ok || !spans.length) continue;
+      if (!ok || !spans.length) {
+        if (!ok) turnAxis("okraj přes pól");
+        continue;
+      }
       // největší volná mezera na kružnici úhlu u
       const iv = spans.map(([a, b]): [number, number] => {
         const a0 = a - TWO_PI * Math.floor(a / TWO_PI);
         return [a0, a0 + (b - a)];
       });
-      if (iv.some(([a, b]) => b - a >= TWO_PI)) continue;
+      if (iv.some(([a, b]) => b - a >= TWO_PI)) {
+        turnAxis("okraj obíhá osu");
+        continue;
+      }
       iv.sort((x, y) => x[0] - y[0]);
       let best = { w: 0, mid: 0 };
       let reach = iv[0][1];
@@ -269,7 +407,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
         if (k < iv.length) reach = Math.max(reach, iv[k][1]);
       }
       if (best.w < MIN_GAP) {
-        dbg?.(`plocha koule: šev nemá kam (mezera ${best.w})`);
+        turnAxis(`šev nemá kam (mezera ${best.w})`);
         continue;
       }
       const u0 = best.mid - TWO_PI * Math.floor(best.mid / TWO_PI);
@@ -340,30 +478,7 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
             keepW.push(wires[wi]);
             return;
           }
-          const rest = list.filter((u) => kindOf(u) === "other");
-          const used = new Set<number>();
-          for (let s0 = 0; s0 < rest.length; s0++) {
-            if (used.has(s0)) continue;
-            const loop: Use[] = [];
-            let cur = s0;
-            const e0 = ends(rest[s0].ed, rest[s0].o);
-            if (!e0) throw new Error("vrcholy");
-            for (;;) {
-              used.add(cur);
-              loop.push(rest[cur]);
-              const e = ends(rest[cur].ed, rest[cur].o);
-              if (!e) throw new Error("vrcholy");
-              if (e[1] === e0[0]) break;
-              let nx = -1;
-              for (let k = 1; k <= rest.length && nx < 0; k++) {
-                const c = (cur + k) % rest.length;
-                if (!used.has(c) && ends(rest[c].ed, rest[c].o)?.[0] === e[1]) nx = c;
-              }
-              if (nx < 0) throw new Error("smyčka");
-              cur = nx;
-            }
-            holes.push({ kind: "Wi", body: ["", "0101100"], refs: loop.map((u) => ({ o: u.o, to: u.ed, l: "0" })) });
-          }
+          for (const loop of loopsOf(list)) holes.push(wire(loop));
         });
         const oS = south.du > 0 ? "+" : "-";
         const oN = north.du > 0 ? "-" : "+";
@@ -384,7 +499,6 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
         face.body[0] = `${g[0]}  ${g.slice(1).join(" ")}`;
         face.refs = [{ o: "+", to: outer, l: "0" }, ...holes.map((h) => ({ o: "+", to: h, l: "0" })), ...keepW];
         fixed++;
-        if (left) left.faces--;
         dbg?.(`plocha koule: šev přesunut o ${u0.toFixed(4)} rad, otvorů ${holes.length}`);
       } catch (e) {
         for (const [ed, body] of repsBefore) ed.body = body;
@@ -422,12 +536,14 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, left
     // pojistka: přesně platné a týž objem – jinak se zapíše původní tvar
     const v0 = solidsVolume(shape);
     const v1 = solidsVolume(res);
-    if (!exactCheck(res).valid || !(Math.abs(v1 - v0) <= 1e-7 * Math.max(1, Math.abs(v0)))) {
-      dbg?.(`plocha koule: po přesunu švu neplatné nebo jiný objem (${v0} → ${v1})`);
+    // objem koule s okrajem u pólu jádro integruje jen na ~3e-5; záměna plochy za doplněk by ho změnila o desítky procent
+    const ec = exactCheck(res);
+    if (!ec.valid || !(Math.abs(v1 - v0) <= (turned ? 1e-4 : 1e-7) * Math.max(1, Math.abs(v0)))) {
+      dbg?.(`plocha koule: po přesunu švu ${ec.valid ? "jiný objem" : "neplatné"} (${v0} → ${v1})`);
       (res as { delete?: () => void }).delete?.();
-      return null;
+      return turned ? reseamSpheres(shape, dbg, false) : null; // přesuny švu bez natočených os
     }
-    return { shape: res, faces: fixed };
+    return { shape: res, faces: fixed, turned };
   } catch (e) {
     dbg?.(String(e));
     return null;

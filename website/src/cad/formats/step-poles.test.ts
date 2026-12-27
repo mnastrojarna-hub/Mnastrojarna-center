@@ -8,7 +8,7 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { parseAgentText } from "../agent";
 import { buildShape } from "../build";
-import { checkShape, isValidShape } from "../check";
+import { checkShape, exactCheck, isValidShape } from "../check";
 import { emptyDoc } from "../types";
 import { writeStepFile } from "./export";
 import "../ext/index";
@@ -55,8 +55,9 @@ describe("STEP: okraj plochy přes pól koule", () => {
     const [a, b] = [checkShape(body), checkShape(back)];
     expect([b.solids, b.faces]).toEqual([a.solids, a.faces]);
     expect(isValidShape(back)).toBe(true);
-    // 3D křivky jsou přesné; do 1e-5 je dopočet jejich průmětu na kouli ve čtečce
-    expect(Math.abs(r.measureVolume(back) / r.measureVolume(body) - 1)).toBeLessThan(1e-5);
+    expect(exactCheck(back)).toMatchObject({ valid: true }); // stejná přesná kontrola jako po exportu z CLI
+    // přesnost, s jakou jádro integruje objem koule s okrajem těsně u pólu (hrany hlídá přesná kontrola výš)
+    expect(Math.abs(r.measureVolume(back) / r.measureVolume(body) - 1)).toBeLessThan(5e-5);
     // žádný odkaz na smazaný záznam
     const txt = new TextDecoder().decode(bytes);
     const has = new Set([...txt.matchAll(/^#(\d+) = /gm)].map((m) => m[1]));

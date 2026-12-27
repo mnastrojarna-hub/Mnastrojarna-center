@@ -172,17 +172,17 @@ function solve4(A: number[][], y: number[]): number[] | null {
 }
 
 /** Bézierovy póly kvintického Hermitova úseku libovolné dimenze (hodnota, 1. a 2. derivace na koncích, délka h) */
-function hermPoles(p0: number[], d0: number[], a0: number[], p1: number[], d1: number[], a1: number[], h: number): number[][] {
+export function hermPoles(p0: number[], d0: number[], a0: number[], p1: number[], d1: number[], a1: number[], h: number): number[][] {
   const q = (p: number[], d: number[], dd: number[], c1: number, c2: number) => p.map((x, i) => x + c1 * d[i] + c2 * dd[i]);
   return [p0, q(p0, d0, a0, h / 5, 0), q(p0, d0, a0, (2 * h) / 5, (h * h) / 20), q(p1, d1, a1, (-2 * h) / 5, (h * h) / 20), q(p1, d1, a1, -h / 5, 0), p1];
 }
-function bezAt(B: number[][], s: number): number[] {
+export function bezAt(B: number[][], s: number): number[] {
   const z = 1 - s;
   const w = [z ** 5, 5 * s * z ** 4, 10 * s * s * z ** 3, 10 * s ** 3 * z * z, 5 * s ** 4 * z, s ** 5];
   return B[0].map((_, i) => w.reduce((x, wi, j) => x + wi * B[j][i], 0));
 }
 /** text záznamu B-splajnu stupně 5 (formát GeomTools: 3D křivka v sekci Curves, 2D v Curve2ds) z Bézierových úseků */
-function bsplineText(segs: number[][][], knots: number[]): string {
+export function bsplineText(segs: number[][][], knots: number[]): string {
   const poles: number[][] = [];
   segs.forEach((B, i) => poles.push(...B.slice(i === 0 ? 0 : 1)));
   const mults = knots.map((_, i) => (i === 0 || i === knots.length - 1 ? 6 : 5));
