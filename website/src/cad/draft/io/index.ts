@@ -216,18 +216,20 @@ registerCommand({
   id: "IMPORT",
   names: { cs: ["import", "otevřít-dxf", "importovat"], en: ["import", "dxfin", "open"], de: ["importieren", "import2"] },
   group: "output",
-  desc: () => tr("otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import \"název.dxf\" base64)"),
-  usage: () => tr("import (GUI) | import sloučit (GUI) | import \"vykres.dxf\" <base64> | import \"deska.dwg\" <base64> sloučit"),
+  desc: () => tr("otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import \"název.dxf\" ze souborů běhu, nebo s obsahem v base64)"),
+  usage: () => tr("import (GUI) | import sloučit (GUI) | import \"vykres.dxf\" | import \"vykres.dxf\" <base64> | import \"deska.dwg\" <base64> sloučit"),
   async: async (c, a) => {
     const merge = a.some(isMergeWord);
     const args = a.filter((w) => !isMergeWord(w));
-    if (!args[1]) {
+    // agent a CLI: soubor přiložený k běhu stačí jmenovat (`2d import "deska.dwg"`), base64 není potřeba
+    const near = args[0] && !args[1] && /\.(dwg|dxf)$/i.test(args[0]) && !c.interactive ? await (await import("../w27vykres2d/attach-files")).fileBytes(args[0]) : null;
+    if (!args[1] && !near) {
       if (c.interactive && ioUiBridge.open) return ioUiBridge.open({ merge });
       if (!merge && c.ui?.pickFile) return c.ui.pickFile();
       throw new Error(tr("import: zadejte název a obsah souboru v base64, nebo použijte window.mncad.draftImport"));
     }
     if (args.length > 2) throw new Error(tr("import: neznámá volba {0}", args[2]));
-    const r = await draftImport(args[0], fromB64(args[1]));
+    const r = await draftImport(args[0], near ?? fromB64(args[1]));
     c.out("import", { format: r.format, version: r.version, ...r.report });
     if (merge) {
       const { mergeDraftInto } = await import("./merge");

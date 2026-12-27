@@ -244,10 +244,10 @@ export default {
     note: "Chains below and on the left, overall sizes and hole diameters with counts. Delete what you do not need.",
   },
   "draft/dimTol": {
-    what: "Adds a tolerance to a dimension: ±0.1, +0.2 -0.1, both plus, both minus or H7.",
+    what: "Tolerance on a dimension: ±, deviations with any signs, fit H7 or limit sizes.",
     when: "The size must be more accurate than the others.",
-    steps: ["Click a dimension, or more at once.", "Pick a tolerance or type it."],
-    note: "For H7 the program also prints the deviations in millimetres. The word none removes the tolerance.",
+    steps: ["Click a dimension, or more at once.", "In the window pick the type and signs, then enter the value."],
+    note: "Double-clicking a dimension opens the window too. It also works on dimensions from an opened DXF or DWG.",
   },
   "draft/dimSpace": {
     what: "Evens out stacked dimensions to equal spacing.",

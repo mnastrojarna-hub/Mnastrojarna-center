@@ -574,7 +574,7 @@ function finish(ctx: Ctx, ent: Entity, ne: NewEntity, main: boolean): DraftEntit
   const color = fromColor(ent.color);
   const ltn = ent.lineType?.name;
   const lw = fromLw(ent.lineWeight);
-  const xd = main ? readXData(ent, (app) => app.toUpperCase() === "ACAD" && ent.objectName === "DIMENSION") : {};
+  const xd = main ? readXData(ent, (app) => /^ACAD(_DSTYLE)?$/i.test(app) && ent.objectName === "DIMENSION") : {};
   // MNCAD vložení s atributy je v DXF na prvním atributu (viz to-cad.ts)
   if (main && !xd.mncad && ent instanceof Insert && ent.attributes?.length) {
     const ax = readXData(ent.attributes[0]).mncad;
@@ -1027,7 +1027,8 @@ function dimOf(ctx: Ctx, d: DimensionAligned | DimensionRadius | DimensionDiamet
         else if (k === "dimlwd" || k === "dimlwe") {
           const lw = fromLw(Number(val) as LineWeightType);
           if (lw !== undefined) ov[k] = lw;
-        } else ov[k] = val;
+        } else if (k === "dimdsep") ov[k] = typeof val === "number" ? String.fromCharCode(val) : val;
+        else ov[k] = val;
       }
     }
   } catch {

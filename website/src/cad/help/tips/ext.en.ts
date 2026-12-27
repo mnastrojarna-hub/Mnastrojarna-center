@@ -328,7 +328,7 @@ export default {
     when: "Box edges, angle bracket, holder, strap – the most common bend.",
     select: "Straight outline edges of the sheet (filter Edge) – or click them in the form.",
     steps: ["Select the edge and click Edge flange.", "Enter Flange length, Bend angle and Inner radius (0 = from the sheet).", "Choose Material position, optionally Bend to the opposite side; OK."],
-    note: "The Bend relief cuts notches at both ends of the edge in both material positions; Relief depth 0 = sheet thickness.",
+    note: "The Bend relief cuts notches at both ends of the edge, also in the flat pattern, DXF and drawing; Relief depth 0 = sheet thickness.",
   },
   "sheet.hem": {
     what: "Folds the sheet edge by 180° – an open or closed hem.",
@@ -343,7 +343,7 @@ export default {
     select: "A sketch with a line on the top or bottom sheet face (the last one is preset).",
     steps: ["Draw the bend line in a sketch on the sheet face.", "Click Sketched bend, enter Bend angle and Inner radius.", "Choose Bent side and Bend direction, confirm OK."],
     cmd: "feature sheet.bend sketchId=$last angle=90",
-    note: "The line must lie on the sheet face and pass through the material.",
+    note: "The line lies on the sheet face and passes through material. A through hole bends with the sheet; drill a blind one after bending.",
   },
 
   // ── Sheet metal › Flat pattern ──
@@ -352,7 +352,7 @@ export default {
     when: "Checking the blank, sizes for laser cutting, basis for a flat pattern drawing.",
     steps: ["Click Flatten – the feature is added to the end of the history.", "Suppress the Flatten feature to get the bent shape back."],
     cmd: "feature sheet.unfold",
-    note: "Openings made with Hole or Extrude are in the right place. What cannot be unfolded (a blind or slanted hole) stops the flat pattern. Bend reliefs are only reported.",
+    note: "Openings made with Hole or Extrude are in the right place. What cannot be unfolded (a blind or slanted hole) stops the flat pattern. Bend reliefs are drawn as notches.",
   },
   "sheet.dxf": {
     what: "Saves the flat pattern as DXF: outline, openings, bend lines and the bend table.",

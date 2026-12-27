@@ -98,6 +98,101 @@ export function dimTextSize(s: string, h: number, style: string | undefined, ctx
   return { w: lay.w, h: Math.max(h, top - bot) };
 }
 
+const norm = (a: number) => ((a % 360) + 360) % 360;
+/** přeruší kótovací čáry (i oblouk), které by jinak vedly textem; `gap` = mezera na každou stranu */
+function cutUnder(parts: NewEntity[], lines: Set<NewEntity>, mid: Vec2, ang: number, size: { w: number; h: number }, gap: number) {
+  const u: Vec2 = [Math.cos(ang), Math.sin(ang)];
+  const v = rot90(u);
+  const [hw, hh] = [size.w / 2, size.h / 2];
+  /** část úsečky 0–1 v obdélníku textu zvětšeném o m */
+  const clip = (a: Vec2, b: Vec2, m: number): [number, number] | null => {
+    let [t0, t1] = [0, 1];
+    for (const [ax, h] of [[u, hw + m], [v, hh + m]] as [Vec2, number][]) {
+      const p = dot(sub(a, mid), ax);
+      const d = dot(sub(b, a), ax);
+      if (Math.abs(d) < 1e-12) {
+        if (Math.abs(p) >= h) return null;
+        continue;
+      }
+      const [x, y] = [(-h - p) / d, (h - p) / d];
+      t0 = Math.max(t0, Math.min(x, y));
+      t1 = Math.min(t1, Math.max(x, y));
+    }
+    return t1 > t0 ? [t0, t1] : null;
+  };
+  for (const e of lines) {
+    const i = parts.indexOf(e);
+    const q = e as unknown as { type: string; a: Vec2; b: Vec2; c: Vec2; r: number; a0: number; a1: number };
+    const eps = 1e-6 * size.h;
+    let cut: [number, number] | null = null;
+    let piece: (a: number, b: number) => NewEntity;
+    if (q.type === "arc") {
+      if (Math.abs(dist(mid, q.c) - q.r) > Math.hypot(hw + gap, hh + gap)) continue;
+      const span = norm(q.a1 - q.a0) || 360;
+      const at = (t: number) => polar(q.c, rad(q.a0 + span * t), q.r);
+      const N = Math.min(720, Math.max(32, Math.ceil(span)));
+      const sweep = (m: number) => {
+        let r: [number, number] | null = null;
+        for (let k = 0; k < N; k++) {
+          const c = clip(at(k / N), at((k + 1) / N), m);
+          if (c) r = [r ? r[0] : (k + c[0]) / N, (k + c[1]) / N];
+        }
+        return r;
+      };
+      cut = sweep(-eps) && sweep(gap);
+      piece = (a, b) => ({ ...e, a0: norm(q.a0 + span * a), a1: norm(q.a0 + span * b) }) as NewEntity;
+    } else {
+      // skutečně zasažený text (bez mezery) rozhodne, přerušení pak nechá i mezeru
+      cut = clip(q.a, q.b, -eps) && clip(q.a, q.b, gap);
+      piece = (a, b) => ({ ...e, a: add(q.a, mul(sub(q.b, q.a), a)), b: add(q.a, mul(sub(q.b, q.a), b)) }) as NewEntity;
+    }
+    if (i < 0 || !cut) continue;
+    parts.splice(i, 1, ...(cut[0] > 1e-9 ? [piece(0, cut[0])] : []), ...(cut[1] < 1 - 1e-9 ? [piece(cut[1], 1)] : []));
+  }
+}
+
+/**
+ * Ručně umístěný text (i Ø a R, ty ho mají vždy) po změně velikosti – třeba přidané tolerance: zůstane na své straně čáry se
+ * stejnou mezerou a vně začíná na stejném místě. Vrací nový střed; bez `textPos` nic.
+ */
+export function keepDimText(e: DDimension, next: DDimension, ctx: KindCtx): Vec2 | undefined {
+  if (!e.textPos) return undefined;
+  const box = (d: DDimension) => {
+    const { st, txt } = dimSizes(d, ctx);
+    const g = dimensionGeometry(d, ctx);
+    const t = g.parts.find((x) => x.type === "mtext") as unknown as { rot: number } | undefined;
+    return { ...dimTextSize(g.text, txt, st.dimtxsty, ctx), rot: rad(t?.rot ?? 0), tad: st.dimtad };
+  };
+  const [a, b] = [box(e), box(next)];
+  const u: Vec2 = [Math.cos(a.rot), Math.sin(a.rot)];
+  const v = rot90(u);
+  /** nejbližší místo kóty: přímka (nebo oblouk) a kde na ní text stojí */
+  const z: Vec2 = [0, 0];
+  let foot: Vec2;
+  let out = 0;
+  if (e.kind === "radius" || e.kind === "diameter") {
+    const c = e.kind === "radius" ? (e.center ?? z) : mul(add(e.chord ?? z, e.far ?? z), 0.5);
+    const ch = e.chord ?? z;
+    const r = dist(c, ch);
+    const d: Vec2 = r > 1e-12 ? unit(sub(ch, c)) : [1, 0];
+    const p = dot(sub(e.textPos, c), d);
+    foot = add(c, mul(d, p));
+    if (Math.abs(p) > r) out = Math.sign(p) * Math.sign(dot(d, u) || 1);
+  } else if (e.kind === "linear" || e.kind === "aligned") {
+    const [p1, p2] = [e.p1 ?? z, e.p2 ?? z];
+    const d: Vec2 = e.kind === "aligned" ? (dist(p1, p2) > 1e-12 ? unit(sub(p2, p1)) : [1, 0]) : [Math.cos(rad(e.rot ?? 0)), Math.sin(rad(e.rot ?? 0))];
+    const l = e.line ?? p2;
+    const s = dot(sub(e.textPos, l), d);
+    foot = add(l, mul(d, s));
+    const [s1, s2] = [dot(sub(p1, l), d), dot(sub(p2, l), d)].sort((x, y) => x - y);
+    if (s > s2 || s < s1) out = (s > s2 ? 1 : -1) * Math.sign(dot(d, u) || 1);
+  } else return e.textPos;
+  const side = dot(sub(e.textPos, foot), v);
+  // text přes čáru (na ní) zůstane na středu; jinak se posune jen o přírůstek
+  const dy = Math.abs(side) < a.h / 2 ? 0 : (Math.sign(side) * (b.h - a.h)) / 2;
+  return add(e.textPos, add(mul(u, (out * (b.w - a.w)) / 2), mul(v, dy)));
+}
+
 /** Geometrie kóty ve světových souřadnicích (díly s barvami / tloušťkami stylu, ByBlock = barva kóty). */
 /** styl a velikosti kóty po měřítku (DIMSCALE / měřítko poznámek, pevná výška textového stylu) */
 export function dimSizes(e: Pick<DDimension, "style" | "overrides" | "annotative">, ctx: KindCtx) {
@@ -152,6 +247,18 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
   const blk2 = st.dimblk2 ?? st.dimblk;
   const A1 = (tip: Vec2, dir: Vec2) => arrowParts(parts, tip, dir, asz, blk1, D);
   const A2 = (tip: Vec2, dir: Vec2) => arrowParts(parts, tip, dir, asz, blk2, D);
+  /** kótovací čáry, které text nesmí přeškrtnout (lineární kóta si je dělí sama) */
+  const dimLines = new Set<NewEntity>();
+  const DL = (a: Vec2, b: Vec2) => {
+    const n = parts.length;
+    L(a, b, D);
+    if (parts.length > n) dimLines.add(parts[n]);
+  };
+  const DA = (c: Vec2, r: number, a0: number, a1: number) => {
+    const arc = { type: "arc", c, r, a0: norm(deg(a0)), a1: norm(deg(a1)), ...D } as NewEntity;
+    parts.push(arc);
+    dimLines.add(arc);
+  };
   let measured = 0;
   let text = "";
   let textMid: Vec2 | null = null;
@@ -161,6 +268,7 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
   const putText = (s: string, mid: Vec2, ang: number, size: { w: number; h: number }) => {
     if (!s) return;
     textMid = mid;
+    cutUnder(parts, dimLines, mid, ang, size, gap);
     parts.push({ type: "mtext", p: mid, h: txt, w: 0, s, rot: ((deg(ang) % 360) + 360) % 360, attach: 5, ...(st.dimtxsty ? { style: tstyle?.name ?? st.dimtxsty } : {}), ...T } as NewEntity);
     if (st.dimgap < 0) {
       const d: Vec2 = [Math.cos(ang), Math.sin(ang)];
@@ -179,6 +287,15 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
     // DIMTAD 2 (vně): na stranu čáry dál od definičních bodů (B65); 4 = pod čarou
     const sgn = st.dimtad === 4 ? -1 : st.dimtad === 2 && away && dot(up, sub(away, along)) > 0 ? -1 : 1;
     return add(along, mul(up, sgn * off));
+  };
+  /** totéž nad obloukem: míří-li text do středu oblouku, čára se k jeho rohům zvedá – odsadí se o to víc */
+  const offsetArc = (c: Vec2, r: number, at: Vec2, ang: number, size: { w: number; h: number }, centered = false) => {
+    const tp = offsetText(at, ang, size, centered);
+    const d = dist(tp, c);
+    const room = r - gap;
+    if (tp === at || d >= r || size.w / 2 >= room) return tp;
+    const far = Math.sqrt(room * room - (size.w * size.w) / 4);
+    return d + size.h / 2 > far + 1e-12 && far > size.h / 2 ? add(c, mul(unit(sub(tp, c)), far - size.h / 2)) : tp;
   };
   const textAngle = (lineAng: number) => (e.textRot !== undefined ? rad(e.textRot) : readableAngle(lineAng));
 
@@ -262,7 +379,9 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
         if (tAlong + along / 2 > Lq) s1 = Math.max(Lq, tAlong + along / 2);
       }
       const at = (t: number) => add(q1, mul(dd, t));
-      const breakLine = text && (st.dimtad === 0 || centered) && Math.abs(dot(sub(tp, q1), rot90(dd))) < size.h / 2 + gap;
+      // ručně posunutý text ležící na čáře: čára se pod ním přeruší i u stylu „text nad čarou“
+      const reach = (Math.abs(dot(td, dd)) * size.h + Math.abs(dot(rot90(td), dd)) * size.w) / 2;
+      const breakLine = text && ((st.dimtad === 0 || centered) ? Math.abs(dot(sub(tp, q1), rot90(dd))) < size.h / 2 + gap : !!e.textPos && Math.abs(dot(sub(tp, q1), rot90(dd))) < reach - 1e-9);
       const segs: [number, number][] = [];
       const half = Lq / 2;
       const pushSeg = (a: number, b: number) => {
@@ -320,9 +439,9 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
         const jl = len(off) / Math.max(1e-6, Math.tan(ja));
         const ja1 = add(j1, mul(u, jl / 2));
         const jb2 = add(j2, mul(u, -jl / 2));
-        L(ch, ja1, D);
-        L(ja1, jb2, D);
-        L(jb2, oc, D);
+        DL(ch, ja1);
+        DL(ja1, jb2);
+        DL(jb2, oc);
         A2(ch, mul(u, -1));
         const ang = textAngle(angleOf(u));
         const mid = add(ch, mul(u, -dist(ch, ja1) / 2));
@@ -338,20 +457,20 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
       if (isR) {
         if (outside) {
           const end = add(c, mul(u, proj + along / 2));
-          L(st.dimtofl ? c : ch, end, D);
+          DL(st.dimtofl ? c : ch, end);
           if (st.dimtofl) A2(ch, mul(u, -1));
           else A2(ch, u);
           if (!st.dimtofl && st.dimcen) centerMark(parts, c, r, st.dimcen * k, E);
         } else {
-          L(c, ch, D);
+          DL(c, ch);
           A2(ch, mul(u, -1));
         }
       } else {
         if (outside) {
           const sgn = proj >= 0 ? 1 : -1;
           const end = add(c, mul(u, proj + sgn * (along / 2)));
-          L(sgn > 0 ? far : ch, end, D);
-        } else L(far, ch, D);
+          DL(sgn > 0 ? far : ch, end);
+        } else DL(far, ch);
         A2(ch, mul(u, -1));
         A1(far, u);
       }
@@ -410,7 +529,7 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
       measured = deg(span);
       const R = dist(arcP, v);
       const a0 = angleOf(sDir);
-      parts.push({ type: "arc", c: v, r: R, a0: ((deg(a0) % 360) + 360) % 360, a1: ((deg(a0 + span) % 360) + 360) % 360, ...D } as NewEntity);
+      DA(v, R, a0, a0 + span);
       [[sDir, lens[0], st.dimse1], [eDir, lens[1], st.dimse2]].forEach(([dd, l, sup]) => {
         if (sup) return;
         const d = dd as Vec2;
@@ -430,7 +549,7 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
       const tm = a0 + span / 2;
       const ang = st.dimtih ? 0 : textAngle(tm + Math.PI / 2);
       const onArc = polar(v, tm, R);
-      putText(text, e.textPos ?? offsetText(onArc, ang, size, st.dimtih), ang, size);
+      putText(text, e.textPos ?? offsetArc(v, R, onArc, ang, size, st.dimtih), ang, size);
       break;
     }
     case "ordinate": {
@@ -479,7 +598,7 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
         span = TAU - span;
       }
       measured = R0 * span;
-      parts.push({ type: "arc", c, r: R, a0: ((deg(s) % 360) + 360) % 360, a1: ((deg(s + span) % 360) + 360) % 360, ...D } as NewEntity);
+      DA(c, R, s, s + span);
       if (Math.abs(R - R0) > 1e-9) {
         const sgn = R > R0 ? 1 : -1;
         for (const a of [s, s + span]) {
@@ -496,7 +615,7 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
       const size = dimTextSize(text, txt, st.dimtxsty, ctx);
       const tm = s + span / 2;
       const ang = textAngle(tm + Math.PI / 2);
-      const tp = e.textPos ?? offsetText(polar(c, tm, R), ang, size);
+      const tp = e.textPos ?? offsetArc(c, R, polar(c, tm, R), ang, size);
       putText(text, tp, ang, size);
       // symbol délky oblouku (DIMARCSYM 0 před textem, 1 nad textem)
       if (text && st.dimarcsym !== 2) {

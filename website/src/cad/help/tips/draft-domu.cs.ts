@@ -244,10 +244,10 @@ export default {
     note: "Řetězce dole a vlevo, celkové míry a průměry děr s počtem. Co je navíc, smažte.",
   },
   "draft/dimTol": {
-    what: "Doplní ke kótě toleranci: ±0,1, +0,2 -0,1, obě plus, obě minus nebo H7.",
+    what: "Tolerance u kóty: ±, úchylky s libovolnými znaménky, uložení H7 nebo mezní rozměry.",
     when: "Míra musí sedět přesněji než ostatní.",
-    steps: ["Klikněte na kótu, i víc najednou.", "Vyberte toleranci, nebo ji napište."],
-    note: "U H7 program vypíše i úchylky v milimetrech. Slovo bez toleranci odebere.",
+    steps: ["Klikněte na kótu, i víc najednou.", "V okně vyberte způsob a znaménka, vyplňte hodnotu."],
+    note: "Okno otevře i dvojklik na kótu. Funguje i u kót z otevřeného DXF a DWG.",
   },
   "draft/dimSpace": {
     what: "Srovná kóty nad sebou do stejných rozestupů.",

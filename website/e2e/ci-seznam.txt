@@ -78,3 +78,7 @@ cad-w27-velky-vykres ONLY=pc
 cad-w27-velky-vykres ONLY=tel
 cad-w27-dojezd E2E_WHO=PC
 cad-w27-dojezd E2E_WHO=telefon
+cad-w27-tolerance2d W27_JEN=pc-nakresleny
+cad-w27-tolerance2d W27_JEN=pc-dxf,pc-dwg
+cad-w27-tolerance2d W27_JEN=tel-nakresleny
+cad-w27-tolerance2d W27_JEN=tel-dxf,tel-dwg

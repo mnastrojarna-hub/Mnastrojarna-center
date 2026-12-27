@@ -112,10 +112,21 @@ const SVARENCE = [
   ['weld.symbol', TJOINT, []],
 ];
 
+/** Válec Ø d × h kliknutím z karty Tvorba, podstava ve výšce z, přidat k tělesu */
+async function cylinderAt(p, d, h, z) {
+  await L.tab(p, 'Tvorba'); await L.ribbon(p, 'cylinder'); await L.peek(p, false);
+  await L.field(p, 'Průměr', d); await L.field(p, 'Výška', h);
+  const det = p.locator('details[data-exact-xyz]', { has: p.locator('p[data-vec-label]:text-is("Poloha podstavy")') }).first();
+  if ((await det.getAttribute('open')) === null) { const s = det.locator('summary'); await s.scrollIntoViewIfNeeded(); await L.press(p, s); }
+  const zi = det.getByRole('textbox', { name: 'Z', exact: true }).first();
+  await zi.scrollIntoViewIfNeeded(); await zi.fill(String(z)); await zi.press('Enter');
+  await L.button(p, 'Přidat'); await L.okBtn(p);
+}
+
 async function flow(b, k) {
   const parts = [['plochy', 'Plochy', PLOCHY], ['plech', 'Plech', PLECH], ['svarence', 'Svařence', SVARENCE]];
   for (const [part, tabName, rows] of parts) {
-    if (!rows.some(([id]) => wants(`${k}-${part}-${id}`))) continue;
+    if (![...rows.map(([id]) => id), 'vystupy'].some((id) => wants(`${k}-${part}-${id}`)) && !(part === 'plech' && (wants(`${k}-snek`) || wants(`${k}-hridel`)))) continue;
     const p = await L.openCad(b, k); // nová karta na každou část, ať se paměť jádra nesčítá
     for (const [id, prep, acts, check] of rows)
       await step(`${k}-${part}-${id}`, p, async () => {
@@ -170,13 +181,59 @@ async function flow(b, k) {
         await L.ribbon(p, 'sheet.unfold'); await L.idle(p);
         const okb = p.getByRole('button', { name: 'OK', exact: true }).first(); if (await okb.isVisible()) await L.okBtn(p);
         ok((await L.feats(p)).some((f) => f.ext === 'sheet.unfold') && (await L.noErrors(p)), `${k}: Rozvinout klikáním`);
+        // W27-P1-1: díra v pruhu ohybu zůstane v modelu (dřív ji ohyb zaplnil), slepou díru v pruhu ohyb odmítne
+        const line = 'skica XY odsazení 2: úsečka 0 -60 0 60';
+        const bendVol = async (hole) => { await L.run(p, `nový díl "Klik"\n${SHEET}${hole}\n${line}`); const v0 = await L.volume(p); await L.tab(p, tabName); await L.ribbon(p, 'sheet.bend'); await L.okBtn(p); return [v0, await L.volume(p)]; };
+        const [h0, h1] = await bendVol('\ndíra 16 skrz v -1.5 15');
+        ok((await L.noErrors(p)) && Math.abs(h0 - 47.6) < 0.02 && Math.abs(h1 - 47.64) < 0.02, `${k}: Ohyb podle čáry díru v ohybu nezaplní (${h0} → ${h1} cm³, čekáno 47,64; dřív 47,73)`);
+        await L.tab(p, tabName);
+        const bent = await L.download(p, () => L.ribbon(p, 'sheet.dxf'));
+        ok(/\nARC\n[\s\S]*?\n40\n8\n/.test(bent.bytes.toString('latin1')), `${k}: táž díra Ø16 je i v rozvinu DXF`);
+        await bendVol('\ndíra 5 hloubka 1 v -1.5 15 2');
+        ok(/Ohyb zastaven/.test(await L.status(p)) || /Ohyb zastaven/.test(await p.evaluate(() => document.body.innerText)), `${k}: slepou díru v ohybu Ohyb podle čáry odmítne s vysvětlením`);
+        await L.escAll(p);
+        // W27-P1-2: úleva ohybu zvolená ve formuláři je v DXF rozvinu jako zářez (4 × 5 mm na obou koncích hrany x = 100)
+        for (const [label, arcs] of [['Obdélník', 0], ['Oválná', 2]]) {
+          await L.run(p, `nový díl "Klik"\n${SHEET}`);
+          await L.tab(p, tabName); await L.ribbon(p, 'sheet.flange');
+          await L.pick(p, 'edge', await edgeAt(p, [100, 0, 2])); await L.peek(p, false);
+          await L.button(p, label); await L.field(p, 'Šířka úlevy', 4); await L.field(p, 'Hloubka úlevy', 5); await L.okBtn(p);
+          await L.tab(p, tabName);
+          const cut = (await L.download(p, () => L.ribbon(p, 'sheet.dxf'))).bytes.toString('latin1');
+          const xy = [...cut.matchAll(/\nLINE\n8\nOBRYS\n10\n(\S+)\n20\n(\S+)\n30\n0\n11\n(\S+)\n21\n(\S+)/g)].flatMap((m) => [`${m[1]};${m[2]}`, `${m[3]};${m[4]}`]);
+          ok((await L.noErrors(p)) && xy.includes('95;56') && xy.includes('95;-56') && cut.split('\nARC\n').length - 1 === arcs, `${k}: Úleva ohybu ${label} je v rozvinu DXF jako zářez na obou koncích`);
+        }
       }
       if (part === 'svarence') {
+        // W27-P2-6: svar kolem žebra opřeného o stěnu – hrana u stěny se vynechá a hlásí, svar jde jen po volném obvodu
+        await L.run(p, 'nový díl "Klik"\nkvádr 200 200 10 v -100 -100 0\nkvádr 12 200 100 v -100 -100 10\nkvádr 60 12 60 v -88 -6 10 nové');
+        await L.tab(p, tabName); await L.ribbon(p, 'weld.bead');
+        await L.pick(p, 'edge', await edgeAt(p, [-58, -6, 10])); await L.peek(p, false);
+        await L.press(p, p.getByRole('checkbox', { name: 'Kolem', exact: true }).first()); await L.okBtn(p);
+        const wst = await L.status(p);
+        ok((await L.noErrors(p)) && /délka 132/.test(wst) && /svar kolem vynechán na 1 z 4 hran/.test(wst), `${k}: Svar kolem žebra u stěny: ${(/délka \d+[^·]*/.exec(wst) || ['?'])[0].trim()}, vynechaná hrana se hlásí`);
         await L.run(p, `nový díl "Klik"\n${TUBEBAR}`);
         await L.tab(p, tabName);
         await L.ribbon(p, 'weld.cutList'); await p.waitForTimeout(800);
         ok(/500/.test(await p.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-float-panel], table')].map((e) => e.innerText).join(' ') || document.body.innerText)), `${k}: Kusovník řezů ukáže délku 500`);
       }
+    });
+    // W27-P1-3: válec Ø20 zasahující 5 mm do závitu šneku (dřív objem 20,34 cm³ a STEP se vydal)
+    if (part === 'plech') await step(`${k}-snek`, p, async () => {
+      await L.run(p, 'nový díl "Klik"\nkolo šnek m 2 q 10 l 30');
+      await cylinderAt(p, 20, 40, 25);
+      ok((await L.noErrors(p)) && Math.abs((await L.volume(p)) - 20.786) < 0.006, `${k}: šnek + válec klikáním ${await L.volume(p)} cm³ (správně 20,786; dřív 20,341)`);
+    });
+    // W27-P2-4: kolo přidané na hřídel Ø = patní průměr a pak drážka (dřív neplatné těleso a větší objem)
+    if (part === 'plech') await step(`${k}-hridel`, p, async () => {
+      await L.run(p, 'nový díl "Klik"\nkolo čelní m 2 z 20 b 20');
+      const v0 = await L.volume(p);
+      await L.run(p, 'nový díl "Klik"\nválec 35 60 v 0 0 -20\nkolo čelní m 2 z 20 b 20 přidat\nskica XZ: obdélník 3 120 v 17 10');
+      const v1 = await L.volume(p);
+      await L.tab(p, 'Tvorba'); await L.ribbon(p, 'extrude'); await L.peek(p, false);
+      await L.field(p, 'Vzdálenost', 3); await L.button(p, 'Odebrat'); await L.okBtn(p);
+      const v2 = await L.volume(p); const st = await L.status(p);
+      ok((await L.noErrors(p)) && /Geometrie: platná/.test(st) && Math.abs(v1 - v0 - (PI * 17.5 ** 2 * 40) / 1000) < 0.01 && v2 < v1 - 0.2, `${k}: kolo na hřídeli Ø patní + drážka klikáním: ${v1} → ${v2} cm³, geometrie platná`);
     });
     ok(p.errs.length === 0, `${k}-${part}: žádná chyba stránky ${p.errs[0] || ''}`);
     await p.context().close();

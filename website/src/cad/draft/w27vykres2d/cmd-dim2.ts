@@ -1,83 +1,81 @@
 /** Kóty v praxi (DD27-11): tolerance se znaménky, rychlé okótování výběru nebo celého dílu, srovnání rozestupů. */
 import { tr } from "../../i18n";
-import { fmtDimTol, parseDimTol, type DimTol } from "../../dim-tol";
-import { fitDeviations } from "../../drawing-fits";
+import { dimTolDeviations, fmtDimTol, signText, type DimTol } from "../../w27znacky/tolerance";
 import { addDim, newDim } from "../annot/cmd-dim";
 import { dimSizes, dimTextAt, noteSizes } from "../annot/dimgeom";
 import { dimGeom } from "../annot/kinds-annot";
 import type { DDimension } from "../annot/types";
-import { registerCommand, type Choice, type CmdGen } from "../commands";
+import { registerCommand, type Choice, type CmdCtx, type CmdGen } from "../commands";
 import { nothing, pickObjects, unlocked } from "../edit/shared";
 import { add, dist, dot, mul, rad, sub, unit, type Box } from "../geom";
 import { isVisible } from "../layers";
 import type { DraftEntity, Vec2 } from "../model";
+import { unitMm } from "../layout/util";
 import { extents } from "../status";
+import { LIMIT_WORD, readDimTol, readTol, writeDimTol } from "./dim-tol2d";
 
-const DIGITS = (v: number) => {
-  for (let d = 0; d < 5; d++) if (Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-7) return d;
-  return 5;
-};
-/** přepsání stylu, které kótě dá toleranci; ostatní přepsání zůstanou. DIMTM má ve formátu DWG obrácené znaménko (kladné = minus). */
-export function tolOverrides(prev: DDimension["overrides"], t: DimTol | null, nominal: number): DDimension["overrides"] {
-  const o = { ...prev };
-  for (const k of ["dimtol", "dimlim", "dimtp", "dimtm", "dimtdec", "dimtzin"] as const) delete o[k];
-  if (o.dimpost && / [A-Za-z]{1,2}\d{1,2}$/.test(o.dimpost)) delete o.dimpost;
-  if (!t) return o;
-  if (t.kind === "fit") return { ...o, dimpost: ` ${t.code}` };
-  const [up, lo] = t.kind === "sym" ? [t.v, -t.v] : t.kind === "dev" ? [t.upper, t.lower] : [t.max - nominal, t.min - nominal];
-  const m = -lo || 0;
-  return { ...o, [t.kind === "limits" ? "dimlim" : "dimtol"]: true, dimtp: up, dimtm: m, dimtdec: Math.max(DIGITS(up), DIGITS(m)), dimtzin: 0 };
-}
-/** přečte toleranci, jak ji píše dílna: ±0,1 · 0,1 · +0,2 -0,1 · +0,3 +0,1 · -0,1 -0,3 · H7 · bez */
-export function readTol(s0: string): DimTol | null {
-  const s = s0.trim().replace(/^\+-|^\+\/-/, "±");
-  if (/^(bez|none|ohne|0)$/i.test(s)) return null;
-  const t = parseDimTol(/^\d+([.,]\d+)?$/.test(s) ? `±${s}` : s.replace(/;/g, " "));
-  if (!t) throw new Error(tr("tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 nebo H7", s0));
-  return t;
-}
 const isDim = (e: DraftEntity) => e.type === "dimension";
-const TOL: Choice[] = ["±0,1", "±0,05", "+0,1 0", "0 -0,1", "+0,2 +0,1", "-0,1 -0,2", "H7", "h6"].map((v) => ({ v }));
+const TOL: Choice[] = ["±0,1", "±0,05", "+0,1 0", "0 -0,1", "+0,2 +0,1", "-0,1 -0,2", "H7", "h6", "meze"].map((v) => ({ v }));
 
 registerCommand({
   id: "DIMTOL",
   names: { cs: ["tolerance-kóty"], en: ["dimtol"], de: ["masstoleranz", "maßtoleranz"] },
   group: "annotate",
-  desc: () => tr("doplní toleranci k vybraným kótám: ±0,1, +0,2 -0,1, obě úchylky plus nebo obě minus, uložení H7; „bez“ ji odebere"),
-  usage: () => tr("tolerance-kóty e5 ±0,1 | tolerance-kóty e5 \"+0,2 -0,1\" | tolerance-kóty e5 \"-0,1 -0,3\" | tolerance-kóty e5 H7 | tolerance-kóty e5 bez"),
+  desc: () => tr("tolerance vybraných kót: ±0,1, úchylky s libovolnými znaménky (+0,2 -0,1, obě plus, obě minus, 0 -0,1), uložení H7, mezní rozměry (meze 25,2 24,9); „bez“ ji odebere, „vypsat“ přečte"),
+  usage: () => tr("tolerance-kóty e5 ±0,1 | tolerance-kóty e5 \"+0,2 -0,1\" | tolerance-kóty e5 \"-0,1 -0,3\" | tolerance-kóty e5 H7 | tolerance-kóty e5 meze 25,2 24,9 | tolerance-kóty e5 vypsat | tolerance-kóty e5 bez"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Klikněte na kótu, která má mít toleranci"), isDim));
     if (!ids.length) return nothing(c, tr("ve výběru není žádná kóta"));
+    const dim = (id: string) => c.tx.get(id) as DDimension;
     let t: DimTol | null | undefined;
     while (t === undefined) {
       const i = yield { k: "text", msg: tr("Tolerance: ±0,1 nebo +0,2 -0,1 nebo H7"), choices: [...TOL, { v: "bez", label: tr("bez tolerance") }] };
       if (i.k !== "text") return;
+      let s = i.s.trim();
+      if (/^(vypsat|list|auflisten)$/i.test(s)) {
+        report(c, ids);
+        return;
+      }
       try {
-        t = readTol(i.s);
+        // bez uvozovek přijdou obě úchylky (a obě meze) každá zvlášť
+        if (new RegExp(`^${LIMIT_WORD}$`, "i").test(s)) {
+          const a = yield { k: "text", msg: tr("Největší rozměr") };
+          const b = yield { k: "text", msg: tr("Nejmenší rozměr") };
+          if (a.k !== "text" || b.k !== "text") return;
+          s = `meze ${a.s} ${b.s}`;
+        } else if (/^[+\-−]\s*\d+([.,]\d+)?$/.test(s) || (/^0([.,]0+)?$/.test(s) && c.moreInput?.())) {
+          const b = yield { k: "text", msg: tr("Druhá úchylka i se znaménkem (nebo 0)") };
+          if (b.k !== "text") return;
+          s = `${s} ${b.s}`;
+        }
+        t = readTol(s);
+        for (const id of ids) writeDimTol(c.tx.model, dim(id), t);
       } catch (e) {
+        t = undefined;
         c.reject((e as Error).message);
       }
     }
     const v = t;
-    const lines: string[] = [];
-    for (const id of ids) {
-      const g = dimGeom(c.tx.get(id) as DDimension, c.kctx()).measured;
-      if (v?.kind === "fit") {
-        const d = fitDeviations(g, v.code);
-        if (!d) return c.reject(tr("pole {0} pro rozměr {1} v ISO 286 není", v.code, +g.toFixed(3)));
-        lines.push(`${v.code}: ${fmtDimTol({ kind: "dev", upper: d.upper / 1000, lower: d.lower / 1000 })}`);
-      }
-      c.tx.update(id, (e) => {
-        const o = tolOverrides((e as DDimension).overrides, v, g);
-        const n = { ...e, overrides: o } as DDimension;
-        if (!o || !Object.keys(o).length) delete n.overrides;
-        return n;
-      });
-    }
+    const m = c.tx.model;
+    for (const id of ids) c.tx.update(id, (e) => writeDimTol(m, e as DDimension, v));
     c.log(v ? tr("✓ tolerance {0}, kót {1}", fmtDimTol(v), ids.length) : tr("✓ bez tolerance, kót {0}", ids.length));
-    if (lines.length) c.log([...new Set(lines)].join("; "));
+    if (v?.kind === "fit") {
+      const lines = ids.map((id) => dimTolDeviations(v, readDimTol(m, dim(id)).nominal * unitMm(m))).flatMap((d) => (d ? [`${v.code}: ${signText(d.upper)}/${signText(d.lower)} mm`] : []));
+      if (lines.length) c.log([...new Set(lines)].join("; "));
+    }
+    report(c, ids, true);
   },
 });
+/** tolerance kót jako údaj (agent, CLI) a na přání i jako text */
+function report(c: CmdCtx, ids: string[], silent = false) {
+  const rows = ids.map((id) => {
+    const r = readDimTol(c.tx.model, c.tx.get(id) as DDimension);
+    const d = r.tol && dimTolDeviations(r.tol, r.nominal * (r.tol.kind === "fit" ? unitMm(c.tx.model) : 1));
+    return { id, nominal: r.nominal, tolerance: r.tol ? fmtDimTol(r.tol) : null, kind: r.tol?.kind ?? null, ...(d ? { upper: +d.upper.toFixed(6), lower: +d.lower.toFixed(6) } : {}) };
+  });
+  c.out("tolerances", rows);
+  if (!silent) for (const r of rows) c.log(`${r.id}: ${+r.nominal.toFixed(4)} ${r.tolerance ?? tr("bez tolerance")}`);
+}
 
 // ---------------------------------------------------------------- rychlé kóty
 

@@ -10,7 +10,7 @@ import { modelRev } from "../result-key";
 import { coded, say, type OpHandler } from "./util";
 
 export const openOp: OpHandler<"open"> = async (op, ctx) => {
-  const res = await readDocument(ctx.host, op.name);
+  const res = await readDocument(ctx.host, op.name, op.as);
   if (/\.(mncad|json)$/i.test(res.file)) recordOwn(ctx.report.entries, ctx.line, { name: res.doc.name, rev: modelRev(res.doc) });
   await flush(ctx);
   runOf(ctx).currentBody = null;
