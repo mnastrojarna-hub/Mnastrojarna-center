@@ -218,3 +218,15 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
   (4 jádra až 1 jádro), s vloženým výpočtem 250 ms v otevření 251 až 326 ms a zkouška padá. Skutečný čas (119 až 190 ms) se vypisuje.
 - **Příčina sekání:** hlášení o práci stránky chodí o několik snímků později; přiřazuje se podle času (`ScriptClock`). Grafika se
   hlásí jen do 35 % vlastní práce, výpočet nad 50 %, mezi tím je příčina nejistá a nic se nenabízí.
+
+### Dojezd pohledu na čas, předpočítané vrcholy, příčina bez měření (navazuje na VS27)
+
+- **Dojezd:** tlumení se počítalo na snímky, takže bez grafické karty pohled dojížděl 7 až 16 s. Teď je na čas (`w27velke/cam-inertia.ts`):
+  nejdéle 280 ms, při snímku přes 100 ms skočí rovnou na cíl. Kostka u snímků přes 50 ms také skočí. `e2e/cad-w27-dojezd.e2e.cjs`
+  (PC a telefon) měří tažení, kostku, kolečko / dva prsty a Přizpůsobit; mez 300 ms + nejvýš jeden snímek.
+- **Otáčení bez grafické karty:** asi tři čtvrtiny času zabírají vrcholy, ne body obrazu. `w27velke/asm-bake.ts` je v klidu předpočítá do
+  souřadnic sestavy (jen softwarové kreslení, do 1,5 mil. vrcholů). Díly ani rozlišení se nemění.
+- **Zkoušeno a nezavedeno:** slučování sousedních kreslení (79 → 75 až 78 ms na snímek, v rozptylu měření). Vynechání zcela zakrytých dílů:
+  výsledek dotazu grafiky přijde až po snímku, takže by nově odkryté díly o snímek chyběly.
+- **Příčina sekání:** úsek posouzení má nejméně 3 s i 6 snímků (dřív jen čas; při snímcích přes půl sekundy nešlo nikdy rozhodnout). Kde prohlížeč
+  práci stránky neměří (Safari, Firefox), grafika se netvrdí. Podklady: `ui.slow.window` v záznamu výkonu.

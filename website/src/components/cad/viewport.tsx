@@ -30,7 +30,7 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
-import { CamInertia } from "./w27velke/cam-inertia";
+import { CamInertia, JUMP_MS } from "./w27velke/cam-inertia";
 import { ASYNC_PARTS, AsyncPaint } from "./w27velke/async-paint";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
@@ -225,6 +225,8 @@ type St = {
   controls: OrbitControls;
   /** dojezd pohledu po puštění myši */
   inertia: CamInertia;
+  /** jak dlouho trval poslední snímek pohybu nebo obraz kreslený stranou [ms] */
+  frameMs: number;
   tc: TransformControls;
   proxy: THREE.Object3D;
   gizmoStart: THREE.Matrix4;
@@ -345,6 +347,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   const host = useRef<HTMLDivElement>(null);
   const cubeRef = useRef<ViewCubeHandle>(null);
   const cubeNav = useMemo(() => cubeCam(() => S.current, () => updateOrthoRef.current()), []); // pohledová kostka (w27okna)
+  /** přechod kostky; trvá-li snímek dlouho, udělal by dva trhané kroky a dojel pozdě – pohled skočí rovnou na cíl */
+  const cubeGo = (apply: () => void) => (S.current && S.current.frameMs > JUMP_MS / 2 ? apply() : cubeNav.fly(apply));
   const updateOrthoRef = useRef<() => void>(() => {});
   updateOrthoRef.current = updateOrthoFrustum;
   const triadRef = useRef<SVGSVGElement>(null);
@@ -706,6 +710,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
         if (prevMoved && dt < 5000) {
           tuner.frame(dt);
+          if (S.current) S.current.frameMs = dt;
           propsRef.current.onMotionFrame?.(dt, drawMs);
         }
         moving = true;
@@ -730,6 +735,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const presented = done && !stale;
       if (side && presented) {
         side.present();
+        if (S.current) S.current.frameMs = side.took;
         paintHold = propsRef.current.loading ? now + side.took : 0;
         // další obraz až v příštím snímku – jinak by stránka při převzetí tohohle čekala i na něj
         el.dataset.asyncFrames = String(side.frames);
@@ -851,7 +857,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
     tuner.light = !!propsRef.current.lightMotion;
     S.current = {
-      renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
+      renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, frameMs: 0, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
@@ -2761,8 +2767,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       <ViewCube
         ref={cubeRef}
         hidden={props.showViewCube === false}
-        onGo={(d) => cubeNav.fly(() => (sideOf(d) ? fitTo(sideOf(d)!) : (fitTo("iso"), cubeNav.look(d))))}
-        onHome={() => cubeNav.fly(() => fitTo("iso"))}
+        onGo={(d) => cubeGo(() => (sideOf(d) ? fitTo(sideOf(d)!) : (fitTo("iso"), cubeNav.look(d))))}
+        onHome={() => cubeGo(() => fitTo("iso"))}
         onRoll={cubeNav.roll}
         onOrbit={cubeNav.orbit}
       />

@@ -18,6 +18,8 @@ export const SLOW_MS = 50;
 const NEED_MS = 3000;
 const NEED_SHARE = 0.7;
 const NEED_FRAMES = 6;
+/** poslední posouzení: podíl práce stránky a výpočtu, neměřený podíl, počet snímků a skutečná doba */
+export type SlowWindow = { own: number; blind: number; frames: number; ms: number };
 /** delší snímek se počítá nejvýš takhle – jednotlivý zásek (přepnutí okna, úklid paměti) nikdy nerozhodne sám */
 const CAP_MS = 700;
 /** grafika jen tehdy, když práce stránky a výpočet zabraly nejvýš tolik z pomalých snímků; výpočet od poloviny; mezi tím = nejisté */
@@ -57,8 +59,9 @@ export class ScriptClock {
 const WAIT_MS = 2500;
 
 export class SlowWatch {
-  /** podíl práce stránky a výpočtu na pomalých snímcích při posledním posouzení (0 až 1) */
-  own = 0;
+  last: SlowWindow | null = null;
+  private all = 0;
+  private ms = 0;
   private total = 0;
   private slow = 0;
   private frames = 0;
@@ -69,13 +72,15 @@ export class SlowWatch {
   private blind = 0;
 
   reset() {
-    this.total = this.slow = this.frames = this.work = this.busy = this.full = this.blind = 0;
+    this.total = this.slow = this.frames = this.work = this.busy = this.full = this.blind = this.all = this.ms = 0;
   }
 
   /** snímek pohybu (jen mezi dvěma po sobě jdoucími snímky); vrací příčinu, až je jistá (nejistá = null, posuzuje se dál) */
   frame(f: MotionFrame): SlowCause | null {
     const k = Math.min(f.dt, CAP_MS);
     this.total += k;
+    this.all++;
+    this.ms += f.dt;
     if (f.dt > SLOW_MS) {
       this.slow += k;
       this.frames++;
@@ -83,14 +88,16 @@ export class SlowWatch {
       else if (f.script === null) this.blind += k;
       else this.work += k * Math.min(1, f.script / f.dt);
     }
-    if (this.total < NEED_MS) return null;
+    // čas i počet: při snímcích přes půl sekundy by úsek podle času skončil dřív, než je z čeho soudit, a nikdy by nerozhodl
+    if (this.total < NEED_MS || this.all < NEED_FRAMES) return null;
     const { slow, total, frames, work, busy, blind } = this;
-    this.total = this.slow = this.frames = this.work = this.busy = this.blind = 0;
+    const own = slow ? (busy + work) / slow : 0;
+    this.last = { own, blind: slow ? blind / slow : 0, frames: this.all, ms: Math.round(this.ms) };
+    this.total = this.slow = this.frames = this.work = this.busy = this.blind = this.all = this.ms = 0;
     if (slow / total < NEED_SHARE || frames < NEED_FRAMES) return null;
-    this.own = (busy + work) / slow;
-    if (this.own > 0.5) return "compute";
+    if (own > 0.5) return "compute";
     // co se neměřilo (Safari, Firefox), mohla být práce stránky – grafika se pak tvrdit nedá
-    return this.own + blind / slow <= GRAPHICS_MAX ? "graphics" : null;
+    return own + blind / slow <= GRAPHICS_MAX ? "graphics" : null;
   }
 
   /** paměť, zhruba jednou za pár sekund; zaplněná musí být třikrát po sobě (špička před úklidem není problém) */
