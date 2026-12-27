@@ -63,7 +63,11 @@ const num = (s) => Number(String(s).replace(/\s| /g, '').replace(',', '.'));
     await p.waitForTimeout(600);
     let d = await getDoc();
     const dia = () => d.features.find((f) => f.id === hole.id).diameter;
-    ok(Math.abs(dia() - 8) < 1e-9 && (await field.inputValue()) === v0, `E9: Esc vrátí původní hodnotu, nic nezapíše (${dia()} mm, pole ${await field.inputValue()})`);
+    // Esc v poli odpovídá Stornu: okno se zavře a nic se nezapíše; řádek stromu ho otevře znovu s původní hodnotou
+    ok(Math.abs(dia() - 8) < 1e-9 && !(await field.isVisible()), `E9: Esc nic nezapíše a okno zavře jako Storno (${dia()} mm)`);
+    await featRow((f) => f.type === 'hole');
+    await field.waitFor({ timeout: 10000 });
+    ok((await field.inputValue()) === v0, `E9: po novém otevření je v poli původní hodnota (${v0})`);
     // Tab potvrdí (palce → mm)
     await field.click();
     await field.fill('0.5');

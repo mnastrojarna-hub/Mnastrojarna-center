@@ -116,7 +116,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   const bom = await p.evaluate(() => document.querySelector('table')?.textContent || '');
   ok(/QA-101/.test(bom) && /QA-102/.test(bom) && /QA-103/.test(bom), 'kusovník: čísla dílů z vlastností dílu');
   ok(/TEST - S235/.test(bom) && /TEST - 1\.2311/.test(bom), 'kusovník: označení materiálu dílu (ne jen Ocel)');
-  ok(/Čep[^\n]*4|4[^\n]*Čep/.test(bom.replace(/\s+/g, ' ')), 'kusovník: 4 čepy v jedné položce');
+  ok(/3ČepQA-1032—/.test(bom.replace(/\s+/g, '')), `kusovník: oba čepy v jedné položce, 2 ks (${bom.replace(/\s+/g, ' ').slice(0, 400)})`);
   await p.screenshot({ path: S + 'fixes-bom.png' });
   await p.keyboard.press('Escape');
 
