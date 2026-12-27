@@ -70,6 +70,7 @@ Stupně: **A** = nová stavba okna (hlavička, volby obrázkem, velká pole, st�
 | Verze programu | stavový řádek | `w25gui18/version-badge.tsx` | C |
 | Pole kóty a poznámky na výkrese, volba měřítka | Výkres | `drawing-workspace.tsx`, `drawing-views-panel.tsx` | C |
 | Hladiny a text ve 2D výkrese | 2D | `draft/draft-panels.tsx`, `draft/ui-annot.tsx` | C |
+| Opravit měřítko, PDF, Převést výkres, Skica do 3D, Tabulka (2D) | 2D, karta Výkres | `draft/w27vykres2d/win2d.tsx` | B – společný základ okna |
 | Kontextová nabídka, mini lišta u kurzoru, rozbalovací nabídky | pravé tlačítko, klik | `ribbon.tsx` | – součást horní lišty, tu dělá souběžná větev |
 | Strom historie, Proměnné, Stavy | vlevo | `manager.tsx`, `cad-app.tsx` | – nejsou vyskakovací okna; mění je souběžná větev |
 | Boční panel výkresu, plechu a rozvinu | Výkres | `drawing-workspace.tsx` | – mění ho souběžná větev výkresů |

@@ -28,6 +28,9 @@ function fixture(parts) {
 }
 
 const initProbe = () => {
+  // rozbor nejdelších snímků do výpisu (na podmínky zkoušky nemá vliv): kdy, jak dlouho, z toho skripty a styly s rozložením
+  window.__laf = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__laf.push([e.startTime, e.duration, e.scripts.reduce((q, x) => q + x.duration, 0), e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0, e.scripts.map((x) => x.invoker + ' ' + Math.round(x.duration)).join(', ').slice(0, 160)]); }).observe({ type: 'long-animation-frame', buffered: true }); } catch { /* starší prohlížeč */ }
   window.__lt = [];
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
@@ -73,6 +76,8 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   const openMs = fin ? fin.at - t0 : t1 - t0;
   const maxOpen = Math.round(openLt.reduce((m, x) => Math.max(m, x[1]), 0));
   console.log(`otevření ${Math.round(openMs)} ms: dlouhé úlohy ${openLt.length}× Σ${Math.round(openLt.reduce((s, x) => s + x[1], 0))} ms, nejdelší ${maxOpen} ms; ukazatel vidět ${busy.length}× (první za ${busy.length ? Math.round(busy[0][0] - t0) : '–'} ms)`);
+  const laf = (await p.evaluate(() => window.__laf)).filter((x) => x[0] >= t0 && x[0] <= t1).sort((x, y) => y[1] - x[1]).slice(0, 4);
+  for (const x of laf) console.log(`  snímek +${Math.round(x[0] - t0)} ms: ${Math.round(x[1])} ms, skripty ${Math.round(x[2])}, styly a kreslení ${Math.round(x[3])} – ${x[4]}`);
   ok(maxOpen <= MAX_LT, `otevření bez dlouhé úlohy nad ${MAX_LT} ms (nejdelší ${maxOpen} ms)`);
   ok(openMs < 1500 || (busy.length > 0 && busy[0][0] - t0 <= 1500), 'ukazatel průběhu je vidět do 1,5 s od výběru souboru');
   // během načítání nesmí být dlouhá doba bez ukazatele (mezery mezi záznamy po 100 ms; první 1,5 s a konec se nepočítají)
