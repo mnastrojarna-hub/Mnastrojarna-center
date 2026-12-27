@@ -185,6 +185,18 @@ async function cube(p, dir) {
       await p.screenshot({ path: `${S}06-mereni.png` });
       await esc(p);
       ok((await filter(p)) === 'all', 'po Esc se filtr vrátil na Vše');
+      // nápověda u kurzoru nesmí zakrýt naměřenou hodnotu na modelu
+      await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Plocha', exact: true }).click();
+      await K.pressAt(p, h[0], h[1]); await p.locator('[data-measure-label]').first().waitFor({ timeout: 15000 });
+      const seen = []; // popisek leží nejspíš jinde než klik – kurzor na něj najede přímo
+      const lab = await box(p, '[data-measure-label]');
+      for (const [dx, dy] of [[-4, -4], [0, 0], [lab.width / 2, lab.height / 2], [-10, lab.height]]) {
+        await p.mouse.move(lab.x + dx, lab.y + dy, { steps: 3 }); await p.waitForTimeout(350);
+        const r = await p.evaluate(() => { const t = document.querySelector('[data-pick-tip]')?.getBoundingClientRect(); return t ? [...document.querySelectorAll('[data-measure-label]')].some((e) => { const l = e.getBoundingClientRect(); return l.width && t.left < l.right && t.right > l.left && t.top < l.bottom && t.bottom > l.top; }) : null; });
+        if (r !== null) seen.push(r);
+      }
+      ok(seen.length > 0 && !seen.includes(true), `nápověda u kurzoru nezakrývá naměřenou hodnotu (${seen.length}× ukázaná)`);
+      await p.screenshot({ path: `${S}06-mereni-hodnota.png` }); await esc(p);
       await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Bod', exact: true }).click();
       await cmd(p, 'Nástroje', 'measure'); await p.waitForTimeout(300);
       ok((await filter(p)) === 'all', 'po vypnutí měření tlačítkem taky');
@@ -281,7 +293,24 @@ async function cube(p, dir) {
       const w = await box(p, '[data-command-window]'), q = await box(p, m);
       ok(q.x >= w.x + w.width - 1, `otevřený panel uhne oknu komponenty (${Math.round(q.x)} ≥ ${Math.round(w.x + w.width)})`);
       await p.screenshot({ path: `${S}02-panel-uhne.png` });
-      await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').first().click(); await K.escAll(p);
+      await anywhere(p, 'section'); await anywhere(p, 'techCond'); await p.waitForTimeout(600);
+      const kryti = () => p.evaluate(() => { const l = [...document.querySelectorAll('[data-okno-panel], [data-command-window]')].map((e) => [e.dataset.oknoPanel ?? 'příkaz', e.getBoundingClientRect()]).filter(([, r]) => r.width); const out = []; l.forEach(([a, x], i) => l.slice(i + 1).forEach(([b, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) out.push(`${a} × ${b}`); })); return { n: l.length, out }; });
+      const k1 = await kryti(); await p.screenshot({ path: `${S}02-okna-vedle-sebe.png` });
+      ok(k1.n >= 4 && !k1.out.length, `${k1.n} otevřených oken se nepřekrývá ${k1.out.join(', ')}`);
+      await K.escAll(p); await p.waitForTimeout(500);
+      await p.locator('aside').first().getByText(/Čep/).first().click(); await p.waitForTimeout(700);
+      const k2 = await kryti();
+      ok(k2.n >= 4 && !k2.out.length, `ani když uhýbají naráz oknu komponenty (${k2.n}) ${k2.out.join(', ')}`);
+      // co se nevešlo, je sbalené do hlavičky a kliknutím se rozbalí (a místo uvolní zase jiné)
+      const m1 = p.locator('.cad-panel[data-mini]').first();
+      if (await m1.count()) {
+        const id = await m1.getAttribute('data-okno-panel'); await m1.locator('[data-okno-rozbalit]').click(); await p.waitForTimeout(500);
+        const k3 = await kryti();
+        ok(!(await p.locator(`[data-okno-panel="${id}"][data-mini]`).count()) && !k3.out.length, `sbalené okno ${id} se rozbalí a nic nezakryje ${k3.out.join(', ')}`);
+        await p.screenshot({ path: `${S}02-okna-rozbaleno.png` });
+      }
+      for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all().then((l) => l.reverse())) await x.click();
+      await K.escAll(p);
     });
     await step('sestava-okna', p, async () => { await K.escAll(p); await sweep(p, SESTAVA, 'sestava'); });
     ok(p.errs.length === 0, `sestava bez chyb stránky ${p.errs.join(' | ')}`);

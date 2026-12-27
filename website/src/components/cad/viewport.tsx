@@ -5,6 +5,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { perfMark } from "@/cad/perf-log";
 import { noteFrame } from "@/cad/render-stats";
+import { tipSpot } from "@/cad/w27okna/tip-place";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
@@ -689,6 +690,16 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         dirty = false;
       }
     };
+    // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
+    let tipAt = { x: 0, y: 0 };
+    const putTip = () => {
+      const t = tipRef.current;
+      if (!t || t.style.display === "none") return;
+      const o = el.getBoundingClientRect();
+      const keep = [...(labelsRef.current?.children ?? [])].map((c) => c.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }));
+      const p = tipSpot(tipAt, { w: t.offsetWidth, h: t.offsetHeight }, { w: el.clientWidth, h: el.clientHeight }, keep);
+      t.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+    };
     const syncLabels = (cam: THREE.Camera) => {
       const box = labelsRef.current;
       const labels = propsRef.current.measure?.labels ?? [];
@@ -703,6 +714,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         d.style.display = hidden ? "none" : "block";
         d.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -50%)`;
       });
+      if (labels.length) putTip();
       // popisek úsečky vůle (vlna 22, bod 6) uprostřed mezi nejbližšími body
       const gp = propsRef.current.gap;
       const gd = gapLabelRef.current;
@@ -1199,12 +1211,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         t.removeAttribute("data-pick-tip");
         return;
       }
-      const { x, y } = localXY(ev);
+      tipAt = localXY(ev);
       t.textContent = text;
       t.setAttribute("data-pick-tip", text);
       t.setAttribute("data-pick-count", String(n));
       t.style.display = "block";
-      t.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 16)}px)`;
+      putTip();
     };
     const setLoupe = (ev: { clientX: number; clientY: number } | null) => {
       const f = loupeRef.current;
@@ -2619,7 +2631,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       {/* popisky kót měření */}
       <div ref={labelsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {(props.measure?.labels ?? []).map((l, i) => (
-          <div key={i} className="absolute left-0 top-0 whitespace-nowrap rounded border border-brand/40 bg-white/95 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brand-600 shadow">
+          <div key={i} data-measure-label className="absolute left-0 top-0 whitespace-nowrap rounded border border-brand/40 bg-white/95 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brand-600 shadow">
             {l.text}
           </div>
         ))}

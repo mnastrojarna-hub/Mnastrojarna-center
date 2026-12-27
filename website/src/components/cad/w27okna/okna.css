@@ -296,7 +296,7 @@ input.cad-okno-jmeno:focus {
   display: flex;
   flex-direction: column;
   width: min(var(--win-w), calc(100% - 16px));
-  max-height: calc(100% - var(--win-y) - 8px);
+  max-height: min(calc(100% - var(--win-y) - 8px), var(--win-h, 100%));
   border: 1px solid var(--cad-okno-line);
   border-radius: 12px;
   box-shadow: var(--cad-pop);
@@ -306,6 +306,16 @@ input.cad-okno-jmeno:focus {
   min-height: 46px;
   cursor: move;
   user-select: none;
+}
+.cad-panel-pata {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--cad-okno-soft);
+  background: var(--cad-okno-head);
 }
 .cad-panel-obsah {
   min-height: 0;
@@ -1160,7 +1170,7 @@ html[data-cad-vis] [data-soft-toolbar] {
 /* lišta přehrávání pohybu (dole nad modelem): panely končí nad ní, okno příkazu jí uhne stranou, na telefonu stojí nad listem */
 @media (min-width: 640px) {
   html[data-cad-prehravac] .cad-panel {
-    max-height: calc(100% - var(--win-y) - var(--cad-prehravac, 78px) - 20px);
+    max-height: min(calc(100% - var(--win-y) - var(--cad-prehravac, 78px) - 20px), var(--win-h, 100%));
   }
 }
 @media (min-width: 1024px) {
@@ -1188,4 +1198,16 @@ html[data-cad-vis] [data-soft-toolbar] {
   .cad-pruh button {
     white-space: nowrap;
   }
+}
+/* velké okno s náhledem (2D výkres) */
+.cad-okno-velke {
+  border: 1px solid var(--cad-okno-line);
+  box-shadow: var(--cad-pop);
+}
+.cad-okno-velke > .cad-okno-hlava {
+  flex-shrink: 0;
+}
+/* sbalený panel: jen hlavička (jiné okno potřebovalo jeho místo) */
+.cad-panel[data-mini] > :is(.cad-panel-obsah, .cad-panel-pata) {
+  display: none;
 }

@@ -32,9 +32,9 @@ function keep(id: string, p: Pos | null) {
   }
 }
 
-export function CloseBtn({ onClose, title }: { onClose: () => void; title?: string }) {
+export function CloseBtn({ onClose, title, mark }: { onClose: () => void; title?: string; /** atribut pro automatizaci */ mark?: string }) {
   return (
-    <button type="button" onClick={onClose} title={title} aria-label={title ?? tr("Zavřít")} className="cad-okno-btn">
+    <button {...(mark ? { [mark]: "" } : {})} type="button" onClick={onClose} title={title} aria-label={title ?? tr("Zavřít")} className="cad-okno-btn">
       <CadIcon name="x" className="h-4 w-4" />
     </button>
   );
@@ -67,6 +67,9 @@ function sheetInset() {
 /** naposledy otevřený panel leží nahoře (na telefonu jsou listy přes sebe) */
 const topZ = () => typeof document === "undefined" ? 20 : Math.min(29, Math.max(19, ...[...document.querySelectorAll<HTMLElement>(".cad-panel")].map((e) => +e.style.zIndex || 20)) + 1);
 
+/** výzva panelu, aby se sbalil do hlavičky – jiné okno potřebuje jeho místo */
+const COLLAPSE = "mncad-okno-sbalit";
+
 /** okno příkazu se otevřelo, zavřelo nebo přesunulo */
 export const WINDOW_MOVED = "mncad-okno-presun";
 
@@ -91,6 +94,11 @@ export function WinPanel({
   dock,
   extra,
   end,
+  winId,
+  zIndex,
+  attrs,
+  footer,
+  closeMark,
 }: {
   title: string;
   icon: CadIconName;
@@ -105,22 +113,45 @@ export function WinPanel({
   extra?: React.ReactNode;
   /** otevřít vpravo dole místo vlevo nahoře */
   end?: boolean;
+  /** klíč zapamatovaného místa (jinak ikona) */
+  winId?: string;
+  zIndex?: number;
+  /** atributy navíc na kořen okna */
+  attrs?: Record<string, string>;
+  /** patička s tlačítky, stále vidět */
+  footer?: React.ReactNode;
+  closeMark?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<Pos | null>(null);
+  const [pos, setState] = useState<(Pos & { h?: number }) | null>(null);
+  /** poloha hned i do stránky: další panel, který uhýbá ve stejnou chvíli, už vidí nové místo (jinak skončily přes sebe) */
+  const setPos = (p: Pos & { h?: number }) => {
+    const st = ref.current?.style;
+    st?.setProperty("--win-x", `${p.x}px`);
+    st?.setProperty("--win-y", `${p.y}px`);
+    st?.setProperty("--win-h", p.h ? `${p.h}px` : "100%");
+    setState(p);
+  };
   const moved = useRef(false);
-  const [z] = useState(topZ);
-  const id = String(icon);
+  const [z, setZ] = useState(topZ);
+  const [mini, setMiniState] = useState(false);
+  /** sbalení hned i do stránky – místo pod hlavičkou musí být volné ještě před překreslením */
+  const setMini = (v: boolean) => {
+    ref.current?.toggleAttribute("data-mini", v);
+    setMiniState(v);
+  };
+  const id = winId ?? String(icon);
   const area = () => (ref.current?.offsetParent as HTMLElement | null) ?? null;
   const clamp = (p: Pos): Pos => {
     const a = area();
     const el = ref.current;
     return a && el ? { x: Math.max(0, Math.min(p.x, a.clientWidth - el.offsetWidth)), y: Math.max(0, Math.min(p.y, a.clientHeight - 80)) } : p;
   };
-  const place = () => {
+  /** okna a pevné prvky nad modelem, kterým se panel vyhýbá (souřadnice pracovní plochy) */
+  const around = (): Box[] => {
     const a = area();
     const el = ref.current;
-    if (!a || !el) return;
+    if (!a || !el) return [];
     const o = a.getBoundingClientRect();
     const others: Box[] = [];
     for (const x of document.querySelectorAll<HTMLElement>("[data-okno-panel], [data-viewcube], [data-visbar], [data-command-window], [data-okno-pevne], [data-soft-note], [data-motion-player]")) {
@@ -128,42 +159,92 @@ export function WinPanel({
       const r = x.getBoundingClientRect();
       if (r.width && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) others.push({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
     }
-    setPos((end ? freeSpotEnd : freeSpot)({ w: a.clientWidth, h: a.clientHeight }, { w: el.offsetWidth, h: el.offsetHeight }, others));
+    return others;
+  };
+  /** leží panel na místě `p` přes jiné okno? */
+  const covers = (p: Pos & { h?: number }, others = around()) => {
+    const el = ref.current;
+    const h = p.h ?? el?.offsetHeight ?? 0;
+    return !!el && others.some((t) => p.x < t.x + t.w && p.x + el.offsetWidth > t.x && p.y < t.y + t.h && p.y + h > t.y);
+  };
+  /** najde volné místo; když žádné není, sbalí nejdřív otevřené panely do hlavičky (`push`), ať se okna nepřekrývají */
+  const place = (push = true) => {
+    const a = area();
+    const el = ref.current;
+    if (!a || !el) return false;
+    for (;;) {
+      const body = el.querySelector<HTMLElement>(".cad-panel-obsah");
+      const h = Math.min(el.offsetHeight + (body ? body.scrollHeight - body.clientHeight : 0), a.clientHeight - 24);
+      const others = around();
+      const p = (end ? freeSpotEnd : freeSpot)({ w: a.clientWidth, h: a.clientHeight }, { w: el.offsetWidth, h }, others);
+      const full = window.innerWidth >= 640 && covers({ ...p, h: p.h ?? h }, others);
+      const oldest = full && push ? [...document.querySelectorAll<HTMLElement>(".cad-panel[data-okno-panel]:not([data-mini])")].filter((x) => x !== el).sort((x, y) => +x.style.zIndex - +y.style.zIndex)[0] : undefined;
+      if (oldest) {
+        oldest.dispatchEvent(new Event(COLLAPSE));
+        if (oldest.hasAttribute("data-mini")) continue;
+      }
+      setPos(p);
+      return !full;
+    }
+  };
+  /** rozbalit zpět: samo jen když je kam (`push` = false), kliknutím vždy */
+  const expand = (push: boolean) => {
+    const back = pos;
+    setMini(false);
+    if (push) setZ(topZ());
+    if (!place(push) && !push) {
+      setMini(true);
+      if (back) setPos(back);
+    }
   };
   useLayoutEffect(() => {
     if (dock) return;
     const saved = readAll()[id];
     if (saved) {
       moved.current = true;
-      setPos(clamp(saved));
+      const p = clamp(saved);
+      if (covers(p)) place();
+      else setPos(p);
     } else place();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!dock]);
   useEffect(() => {
     if (dock) return;
     const fit = () => {
+      if (ref.current?.hasAttribute("data-mini")) return expandRef.current(false);
       const saved = moved.current ? readAll()[id] : null;
-      if (!saved) return moved.current ? setPos((p) => (p ? clamp(p) : p)) : place();
-      // zapamatované místo zakrývá okno příkazu → panel jen dočasně uhne, po jeho zavření se vrátí
-      const o = area()?.getBoundingClientRect();
-      const w = document.querySelector("[data-command-window]")?.getBoundingClientRect();
-      const el = ref.current;
+      const c = ref.current;
+      if (!saved) return moved.current && c ? setPos(clamp({ x: c.offsetLeft, y: c.offsetTop })) : place();
+      // zapamatované místo zakrývá jiné okno → panel jen dočasně uhne, po jeho zavření se vrátí
       const p = clamp(saved);
-      const hit = o && el && w && w.width && o.left + p.x < w.right && o.left + p.x + el.offsetWidth > w.left && o.top + p.y < w.bottom && o.top + p.y + el.offsetHeight > w.top;
-      if (hit) place();
+      if (covers(p)) place();
       else setPos(p);
     };
     const a = area();
     if (!a) return;
     const ro = new ResizeObserver(fit);
     ro.observe(a);
+    // obsah povyrostl (výsledek kolizí, kroky pohybu) a panel by lezl přes sousední
+    const own = new ResizeObserver(() => {
+      const el = ref.current;
+      if (el && !moved.current && covers({ x: el.offsetLeft, y: el.offsetTop })) place();
+    });
+    const el0 = ref.current;
+    const collapse = () => setMini(true);
+    if (el0) own.observe(el0);
+    el0?.addEventListener(COLLAPSE, collapse);
     window.addEventListener(WINDOW_MOVED, fit);
     return () => {
       ro.disconnect();
+      own.disconnect();
+      el0?.removeEventListener(COLLAPSE, collapse);
       window.removeEventListener(WINDOW_MOVED, fit);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!dock]);
+
+  const expandRef = useRef(expand);
+  expandRef.current = expand;
 
   const down = (e: React.PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, select, a") || window.innerWidth < 640) return;
@@ -208,8 +289,13 @@ export function WinPanel({
     >
       <CadIcon name={icon} tone={tone} className="h-8 w-8 shrink-0" />
       <p className="cad-okno-titul">{title}</p>
-      {extra}
-      {onClose && <CloseBtn onClose={onClose} />}
+      {!mini && extra}
+      {mini && (
+        <button type="button" data-okno-rozbalit onClick={() => expand(true)} title={tr("Rozbalit okno")} aria-label={tr("Rozbalit okno")} className="cad-okno-btn">
+          <CadIcon name="chevronDown" className="h-4 w-4" />
+        </button>
+      )}
+      {onClose && <CloseBtn onClose={onClose} mark={closeMark} />}
     </div>
   );
   if (dock)
@@ -224,11 +310,14 @@ export function WinPanel({
     <div
       ref={ref}
       data-okno-panel={id}
+      data-mini={mini ? "" : undefined}
+      {...attrs}
       className={cn("cad-panel cad-okno-telo absolute z-20", className)}
-      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden", zIndex: z } as React.CSSProperties}
+      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, "--win-h": pos?.h ? `${pos.h}px` : "100%", visibility: pos ? undefined : "hidden", zIndex: zIndex ?? z } as React.CSSProperties}
     >
       {head}
       <div className="cad-panel-obsah">{children}</div>
+      {footer && <div className="cad-panel-pata">{footer}</div>}
     </div>
   );
 }
