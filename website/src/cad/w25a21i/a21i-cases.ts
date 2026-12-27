@@ -88,7 +88,7 @@ export const GEN12: Case[] = [
   // pojmenovaný prvek, který MNCAD nativně nemá – zjednodušená náhrada = otevřený bod
   ["g19-hirth-kotouc", [z("Kotouč Ø80 × 10, na horním čele Hirthovo ozubení 24 zubů, profil trojúhelník šířky 4 a hloubky 2."), "válec 80 10", "skica YZ odsazení 0: čára -2 10 2 10 0 8 uzavřít", "vysunout 40 odebrat", "pole kruhové 24 osa Z v 0 0 0", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MNCAD nativně nemá/],
   ["g20-knurl", [z("Válec Ø20 × 30, rýhování RAA 1 na plášti."), "válec 20 30", ...TAIL], "K POTVRZENÍ", /„rýhování“, který MNCAD nativně nemá/],
-  ["g21-spline-en", [z("Shaft Ø30 × 60 with an involute spline on the outer surface."), "válec 30 60", ...TAIL], "K POTVRZENÍ", /„involute spline“, který MNCAD nativně nemá/],
+  ["g21-spline-en", [z("Shaft Ø30 × 60 with an involute spline on the outer surface."), "válec 30 60", ...TAIL], "K POTVRZENÍ", /„involute spline“\), v modelu chybí prvek Drážkování DIN 5480/],
   ["g22k-bez-ryhovani", [z("Válec Ø20 × 30, bez rýhování."), "válec 20 30", ...TAIL], "HOTOVO"],
   // Hirth bez čísel ve větě – otevřený bod dává jen pravidlo pojmenovaného prvku (ne pojistka nepřečtené věty)
   ["g24-hirth-bez-cisel", [z("Kotouč Ø80 × 10 s Hirthovým ozubením na horním čele."), "válec 80 10", ...TAIL], "K POTVRZENÍ", /„Hirthovým“, který MNCAD nativně nemá/],

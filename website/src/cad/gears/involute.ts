@@ -28,6 +28,8 @@ export type CylInput = {
   /** boční vůle – podíl kola (ztenčení zubu po normále k boku), mm */
   jn: number;
   internal: boolean;
+  /** vnitřní ozubení: zaoblení paty v modulech (výchozí 0,3) */
+  rootR?: number;
 };
 export type CylGeom = {
   an: number;
@@ -189,7 +191,7 @@ export function cylGeom(i: CylInput): CylGeom {
       const tc = tOf(rf - rho_);
       return -g.thetaB + rho_ / rb + (tc - Math.atan(tc)); // polární úhel středu oblouku u dolního boku (musí být ≤ 0)
     };
-    let rhoI = 0.3 * i.m;
+    let rhoI = (i.rootR ?? 0.3) * i.m;
     if (!(cAngle(rhoI) <= 0)) rhoI = cAngle(1e-6 * i.m) <= 0 ? bisect(cAngle, 1e-6 * i.m, rhoI) * 0.999 : 0;
     g.rhoI = rhoI;
     g.tA = rhoI > 0 ? tOf(rf - rhoI) + rhoI / rb : tOf(rf);

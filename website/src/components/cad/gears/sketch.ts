@@ -17,7 +17,7 @@ export type Line2 = { a: Vec2; b: Vec2; role: "axis" | "pitch" | "action" };
 export type Sketch2 = { shapes: Shape2[]; circles: Circle2[]; lines: Line2[]; box: [Vec2, Vec2] };
 
 /** druhy kreslené jako čelní řez (osa kolmo na náhled) */
-const TRANSVERSE = new Set<GearKind>(["spur", "helical", "herringbone", "internal", "cycloid", "cyclodisc", "sprocket", "pulley", "ratchet", "wormwheel"]);
+const TRANSVERSE = new Set<GearKind>(["spur", "helical", "herringbone", "internal", "cycloid", "cyclodisc", "sprocket", "pulley", "ratchet", "wormwheel", "spline"]);
 /** druhy kreslené z boku (osa v rovině náhledu) */
 const SIDE = new Set<GearKind>(["bevel", "hypoid", "worm"]);
 
@@ -81,11 +81,11 @@ export function wheelSketch(kind: GearKind, d: GearData, o: { coarse?: boolean }
       const shapes: Shape2[] = [{ outer, holes: [], role: "body" }];
       return { shapes, circles: [], lines, box: boxOf(allPts({ shapes, lines })) };
     }
-    const ring = kind === "internal" || (kind === "cyclodisc" && data.part === "ring");
+    const ring = kind === "internal" || (kind === "spline" && data.part === "hub") || (kind === "cyclodisc" && data.part === "ring");
     const holes: Vec2[][] = [];
     let outer = pts;
     if (ring) {
-      const rOut = kind === "internal" ? num(c.rimD, p.circles.root + 10) / 2 : num(c.ringD, p.circles.root + 10) / 2;
+      const rOut = kind !== "cyclodisc" ? num(c.rimD, p.circles.root + 10) / 2 : num(c.ringD, p.circles.root + 10) / 2;
       outer = circlePts([0, 0], rOut, 144);
       holes.push(pts);
     } else {

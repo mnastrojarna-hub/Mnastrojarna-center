@@ -58,6 +58,7 @@ export function pairKindOf(kind: GearKind): PairKind {
     case "wormwheel":
       return "worm";
     case "ratchet":
+    case "spline":
       return "spur";
     default:
       return kind;
@@ -89,7 +90,7 @@ export const currentPair = (s: WizardState): GearData => s.pairValues[s.pairKind
 /** soukolí předvyplněné z kola, na kterém uživatel právě je (modul, počet zubů pastorku, šířka, úhly) */
 export function seedPair(pk: PairKind, kind: GearKind, d: GearData | undefined): GearData {
   const out = pairDefaults(pk);
-  if (!d || pairKindOf(kind) !== pk) return out;
+  if (!d || kind === "spline" || pairKindOf(kind) !== pk) return out; // drážkování není soukolí – modul a zuby nepředvyplňuje
   const has = (k: string) => PAIR_ROWS[pk].some((r) => r.key === k);
   for (const k of ["m", "alpha", "beta", "hand", "b", "chain", "profile", "rows", "w", "q", "N", "pinCircle", "pinD", "e"]) if (has(k) && d[k] !== undefined) out[k] = d[k];
   if (has("z1") && typeof d.z === "number" && kind !== "wormwheel" && kind !== "internal") out.z1 = d.z;
@@ -404,6 +405,7 @@ export const GALLERY: { label: () => string; kinds: GearKind[] }[] = [
   { label: () => tr("Kuželová a šneková"), kinds: ["bevel", "hypoid", "worm", "wormwheel"] },
   { label: () => tr("Cykloidní"), kinds: ["cycloid", "cyclodisc"] },
   { label: () => tr("Řetěz, řemen, rohatka"), kinds: ["sprocket", "pulley", "ratchet"] },
+  { label: () => tr("Spojení hřídele s nábojem"), kinds: ["spline"] },
 ];
 /** kontrola úplnosti galerie (test) */
 export const galleryKinds = () => GALLERY.flatMap((g) => g.kinds);

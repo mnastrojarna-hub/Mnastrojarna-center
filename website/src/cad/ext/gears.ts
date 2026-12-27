@@ -362,6 +362,7 @@ function builders(def: AnyKind, i: unknown, c: unknown): Built {
     case "helical":
     case "herringbone":
     case "internal":
+    case "spline":
       return buildCyl(def, i as CylIn, c as CylC);
     case "rack":
       return buildRack(i as RackIn, c as RackC);
@@ -467,6 +468,7 @@ const GEAR_ICON: Record<string, string> = {
   "gear.sprocket": "lib-sprocket",
   "gear.pulley": "lib-htd",
   "gear.ratchet": "gear-ratchet",
+  "gear.spline": "gear-spline",
 };
 for (const kind of GEAR_KINDS) {
   const def = KINDS[kind];

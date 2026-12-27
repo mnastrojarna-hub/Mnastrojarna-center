@@ -1636,7 +1636,9 @@ už založil dialog „Uložit jako“, se odstraní. \`window.mncad.exportFile\
 ukazuje \`window.mncad.exports()\`. CLI \`--progress\` vypisuje fáze jménem (\`  export:step: převod do STEP\`,
 \`  build: síť modelu\`; „přestavba modelu“ před řádky \`build i/n\`). Zásah hlídače (✗ \`run.timeout\` / \`run.memory\` /
 \`run.cancelled\`) nese poslední fázi a průběh: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“, \`data.phase\`
-(model | convert | verify | write), \`data.progress\` (\`build 2/2 …\`). **Mez paměti (kolo 19):** \`--max-mem\` nad pamětí
+(model | convert | verify | write), \`data.progress\` (\`build 2/2 …\`). **Meze bez voleb (vlna 27):** bez \`--timeout\` se běh zastaví po 300 s
+bez známky postupu, postupující výpočet (velký nástroj, STEP stovek těles) doběhne, nejdéle za 1 hodinu; bez \`--max-mem\` smí běh
+polovinu paměti stroje (2 až 6 GB, nejvýš 70 % volné). Zadaná hodnota je pevná. **Mez paměti (kolo 19):** \`--max-mem\` nad pamětí
 stroje / kontejneru (i \`--max-mem 0\`) CLI sníží na 85 % paměti stroje (stderr „ℹ mez paměti běhu snížena na … MB“) – velký
 list (souhrnný list A0 sestavy) pak skončí ✗ \`run.memory\`, ne zabitím procesu (kód 137, žádné PDF); proces zabitý zvenku
 se pozná příště. Vlna 26: dojde-li během běhu volná paměť stroje (berou ji i jiné programy), běh se zastaví sám ✗ \`run.memory\` „stroji
@@ -1911,6 +1913,7 @@ druhu (slovo, jednotka, výchozí hodnota, rozsah, norma) vypíše \`kolo nápov
 | \`cykloidní\` (hodinové kolo / \`pastorek\` s lístky) · \`cyklodisk\` (kotouč reduktoru / \`věnec\` s čepy) | gear.cycloid / cyclodisc | \`m 1 z 30 protikolo 8\` · \`n 10 dp 60 čep 6 e 1,5\` | BS 978-2 |
 | \`řetězové\` (\`08B\`, \`10B\` … \`24B\`, ANSI \`40\` … \`80\`) | gear.sprocket | \`08B z 19\`, \`řady 1–3\` | ISO 606 |
 | \`řemenice\` (HTD \`3M\`…\`14M\`, \`T5\`, \`T10\`) · \`rohatka\` | gear.pulley / ratchet | \`5M z 32\` · \`z 24 da 60\` | ISO 13050, DIN 7721 |
+| \`drážkování\` (evolventní drážkování hřídele \`W\` nebo náboje \`N\`) | gear.spline | \`W 30 × 1,25 × 30 × 22 b 36\` · \`db 30 m 2 náboj\` (z podle normy) | DIN 5480 |
 
 **Zápis:** \`slovo hodnota\` (\`m 2\`, \`z 24\`, \`úhel 20\`, \`x 0,2\`), zkráceně \`m2 z24 b20\` i \`m=2 z=24\`, desetinná čárka i tečka,
 \`°\` a \`mm\` za číslem nevadí. Složené zápisy těla kola: \`díra 20 [pero]\` (drážka DIN 6885-1), \`náboj 40 15 [obě strany|dole]\`
@@ -1918,6 +1921,12 @@ druhu (slovo, jednotka, výchozí hodnota, rozsah, norma) vypíše \`kolo nápov
 Výstup: \`polotovar\` = jen soustružené tělo Ø dₐ × b s nábojem a dírou (bez zubů), \`zuby\` = zubové mezery vyříznuté do
 aktivního tělesa (operace Odebrat). Operace: v dílu, který už těleso má, vznikne kolo jako **nové těleso**; \`přidat\` = sloučit
 s aktivním tělesem. Poloha \`v x y z\`, osa \`osa X|Y|Z|x y z\`, natočení zubů \`natočení 7,5\`, název \`název "Pastorek"\`.
+
+**Drážkování DIN 5480** se zadá označením z výkresu: \`kolo drážkování W 30 × 1,25 × 30 × 22 b 36 v 0 0 40\` vyrobí drážkovaný konec
+hřídele, \`přidat\` ho spojí s tělesem. Do hotového náboje s dírou Ø d_B − 2·m se drážky vyříznou slovem \`zuby\`:
+\`kolo drážkování N 30 × 1,25 × 30 × 22 b 20 zuby\` (stejně i do hřídele Ø d_B − 0,2·m). Průměry a posunutí spočítá podle normy;
+\`odvalování|obrážení|protahování\` určí patní průměr hřídele. Toleranční třídu boků (8f, 9H) nepřevádí – úchylku tloušťky zubu
+zadej číslem \`úchylka 0,03\`. Tabulka ozubení na výkrese nese označení, průměry a rozměr přes válečky.
 
 **Soukolí** \`soukolí <druh> …\` (druhy čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní,
 řetězové, řemenice) založí **dva díly s koly, novou sestavu, vloží obě kola ve správném záběru a spojí je vazbou ozubení**
@@ -4136,8 +4145,8 @@ bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde u
 - **\`uložit\` v běhu.** \`uložit\` / \`export mncad\` uprostřed skriptu zapíše model i deník zakázky až po svůj řádek včetně –
   model, deník a export jsou téže revize a \`mncad overit Deska.step Deska.mncad\` (výstup a uložený projekt; i \`zakázka ověřit\`) ověří výstup
   přímo z uloženého projektu.
-- **Limity jednotně.** \`mncad overit\` přijímá \`--timeout 300\` (sekundy, výchozí; 0 = bez limitu) a \`--max-mem 2048\` (MB,
-  výchozí) jako \`mncad run\`. Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
+- **Limity jednotně.** \`mncad overit\` přijímá \`--timeout 300\` (sekundy; 0 = bez limitu) a \`--max-mem 2048\` (MB) jako \`mncad run\`;
+  bez voleb se meze řídí samy (postup výpočtu, paměť stroje). Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
   a hotový příkaz k opakování s vyšším limitem.
 - **✗ \`run.timeout\` / \`run.memory\` řekne, kde to stálo.** Hláška nese poslední operaci (řádek + operace), jak dlouho
   běžela, čas od posledního posunu průběhu a poslední použitelný soubor (relace \`session.mncad-ws\` po posledním dokončeném

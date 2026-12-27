@@ -24,6 +24,7 @@ import type { AgentOp, AgentProgram } from "./agent";
 import { toDirection } from "./ext/place";
 import { getExt } from "./ext/registry";
 import { GEAR_KINDS, KINDS, kindOfExt, PAIR_ROWS, pairScript, solvePair, type AnyKind } from "./gears";
+import { splineWords } from "./gears/spline";
 import type { GearData, GearPhrase, GearRow, Lang, PairKind } from "./gears/types";
 import { getLang, tr } from "./i18n";
 import { uid, type Feature } from "./types";
@@ -461,9 +462,17 @@ export function parseGearLine(line: string, no: number, ctx: GearParseCtx): Agen
   const def = kindByWord(rest[0].t);
   if (!def) throw new Error(tr("{0}: neznámý druh „{1}“ – druhy: {2} (popis: {0} {3})", head, rest[0].t, kindList(lang), HELP_WORD[lang]));
   const label = `${head} ${kindWord(def, lang)}`;
-  const r = readWords(kindGrammar(def), rest.slice(1), label, `${head} ${HELP_WORD[lang]} ${kindWord(def, lang)}`);
+  const r = readWords(kindGrammar(def), def.kind === "spline" ? splineTokens(rest.slice(1)) : rest.slice(1), label, `${head} ${HELP_WORD[lang]} ${kindWord(def, lang)}`);
   const { feature, note } = gearFeature(def, r);
   return [{ k: "feature", feature, line: no, ...(note ? { note } : {}) }];
+}
+
+/** `kolo drážkování W 30 × 1,25 × 30 × 22 b 36` – označení z výkresu se rozepíše na slova tabulky (ostatní slova beze změny) */
+function splineTokens(toks: Tok[]): Tok[] {
+  const n = toks.findIndex((t) => t.q);
+  const plain = n < 0 ? toks : toks.slice(0, n);
+  const hit = splineWords(plain.map((t) => t.t).join(" "));
+  return hit ? [...hit.words.map((t) => ({ t, q: false })), ...tokens(hit.rest), ...(n < 0 ? [] : toks.slice(n))] : toks;
 }
 
 /** `soukolí <druh> …` → existující příkazy (pairScript) + souhrn soukolí do protokolu */
