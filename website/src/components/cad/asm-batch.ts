@@ -117,6 +117,10 @@ export class AsmBatcher {
   private boxes: THREE.InstancedMesh | null = null;
   /** trojúhelníky všech výskytů v plné síti (velikost sestavy pro volbu kvality) */
   triangles = 0;
+  /** počet kusů ve scéně */
+  get size(): number {
+    return this.n;
+  }
   /** požadovaná podrobnost (3D okno ji mění podle pohybu kamery) */
   quality: DrawLevel = REST;
   /** co kreslil poslední snímek: díly plnou sítí / hrubší sítí / obálkou / mimo pohled a trojúhelníky */

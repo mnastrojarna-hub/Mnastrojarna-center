@@ -9,8 +9,8 @@
  */
 import * as THREE from "three";
 
-/** od kolika dílů na obrazovce se vyplatí */
-export const ASYNC_PARTS = 60;
+/** od kolika dílů v sestavě se vyplatí */
+export const ASYNC_PARTS = 20;
 
 export class AsyncPaint {
   private ms: WebGLFramebuffer | null = null;

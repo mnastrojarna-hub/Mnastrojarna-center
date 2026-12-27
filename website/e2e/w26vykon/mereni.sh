@@ -2,7 +2,7 @@
 # Sady měření výkonu velkých sestav (.github/workflows/mereni-vykonu.yml; jde pustit i ručně: bash e2e/w26vykon/mereni.sh otaceni-300).
 # Změna tohoto souboru na pracovní větvi měření spustí. Každé číslo se měří třikrát.
 set -e
-# Co měřit příštím pushem (poslední změna: přizpůsobení pohledu stranou). Všechny sady: odezva-a..d (první otevření na čtyřech strojích), otaceni-300|3000|6000|b30000, otevreni-3000|b30000.
+# Co měřit příštím pushem (poslední změna: první velký obraz stranou). Všechny sady: odezva-a..d (první otevření na čtyřech strojích), otaceni-300|3000|6000|b30000, otevreni-3000|b30000.
 SADY="odezva-a odezva-b odezva-c odezva-d"
 # S čím srovnat odezvu na témže stroji (celý hash commitu, prázdné = s ničím)
 ZAKLAD="9733690732ce429b8eee07486011f865a6f5b080"

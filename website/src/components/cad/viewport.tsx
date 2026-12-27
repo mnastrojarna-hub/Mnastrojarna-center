@@ -697,13 +697,15 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       prevMoved = moved;
       // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
       if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
-      if (side?.ready()) {
+      const presented = !!side?.ready();
+      if (side && presented) {
         side.present();
         paintHold = propsRef.current.loading ? now + side.took : 0;
+        // další obraz až v příštím snímku – jinak by stránka při převzetí tohohle čekala i na něj
         el.dataset.asyncFrames = String(side.frames);
       }
-      const aside = !!side && !moving && !interacting && !paintNow && batch.drawn.full + batch.drawn.lod >= ASYNC_PARTS;
-      if ((moved || dirty) && !(aside && (side!.pending || now < paintHold))) {
+      const aside = !!side && !moving && !interacting && !paintNow && batch.size >= ASYNC_PARTS;
+      if ((moved || dirty) && !(aside && (presented || side!.pending || now < paintHold))) {
         lastFrameAt = now;
         const s = S.current;
         if (s) {
