@@ -704,8 +704,8 @@ registerCommand({
   alias: ["Z"],
   group: "view",
   readonly: true,
-  desc: () => tr("pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k"),
-  usage: () => tr("zoom rozsah | zoom okno 0,0 100,100 | zoom střed 50,50 200"),
+  desc: () => tr("pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k, zpět (předchozí pohled)"),
+  usage: () => tr("zoom rozsah | zoom okno 0,0 100,100 | zoom střed 50,50 200 | zoom zpět"),
   line: (c, a) => {
     if (!a[0] || isW(a[0], "rozsah", "extents", "e", "vse", "all", "a", "grenzen", "alles")) c.session.zoom = { kind: "extents" };
     else if (isW(a[0], "okno", "window", "w", "fenster", "f")) {
@@ -717,8 +717,9 @@ registerCommand({
       const p = c.parsePoint(a[1] ?? "");
       if (!p) throw new Error(tr("zoom střed x,y výška"));
       c.session.zoom = { kind: "center", c: p, h: posNum(a[2] ?? "100", tr("výška")) };
-    } else if (isW(a[0], "meritko", "scale", "s", "faktor")) c.session.zoom = { kind: "scale", k: posNum(a[1], tr("měřítko")) };
-    else throw new Error(tr("zoom rozsah | okno x,y x,y | střed x,y výška | měřítko k"));
+    } else if (isW(a[0], "zpet", "predchozi", "previous", "p", "vorherig", "zuruck")) c.session.zoom = { kind: "previous" };
+    else if (isW(a[0], "meritko", "scale", "s", "faktor")) c.session.zoom = { kind: "scale", k: posNum(a[1], tr("měřítko")) };
+    else throw new Error(tr("zoom rozsah | okno x,y x,y | střed x,y výška | měřítko k | zpět"));
     c.log(tr("✓ pohled se upraví"));
   },
 });

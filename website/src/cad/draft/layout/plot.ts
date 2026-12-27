@@ -31,6 +31,8 @@ export type PlotItem =
   | { k: "fill"; cmds: PathCmd[]; color: RGB }
   /** text: počátek účaří, vektory os textu (X včetně šířkového faktoru, Y včetně sklonu) pro výšku verzálek 1 */
   | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
+  /** podložený obrázek (JPEG): levý dolní roh, vektory šířky a výšky v mm papíru, zesvětlení v % */
+  | { k: "img"; p: Vec2; u: Vec2; v: Vec2; src: string; fade: number }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
 export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string; /** U108: počet viditelných objektů modelu, které přesahují papír (oříznuté / vynechané) */ outside?: number };
@@ -240,7 +242,9 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
       ring.forEach((p, i) => cmds.push({ k: i ? "L" : "M", p: xfPt(fr.xf, p) }));
       cmds.push({ k: "Z" });
     }
-    if (cmds.length) c.out.push({ k: "fill", cmds, color });
+    if (cmds.length) c.out.push({ k: "fill", cmds, color: prim.mask ? [255, 255, 255] : color });
+  } else if (prim.k === "img") {
+    c.out.push({ k: "img", p: xfPt(fr.xf, prim.p), u: xfVec(fr.xf, prim.u), v: xfVec(fr.xf, prim.v), src: prim.src, fade: prim.fade });
   } else if (prim.k === "text") {
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];

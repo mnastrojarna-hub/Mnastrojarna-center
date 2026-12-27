@@ -3831,6 +3831,18 @@ export function CadApp() {
   freshNameRef.current = freshName;
   const newDoc = () => openDocInTab(newPartDoc(freshName(tr("Nový díl"))));
   const newDraft = () => openDocInTab(emptyDraftDoc(freshName(tr("Nový 2D výkres"))));
+  /** skica z 2D výkresu (DD27-10): do otevřeného dílu jako další prvky, jinak nový díl v nové záložce */
+  const partFromDraft = async (p: import("@/cad/draft/commands").DraftPart) => {
+    const { withFeatures } = await import("@/cad/draft/w27vykres2d/part-doc");
+    const t = p.into ? docTabsRef.current.find((x) => x.kind === "part" && x.hist.present.name === p.into) : undefined;
+    if (p.into && !t) return flash(tr("díl „{0}“ není otevřený", p.into));
+    if (t) {
+      activateTab(t.id);
+      commitWith((d) => withFeatures(d, p.name, p.features));
+    } else openDocInTab(withFeatures(null, p.name, p.features));
+    setTimeout(() => vp.current?.setView("iso"), 900);
+    flash(p.features.length > 1 ? tr("Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.") : tr("Skica z výkresu je ve stromu. Vyberte ji a dejte Vysunout nebo Rotovat."));
+  };
   /** `insert` = v sestavě vložit jako komponentu (Vložit díl / model, přetažení do sestavy; výchozí v sestavě), jinak otevřít v nové záložce;
    *  `asSketch` = DXF / DWG do 3D skice místo 2D výkresu */
   const openFile = async (file: File, opts: { insert?: boolean; asSketch?: boolean } = {}): Promise<void> => {
@@ -5975,7 +5987,7 @@ export function CadApp() {
 
         {isDraftDoc(doc) && !drawingOpen && (
           <>
-            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} models={() => engineRef.current?.ws.listDocs().map((x) => x.doc) ?? []} />
+            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} models={() => engineRef.current?.ws.listDocs().map((x) => x.doc) ?? []} onPart={(p) => void partFromDraft(p)} />
             {sharedBanner("fixed bottom-36 z-40")}
           </>
         )}
