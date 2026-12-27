@@ -141,6 +141,16 @@ export function editDistance(a: string, b: string): number {
 export function typoOf(word: string, words: Iterable<string>): string | null {
   const w = fold(word);
   if (w.length < 3 || /\d/.test(w)) return null;
+  // totéž slovo se ve skriptu opakuje na stovkách řádků (vlna 27: vzdálený server má na požadavek 2 s výpočtu)
+  if (!(words instanceof Set)) return nearest(w, words);
+  let c = typoCache.get(words);
+  if (!c || c.size !== words.size || c.hits.size > 2000) typoCache.set(words, (c = { size: words.size, hits: new Map() }));
+  let hit = c.hits.get(w);
+  if (hit === undefined) c.hits.set(w, (hit = nearest(w, words)));
+  return hit;
+}
+const typoCache = new WeakMap<Set<string>, { size: number; hits: Map<string, string | null> }>();
+function nearest(w: string, words: Iterable<string>): string | null {
   const lim = w.length >= 7 ? 2 : 1;
   const minKey = w.length === 3 ? 4 : 3; // „úhl“ → „úhel“, „axs“ → „axis“; tříznaková slova jen proti delším klíčům
   let best: string | null = null;

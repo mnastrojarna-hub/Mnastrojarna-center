@@ -204,6 +204,9 @@ const diag = (code: string, ...args: unknown[]) => void lineDiags?.push({ code, 
 
 /* ───────────────────────── pomocné ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** slova příkazů pro návrh opravy překlepu – jedna množina na běh modulu, ať drží mezipaměť `typoOf` */
+let synSet: Set<string> | null = null;
+const synWords = () => (synSet ??= new Set(Object.keys(SYN)));
 const isNum = (t: string) => /^[+-]?ø?(\d+[.,]?\d*|[.,]\d+)(mm|°)?$/i.test(t.replace(/^[øØ]/, ""));
 export const num = (t: string): number => {
   const m = /^[+-]?(\d+[.,]?\d*|[.,]\d+)/.exec(t.replace(/^[øØ]/, ""));
@@ -843,7 +846,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       // šablonovat "A" "B" / tažení "Profil" po "Dráha" = prvek loft / sweep (vlna 25, agent-loft.ts)
       {
-        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))));
+        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, synWords())));
         if (ls) line = ls;
       }
       // pole po křivce "Skica 1" 5 [rozteč P] [pevně] = prvek pattern kind=curve (vlna 25, agent-loft.ts)
@@ -1343,7 +1346,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         }
         default:
           {
-            const hint = typoOf(headTokens[0], Object.keys(SYN));
+            const hint = typoOf(headTokens[0], synWords());
             if (hint) throw new Error(tr("neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}", headTokens[0], hint, commandWords().join(", ")));
           }
           throw new Error(tr("neznámý příkaz „{0}“ – příkazy: {1}", headTokens[0], commandWords().join(", ")));
@@ -1357,7 +1360,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           const skip = new Set([...UNUSED_CHECK[cmd], ...(cmd === "hole" && hasPhrase(tokens, TO_BODY) ? TO_BODY.flat() : [])]);
           const left = tracked.unused().filter((w) => !skip.has(canon(w)) && !skip.has(fold(w)));
           // překlep klíčového slova (hlubka, kolm, roztc) = ✗ s radou, žádný tiše jiný výsledek (vlna 25, A18)
-          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))] as const).find(([, t]) => t);
+          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, synWords())] as const).find(([, t]) => t);
           if (typo) {
             ops.length = before;
             // eslint-disable-next-line no-unsafe-finally
