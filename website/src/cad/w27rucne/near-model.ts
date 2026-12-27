@@ -23,6 +23,6 @@ async function firstModel(src: FileSource): Promise<NearModel | null> {
   return part ?? (step ? { name: step.replace(/\.[^.]+$/, ""), file: step } : null);
 }
 
-export async function nearModel(host: Pick<EngineHost, "inputs" | "outModels">): Promise<NearModel | null> {
-  return (host.outModels ? await firstModel(host.outModels) : null) ?? (await firstModel(host.inputs));
+export async function nearModel(host: Partial<Pick<EngineHost, "inputs" | "outModels">>): Promise<NearModel | null> {
+  return (host.outModels ? await firstModel(host.outModels) : null) ?? (host.inputs ? await firstModel(host.inputs) : null);
 }

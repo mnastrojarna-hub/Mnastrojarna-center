@@ -1,0 +1,61 @@
+# vlna 27, MG27-10 až MG27-17
+  změněné pohledy: {0}	  changed views: {0}
+ – s varováním: {0}	 – with warnings: {0}
+ – Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})	 – ASSUMED: {0} instances have only an assumed density ({1})
+ – změněno: {0} (označeno na listu, výkres změny)	 – changed: {0} (marked on the sheet, drawing changes)
+ · hmotnost je Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})	 · the mass is ASSUMED: {0} instances have only an assumed density ({1})
+ · J patří zakázce {0} aktivního dokumentu (otevřený soubor ji nese), zakázka {1} začatá v tomto běhu platí pro dokumenty, které běh založí	 · J belongs to job {0} of the active document (carried by the opened file); job {1} started in this run applies to documents the run creates
+ · model stojí mimo běžící zakázku: vynech řádek zakázka začít a pokračuj v relaci zakázky (--resume <výstupní složka>/session.mncad-ws)	 · the model is outside the running job: drop the job start line and continue in the job session (--resume <output folder>/session.mncad-ws)
+– z předpokladů: hustota {0} dílů je jen předpokládaná	– assumed: the density of {0} parts is only assumed
+, změn {0}: {1}	, changes {0}: {1}
+· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly; přehled celku bez výkresů dílů (dispozice): výkres přehled ano	· no drawing: {0} → part drawings, then drawing attach parts; overview without part drawings (layout): drawing overview yes
+· účel listu nezadán (ručně kreslených příkazů {0})	· sheet purpose not set (commands drawn by hand: {0})
+· účel listu: {0}	· sheet purpose: {0}
+✓ účel listu zrušen	✓ sheet purpose cleared
+barvy v souboru: {0}	colours in the file: {0}
+díl „{0}“ obnoven: {1}	part “{0}” updated: {1}
+díly	parts
+Důvod	Reason
+ℹ výstupní složka patří zakázce {0}, která běží v pracovní složce {1} – běh k ní patří; pokračuj odtamtud (--resume {2}), jinou zakázku zakládej do jiné --out	ℹ the output folder belongs to job {0}, which runs in working folder {1} – this run is part of it; continue from there (--resume {2}), start another job with another --out
+jiné	other
+List není výkres modelu	The sheet is not a drawing of the model
+Není-li to výkres modelu, zapište proč: 2d účel skica|schéma|předloha|jiné "důvod" (vytiskne se na list a nahlásí se)	If this is not a drawing of the model, state why: 2d purpose sketch|schematic|reference|other "why" (printed on the sheet and reported)
+otevřít "{0}"	open "{0}"
+podsestava „{0}“ obnovena: {1}	subassembly “{0}” updated: {1}
+podsestava „{0}“: kopie upravené v sestavě zůstaly ({1}) – v její záložce sestava obnovit	subassembly “{0}”: copies edited in the assembly were kept ({1}) – run assembly refresh in its tab
+pohled {0}: {1} → {2}	view {0}: {1} → {2}
+pohled {0}: změněný obrys	view {0}: outline changed
+POZOR: barvy modelu soubor nenese	WARNING: the file does not carry the model colours
+proč list nevzniká z modelu	why the sheet is not made from the model
+přehled ano|ne	overview yes|no
+Přehledový list	Overview sheet
+PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů	OVERVIEW SHEET – does not replace part drawings
+přehledový list – pro výrobu dílů nestačí: bez výkresu {0} z {1} vyráběných dílů	overview sheet – not enough to make the parts: {0} of {1} manufactured parts have no drawing
+přehledový list – všechny vyráběné díly mají svůj výkres	overview sheet – all manufactured parts have their drawing
+přehledový list má jen sestava – výkres dílu musí být úplný	only an assembly has an overview sheet – a part drawing must be complete
+přehledový list sestavy (nenahrazuje výkresy dílů)	assembly overview sheet (does not replace part drawings)
+ručně kreslený 2D list bez vazby na model – {0}: {1}	2D sheet drawn by hand, not linked to a model – {0}: {1}
+schéma	schematic
+Skica, schéma nebo předloha: účel a důvod se vytisknou na okraj listu, aby ho nikdo nebral jako výrobní výkres.	Sketch, schematic or reference: the purpose and reason are printed at the sheet edge so nobody takes it for a production drawing.
+Součet je z předpokladů: {0} dílů má jen předpokládanou hustotu ({1}). Zadejte jim třídu materiálu, hustotu nebo hmotnost kusu.	The total is based on assumptions: {0} parts have only an assumed density ({1}). Set their material class, density or piece mass.
+STOP – výkres modelu udělá MNCAD z modelu: {1}. Ručně kreslený list modelu „{0}“ nemá na model vazbu a po změně zůstane starý. {2}	STOP – MNCAD makes the drawing from the model: {1}. A hand-drawn sheet of model “{0}” has no link to it and stays outdated after a change. {2}
+STOP – výkres udělá MNCAD z modelu: otevřít "soubor.mncad" · výkres auto (sestava: výkres auto přehled) · výkres export pdf. Tady je {0} ručních kreslicích příkazů bez modelu, předlohy a zakázky; model není? zakázka začít výkres "název". {1}	STOP – MNCAD makes the drawing from the model: open "file.mncad" · drawing auto (assembly: drawing auto overview) · drawing export pdf. There are {0} hand drawing commands here without a model, reference or job; no model? job start drawing "name". {1}
+Účel listu	Sheet purpose
+účel: 2d účel skica|schéma|předloha|jiné "proč list nejde udělat z modelu" (důvod aspoň {0} znaků)	purpose: 2d purpose sketch|schematic|reference|other "why the sheet cannot come from the model" (at least {0} characters)
+ukazuje celek a nečeká na výkresy dílů; v patičce listu to stojí	shows the whole and does not wait for part drawings; the sheet footer says so
+výkres ({0} listů{1})	drawing ({0} sheets{1})
+výkres auto	drawing auto
+výkres auto přehled	drawing auto overview
+výkres export pdf	drawing export pdf
+výrobní list sestavy	assembly production sheet
+výstup odmítnut – {0}	output refused – {0}
+záložka "{0}"	tab "{0}"
+Zapsat na list	Write to the sheet
+Zrušit účel listu	Clear sheet purpose
+ručně kreslený list, který není výkresem modelu (MG27-13): účel se vytiskne na okraj listu a nahlásí se; výkres dílu nebo sestavy dělá výkres auto	hand-drawn sheet that is not a drawing of a model (MG27-13): the purpose is printed at the sheet edge and reported; drawing auto makes part and assembly drawings
+#!dynamic – kódy a rady (engine/codes.ts, engine/code-advice.ts)
+výstup MNCADu upravený jiným nástrojem: {0} – otisk nesouhlasí, kontroly a původ pro něj neplatí	MNCAD output edited by another tool: {0} – the fingerprint does not match, checks and origin do not apply to it
+soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MNCADu (export step – nese i barvy dílů a ploch, výkres export …) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mncad report)	another tool changed the file after it was written: create it again with an MNCAD command (export step – it carries part and face colours, drawing export …) and delete the edited copy; report what the output lacks (mncad report)
+výkres dílu nebo sestavy dělá MNCAD z modelu: otevři model (otevřít "soubor.mncad" nebo záložka "název"), výkres auto – u sestavy výkres auto přehled – a výkres export pdf; nekresli ho po souřadnicích ani jiným nástrojem. Skicu, schéma nebo předlohu označ: 2d účel skica|schéma|předloha|jiné "důvod"	MNCAD makes part and assembly drawings from the model: open the model (open "file.mncad" or tab "name"), drawing auto – for an assembly drawing auto overview – and drawing export pdf; do not draw it by coordinates or with another tool. Mark a sketch, schematic or reference: 2d purpose sketch|schematic|reference|other "why"
+ručně kreslený list nemá vazbu na model: účel je na listu i v hlášení, uživateli to řekni; jde-li o výkres modelu, udělej ho z modelu (výkres auto)	a hand-drawn sheet has no link to a model: the purpose is on the sheet and in the report, tell the user; if it is a drawing of a model, make it from the model (drawing auto)
+přehledový list ukazuje celek; k výrobě dílů patří jejich výkresy: výkresy dílů, pak výkres připojit díly a výkres přehled ne	an overview sheet shows the whole; making the parts needs their drawings: part drawings, then drawing attach parts and drawing overview no

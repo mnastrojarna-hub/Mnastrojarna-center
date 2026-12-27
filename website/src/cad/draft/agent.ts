@@ -112,7 +112,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otevÅ
           if (newDoc) newDoc = cur;
           else changed = true;
         }
-        results.push({ cmd: "PURPOSE", input: line, ok: true, log: r.log, created: [], changed: [], deleted: [], data: { purpose: cur.draft.ext?.purpose ?? null } });
+        results.push({ cmd: "PURPOSE", input: line, ok: true, log: r.log, created: [], changed: [], deleted: [], data: { purpose: cur.draft?.ext?.purpose ?? null } });
       } catch (e) {
         log.push(`âœ— ${(e as Error).message}`);
         results.push({ cmd: "PURPOSE", input: line, ok: false, log: [], error: (e as Error).message, created: [], changed: [], deleted: [] });

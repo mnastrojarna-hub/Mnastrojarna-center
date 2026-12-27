@@ -1,0 +1,61 @@
+# vlna 27, MG27-10 až MG27-17
+  změněné pohledy: {0}	  geänderte Ansichten: {0}
+ – s varováním: {0}	 – mit Warnungen: {0}
+ – Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})	 – ANGENOMMEN: {0} Instanzen haben nur eine angenommene Dichte ({1})
+ – změněno: {0} (označeno na listu, výkres změny)	 – geändert: {0} (auf dem Blatt markiert, zeichnung modelländerungen)
+ · hmotnost je Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})	 · die Masse ist ANGENOMMEN: {0} Instanzen haben nur eine angenommene Dichte ({1})
+ · J patří zakázce {0} aktivního dokumentu (otevřený soubor ji nese), zakázka {1} začatá v tomto běhu platí pro dokumenty, které běh založí	 · J gehört zum Auftrag {0} des aktiven Dokuments (die geöffnete Datei trägt ihn); der in diesem Lauf begonnene Auftrag {1} gilt für Dokumente, die der Lauf anlegt
+ · model stojí mimo běžící zakázku: vynech řádek zakázka začít a pokračuj v relaci zakázky (--resume <výstupní složka>/session.mncad-ws)	 · das Modell steht außerhalb des laufenden Auftrags: Zeile auftrag beginnen weglassen und in der Auftragssitzung fortfahren (--resume <Ausgabeordner>/session.mncad-ws)
+– z předpokladů: hustota {0} dílů je jen předpokládaná	– angenommen: die Dichte von {0} Teilen ist nur angenommen
+, změn {0}: {1}	, Änderungen {0}: {1}
+· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly; přehled celku bez výkresů dílů (dispozice): výkres přehled ano	· ohne Zeichnung: {0} → teilezeichnungen, dann zeichnung anhängen teile; Übersicht ohne Teilezeichnungen (Anordnung): zeichnung übersicht ja
+· účel listu nezadán (ručně kreslených příkazů {0})	· Blattzweck nicht angegeben (von Hand gezeichnete Befehle: {0})
+· účel listu: {0}	· Blattzweck: {0}
+✓ účel listu zrušen	✓ Blattzweck entfernt
+barvy v souboru: {0}	Farben in der Datei: {0}
+díl „{0}“ obnoven: {1}	Teil „{0}“ aktualisiert: {1}
+díly	Teile
+Důvod	Grund
+ℹ výstupní složka patří zakázce {0}, která běží v pracovní složce {1} – běh k ní patří; pokračuj odtamtud (--resume {2}), jinou zakázku zakládej do jiné --out	ℹ der Ausgabeordner gehört zum Auftrag {0}, der im Arbeitsordner {1} läuft – dieser Lauf gehört dazu; dort fortfahren (--resume {2}), einen anderen Auftrag mit anderem --out beginnen
+jiné	anderes
+List není výkres modelu	Das Blatt ist keine Zeichnung des Modells
+Není-li to výkres modelu, zapište proč: 2d účel skica|schéma|předloha|jiné "důvod" (vytiskne se na list a nahlásí se)	Ist es keine Zeichnung des Modells, Grund angeben: 2d zweck skizze|schema|vorlage|andere "Grund" (wird auf das Blatt gedruckt und gemeldet)
+otevřít "{0}"	öffnen "{0}"
+podsestava „{0}“ obnovena: {1}	Unterbaugruppe „{0}“ aktualisiert: {1}
+podsestava „{0}“: kopie upravené v sestavě zůstaly ({1}) – v její záložce sestava obnovit	Unterbaugruppe „{0}“: in der Baugruppe geänderte Kopien blieben erhalten ({1}) – in ihrer Registerkarte baugruppe aktualisieren
+pohled {0}: {1} → {2}	Ansicht {0}: {1} → {2}
+pohled {0}: změněný obrys	Ansicht {0}: Kontur geändert
+POZOR: barvy modelu soubor nenese	ACHTUNG: die Datei enthält die Modellfarben nicht
+proč list nevzniká z modelu	warum das Blatt nicht aus dem Modell entsteht
+přehled ano|ne	übersicht ja|nein
+Přehledový list	Übersichtsblatt
+PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů	ÜBERSICHTSBLATT – ersetzt keine Teilezeichnungen
+přehledový list – pro výrobu dílů nestačí: bez výkresu {0} z {1} vyráběných dílů	Übersichtsblatt – reicht nicht zur Fertigung der Teile: {0} von {1} Fertigungsteilen ohne Zeichnung
+přehledový list – všechny vyráběné díly mají svůj výkres	Übersichtsblatt – alle Fertigungsteile haben ihre Zeichnung
+přehledový list má jen sestava – výkres dílu musí být úplný	ein Übersichtsblatt gibt es nur für Baugruppen – eine Teilezeichnung muss vollständig sein
+přehledový list sestavy (nenahrazuje výkresy dílů)	Übersichtsblatt der Baugruppe (ersetzt keine Teilezeichnungen)
+ručně kreslený 2D list bez vazby na model – {0}: {1}	von Hand gezeichnetes 2D-Blatt ohne Modellbezug – {0}: {1}
+schéma	Schema
+Skica, schéma nebo předloha: účel a důvod se vytisknou na okraj listu, aby ho nikdo nebral jako výrobní výkres.	Skizze, Schema oder Vorlage: Zweck und Grund werden am Blattrand gedruckt, damit es niemand für eine Fertigungszeichnung hält.
+Součet je z předpokladů: {0} dílů má jen předpokládanou hustotu ({1}). Zadejte jim třídu materiálu, hustotu nebo hmotnost kusu.	Die Summe beruht auf Annahmen: {0} Teile haben nur eine angenommene Dichte ({1}). Werkstoffklasse, Dichte oder Stückmasse angeben.
+STOP – výkres modelu udělá MNCAD z modelu: {1}. Ručně kreslený list modelu „{0}“ nemá na model vazbu a po změně zůstane starý. {2}	STOP – MNCAD erstellt die Zeichnung aus dem Modell: {1}. Ein von Hand gezeichnetes Blatt des Modells „{0}“ hat keinen Bezug dazu und bleibt nach einer Änderung alt. {2}
+STOP – výkres udělá MNCAD z modelu: otevřít "soubor.mncad" · výkres auto (sestava: výkres auto přehled) · výkres export pdf. Tady je {0} ručních kreslicích příkazů bez modelu, předlohy a zakázky; model není? zakázka začít výkres "název". {1}	STOP – MNCAD erstellt die Zeichnung aus dem Modell: öffnen "datei.mncad" · zeichnung auto (Baugruppe: zeichnung auto übersicht) · zeichnung export pdf. Hier sind {0} Zeichenbefehle von Hand ohne Modell, Vorlage und Auftrag; kein Modell? auftrag beginnen zeichnung "Name". {1}
+Účel listu	Blattzweck
+účel: 2d účel skica|schéma|předloha|jiné "proč list nejde udělat z modelu" (důvod aspoň {0} znaků)	Zweck: 2d zweck skizze|schema|vorlage|andere "warum das Blatt nicht aus dem Modell kommt" (mindestens {0} Zeichen)
+ukazuje celek a nečeká na výkresy dílů; v patičce listu to stojí	zeigt das Ganze und wartet nicht auf Teilezeichnungen; die Fußzeile sagt es
+výkres ({0} listů{1})	Zeichnung ({0} Blätter{1})
+výkres auto	zeichnung auto
+výkres auto přehled	zeichnung auto übersicht
+výkres export pdf	zeichnung export pdf
+výrobní list sestavy	Fertigungsblatt der Baugruppe
+výstup odmítnut – {0}	Ausgabe abgelehnt – {0}
+záložka "{0}"	registerkarte "{0}"
+Zapsat na list	Auf das Blatt schreiben
+Zrušit účel listu	Blattzweck entfernen
+ručně kreslený list, který není výkresem modelu (MG27-13): účel se vytiskne na okraj listu a nahlásí se; výkres dílu nebo sestavy dělá výkres auto	von Hand gezeichnetes Blatt, das keine Modellzeichnung ist (MG27-13): der Zweck wird am Blattrand gedruckt und gemeldet; Teile- und Baugruppenzeichnungen macht zeichnung auto
+#!dynamic – kódy a rady (engine/codes.ts, engine/code-advice.ts)
+výstup MNCADu upravený jiným nástrojem: {0} – otisk nesouhlasí, kontroly a původ pro něj neplatí	mit einem anderen Werkzeug geänderte MNCAD-Ausgabe: {0} – der Fingerabdruck stimmt nicht, Prüfungen und Herkunft gelten dafür nicht
+soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MNCADu (export step – nese i barvy dílů a ploch, výkres export …) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mncad report)	ein anderes Werkzeug hat die Datei nach dem Schreiben geändert: mit einem MNCAD-Befehl neu erstellen (export step – enthält auch Teile- und Flächenfarben, zeichnung export …) und die geänderte Kopie löschen; was der Ausgabe fehlt, melden (mncad report)
+výkres dílu nebo sestavy dělá MNCAD z modelu: otevři model (otevřít "soubor.mncad" nebo záložka "název"), výkres auto – u sestavy výkres auto přehled – a výkres export pdf; nekresli ho po souřadnicích ani jiným nástrojem. Skicu, schéma nebo předlohu označ: 2d účel skica|schéma|předloha|jiné "důvod"	Teile- und Baugruppenzeichnungen macht MNCAD aus dem Modell: Modell öffnen (öffnen "datei.mncad" oder registerkarte "Name"), zeichnung auto – bei Baugruppen zeichnung auto übersicht – und zeichnung export pdf; nicht nach Koordinaten oder mit einem anderen Werkzeug zeichnen. Skizze, Schema oder Vorlage kennzeichnen: 2d zweck skizze|schema|vorlage|andere "Grund"
+ručně kreslený list nemá vazbu na model: účel je na listu i v hlášení, uživateli to řekni; jde-li o výkres modelu, udělej ho z modelu (výkres auto)	ein von Hand gezeichnetes Blatt hat keinen Modellbezug: der Zweck steht auf dem Blatt und in der Meldung, dem Benutzer sagen; ist es eine Modellzeichnung, aus dem Modell erstellen (zeichnung auto)
+přehledový list ukazuje celek; k výrobě dílů patří jejich výkresy: výkresy dílů, pak výkres připojit díly a výkres přehled ne	ein Übersichtsblatt zeigt das Ganze; zur Fertigung gehören die Zeichnungen der Teile: teilezeichnungen, dann zeichnung anhängen teile und zeichnung übersicht nein

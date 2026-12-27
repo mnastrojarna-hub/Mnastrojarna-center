@@ -31,6 +31,7 @@ import {
   type PendingMate,
 } from "@/cad/mates";
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
+import { recolor } from "@/cad/asm-color";
 import { bomMass } from "@/cad/w26vykres/asm-mass";
 import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
@@ -1035,7 +1036,7 @@ export function AsmProps({
       )}
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Barva")}</span>
-        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange({ color: e.target.value })} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
+        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange(recolor(c, e.target.value))} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
       </label>
       {c.source.kind === "file" && (
         <label className="block">

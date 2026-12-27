@@ -1383,7 +1383,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (quoted) {
         line = quoted.restore(line);
         for (const op of ops.slice(opsBefore)) quoted.restoreOp(op);
-        for (const d of mine) d.args = d.args?.map(quoted.restore);
+        for (const d of mine) d.args = d.args?.map((x) => (typeof x === "string" ? quoted!.restore(x) : x));
       }
       // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
       if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
@@ -2153,6 +2153,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "kusovník [strukturovaně] [csv]", en: "bom", de: "stückliste", desc: tr("kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()") },
   { cmd: "rám formy [šířka délka] [deska-a N] [deska-b N] [upínací N] [opěrná N] [rozpěrky N] [šířka-rozpěrek N] [vyhazovací N] [kotevní N] [sloupky Ø] [dutina X Y H | bez dutiny] [materiál …]", en: "moldbase", de: "formaufbau", desc: tr("rám vstřikovací formy jako průvodce (výchozí 296 × 346 mm) – nová záložka se sestavou desek, vedení, šroubů a vyhazovačů") },
   { cmd: "záložky · záložka \"název\"|N · zavřít záložku [\"název\"|N]", en: "tabs, tab, close tab", de: "registerkarten, registerkarte, registerkarte schließen", desc: tr("otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()") },
+  { cmd: "2d účel [skica|schéma|předloha|jiné \"<důvod>\" | zrušit]", en: "2d purpose [sketch|schematic|reference|other \"<why>\" | clear]", de: "2d zweck [skizze|schema|vorlage|andere \"<Grund>\" | entfernen]", desc: tr("ručně kreslený list, který není výkresem modelu (MG27-13): účel se vytiskne na okraj listu a nahlásí se; výkres dílu nebo sestavy dělá výkres auto") },
   { cmd: "2d zdroj [\"<díl nebo sestava>\" | potvrdit | zrušit]", en: "2d source [\"<part or assembly>\" | confirm | clear]", de: "2d quelle [\"<Teil oder Baugruppe>\" | bestätigen | entfernen]", desc: tr("zdrojový model samostatného 2D listu (N20-10): list si pamatuje revizi modelu; po změně modelu 2d stav, tisk a export hlásí ⚠ draft.outdated s oběma revizemi, list se sám nemění; potvrdit = zkontrolováno podle nynějšího modelu") },
   { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()") },
   ...OUT_COMMANDS,
