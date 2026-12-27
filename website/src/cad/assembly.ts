@@ -438,12 +438,22 @@ export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   return { ...asm, components: next, ...(mates.length || asm.mates ? { mates } : {}) };
 }
 
+/**
+ * Dokument uvnitř sestavy: geometrie a údaje dílu bez zakázky (zadání, deník příkazů). Zakázku vede sestava; díl otevřený
+ * v téže relaci ji převzal taky a každý vložený šroub pak nesl další kopii celého zadání.
+ */
+export function embedded(doc: CadDoc, kind: "part" | "assembly"): CadDoc {
+  const { job: _job, ...rest } = doc as CadDoc & { job?: unknown };
+  const comps = kind === "assembly" ? rest.components?.map((c) => (c.source.kind !== "file" && "job" in c.source.doc ? { ...c, source: { ...c.source, doc: embedded(c.source.doc, c.source.kind === "asm" ? "assembly" : "part") } } : c)) : undefined;
+  return { ...rest, kind, ...(comps ? { components: comps } : {}) };
+}
+
 /** Vloží sestavu jako podsestavu (komponentu). */
 export function asmComponent(doc: CadDoc, placement: Partial<Placement> = {}, extra: Partial<AsmComponent> = {}): AsmComponent {
   return {
     id: uid(),
     name: doc.name,
-    source: { kind: "asm", doc: { ...doc, kind: "assembly" } },
+    source: { kind: "asm", doc: embedded(doc, "assembly") },
     placement: { position: placement.position ?? [0, 0, 0], rotation: placement.rotation ?? [0, 0, 0] },
     group: "Podsestavy",
     ...extra,
@@ -465,7 +475,7 @@ export function partComponent(doc: CadDoc, placement: Partial<Placement> = {}, e
   return {
     id: uid(),
     name: doc.name,
-    source: { kind: "part", doc: { ...doc, kind: "part" } },
+    source: { kind: "part", doc: embedded(doc, "part") },
     placement: { position: placement.position ?? [0, 0, 0], rotation: placement.rotation ?? [0, 0, 0] },
     ...extra,
   };

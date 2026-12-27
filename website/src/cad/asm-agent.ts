@@ -39,6 +39,7 @@ import {
   type FlatComponent,
   type HoleCyl,
   holePlan,
+  embedded,
 } from "./assembly";
 import { derivedData, derivedPartDoc, isDerived, refreshDerived } from "./derived-part";
 import {
@@ -437,7 +438,7 @@ export type ContextEditResult = {
  */
 export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: CadDoc, env: AsmEnv): Promise<ContextEditResult> {
   const sub = d.kind === "assembly";
-  const src: ComponentSource = sub ? { kind: "asm", doc: { ...d } } : { kind: "part", doc: { ...d, kind: "part" } };
+  const src: ComponentSource = sub ? { kind: "asm", doc: embedded(d, "assembly") } : { kind: "part", doc: embedded(d, "part") };
   let count = 0;
   const comps = (top.asm.components ?? []).map((c) => {
     if (c.source.kind === "file" || sourceKey(c.source) !== top.key) return c;

@@ -4,6 +4,7 @@
  * aby se obraz objevil hned a přibýval (sestava STEP 46 MB: první obraz za pár sekund, ne po minutách).
  */
 import { cadLocale, tr } from "@/cad/i18n";
+import { embedded } from "@/cad/assembly";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
@@ -55,7 +56,7 @@ export function asmImportOutcome(all: (BuildResult | undefined)[], p: PendingImp
 }
 
 /** Sestava jako podsestava (vložení sestavy STEP do otevřené sestavy). */
-export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(), name: doc.name, source: { kind: "asm", doc: { ...doc, kind: "assembly" } }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" });
+export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(), name: doc.name, source: { kind: "asm", doc: embedded(doc, "assembly") }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" });
 
 /** Komponenta ze souboru → díl s prvkem Import (přesné těleso k modelování v nové záložce). */
 export function fileComponentAsPart(c: AsmComponent): CadDoc | null {

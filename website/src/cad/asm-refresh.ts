@@ -13,7 +13,7 @@
  *
  * Čisté funkce; přečíslování ploch vazeb po obnově geometrie a přepočet vazeb dělá asm-agent.ts (`case "refresh"`).
  */
-import { hashPair, sourceKey } from "./assembly";
+import { embedded, hashPair, sourceKey } from "./assembly";
 import { docDataSig } from "./doc-outputs";
 import { tr } from "./i18n";
 import { massSig } from "./mass-model";
@@ -243,7 +243,7 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
       const tab = subTab(c, o.asmOf, partOf) ?? (o.named ? sameNameSub(c, o.asmOf) : null);
       const base = tab ? (JSON.parse(JSON.stringify(tab)) as CadDoc) : c.source.doc;
       const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, { ...o, named: false });
-      const next: AsmComponent = { ...c, source: { kind: "asm", doc: { ...inner.doc, kind: "assembly" } }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };
+      const next: AsmComponent = { ...c, source: { kind: "asm", doc: embedded(inner.doc, "assembly") }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };
       const changed = !!tab || inner.done.length > 0;
       done.push({ id: c.id, name: c.name, fields: changed ? ["geometry"] : [], local: tab && subLocal(c) ? ["geometry"] : [], geometry: sourceKey(c.source) !== sourceKey(next.source) });
       return changed ? next : c;
@@ -270,7 +270,7 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     if (fresh.props && !fresh.props.number) delete fresh.props.number;
     // číslo převzaté z dílu (GUI je při vložení kopíruje i na komponentu) se obnoví; jiné číslo = přepis v sestavě, zůstane
     const inherited = !c.number || c.number.trim() === (old.props?.number ?? "").trim();
-    const next: AsmComponent = { ...c, source: { kind: "part", doc: fresh }, origin: metaOrigin(c, part, !!o.metaOnly) };
+    const next: AsmComponent = { ...c, source: { kind: "part", doc: embedded(fresh, "part") }, origin: metaOrigin(c, part, !!o.metaOnly) };
     if (inherited) {
       if (c.number && part.props?.number?.trim()) next.number = part.props.number.trim();
       else delete next.number;
