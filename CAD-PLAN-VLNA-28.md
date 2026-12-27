@@ -164,3 +164,49 @@ Měří se první návrh, počet revizí a minuty konstruktéra. Bez tohohle mě
   nejdřív: veřejný repozitář jen pro hotový web a modul, soukromý pro zdrojové kódy, a menší brána.
 - **Noční opravy běží obden** (23:17), ne jen ve čtvrtek.
 - Zkoušky na skutečných zadáních (KV28-01, 02) až po dokončení rozdělaných věcí; zadání dodá majitel.
+
+## Trubky a jejich ohýbání (TR28, zadání majitele 27. 12. 2026)
+**Dnes je:** Tažení kružnicí podél dráhy, primitivum Trubka, trubky a jäkly mezi konstrukčními profily, závitové trubky,
+příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
+**Chybí:** trubka jako výrobní díl s ohyby, údaje pro ohýbačku, kontrola vyrobitelnosti, napojení trubek a trubkové trasy.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | |
+| TR28-02 | Údaje pro ohýbačku: tabulka **XYZ** (body) ↔ **LRA** (posuv, natočení, úhel) oběma směry, rozvinutá délka, přídavek na upnutí, odpružení a prodloužení podle materiálu nebo z vlastní zkoušky | XYZ → LRA → XYZ se vrátí na 0,001 mm; ručně spočtené příklady | |
+| TR28-03 | Kontrola vyrobitelnosti: nejmenší poloměr podle průměru, stěny a materiálu (D, s, R/D), rovný kus mezi ohyby pro čelist, ztenčení a ovalita, kolize trubky se sebou a s ohýbačkou, délka tyče | u každé chyby rada, úmyslně špatné případy se poznají; hodnoty mají uvedený zdroj | |
+| TR28-04 | Ohýbací nástroje: databáze firmy (segment, poloměr, čelist, trn), výběr z toho, co firma opravdu má; rolny pro zakružování velkých poloměrů a šroubovice | AI i člověk dostane jen vyrobitelné poloměry, jinak upozornění | |
+| TR28-05 | Konce a napojení: rovný a šikmý řez, **sedlový výřez** trubka–trubka (i mimo osu a pod úhlem) s rozvinem na papír 1:1 a DXF pro laser, rozšíření, zúžení, lem, drážka, zploštění, závit, víčko, díry skrz ohyb s polohou po ohnutí | rozvin 1:1 sedí na modelu; DXF projde zpětnou kontrolou | |
+| TR28-06 | Trasy: potrubí a hydraulika mezi přípojkami dílů v sestavě, kolena, T-kusy, redukce, šroubení, objímky; spád, vzdálenost od okolí, délky a kusovník | posun dílu trasu přepočítá; kolize se hlásí | |
+| TR28-07 | Trubkové rámy (zábradlí, konstrukce, nábytek): uzly, automatické výřezy podle pořadí, svary, nářezový plán z tyčí 6 m s prořezem | rám z příkladu: kusovník, nářez a svary souhlasí s modelem | |
+| TR28-08 | Výkres trubky: rozvinutá délka, tabulka ohybů, poloměry, úhly, osa, konce; izometrie potrubí | úplně okótováno podle automatické kontroly | |
+| TR28-09 | Načtení cizí trubky ze STEP: rozpoznat osu, průřez, ohyby a vypsat LRA | vlastní i cizí STEP; neurčitý tvar se přizná | |
+| TR28-10 | Příkazy cs/en/de, návod pro AI, MCP, průvodce s obrázky, ikony, ukázkový model | nezaujatý agent zvládne tři zadání napoprvé; klikací zkouška PC + telefon | |
+
+Pořadí: 01, 02, 03, 05, 08, 10, potom 04, 09, 06, 07. Ztenčení a odpružení jsou odhady: v protokolu tak označené, rozhoduje zkušební kus.
+
+## Normálie (NO28)
+Dnešní katalog má 13 skupin a tvary počítá z rozměrů. **Tak se bude rozšiřovat i dál.**
+- **Celý katalog MISUMI převzít nejde.** Podle úryvků z jejich podmínek (celý text web pro automat zamyká, před jednáním přečíst)
+  se data bez souhlasu nesmí kopírovat, upravovat ani předávat dalším. Rozsáhlý opis katalogu navíc naráží na ochranu databází v EU.
+- **Smí se:** vlastní tvary podle rozměrů norem ISO/DIN/ČSN (text normy se nekopíruje), pole pro objednací číslo a odkaz na výrobce,
+  soubor STEP, který si uživatel sám stáhne a vloží do **své** knihovny.
+- Otevřené knihovny: BOLTS (licence GPL 3) a FreeCAD Fasteners (LGPL 2.1) jen jako kontrola rozměrů, kód ani data nepřebírat.
+
+| Bod | Co | Hotovo, když |
+| --- | --- | --- |
+| NO28-01 | Inventura: co v katalogu chybí pro stroje, přípravky, střižné a ohýbací nástroje, formy, trubky; pořadí podle hlášení a používání | seznam po rodinách s normou a zdrojem rozměrů |
+| NO28-02 | Rodiny podle inventury: střižníky a střižnice, hledáčky, vodicí stojánky, pružiny nástrojů podle ISO 10243, dorazy, upínky, rychloupínky, polohovací čepy, madla, nohy, klouby, spojky, ložiskové domky, rozměrové řady hliníkových profilů, trubkové spojky | tvar i rozměry proti dvěma nezávislým zdrojům, tolerance, hmotnost, označení v kusovníku |
+| NO28-03 | **Moje normálie:** vlastní STEP s objednacím číslem, výrobcem, cenou a připojovacími body; po přihlášení u účtu firmy | soubor jedné firmy nikdy nevidí jiná |
+| NO28-04 | Oslovit výrobce o povolení (MISUMI, HASCO, Meusburger a další); texty i odeslání schválí majitel | písemný souhlas před zařazením jakýchkoli jejich dat |
+
+## Nasazení i se soukromým repozitářem (NS28)
+Repozitář zůstává veřejný. Web se má umět nasadit i potom, bez hesla a bez nového repozitáře:
+- Dnes si hosting stahuje balíky z veřejných Releases, u soukromého repozitáře by dostal 404.
+- **NS28-01:** GitHub Action pošle manifest a balíky (12 MB, po částech podle limitu hostingu) rovnou na `/nasazeni/`. Prokáže se krátkodobým podepsaným
+  dokladem GitHubu (OIDC, RS256); PHP ověří podpis proti klíčům GitHubu, vydavatele, příjemce, repozitář podle číselného ID, větev,
+  workflow a platnost. Otisky souborů, krokování a návrat zpět zůstávají stejné.
+- **NS28-02:** obě cesty vedle sebe, nová první, stahování jako záloha, dokud je repozitář veřejný. Zkouška na ostrém webu ještě
+  před přepnutím.
+- **NS28-03:** zkoušky útoků: cizí repozitář, jiná větev, prošlý doklad, změněný podpis, `alg: none`, změněný balík, opakované odeslání.
+- **NS28-04:** instalace modulu pro Claude Code z malého veřejného repozitáře nebo z webu a menší brána kvůli minutám.
