@@ -1,0 +1,6 @@
+# Vlna 27 – otvory v ohybu podle čáry, úleva ohybu v rozvinu
+Ohyb zastaven – {0}	Bend stopped – {0}
+otvor nebo zářez v ohýbaném pruhu se nepodařilo ohnout. Posuňte čáru ohybu nebo otvor, nebo ho udělejte až po ohybu.	the hole or notch in the bend zone could not be bent. Move the bend line or the hole, or make it after bending.
+otvor v ohýbaném pruhu nejde kolmo skrz celý plech (slepá díra, zahloubení, šikmá díra, sražení nebo zaoblení hrany). Posuňte čáru ohybu nebo otvor, nebo ho udělejte až po ohybu.	the opening in the bend zone does not go straight through the whole sheet (blind hole, countersink, slanted hole, chamfered or rounded edge). Move the bend line or the opening, or make it after bending.
+v ohýbaném pruhu je materiál mimo tloušťku plechu (příruba, prolis, nálitek). Posuňte čáru ohybu, nebo ten prvek přidejte až po ohybu.	there is material outside the sheet thickness in the bend zone (flange, embossing, boss). Move the bend line, or add that feature after the bend.
+úleva ohybu zasahuje v modelu i mimo rovnou plochu u ohybu (sousední ohyb nebo otvor). Zmenšete úlevu, nebo ji udělejte Rohovou úlevou.	in the model the bend relief also cuts outside the flat area next to the bend (a neighbouring bend or hole). Make the relief smaller, or use Corner relief.

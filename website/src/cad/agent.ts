@@ -66,7 +66,7 @@ import { stripLineComment } from "./agent-comment";
 import { newDocTail, type NewDocMode } from "./agent-runs";
 import type { RunApiOptions } from "./engine/run-protocol";
 import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference/parse";
-import { parseOpenLine, type OpenOp } from "./agent-open";
+import { openAsSketch, parseOpenLine, type OpenOp } from "./agent-open";
 import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
@@ -793,7 +793,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       const opened = parseOpenLine(line);
       if (opened) {
         endBlock();
-        ops.push({ k: "open", name: opened, line: no });
+        ops.push({ k: "open", name: opened, line: no, ...(openAsSketch(line) ? { as: "sketch" as const } : {}) });
         return;
       }
       // kontrola [díl "A"|sestava|vše] [díry] [polohy] · porovnat "ref.step" … (agent-check.ts) – null = jiný příkaz

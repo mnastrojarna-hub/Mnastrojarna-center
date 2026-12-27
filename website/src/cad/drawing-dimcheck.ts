@@ -9,12 +9,12 @@ import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
 import { nextViewLetter } from "./drawing-views-agent";
-import { agentToView, makeManualDim, OutOfViewError, patchAnn, viewToAgent } from "./drawing-marks";
+import { agentToView, makeManualDim, OutOfViewError, outsideFrame, patchAnn, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
-import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { checkSheet, cylSuggestions, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet, dimLabel } from "./drawing";
-import { centerCheck } from "./drawing-centers";
+import { arcEndDims, centerCheck } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
 import { clearDims, type ClearMove } from "./drawing-dims-clear";
 import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
@@ -587,7 +587,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       let ok: { ann: DrawingAnnotation; next: DrawingAnnotation[]; r2: DimCompleteResult; ours: boolean; dup?: DrawingAnnotation; xd?: DrawingAnnotation[] } | null = null;
       // R anuloidu (OPP1-20, OPP1-21): více kandidátů (anuloidy skupiny, pohledy, strany obrysu); kóta opřená o vrcholy pohledu
       // (TG2-VYK-48) – první, který jde nakreslit a kontrola ho přijme
-      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : [])]) {
+      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" && item.kind === "size" ? cylSuggestions(item, res.views) : [])]) {
         let ann: DrawingAnnotation;
         try {
           ann = suggestionAnn(res, o, item, t, n);
@@ -757,24 +757,51 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const kind = k === 0 ? "horizontal" : "vertical";
       const n = anns.filter((a) => a.type === "dim" && a.view === it.view && a.kind === kind && !a.auto).length;
       const c0 = chainN(anns);
-      for (const e of edges) {
-        const sug: DimSuggestion = { kind, view: it.view, p1: k === 0 ? [e, it.c[1]] : [it.c[0], e], p2: it.c };
-        let ann: DrawingAnnotation;
-        try {
-          ann = makeManualDim(res, o, sug, 10 + 7 * n).ann;
-        } catch {
-          continue;
+      const inside = it.c[0] >= v.x0 - 1e-6 && it.c[0] <= v.x0 + v.w + 1e-6 && it.c[1] >= -(v.y0 + v.h) - 1e-6 && it.c[1] <= -v.y0 + 1e-6;
+      /** kóty najednou: přijme se jen úbytek neurčených středů bez zhoršení úplnosti, duplicity, uzavřeného řetězce a kóty mimo papír */
+      const accept = (list: { ann: DrawingAnnotation; label: string; value: number }[], key: string): boolean => {
+        if (!list.length) return false;
+        const next = [...anns];
+        for (const { ann } of list) {
+          if (next.some((b) => sameLinDim(b, ann)) || dimSameMeaning(res.views, next, ann).some((b) => !isAuxDim(b)) || (!inside && outsideFrame(res, ann))) return false;
+          next.push(ann);
         }
-        if (anns.some((b) => sameLinDim(b, ann)) || dimSameMeaning(res.views, anns, ann).some((b) => !isAuxDim(b))) continue;
-        const next = [...anns, ann];
         const r2 = sheetDimCheck(doc, res, next, o);
-        if (!r2 || missingItems(r2).length > missingItems(r).length || r2.size.ok < r.size.ok || r2.pos.ok < r.pos.ok) continue;
-        if (centerCheck(res.views, next, o).ok <= cc.ok || chainN(next) > c0) continue;
+        if (!r2 || missingItems(r2).length > missingItems(r!).length || r2.size.ok < r!.size.ok || r2.pos.ok < r!.pos.ok) return false;
+        if (centerCheck(res.views, next, o).ok <= cc.ok || chainN(next) > c0) return false;
         anns = next;
         r = r2;
-        added.push({ item: { id: `center:${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${m}`, kind: "pos", status: "ok", label: tr("střed oblouku R{0} – poloha {1}", fmtR(it.r), k === 0 ? tr("vodorovně") : tr("svisle")), source: tr("středy oblouků"), dim: "lin", value: Math.abs(e - it.c[k]) }, ann });
-        break;
-      }
+        list.forEach((x, q) => added.push({ item: { id: `center:${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${key}${q || ""}`, kind: "pos", status: "ok", label: x.label, source: tr("středy oblouků"), dim: "lin", value: x.value }, ann: x.ann }));
+        return true;
+      };
+      const manual = (sug: DimSuggestion, off: number): DrawingAnnotation | null => {
+        try {
+          return makeManualDim(res, o, sug as Parameters<typeof makeManualDim>[2], off).ann;
+        } catch {
+          return null;
+        }
+      };
+      const byCenter = () =>
+        edges.some((e) => {
+          const ann = manual({ kind, view: it.view, p1: k === 0 ? [e, it.c[1]] : [it.c[0], e], p2: it.c }, 10 + 7 * n);
+          return !!ann && accept([{ ann, label: tr("střed oblouku R{0} – poloha {1}", fmtR(it.r), k === 0 ? tr("vodorovně") : tr("svisle")), value: Math.abs(e - it.c[k]) }], m);
+        });
+      // vlna 27: střed mimo obrys dílu – kótují se krajní body oblouku (s R dávají střed), ne vzdálenost do bodu mimo papír
+      const byEnds = () => {
+        const list: { ann: DrawingAnnotation; label: string; value: number }[] = [];
+        for (const [q, d] of arcEndDims(v, anns, it).entries()) {
+          const P = viewToAgent(d.p);
+          const own = (d.k === 0 ? [v.x0, v.x0 + v.w] : [-(v.y0 + v.h), -v.y0]).sort((a, b) => Math.abs(a - P[d.k]) - Math.abs(b - P[d.k]));
+          const kd = d.k === 0 ? "horizontal" : "vertical";
+          const n0 = anns.filter((a) => a.type === "dim" && a.view === it.view && a.kind === kd && !a.auto).length + q;
+          const ann = own.map((e) => manual({ kind: kd, view: it.view, p1: d.k === 0 ? [e, P[1]] : [P[0], e], p2: P }, 10 + 7 * n0)).find((a) => !!a && !anns.some((b) => sameLinDim(b, a)));
+          if (!ann) return false;
+          list.push({ ann, label: tr("konec oblouku R{0} – poloha {1}", fmtR(it.r), d.k === 0 ? tr("vodorovně") : tr("svisle")), value: Math.min(...own.map((e) => Math.abs(e - P[d.k]))) });
+        }
+        return accept(list, "e");
+      };
+      if (inside) void (byCenter() || byEnds());
+      else void (byEnds() || byCenter());
     }
   }
   // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem

@@ -96,7 +96,8 @@ střed detailu	detail center
 střed detailu {0} je mimo pohled {1} – rozsahy ukáže výkres stav	detail center {0} is outside the {1} view – drawing status shows the ranges
 text se umisťuje na list: výkres značka text "…" v x y (mm listu od levého dolního rohu)	text is placed on the sheet: drawing mark text "…" at x y (sheet mm from the lower left corner)
 umístit	place
-v bodě {0} je více kružnic (R {1}) – zadejte r	there are several circles at {0} (R {1}) – give r
+v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}	there are several circles at {0} (R {1}) – add the radius: {2}
+výkres kóta {0} pohled {1} střed {2} r {3}	drawing dim {0} view {1} center {2} r {3}
 v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}	the {0} view has no circle with center {1}{2} – circles: {3}
 volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty	drawing sheet options (active sheet – drawing sheet N; otherwise the first) and opening the drawing; new drawings use Smart dimensions
 Volby: {0}	Options: {0}

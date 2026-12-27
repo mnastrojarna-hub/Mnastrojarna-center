@@ -75,7 +75,7 @@ export const isEmptyDoc = (d: CadDoc) => !docHasContent(d);
  * chyba s důvodem (dřív u 2D výkresu zavádějící „model je prázdný“).
  */
 export function assertDrawable(d: CadDoc): void {
-  if (d.kind === "draft") throw new Error(tr("výkres export: „{0}“ je 2D výkres – exportuje se příkazem „2d export dxf“ nebo „2d export dwg“", d.name));
+  if (d.kind === "draft") throw new Error(tr("výkres export: „{0}“ je 2D výkres – exportuje se příkazem „2d export dxf“ nebo „2d export dwg“, PDF listu: „2d tisk pdf“", d.name));
   if (isEmptyDoc(d)) throw new Error(tr("Výkres: model je prázdný – nejdřív vymodelujte díl"));
 }
 

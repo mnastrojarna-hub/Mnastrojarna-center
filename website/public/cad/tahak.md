@@ -3,7 +3,7 @@
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Jeden skript, „Jinde:“ = příklady zvlášť.
+„Jinde:“ = příklady zvlášť.
 
 ## Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
@@ -35,10 +35,10 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → znovu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ## 2D výkres
-`2d nový "Profil"` · `2d čára 0,0 100,0` · `2d export dwg` (model: výkres auto)
+`2d nový "P"` · `2d čára 0,0 100,0` · `2d export dwg` (model: výkres auto)
 
 ## Kontrola proti předloze
-Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `kóta a2 doplní zákazník poloha` · `zadání doplnit "…"` · `předat` (= predani.txt) · `předat blokováno "…"` · `výkres výkresy 1`
+Jinde (--files): `otevřít "z.dwg"` · `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `kóta a2 doplní zákazník poloha` · `zadání doplnit "…"` · `předat` (= predani.txt) · `předat blokováno "…"` · `výkres výkresy 1`
 
 ## Přísný režim a nápověda
 `přísně` (⚠ = STOP) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt` · `nahlásit "…"` (✗ ⚠ hlásí MNCAD)

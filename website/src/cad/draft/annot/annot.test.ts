@@ -164,7 +164,7 @@ describe("kóty – hodnoty a text podle stylu", () => {
     ok("kóta-lineární 0,0 40,0 20,-10");
     expect(dimText(last<DDimension>())).toBe("40±0,10");
     ok("kótovací-styl upravit Tol dimtm 0.2");
-    expect(dimGeom(last<DDimension>(), kc()).text).toContain("\\S+0,10^-0,20;");
+    expect(dimGeom(last<DDimension>(), kc()).text).toContain("\\S+0,10^−0,20;");
     ok("kótovací-styl upravit Tol dimtol 0 dimlim 1");
     expect(mtextPlain(dimGeom(last<DDimension>(), kc()).text).join("")).toBe("40,10 39,80");
   });

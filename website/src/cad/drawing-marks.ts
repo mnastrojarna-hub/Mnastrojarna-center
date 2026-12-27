@@ -515,7 +515,7 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     if (r === undefined) {
       const all = [...new Map(ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc").map((e) => [`${e.c[0].toFixed(2)},${e.c[1].toFixed(2)},${e.r.toFixed(2)}`, e])).values()].slice(0, 12);
       const list = all.map((e) => `${tr("střed")} ${fmtP(viewToAgent(e.c))} R${fmtN(e.r)}`).join(", ") || "—";
-      throw new Error(radii.length > 1 && dim.r === undefined ? tr("v bodě {0} je více kružnic (R {1}) – zadejte r", fmtP(dim.c), radii.map(fmtN).join(", ")) : tr("v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}", name, fmtP(dim.c), dim.r !== undefined ? ` R${fmtN(dim.r)}` : "", list));
+      throw new Error(radii.length > 1 && dim.r === undefined ? tr("v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}", fmtP(dim.c), radii.map(fmtN).join(", "), radii.map((x) => tr("výkres kóta {0} pohled {1} střed {2} r {3}", dim.kind === "radius" ? tr("poloměr") : tr("průměr"), name, `${fmtN(dim.c[0])} ${fmtN(dim.c[1])}`, fmtN(x))).join(" · ")) : tr("v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}", name, fmtP(dim.c), dim.r !== undefined ? ` R${fmtN(dim.r)}` : "", list));
     }
     const exact = arcs.find((e) => Math.abs(e.r - r!) < 1e-3)!;
     ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...extra };

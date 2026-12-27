@@ -328,7 +328,7 @@ export default {
     when: "Kastenränder, Winkel, Halter, Lasche – die häufigste Biegung.",
     select: "Gerade Konturkanten des Blechs (Filter Kante) – oder im Formular anklicken.",
     steps: ["Kante wählen und auf Kantenlasche klicken.", "Laschenlänge, Biegewinkel und Innenradius eingeben (0 = aus dem Blech).", "Materiallage wählen, ggf. Zur Gegenseite biegen; OK."],
-    note: "Der Biegefreistich schneidet an beiden Kantenenden ein, in beiden Materiallagen; Freistichtiefe 0 = Blechdicke.",
+    note: "Der Biegefreistich schneidet an beiden Kantenenden ein, auch in Abwicklung, DXF und Zeichnung; Freistichtiefe 0 = Blechdicke.",
   },
   "sheet.hem": {
     what: "Faltet die Blechkante um 180° – offener oder geschlossener Falz.",
@@ -343,7 +343,7 @@ export default {
     select: "Skizze mit einer Linie auf der oberen oder unteren Blechfläche (letzte vorgewählt).",
     steps: ["Biegelinie in einer Skizze auf der Blechfläche zeichnen.", "Auf Biegung an Linie klicken, Biegewinkel und Innenradius eingeben.", "Gebogene Seite und Biegerichtung wählen, mit OK bestätigen."],
     cmd: "element sheet.bend sketchId=$last angle=90",
-    note: "Die Linie muss auf der Blechfläche liegen und durch das Material gehen.",
+    note: "Die Linie liegt auf dem Blech und geht durch Material. Durchgangsbohrungen biegen sich mit; Sacklöcher erst nach dem Biegen bohren.",
   },
 
   // ── Blech › Abwicklung ──
@@ -352,7 +352,7 @@ export default {
     when: "Zuschnitt prüfen, Maße für den Laser, Grundlage für die Zeichnung der Abwicklung.",
     steps: ["Auf Abwickeln klicken – das Feature kommt ans Ende der Historie.", "Die gebogene Form kehrt zurück, wenn das Feature Abwickeln unterdrückt wird."],
     cmd: "element sheet.unfold",
-    note: "Öffnungen aus Bohrung oder Extrudieren liegen richtig. Was nicht abwickelbar ist (Sackloch, schräge Bohrung), stoppt die Abwicklung. Biegefreistiche werden nur gemeldet.",
+    note: "Öffnungen aus Bohrung oder Extrudieren liegen richtig. Was nicht abwickelbar ist (Sackloch, schräge Bohrung), stoppt die Abwicklung. Biegefreistiche erscheinen als Einschnitte.",
   },
   "sheet.dxf": {
     what: "Speichert die Abwicklung als DXF: Kontur, Öffnungen, Biegelinien und Biegetabelle.",

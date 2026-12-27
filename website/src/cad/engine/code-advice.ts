@@ -169,7 +169,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "clash.touch": A(INFO, "check"),
   "clash.work": A(INFO, "check"),
   "clash.clearance": A("vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu", "motion"),
-  "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) a spusť znovu", "motion"),
+  "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) nebo dopočítej (pohyb pokračovat); dvojici v dotyku potvrdí jen vůle v modelu nebo vlastní posouzení", "motion"),
   "clash.guide": A(INFO, "motion"),
   "clash.discrete": A(INFO, "motion"),
   "clash.stale": A("výpis kolizí je starý: spusť kolize znovu", "check"),

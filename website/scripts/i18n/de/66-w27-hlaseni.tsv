@@ -1,0 +1,25 @@
+ – číslo výkresu a revize se doplní, až je bude mít razítko listu	 – Zeichnungsnummer und Revision werden ergänzt, sobald sie im Schriftfeld des Blatts stehen
+„{0}“ platí pro celý výkres a patří do razítka ({1}): upravit-atributy <razítko> …	„{0}“ gilt für die ganze Zeichnung und gehört ins Schriftfeld ({1}): attedit <Schriftfeld> …
+✓ kontrolní tabulka: {0} měr, {1}{2}	✓ Prüftabelle: {0} Maße, {1}{2}
+✓ technické podmínky: {0}, {1}	✓ technische Bedingungen: {0}, {1}
+Čísla řádků, sloupce Naměřeno a Vyhovuje, číslo výkresu a revizi doplní program. Měřidlo je nepovinné.	Zeilennummern, die Spalten Istmaß und i. O., Zeichnungsnummer und Revision ergänzt das Programm. Das Messmittel ist optional.
+Druh tabulky	Tabellenart
+konec oblouku R{0} – poloha {1}	Ende des Bogens R{0} – Position {1}
+Kontrolní míry oddělené svislou čárou |, za středníkem měřidlo	Prüfmaße durch senkrechten Strich | getrennt, Messmittel nach dem Semikolon
+Kontrolní tabulka	Prüftabelle
+Měřidlo	Messmittel
+očíslovaná tabulka technických podmínek 2D výkresu (vyvážení, NDT, měření, protokoly); do limitu poznámek se nepočítá	nummerierte Tabelle der technischen Bedingungen einer 2D-Zeichnung (Auswuchten, ZfP, Messen, Protokolle); zählt nicht zum Notizlimit
+podmínka: samostatný 2D výkres nemá model – očíslovaná tabulka podmínek: 2d podmínky "Vyvážit G2,5;protokol|NDT 100 % ploch" 20,280	Bedingung: eine eigenständige 2D-Zeichnung hat kein Modell – nummerierte Tabelle der Bedingungen: 2d vorschriften "Auswuchten G2,5;Protokoll|ZfP 100 % der Flächen" 20,280
+Podmínky oddělené svislou čárou |, za středníkem způsob kontroly	Bedingungen durch senkrechten Strich | getrennt, Prüfart nach dem Semikolon
+Pořadová čísla doplní program. Kontrola je nepovinná.	Die Positionsnummern ergänzt das Programm. Die Prüfung ist optional.
+tabulka kontrolních měr s prázdnými sloupci Naměřeno a Vyhovuje; nadpis nese číslo výkresu a revizi z razítka	Tabelle der Prüfmaße mit leeren Spalten Istmaß und i. O.; die Überschrift trägt Zeichnungsnummer und Revision aus dem Schriftfeld
+Vyhovuje	i. O.
+kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvné měřítko" 20,150	prüftabelle "Ø20 h6;Messschraube|30 ±0,1;Messschieber" 20,150
+podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280	vorschriften "Auswuchten G2,5;Auswuchtprotokoll|ZfP 100 % der Flächen;Zeugnis" 20,280
+podmínky: nejvýš {0}	Bedingungen: höchstens {0}
+; {0} se po sobě pohybují v dotyku ({1}) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice	; {0} gleiten in Berührung ({1}) – mehr Schritte bestätigen es nicht, es hilft ein echtes Spiel im Modell (Bohrung größer als Bolzen) oder die eigene Beurteilung des Paars
+díly	Teile
+dvojice	Paare
+kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	Kollisionen zwischen den Stellungen in {0} Abschnitten nicht bestätigt (ab Schritt {1}) – dort nur in den Stellungen
+kontrola tabulky CSV: soubor přečtený zpět nesouhlasí – chybí řádků {0}, řádků s jiným počtem sloupců {1}	CSV-Tabellenprüfung: Die zurückgelesene Datei stimmt nicht überein – fehlende Zeilen {0}, Zeilen mit anderer Spaltenzahl {1}
+kontrola tabulky CSV: soubor přečten zpět – řádků {0} z {1}, sloupců {2}	CSV-Tabellenprüfung: Datei zurückgelesen – Zeilen {0} von {1}, Spalten {2}

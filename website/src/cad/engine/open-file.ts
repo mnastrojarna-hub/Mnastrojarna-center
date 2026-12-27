@@ -2,7 +2,7 @@
  * Dokument ze vstupního souboru hostitele (CAD-HEADLESS-NAVRH.md kap. 2.5 „Předání dokumentů“): `otevřít "…"`, CLI `--open`,
  * HTTP `open`. Čte se přes `host.inputs` (FileSource); .mncad / .json = dokument (`internBlobs`), STEP / BREP / síťové
  * formáty přes `prepareImport` – sestava STEP se rozdělí na díly jádrem hostitele (`kernel.stepSplit`, ne přes klienta
- * prohlížeče), DXF jako skica. Výsledek je dokument pro novou záložku.
+ * prohlížeče), DWG a DXF jako 2D výkres (skica jen na výslovné přání, `as: "sketch"`). Výsledek je dokument pro novou záložku.
  */
 import { paintDoc } from "../asm-color";
 import { internBlobs } from "../blobs";
@@ -21,8 +21,16 @@ import { stripModelRev } from "./project-json";
 const isDocJson = (v: unknown): v is CadDoc => !!v && typeof v === "object" && typeof (v as CadDoc).name === "string" && Array.isArray((v as CadDoc).features);
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** DWG → DXF pro skicu (stejný převod jako `importFile` se sketch v okně) */
+async function dwgToDxf(name: string, data: Uint8Array): Promise<Uint8Array> {
+  const { draftImport, draftExport } = await import("../draft/io");
+  const r = await draftImport(name, data, { worker: false });
+  const x = await draftExport(r.model, "dxf", { name: "skica" });
+  return x.data;
+}
+
 /** Přečte `name` ze vstupů hostitele a vrátí dokument. Chybějící soubor = `MissingInputError` (✗ `file.missing`). */
-export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, name: string): Promise<OpenedDoc> {
+export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, name: string, as?: "sketch"): Promise<OpenedDoc> {
   // vlna 26 (M26-01 doplněk): sdílený odkaz / kód, nebo obrázek s QR kódem odkazu (w26gui/open-share.ts)
   const sh = await import("../w26gui/open-share");
   const shared = async (link: string, file: string): Promise<OpenedDoc> => {
@@ -66,6 +74,19 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
     // open) nese text, který agent v tomto běhu nevytvořil – původ „loaded“ (vlna 23, D1: ⚠, ne ✗; co agent změní, je jeho),
     // ať JSON tvrdí cokoli („by":"user" v souboru nekoupí víc než ⚠)
     return { doc: stampAgentNotes(internBlobs(stripModelRev(raw)), "loaded"), file: f.name };
+  }
+  if (as === "sketch" && ext !== "dxf" && ext !== "dwg") throw new Error(tr("„{0}“: jako skicu jde otevřít jen DXF nebo DWG", f.name));
+  if (ext === "dxf" || ext === "dwg") {
+    if (as === "sketch") {
+      if (ext === "dwg") f = { ...f, name: f.name.replace(/\.dwg$/i, ".dxf"), data: await dwgToDxf(f.name, f.data) };
+    } else {
+      const { draftImport } = await import("../draft/io");
+      const { emptyDraftDoc, normalizeDraftDoc } = await import("../draft/doc");
+      const r = await draftImport(f.name, f.data, { worker: false });
+      const doc = normalizeDraftDoc({ ...emptyDraftDoc(base), draft: r.model });
+      const hint = ext === "dxf" ? ` ${tr("Obrys do dílu: otevřít \"{0}\" jako skicu.", f.name)}` : "";
+      return { doc, file: f.name, note: `${r.note}${hint}` };
+    }
   }
   const file = new File([f.data as BlobPart], f.name.replace(/^.*[\\/]/, ""));
   const res = await prepareImportWith(file, (bytes, fileName) => host.kernel.stepSplit(bytes, fileName));

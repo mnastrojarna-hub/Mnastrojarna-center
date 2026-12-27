@@ -47,6 +47,7 @@ import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card
 import { PdfWin } from "./w27vykres2d/pdf-win";
 import { dismissDone, openDraftFile } from "./ui-io";
 import { tableOf } from "@/cad/draft/w27vykres2d/table";
+import { DimTolWin } from "./w27vykres2d/dimtol-win";
 import { TableWin } from "./w27vykres2d/table-win";
 import { CountCard } from "./w27vykres2d/count-card";
 import { withGroups } from "@/cad/draft/w27vykres2d/cmd-pick";
@@ -123,7 +124,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   // ostatní otevřené výkresy pro porovnání
   useEffect(() => setDraftDocs(models ?? null), [models]);
   const card = useRef<HTMLDivElement>(null);
-  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | { k: "sketch" } | { k: "table"; id?: string } | null>(null);
+  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | { k: "sketch" } | { k: "table"; id?: string } | { k: "dimtol" } | null>(null);
   const [preview, setPreview] = useState<DraftModel | null>(null);
   const [nav, setNavState] = useState<DraftNav>(null);
   const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
@@ -686,11 +687,14 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   useEffect(() => {
     if (fitTick) canvas.current?.zoomExtents();
   }, [fitTick]);
-  const openWin = (w: "scale" | "pdf" | "convert" | "sketch" | "table", to?: "dxf" | "dwg" | "pdf", id?: string) => {
+  const openWin = (w: "scale" | "pdf" | "convert" | "sketch" | "table" | "dimtol", to?: "dxf" | "dwg" | "pdf", id?: string) => {
     cancelRun();
     setMeasured(null);
     setPreview(null);
-    if (w === "scale") {
+    if (w === "dimtol") {
+      if (id) setSelection(session, [id]);
+      setWin({ k: "dimtol" });
+    } else if (w === "scale") {
       setWin({ k: "scale", ref: null });
       startCommand("SCALEFIX", ["_window"]);
     } else {
@@ -995,11 +999,29 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               key={win.id ?? "new"}
               rows={win.id ? tableOf(model0, win.id) : null}
               onClose={closeWin}
-              onApply={(text) => {
+              onApply={(text, kind) => {
                 const id = win.id;
                 setWin(null);
                 if (id) void runLine(`TABLEDIT ${id} "${text}"`);
-                else startCommand("TABLE", [text]);
+                else startCommand(kind === "conditions" ? "CONDTABLE" : kind === "inspection" ? "CHECKTABLE" : "TABLE", [text]);
+              }}
+            />
+          )}
+          {win?.k === "dimtol" && (
+            <DimTolWin
+              model={model}
+              list={list}
+              sel={session.sel}
+              onClose={closeWin}
+              onText={(id) => {
+                closeWin();
+                UI_EXTS.find((x) => x.id === "annot")?.dblclick?.(api, id);
+              }}
+              onApply={async (ids, value) => {
+                // příkaz v okně programu bere kóty z výběru
+                setSelection(session, ids);
+                const r = await runLine(`DIMTOL "${value}"`);
+                return r.ok ? null : (r.error ?? "");
               }}
             />
           )}

@@ -38,4 +38,13 @@ describe("Q26-07 otevřené body dílů v předání sestavy", () => {
     const late = texts(await runReal(['nový díl "Lišta"', "kvádr 60 20 10", 'nová sestava "Celek"', 'vložit "Lišta"', 'zakázka začít model "Celek"', "zakázka ověřit"].join("\n"), {}, new MemoryWorkspace())).join("\n");
     expect(late).toMatch(/deník neobsahuje vložení dílů/);
   }, 120_000);
+  it("výkres a kusovník sestavy nejsou HOTOVO, dokud čeká díl (vlna 27)", async () => {
+    const lines = (mat: string) => ['nový díl "Lišta"', "kvádr 60 20 10", mat, 'výkres razítko číslo="L-1"', "výkres A4 pohledy přední,horní", "výkres dokótovat", 'nová sestava "Celek"', 'vložit "Lišta" ukotvit', "výkres A4 pohledy přední,horní kusovník ano pozice ano", "výkres export pdf", "výkres export csv", "výkres ověřit výstup pdf"].join("\n");
+    const states = (r: Awaited<ReturnType<typeof runReal>>) => r.entries.filter((x) => /^drawing\.output-(ready|confirm|working)$/.test(x.code ?? "")).map((x) => x.code);
+    const open = await runReal(lines("materiál ?"), {}, new MemoryWorkspace());
+    expect(new Set(states(open)), texts(open).join("\n")).toEqual(new Set(["drawing.output-confirm"]));
+    expect(texts(open).join("\n")).toMatch(/K POTVRZENÍ.*\[díl „Lišta“\]/);
+    const done = await runReal(lines("materiál S235"), {}, new MemoryWorkspace());
+    expect(new Set(states(done)), texts(done).join("\n")).toEqual(new Set(["drawing.output-ready"]));
+  }, 240_000);
 });

@@ -100,6 +100,10 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
       if (w) out.push(withdrawnTraceText(s.name, w, id));
     }
   }
+  // vlna 27: materiál „?“ (R23) – výkres s otazníkem v razítku není HOTOVO pro výrobu ani mimo příkaz předat
+  if (doc.materialName?.trim() === "?") out.push(...(await import("./w25pravda18/run-warn")).stateWarnOpen(doc, out));
+  // vlna 27: list, PDF a kusovník sestavy nejsou HOTOVO, dokud čeká některý její díl (dřív to řekl až příkaz předat)
+  if (doc.kind === "assembly") out.push(...(await (await import("./w26pohyb/part-open")).partOpenPoints(doc, deep?.extras?.partOf, { state: false })));
   // R23 (vlna 25): kóty k potvrzení zákazníkem (odhad / dodá zákazník) – K POTVRZENÍ, nikdy HOTOVO (cad/dim-source.ts)
   out.push(...(await import("./dim-source")).dimSourceOpenPoints(doc));
   out.push(...(await import("./w26vykres/proposals")).proposalPoints(doc)); // vlna 26 (V26-05, V26-06)

@@ -244,10 +244,10 @@ export default {
     note: "Ketten unten und links, Gesamtmaße und Bohrungen mit Anzahl. Überflüssiges löschen.",
   },
   "draft/dimTol": {
-    what: "Ergänzt ein Maß um die Toleranz: ±0,1, +0,2 -0,1, beide plus, beide minus oder H7.",
+    what: "Toleranz am Maß: ±, Abmaße mit beliebigen Vorzeichen, Passung H7 oder Grenzmaße.",
     when: "Das Maß muss genauer sein als die anderen.",
-    steps: ["Maß anklicken, auch mehrere.", "Toleranz wählen oder eingeben."],
-    note: "Bei H7 zeigt das Programm auch die Abmaße in Millimetern. Das Wort ohne entfernt sie.",
+    steps: ["Maß anklicken, auch mehrere.", "Im Fenster Art und Vorzeichen wählen, Wert eingeben."],
+    note: "Ein Doppelklick auf das Maß öffnet das Fenster ebenfalls. Geht auch bei Maßen aus einer geöffneten DXF- oder DWG-Datei.",
   },
   "draft/dimSpace": {
     what: "Bringt übereinander liegende Maße auf gleichen Abstand.",
@@ -260,7 +260,7 @@ export default {
     when: "Liste von Bohrungen, Teilen, Material oder Maßvarianten.",
     steps: ["Zellen ausfüllen oder aus Excel einfügen.", "In Zeichnung platzieren und dann die Stelle anklicken."],
     cmd: 'tabulka "Poz;Ks|1;4" 150,80',
-    note: "Doppelklick öffnet die Tabelle wieder. In DXF und DWG sieht sie jedes Programm.",
+    note: "Oben im Fenster gibt es auch Technische Bedingungen und Prüftabelle. Doppelklick öffnet die Tabelle wieder. In DXF und DWG sieht sie jedes Programm.",
   },
   "draft/balloon2d": {
     what: "Teilenummer im Kreis mit Hinweis auf das Teil.",

@@ -73,6 +73,8 @@ export type DimReq = {
    * celkový rozměr napříč osou obalového Ø (vlna 24, kolo 6 – vd1): splněn kótou toho Ø (rozměr jednou)
    */
   coax?: string;
+  /** poloha středu kružnice skici (vysunutý otvor / nálitek) – souřadnice na ose obalového Ø je dána souměrností jako u díry (vlna 27) */
+  round?: boolean;
   /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
   ctc?: [number, number];
   /**
@@ -846,7 +848,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
             for (const k of axes) {
               if (!interior(bbox, k, p[k] - e.r, p[k] + e.r)) continue;
               const pcd = ring && ka !== undefined ? pcdFor(ring, p, k, ka) : null;
-              addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", `${f.name} Ø${fmt(2 * e.r)}`, AXN[k], fmt(p[k])), source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p, ...(pcd && ka !== undefined ? { pcd, hole: { ka, r: e.r, lo: bbox ? bbox[0][ka] : -Infinity, hi: bbox ? bbox[1][ka] : Infinity } } : {}) });
+              addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", `${f.name} Ø${fmt(2 * e.r)}`, AXN[k], fmt(p[k])), source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p, round: true, ...(pcd && ka !== undefined ? { pcd, hole: { ka, r: e.r, lo: bbox ? bbox[0][ka] : -Infinity, hi: bbox ? bbox[1][ka] : Infinity } } : {}) });
             }
           } else if (e.type === "rect" || e.type === "slot") {
             const p = sketchPt(sk.plane, e.cx, e.cy)!;
@@ -949,6 +951,14 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
     const ax = g.dir ? axisOf(g.dir) : null;
     return ax ? g.centers.map((c) => ({ c, r, ka: ax.k })) : [];
   });
+  // vlna 27 (Q26-01, zbytek): vstupy šikmých děr na téže osové čáře jsou řada jako kolmé díry – dřív kontrola chtěla druhou kótu
+  // „25“ a dokótovat ji odmítlo jako duplicitní (list agenta ✗)
+  const skewAt = new Set<string>();
+  for (const q of c.reqs) {
+    if (!q.skew || !q.hole || !q.point || skewAt.has(q.point.join())) continue;
+    skewAt.add(q.point.join());
+    allHoles.push({ c: q.point, r: q.hole.r, ka: q.hole.ka });
+  }
   for (const q of c.reqs) {
     const h = q.hole;
     if (!h || q.axis === undefined || !q.point) continue;
@@ -1767,6 +1777,12 @@ function visibleBoxReqs(doc: CadDoc, reqs: DimReq[], g: PartGeom, cutBox: Set<st
     const lo = f.size.map((s, k) => (f.centered ? f.position[k] - s / 2 : f.position[k])) as Vec3;
     const hi = lo.map((x, k) => x + f.size[k]) as Vec3;
     for (const k of [0, 1, 2] as const) {
+      // vlna 27: čelo základního kvádru pozdější úběr celé odebral (těleso je kratší než kvádr) – rozměr polotovaru na dílu není,
+      // kótuje se skutečný celkový rozměr („500 – bod je mimo pohled“ u desky, které oblouk ubral celý bok)
+      if (lo[k] < g.bbox[0][k] - 0.01 || hi[k] > g.bbox[1][k] + 0.01) {
+        drop.add(`box:${f.id}:${k}`);
+        continue;
+      }
       const vs = visibleBoxSpan(g, lo, hi, k);
       const q = vs && reqs.find((x) => x.id === `box:${f.id}:${k}`);
       if (!vs || !q) continue;
@@ -1897,6 +1913,39 @@ function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec
 }
 
 /** Návrh kóty pro chybějící položku: poloha od hrany dílu / základny, velikost mezi hranami prvku, průměr díry. null = nejde. */
+/**
+ * Další návrhy Ø / R válcové plochy (vlna 27): první návrh (`suggestDim`) vede přes obě površky v jednom podélném pohledu – když
+ * jednu z nich odebral výřez na kraji, bod v pohledu není a kontrola kótu nepřizná. Zkusí se ostatní podélné pohledy a směry,
+ * nakonec Ø na kružnici v pohledu podél osy.
+ */
+export function cylSuggestions(q: DimReq, views: readonly CheckView[]): DimSuggestion[] {
+  const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
+    const w = projQ(cam, p);
+    return [w[0], -w[1]];
+  };
+  const side: DimSuggestion[] = [];
+  const end: DimSuggestion[] = [];
+  for (const c of q.brepGeom?.cyls ?? []) {
+    const ax = axisOf(c.dir);
+    if (!ax) continue;
+    for (const v of views) {
+      if (!v.cam || v.brk) continue;
+      if (Math.abs(dot(v.cam.d, c.dir)) > 0.999) {
+        end.push({ kind: q.entity?.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r });
+        continue;
+      }
+      if (!c.ext || Math.abs(dot(v.cam.d, c.dir)) > 1e-3) continue;
+      const hx = axisOf(v.cam.x);
+      const k = [hx, axisOf(upOf(v.cam))].find((x) => x && x.k !== ax.k)?.k;
+      if (k === undefined) continue;
+      const mid = add(c.p, mul(c.dir, (c.t0 + c.t1) / 2));
+      const P = ([-1, 1] as const).map((m) => mid.map((x, i) => (i === k ? x + m * c.r : x)) as Vec3);
+      side.push({ kind: hx?.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P[0]), p2: agent(v.cam, P[1]), prefix: "Ø" });
+    }
+  }
+  return [...side, ...end];
+}
+
 /** kandidáti kóty R anuloidu: každý anuloid skupiny × pohled kolmý na osu × obě strany obrysu (viditelný oblouk vybere doplnění) */
 export function torusSuggestions(q: DimReq, views: readonly CheckView[]): DimSuggestion[] {
   const out: DimSuggestion[] = [];

@@ -244,10 +244,10 @@ export default {
     note: "Řetězce dole a vlevo, celkové míry a průměry děr s počtem. Co je navíc, smažte.",
   },
   "draft/dimTol": {
-    what: "Doplní ke kótě toleranci: ±0,1, +0,2 -0,1, obě plus, obě minus nebo H7.",
+    what: "Tolerance u kóty: ±, úchylky s libovolnými znaménky, uložení H7 nebo mezní rozměry.",
     when: "Míra musí sedět přesněji než ostatní.",
-    steps: ["Klikněte na kótu, i víc najednou.", "Vyberte toleranci, nebo ji napište."],
-    note: "U H7 program vypíše i úchylky v milimetrech. Slovo bez toleranci odebere.",
+    steps: ["Klikněte na kótu, i víc najednou.", "V okně vyberte způsob a znaménka, vyplňte hodnotu."],
+    note: "Okno otevře i dvojklik na kótu. Funguje i u kót z otevřeného DXF a DWG.",
   },
   "draft/dimSpace": {
     what: "Srovná kóty nad sebou do stejných rozestupů.",
@@ -260,7 +260,7 @@ export default {
     when: "Soupis děr, dílů, materiálu nebo variant rozměrů.",
     steps: ["Vyplňte buňky, nebo je vložte z Excelu.", "Klikněte na Umístit do výkresu a na místo."],
     cmd: 'tabulka "Poz;Ks|1;4" 150,80',
-    note: "Poklepáním na tabulku ji znovu otevřete. V DXF a DWG ji uvidí každý program.",
+    note: "Nahoře v okně zvolte i Technické podmínky nebo Kontrolní tabulku měr. Poklepáním na tabulku ji znovu otevřete. V DXF a DWG ji uvidí každý program.",
   },
   "draft/balloon2d": {
     what: "Číslo dílu v kroužku s odkazem na díl.",
