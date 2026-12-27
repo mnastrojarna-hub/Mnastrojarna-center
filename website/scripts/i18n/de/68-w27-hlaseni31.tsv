@@ -11,8 +11,6 @@ díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {
 vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy "{1}") – {2}	Verknüpfung: „{0}“ nach Komponente „{1}“ ist keine Fläche – F12, +Z, oben, unten, vorne, hinten, links, rechts, größte oder zylindrisch Ø8 angeben (Liste: baugruppe flächen "{1}") – {2}
 sestava vazba závěs {0} {1} {2} {3} {4} {5}	baugruppe verknüpfung scharnier {0} {1} {2} {3} {4} {5}
 sestava vazba kontakt {0} {1} {2} {3}	baugruppe verknüpfung kontakt {0} {1} {2} {3}
-díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	das Teil fällt in der Dynamik: eine Verknüpfung ergänzen, die es in Schwerkraftrichtung abstützt (Befehl steht in der Meldung, baugruppe flächen listet die Auflageflächen), oder schwerkraft aus; dann bewegung starten
-výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	das Ergebnis ist der freie Fall eines nicht abgestützten Teils: zuerst die Abstützung nach motion.unsupported ergänzen und die Studie neu starten
 model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier größer als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
 model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier kleiner als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
   totéž podle zdvihu (nezávisí na počtu kroků): kolize pravidlo … pohyb {0} {1}..{2}	  dasselbe nach Hub (unabhängig von der Schrittzahl): kollision regel … bewegung {0} {1}..{2}
@@ -34,3 +32,6 @@ kontrola mezi polohami po polohu {0} z {1}: prokázáno {2} úseků, neprokázá
 kontrola mezi polohami: {0} mezipoloh, neprokázaných úseků {1}	Prüfung zwischen den Lagen: {0} Zwischenlagen, {1} nicht nachgewiesene Abschnitte
 minulý výpočet pohybu v této složce nedoběhl – hotovo: {0}. Hotové výsledky se převezmou, počítá se zbytek	die vorige Bewegungsberechnung in diesem Ordner wurde nicht fertig – erledigt: {0}. Fertige Ergebnisse werden übernommen, nur der Rest wird gerechnet
 polohy {0} z {1}	Lagen {0} von {1}
+#!dynamic
+díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	das Teil fällt in der Dynamik: eine Verknüpfung ergänzen, die es in Schwerkraftrichtung abstützt (Befehl steht in der Meldung, baugruppe flächen listet die Auflageflächen), oder schwerkraft aus; dann bewegung starten
+výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	das Ergebnis ist der freie Fall eines nicht abgestützten Teils: zuerst die Abstützung nach motion.unsupported ergänzen und die Studie neu starten
