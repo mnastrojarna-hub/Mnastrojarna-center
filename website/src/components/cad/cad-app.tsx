@@ -173,6 +173,7 @@ import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { sameParts } from "./w26-same-parts";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
+import { reportPageError } from "./w28hlaseni/page-watch";
 import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
@@ -408,6 +409,9 @@ export function CadApp() {
   const [helpMenu, setHelpMenu] = useState(false);
   /** selhání 3D okna (WebGL): místo pádu chybová obrazovka, zbytek programu funguje; glKey = nový pokus */
   const [glError, setGlError] = useState<RenderFailure | null>(null);
+  useEffect(() => {
+    if (glError) reportPageError(glError.lost ? "webgl-lost" : !glError.probe.ok ? "webgl-none" : "error", glError.error); // HL28-03
+  }, [glError]);
   const [glKey, setGlKey] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [cloudViews, setCloudViews] = useState<ReadonlyMap<string, CloudView>>(new Map());

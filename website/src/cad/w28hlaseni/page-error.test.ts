@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { parseCadIssue } from "../issue-report";
+import { deadBeats, ownFrames, pageError, pageIssue, sanePageErrors } from "./page-error";
+
+const V = "0.1.0-test";
+const err = (name: string, message: string, stack: string) => Object.assign(new Error(message), { name, stack });
+const OWN = "at a (https://www.mnastrojarna.cz/_next/static/chunks/123-abc.js?v=1:1:2345)\nat b (https://www.mnastrojarna.cz/_next/static/chunks/main.js:2:7)";
+
+describe("HL28-03: neočekávaná chyba stránky", () => {
+  it("chyba JavaScriptu: typ, text bez obsahu uvozovek a místa v našem kódu; projde příjmem", () => {
+    const p = pageError("error", err("TypeError", "Cannot read properties of undefined (reading 'díl zákazníka')", OWN), V)!;
+    expect(p).toMatchObject({ name: "TypeError", at: "123-abc.js:1:2345 < main.js:2:7" });
+    expect(p.text).not.toContain("zákazníka");
+    const i = pageIssue(p);
+    expect(i.report).toMatchObject({ code: "page.error", kind: "bug", source: "browser" });
+    expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: i.report })).not.toThrow();
+  });
+  it("text jiné výjimky se nepíše – může nést název dílu nebo souboru", () => {
+    const i = pageIssue(pageError("promise", err("Error", "soubor Tajny-dil.step nejde", OWN), V)!);
+    expect(JSON.stringify(i)).not.toContain("Tajny");
+  });
+  it("i výjimka bez zásobníku a odmítnutí bez důvodu se hlásí", () => {
+    expect(pageError("promise", undefined, V)).toMatchObject({ name: "none" });
+    expect(pageError("promise", "text", V)).toMatchObject({ name: "string", text: "" });
+  });
+  it("zrušení uživatelem, cizí rozšíření a neškodná hláška prohlížeče se nehlásí", () => {
+    expect(pageError("promise", err("AbortError", "", OWN), V)).toBeNull();
+    expect(pageError("error", err("TypeError", "x", "at chrome-extension://abc/x.js:1:1"), V)).toBeNull();
+    expect(pageError("error", err("Error", "ResizeObserver loop completed", ""), V)).toBeNull();
+  });
+  it("každý druh má platné hlášení; uložený zápis se kontroluje", () => {
+    for (const kind of ["error", "promise", "render", "webgl-lost", "webgl-none", "killed"] as const) {
+      const i = pageIssue({ kind, version: V, name: "X", text: "", at: "" });
+      expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: i.report })).not.toThrow();
+    }
+    expect(sanePageErrors([{ kind: "jiný" }, null, { kind: "render", at: 5 }])).toEqual([{ kind: "render", version: "?", name: "Error", text: "", at: "" }]);
+    expect(sanePageErrors("x")).toEqual([]);
+    expect(ownFrames("at blob:https://www.mnastrojarna.cz/1234")).toEqual([]);
+  });
+  it("karta zmizelá bez zavření: jen viditelná a po dvou minutách ticha; živá a schovaná ne", () => {
+    const now = 1e12;
+    const r = deadBeats({ mrtva: { t: now - 200_000, v: V, visible: true }, schovana: { t: now - 200_000, v: V, visible: false }, ziva: { t: now - 5_000, v: V, visible: true }, stara: { t: now - 30 * 86400e3, v: V, visible: true } }, now);
+    expect(r.dead).toHaveLength(1);
+    expect(Object.keys(r.keep)).toEqual(["ziva"]);
+  });
+});
