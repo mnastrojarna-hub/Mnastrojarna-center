@@ -14,6 +14,7 @@
  *   node scripts/gen-perf-asm.mjs --parts 300 --out /tmp/mn-perf-300.step     (~300 různých dílů, ~450 výskytů, ~4 000 ploch)
  *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
  *   node scripts/gen-perf-asm.mjs --parts 450 --simple --out /tmp/mn-perf-450s.step   (díly jen kvádry – odezva hlavního vlákna)
+ *   node scripts/gen-perf-asm.mjs --modules 49 --out /tmp/mn-perf-m49.step   (vlna 27: 49 podsestav, 747 různých dílů, 2 450 výskytů, štítky s písmem)
  *   node scripts/gen-perf-asm.mjs --bolts 30000 --out /tmp/mn-perf-b30000.step   (A3: jeden šroub + matice, 30 000 výskytů v modulech)
  *   node scripts/gen-perf-asm.mjs --from /tmp/mn-perf-3000.step --copies 9 --out /tmp/mn-perf-big.step   (A5: soubor nad 2 GB – zapisuje
  *       se po částech, každá kopie má vlastní čísla entit, takže její díly jsou pro MNCAD různé)
@@ -99,6 +100,19 @@ function makers(r, rand) {
       }
       return s;
     },
+    /** štítek s vystouplým písmem (hodně drobných ploch a hran na malém dílu) */
+    sign() {
+      const glyphs = ["LEV", "HTF", "NIZ", "MAK"][Math.floor(rand() * 4)] + ["ELF", "TIH", "VNE"][Math.floor(rand() * 3)];
+      const shape = { L: [[0, 0], [5, 0], [5, 1.6], [1.6, 1.6], [1.6, 9], [0, 9]], E: [[0, 0], [5, 0], [5, 1.5], [1.6, 1.5], [1.6, 3.7], [4.5, 3.7], [4.5, 5.2], [1.6, 5.2], [1.6, 7.5], [5, 7.5], [5, 9], [0, 9]], F: [[0, 0], [1.6, 0], [1.6, 3.7], [4.5, 3.7], [4.5, 5.2], [1.6, 5.2], [1.6, 7.5], [5, 7.5], [5, 9], [0, 9]], T: [[1.8, 0], [3.4, 0], [3.4, 7.4], [5.2, 7.4], [5.2, 9], [0, 9], [0, 7.4], [1.8, 7.4]], I: [[1, 0], [2.6, 0], [2.6, 9], [1, 9]], H: [[0, 0], [1.5, 0], [1.5, 3.8], [3.6, 3.8], [3.6, 0], [5.1, 0], [5.1, 9], [3.6, 9], [3.6, 5.3], [1.5, 5.3], [1.5, 9], [0, 9]], V: [[1.8, 0], [3.4, 0], [5.2, 9], [3.7, 9], [2.6, 2.6], [1.5, 9], [0, 9]], N: [[0, 0], [1.4, 0], [1.4, 5.8], [3.8, 0], [5.2, 0], [5.2, 9], [3.8, 9], [3.8, 3.2], [1.4, 9], [0, 9]], Z: [[0, 0], [5, 0], [5, 1.5], [1.9, 1.5], [5, 7.6], [5, 9], [0, 9], [0, 7.5], [3, 7.5], [0, 1.4]], M: [[0, 0], [1.3, 0], [1.3, 5.6], [2.7, 2.4], [4.1, 5.6], [4.1, 0], [5.4, 0], [5.4, 9], [4.2, 9], [2.7, 5.4], [1.2, 9], [0, 9]], A: [[0, 0], [1.5, 0], [2.6, 6.4], [3.7, 0], [5.2, 0], [3.4, 9], [1.8, 9]], K: [[0, 0], [1.5, 0], [1.5, 3.4], [3.7, 0], [5.4, 0], [2.6, 4.6], [5.2, 9], [3.5, 9], [1.5, 5.6], [1.5, 9], [0, 9]] };
+      const [L, W] = [between(56, 70), between(16, 24)];
+      const solids = [r.drawRoundedRectangle(L, W, 2).sketchOnPlane("XY").extrude(2)];
+      [...glyphs].forEach((ch, i) => {
+        let d = r.draw(shape[ch][0]);
+        for (const q of shape[ch].slice(1)) d = d.lineTo(q);
+        solids.push(d.close().translate(-24 + i * 8, -4.5).sketchOnPlane("XY", 2).extrude(0.8));
+      });
+      return r.makeCompound(solids);
+    },
     /** šroub se šestihrannou hlavou */
     bolt(d) {
       const head = r.drawPolysides(d * 0.95, 6).sketchOnPlane("XY", -d * 0.7).extrude(d * 0.7);
@@ -120,7 +134,7 @@ function makers(r, rand) {
 }
 
 /** Jedna dávka (samostatná sestava STEP s vlastním kořenem). Vrací bajty a statistiky. */
-async function genBatch({ stations: nSt, seed, offset, tag, simple = false }) {
+async function genBatch({ stations: nSt, seed, offset, tag, simple = false, dense = false }) {
   const { r, oc } = await loadOC(); // každá dávka v čerstvé instanci jádra (paměť WASM se neuvolňuje)
   const rand = rng(seed);
   // `simple`: každý díl jen kvádr jiných rozměrů (12 trojúhelníků) – zkouška odezvy hlavního vlákna bez zátěže softwarového
@@ -205,6 +219,14 @@ async function genBatch({ stations: nSt, seed, offset, tag, simple = false }) {
       tool.AddComponent(st, f.nut, loc([x, -80, -10]));
       instances += 2;
     }
+    if (dense) {
+      // hustší modul: 15 různých dílů a 50 výskytů (deska, 2 hřídele a 2 úhelníky navíc, 2 štítky, 35 výskytů normálií)
+      const more = [["plate", "Deska", [0, 0, 80]], ["shaft", "Hridel", [0, -40, 25]], ["shaft", "Hridel", [0, 40, 25]], ["bracket", "Uhelnik", [-60, 0, 25]], ["bracket", "Uhelnik", [60, 0, 25]], ["sign", "Stitek", [-60, -100, 90]], ["sign", "Stitek", [60, -100, 90]]];
+      more.forEach(([k, nm, at], i) => tool.AddComponent(st, add(() => mk[k](), `${nm}_${tag}_${station}_d${i}`, rgb), loc(at, 0, k === "sign" ? 90 : 0)));
+      for (let i = 0; i < 31; i++) tool.AddComponent(st, [f.bolt, f.washer, f.nut][i % 3], loc([-140 + Math.floor(i / 3) * 28, 80, 40 - (i % 3) * 16], 0, i % 3 ? 0 : 180));
+      products += 7;
+      instances += 38;
+    }
     const col = station % 8;
     const row = Math.floor(station / 8);
     tool.AddComponent(root, st, loc([offset[0] + col * 420, offset[1] + row * 300, offset[2]], (station % 4) * 90));
@@ -246,15 +268,15 @@ function mergeStep(parts) {
  * `parts` = přibližný počet různých dílů (8 na modul + 12 normálií na dávku); výskytů je ~1,5× víc. Dávka má nejvýš
  * `batch` různých dílů (velké sestavy = více dávek spojených v textu STEP).
  */
-export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11, simple = false, log = () => undefined } = {}) {
+export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11, simple = false, modules = 0, log = () => undefined } = {}) {
   const t0 = Date.now();
-  const n = Math.max(1, Math.ceil(parts / batch));
-  const per = Math.max(1, Math.round(parts / n / 8));
+  const n = modules ? 1 : Math.max(1, Math.ceil(parts / batch));
+  const per = modules || Math.max(1, Math.round(parts / n / 8));
   const chunks = [];
   let products = 0;
   let instances = 0;
   for (let i = 0; i < n; i++) {
-    const b = await genBatch({ stations: per, seed: seed + i * 101, offset: [0, i * 3200, 0], tag: `B${i + 1}`, simple });
+    const b = await genBatch({ stations: per, seed: seed + i * 101, offset: [0, i * 3200, 0], tag: `B${i + 1}`, simple, dense: !!modules });
     chunks.push(b.data);
     products += b.products;
     instances += b.instances;
@@ -365,6 +387,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const bolts = Number(arg("bolts", "0"));
   const out = arg("out", path.join(os.tmpdir(), bolts ? `mn-perf-b${bolts}.step` : `mn-perf-${parts}.step`));
   const copies = Number(arg("copies", "0"));
-  const res = copies ? repeatStep({ from: arg("from"), copies, out }) : bolts ? await generateBolts({ n: bolts, out }) : await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
+  const res = copies ? repeatStep({ from: arg("from"), copies, out }) : bolts ? await generateBolts({ n: bolts, out }) : await generatePerfAsm({ parts, modules: Number(arg("modules", "0")), out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
   console.log(`${out}: ${(res.bytes / 1048576).toFixed(1)} MB, ${res.products} výrobků, ${res.instances} instancí, ${(res.ms / 1000).toFixed(0)} s`);
 }

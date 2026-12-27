@@ -60,6 +60,17 @@ export function parseStrictLine(line: string): { on: boolean; except?: string[] 
  * S235…, C45…, 42CrMo4… → ocel; CuZn…, 2.0[2-5]xx → mosaz; Cu-ETP, 2.00xx → měď; 3.7xxx, Ti… → titan.
  */
 export function materialClass(designation: string): string | null {
+  // sestava s tisíci výskyty se ptá při každém překreslení na pár stejných označení (95 ms na klik)
+  let r = classes.get(designation);
+  if (r === undefined) {
+    if (classes.size > 500) classes.clear();
+    classes.set(designation, (r = classOf(designation)));
+  }
+  return r;
+}
+const classes = new Map<string, string | null>();
+
+function classOf(designation: string): string | null {
   const raw = designation.trim();
   const s = fold(raw).replace(/^(csn|čsn|din|en|iso)\s+(?=\d)/, "").replace(/\s+/g, " ");
   const c = s.replace(/[\s-]/g, "");

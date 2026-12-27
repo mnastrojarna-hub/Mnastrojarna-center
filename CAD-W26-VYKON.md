@@ -245,4 +245,21 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
 - **Shoda s WebGL:** osvětlení je dopočítané z koule kreslené přes WebGL. `cad-w27-bez-karty` hlídá tvar (rozdíl do 3 % bodů), jas a výběr.
 - **Šetření v tomto režimu:** nejvýš jedno pomocné jádro, práce na pozadí čeká na konec otáčení, rozostření nad plátnem je vypnuté.
 - **Strom sestavy:** `content-visibility` je po blocích 24 řádků. Po řádcích stálo zjišťování viditelnosti starý Chrome asi 9 ms na snímek.
-- **Zbývá:** klik na díl trvá v tomto režimu 0,7 až 1 s (VS27-08).
+
+### Spojená geometrie pro všechna zařízení a klik na díl (VS27-07, VS27-08, 27. 12.)
+
+- **Proč:** `BatchedMesh` kreslí každý výskyt zvlášť. Bez rozšíření `WEBGL_multi_draw` je to jedno volání karty na výskyt: sestava s ~2 450
+  výskyty jich měla 1 169 na snímek.
+- **Řešení:** `w27velke/asm-pack.ts` v klidu (po 8 ms na snímek) spojí vrcholy výskytů jednoho druhu do jednoho pole seřazeného podle hrubší
+  sítě a velikosti, takže stejně podrobné díly tvoří pár souvislých rozsahů. Nad 6 rozsahů na druh (3 bez multi_draw) se spojí přes
+  nejlevnější mezery.
+- **Naměřeno na stejné sestavě** (karta jen napodobená názvem, kreslí SwiftShader): bez multi_draw 1 169 → 8 volání, s ním 1 170 až 1 230 →
+  12 kusů. Trojúhelníků je stejně. Zrychlení na skutečné staré kartě neměřeno.
+- **Změny bez nové stavby:** skrytí, izolace a barva se zapíšou do textury barev; výběr a najetí svítí tamtéž (vybraná podsestava o 50 dílech
+  dřív přidala 100 volání). Posunutý nebo přidaný díl kreslí dávka, nová stavba začne až nad 6 takových.
+- **Paměť:** strop vrcholů na druh 6 mil. (počítač s 8 GB), 3 mil. (menší), telefon 0,8 až 2 mil. Co se nevejde (největší sítě), kreslí dávka.
+- **Průhledné díly** se dál řadí odzadu po dílech, takže jich spojení ubere jen málo.
+- **Klik:** od 200 dílů se díl vybarví hned a překreslení stromu, karet a panelů čeká na zobrazení toho obrazu (nejdéle 200 ms); klávesa
+  nebo další stisk ho dokončí okamžitě. Od kliku po obraz 61 ms, celý program doběhne za 420 ms (dřív 690 až 840 ms). Třída materiálu
+  se nově počítá jednou pro každé označení (byla 95 ms z kliku).
+- **Chrome 109:** v sestaveném CSS není nic, co neumí. Čtečka PDF je sestavení „legacy“; náhradní dekodér JPEG je nově také.

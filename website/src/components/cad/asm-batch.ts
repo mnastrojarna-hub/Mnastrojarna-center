@@ -18,6 +18,7 @@
  */
 import * as THREE from "three";
 import { BAKE_MAX_V, bakedShader, SlotBake, type BakePart } from "./w27velke/asm-bake";
+import { AsmPack, type PackKind, type PackPart } from "./w27velke/asm-pack";
 import { BOX, FULL, HIDDEN, levelsOf, LOD, REST, type DrawLevel } from "@/cad/w26vykon/draw-levels";
 
 /** vrstva objektů komponent, které zastupuje dávka (raycast je vidí, kamera ne) */
@@ -28,6 +29,10 @@ export const BATCH_MIN = 8;
 export type BatchFaceKind = "opaque" | "transparent";
 /** jedna komponenta pro dávku */
 export type BatchItem = {
+  /** síť, ze které geometrie vznikla (stejná síť a poloha = stejné místo ve spojené geometrii) */
+  src?: object;
+  /** vybraná komponenta: ve spojené geometrii jen svítí, jinak se kreslí zvlášť svým materiálem */
+  selected?: boolean;
   id: string;
   /** sdílená geometrie dílu (stejný objekt = stejná kopie v dávce) */
   geo: THREE.BufferGeometry;
@@ -50,7 +55,7 @@ export type BatchStyle = { display: string; clipping: THREE.Plane[] };
 /** která podoba pole už je v paměti karty */
 const uploaded = new WeakMap<THREE.BufferAttribute, number>();
 const attrsOf = (g: THREE.BufferGeometry) => [...Object.values(g.attributes), g.getIndex()].filter((a): a is THREE.BufferAttribute => !!a);
-type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number; /** pole vrcholů má už jen karta (`compact`) */ sealed?: boolean; /** geometrie dávky (bm.geometry může být předpočítaná) */ base: THREE.BufferGeometry; /** díly v pořadí instancí a jejich předpočítaná podoba */ parts: BakePart[]; bake?: SlotBake };
+type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number; /** pole vrcholů má už jen karta (`compact`) */ sealed?: boolean };
 
 const isIndexed = (g: THREE.BufferGeometry) => !!g.getIndex();
 const vCount = (g: THREE.BufferGeometry) => g.getAttribute("position")?.count ?? 0;
@@ -81,7 +86,7 @@ type BmInternals = {
 };
 const inner = (bm: THREE.BatchedMesh) => bm as unknown as BmInternals;
 /** instance dílu v dávce: dávka, číslo instance a rozsah plné / hrubší geometrie v bajtech */
-type Ref = { bm: THREE.BatchedMesh; id: number; start: number; count: number; lStart: number; lCount: number; /** pořadí v dávce */ k: number };
+type Ref = { bm: THREE.BatchedMesh; id: number; start: number; count: number; lStart: number; lCount: number };
 
 const pv = new THREE.Matrix4();
 const frustum = new THREE.Frustum();
@@ -104,7 +109,7 @@ export class AsmBatcher {
   /** druh dávky → geometrie → číslo části */
   private shards = new Map<string, Map<THREE.BufferGeometry, number>>();
   /** proxy objekt → (dávka, instance) */
-  private inst = new Map<THREE.Object3D, { bm: THREE.BatchedMesh; id: number }>();
+  private inst = new Map<THREE.Object3D, { bm: THREE.BatchedMesh; id: number; /** pořadí v `update` */ i: number }>();
   /** díly ve scéně: obalové koule ve světě, hrubší síť, úroveň posledního snímku */
   private n = 0;
   private c = new Float32Array(0);
@@ -200,7 +205,7 @@ export class AsmBatcher {
       o.isLineSegments = true;
     }
     if (key.startsWith("faces:o")) bm.renderOrder = 0;
-    s = { bm, geoIds: new Map(), capV, capI, capN, base: bm.geometry, parts: [] };
+    s = { bm, geoIds: new Map(), capV, capI, capN };
     this.slots.set(key, s);
     this.group.add(bm);
     return s;
@@ -215,50 +220,80 @@ export class AsmBatcher {
   private drop(key: string) {
     const s = this.slots.get(key);
     if (!s) return;
-    this.unbake(s);
-    s.bake?.dispose();
     this.group.remove(s.bm);
     s.bm.dispose();
-    s.base.dispose();
     this.slots.delete(key);
   }
 
-  // ── předpočítané vrcholy (w27velke/asm-bake.ts) ──
-  /** kreslit z předpočítaných vrcholů (jen bez grafické karty) */
+  // ── spojená geometrie (w27velke/asm-pack.ts) ──
+  /** kreslit velkou sestavu ze spojené geometrie (vypnuté, když kreslí procesor – cpu-paint.ts) */
   bakeOn = false;
+  /** nejvíc vrcholů všech výskytů jednoho druhu (paměť zařízení) */
+  packMaxV = BAKE_MAX_V;
+  /** nejvíc rozsahů jednoho druhu na snímek (bez WEBGL_multi_draw je každý samostatné volání) */
+  packRuns = 6;
+  private packs = new Map<PackKind, AsmPack>();
+  /** díl → místo ve spojené geometrii svého druhu, -1 = kreslí ho dávka */
+  private packAt: Record<PackKind, Int32Array> = { "faces:o": new Int32Array(0), "faces:t": new Int32Array(0), edges: new Int32Array(0) };
+  private items: BatchItem[] = [];
+  private kinds: Record<PackKind, number[]> = { "faces:o": [], "faces:t": [], edges: [] };
+  private building: { kind: PackKind; bake: SlotBake; parts: PackPart[]; left: number } | null = null;
+  private todo: PackKind[] = [];
   private bakeAt = 0;
   private style: BatchStyle = { display: "", clipping: [] };
-  /** zpět na geometrii dávky – jen s ní umí `BatchedMesh` přidávat a mazat díly */
-  private unbake(s: Slot) {
-    if (s.bm.geometry === s.base) return;
-    s.bm.geometry = s.base;
-    s.bm.material = this.mats.get(this.matKey(s.bm.name.slice(10), false))!;
-  }
   private matKey(slot: string, baked: boolean): string {
     const b = baked ? ":b" : "";
     return slot.startsWith("edges") ? `edges${b}` : `${this.style.display === "hiddenLine" ? "hidden" : "std"}${b}${slot.startsWith("faces:t") ? ":t" : ""}`;
   }
-  /** sestava se chvíli nemění a předpočítání ještě není hotové */
+  private partOf(kind: PackKind, i: number): PackPart {
+    const it = this.items[i];
+    return kind === "edges" ? { src: it.src ?? it.edges!, geo: it.edges!, lod: null, matrix: it.matrix } : { src: it.src ?? it.geo, geo: it.geo, lod: it.lod ?? null, matrix: it.matrix };
+  }
+  /** přiřadí díly druhu ke spojené geometrii; vrací, kolik jich v ní chybí */
+  private assign(kind: PackKind): number {
+    const list = this.kinds[kind];
+    const at = (this.packAt[kind] = new Int32Array(this.n).fill(-1));
+    const pack = this.packs.get(kind);
+    if (!pack) return list.length;
+    pack.bm.material = this.mat(this.matKey(kind, true), this.style);
+    return pack.assign(list, (i) => this.partOf(kind, i), (i) => (kind === "edges" ? [this.items[i].edgeColor!, this.items[i].edgeAlpha] : [this.items[i].faceColor!, this.items[i].faceAlpha]), at);
+  }
+  /** sestava se chvíli nemění a spojená geometrie ještě není hotová */
   get bakePending(): boolean {
     return this.bakeAt > 0;
   }
-  /** kousek předpočítání (nejdéle `ms`); true = hotovo, překreslit */
+  /** kousek stavby spojené geometrie (nejdéle `ms`); true = přibyla, překreslit */
   bakeStep(now: number, ms: number): boolean {
     if (!this.bakeAt || now < this.bakeAt) return false;
-    const slots = [...this.slots].filter(([, s]) => s.parts.length);
-    if (slots.reduce((n, [, s]) => n + SlotBake.vertices(s.parts), 0) > BAKE_MAX_V) {
-      this.bakeAt = 0;
-      return false;
+    if (!this.building) {
+      const kind = this.todo.shift();
+      if (!kind) {
+        this.bakeAt = 0;
+        return false;
+      }
+      // díly s hrubší sítí zvlášť a v nich velké napřed: podrobnost se volí podle velikosti, stejně kreslené díly pak leží vedle sebe
+      const lod = (i: number) => (kind !== "edges" && this.items[i].lod ? 0 : 1);
+      // nevejde-li se všechno, mají přednost díly s nejmenší sítí: je jich nejvíc a stojí nejvíc kusů; pár velkých kreslí dál dávka
+      const size = new Map(this.kinds[kind].map((i) => [i, SlotBake.vertices([{ ...this.partOf(kind, i), id: 0 }])]));
+      let room = this.packMaxV;
+      const list = [...this.kinds[kind]].sort((a, b) => size.get(a)! - size.get(b)!).filter((i) => (room -= size.get(i)!) >= 0);
+      const parts = list.sort((a, b) => lod(a) - lod(b) || this.r[b] - this.r[a]).map((i) => this.partOf(kind, i));
+      this.building = { kind, parts, left: size.size - list.length, bake: new SlotBake(parts.map((p, id): BakePart => ({ ...p, id })), kind === "edges", kind === "faces:t") };
     }
-    for (const [key, s] of slots) {
-      if (s.bake?.geo) continue;
-      s.bake ??= new SlotBake(s.parts, key.startsWith("edges"), key.startsWith("faces:t"));
-      s.bake.step(ms);
-      return false; // další kousek v příštím snímku
-    }
-    this.bakeAt = 0;
-    return slots.length > 0;
+    const { kind, bake, parts, left } = this.building;
+    if (!bake.step(ms)) return false; // další kousek v příštím snímku
+    this.building = null;
+    this.packs.get(kind)?.dispose();
+    const pack = new AsmPack(kind, bake, parts, this.mat(this.matKey(kind, true), this.style), left);
+    pack.bm.boundingSphere = this.all.clone();
+    this.packs.set(kind, pack);
+    this.group.add(pack.bm);
+    this.assign(kind);
+    if (!this.todo.length) this.bakeAt = 0;
+    return true;
   }
+  /** kolik dílů smí zůstat mimo spojenou geometrii, než se vyplatí postavit ji znovu */
+  private static LOOSE = 6;
 
   /**
    * Nová podoba sestavy: instance všech dávek se založí znovu (rychlé – geometrie zůstává), proxy objekty komponent se
@@ -266,12 +301,10 @@ export class AsmBatcher {
    */
   update(items: BatchItem[], style: BatchStyle) {
     this.changedAt = performance.now();
-    for (const s of this.slots.values()) {
-      this.unbake(s);
-      s.parts = [];
-    }
     this.style = style;
     this.bakeAt = 0;
+    this.building = null; // rozdělaná stavba je ze staré podoby
+    this.items = items;
     this.inst.clear();
     const n = (this.n = items.length);
     this.c = new Float32Array(n * 3);
@@ -283,7 +316,7 @@ export class AsmBatcher {
     this.edgeRef = new Array<Ref | null>(n).fill(null);
     this.boxMat = new Float32Array(n * 16);
     this.boxCol = new Float32Array(n * 3);
-    const kinds: Record<string, number[]> = { "faces:o": [], "faces:t": [], edges: [] };
+    const kinds: Record<PackKind, number[]> = (this.kinds = { "faces:o": [], "faces:t": [], edges: [] });
     const sp = new THREE.Sphere();
     const m = new THREE.Matrix4();
     const size = new THREE.Vector3();
@@ -333,20 +366,11 @@ export class AsmBatcher {
         bm.setMatrixAt(id, it.matrix);
         const c = lines ? it.edgeColor! : it.faceColor!;
         bm.setColorAt(id, v4.set(c.r, c.g, c.b, lines ? it.edgeAlpha : it.faceAlpha));
-        s.parts.push({ geo: lines ? it.edges! : it.geo, lod: lines ? null : (it.lod ?? null), matrix: it.matrix, id });
         const proxy = lines ? it.edgeProxy! : it.faceProxy!;
         proxy.layers.set(PROXY_LAYER);
-        this.inst.set(proxy, { bm, id });
-        (lines ? this.edgeRef : this.faceRef)[i] = { bm, id, start: info[gid].start * bytes, count: info[gid].count, lStart: info[lid].start * bytes, lCount: info[lid].count, k: s.parts.length - 1 };
+        this.inst.set(proxy, { bm, id, i });
+        (lines ? this.edgeRef : this.faceRef)[i] = { bm, id, start: info[gid].start * bytes, count: info[gid].count, lStart: info[lid].start * bytes, lCount: info[lid].count };
         if (!lines && lid !== gid) this.hasLod[i] = 1;
-      }
-      if (s.bake && !s.bake.matches(s.parts)) {
-        s.bake.dispose();
-        s.bake = undefined;
-      }
-      if (this.bakeOn) {
-        this.mat(this.matKey(key, true), style);
-        if (!s.bake?.geo) this.bakeAt = this.changedAt + BAKE_WAIT_MS;
       }
       vertices += geos.reduce((a, g) => a + vCount(g), 0);
       geometries += geos.length;
@@ -355,6 +379,21 @@ export class AsmBatcher {
     // obalová koule celé sestavy pro řazení vykreslování – three.js by ji jinak počítal přes všechny instance
     const all = this.bounds();
     for (const s of this.slots.values()) s.bm.boundingSphere = all.clone();
+    this.todo = [];
+    for (const kind of Object.keys(kinds) as PackKind[]) {
+      const loose = this.assign(kind);
+      if (this.bakeOn && loose > AsmBatcher.LOOSE + (this.packs.get(kind)?.left ?? 0)) this.todo.push(kind);
+      const pack = this.packs.get(kind);
+      if (pack) pack.bm.boundingSphere = all.clone();
+    }
+    if (this.todo.length) this.bakeAt = this.changedAt + BAKE_WAIT_MS;
+    this.held.clear();
+    for (let i = 0; i < n; i++) {
+      if (!items[i].selected) continue;
+      const [face, edge] = [items[i].faceProxy, items[i].edgeProxy];
+      if (face && this.glow(face, 1) === null) this.solo(face, true);
+      if (edge && this.edgeRef[i] && this.packAt.edges[i] < 0) this.solo(edge, true);
+    }
     this.boxMaterial = kinds["faces:o"].length ? this.mat(hidden ? "hidden:box" : "std:box", style) : null;
     this.stats = { instances, geometries, vertices };
   }
@@ -368,7 +407,7 @@ export class AsmBatcher {
     this.changedAt = 0;
     let n = 0;
     for (const s of this.slots.values()) {
-      const attrs = attrsOf(s.base);
+      const attrs = attrsOf(s.bm.geometry);
       // jen pole, která karta opravdu má celá (ještě nenakreslená dávka si je nechá)
       if (s.sealed || !attrs.every((a) => uploaded.get(a) === a.version)) continue;
       s.sealed = true;
@@ -449,7 +488,9 @@ export class AsmBatcher {
     const it: BatchItem = { id: "w", geo: g, edges: e, matrix: new THREE.Matrix4(), faceColor: new THREE.Color(1, 1, 1), faceAlpha: 1, edgeColor: new THREE.Color(0, 0, 0), edgeAlpha: 1, faceProxy: new THREE.Object3D(), edgeProxy: new THREE.Object3D() };
     const tmp = new AsmBatcher();
     tmp.mats = this.mats; // stejné materiály jako skutečné dávky
-    tmp.update([it], { display: "shadedEdges", clipping: [] });
+    tmp.bakeOn = this.bakeOn;
+    tmp.update(this.bakeOn ? Array.from({ length: 1 + AsmBatcher.LOOSE }, () => it) : [it], { display: "shadedEdges", clipping: [] });
+    while (tmp.bakePending) tmp.bakeStep(Infinity, 1000);
     tmp.boxMesh();
     // díl kreslený zvlášť (malá sestava, první načtené díly, vybraný díl): stejná nastavení jako materiály ve viewport.tsx
     const solo = (this.solos ??= [
@@ -462,10 +503,8 @@ export class AsmBatcher {
       if (!view) return;
       const at = new THREE.Vector3();
       const x = new THREE.Vector3();
-      const passes = this.bakeOn ? [false, true] : [false];
-      for (const [o, baked] of passes.flatMap((b) => tmp.group.children.map((k) => [k, b] as const))) {
-        if (baked && !(o as THREE.BatchedMesh).isBatchedMesh) continue;
-        tmp.drawAll(baked);
+      for (const o of [...tmp.group.children]) {
+        tmp.drawAll();
         await idle();
         const cam = view();
         if (!cam || this.slots.size) return;
@@ -491,25 +530,19 @@ export class AsmBatcher {
   }
 
   /** všechny instance do seznamu pro kartu bez ořezu pohledem (jen `warmup` – jinak ho plní `prepare`) */
-  private drawAll(baked: boolean): void {
+  private drawAll(): void {
     for (const [key, s] of this.slots) {
-      if (baked && s.bm.geometry === s.base) {
-        s.bake = new SlotBake(s.parts, key.startsWith("edges"), false);
-        s.bake.step(1000);
-        s.bm.geometry = s.bake.geo!;
-        s.bm.material = this.mat(this.matKey(key, true), this.style);
-      }
       const bi = inner(s.bm);
       const lines = key.startsWith("edges");
-      const bytes = baked ? 4 : lines ? 1 : s.base.getIndex()!.array.BYTES_PER_ELEMENT;
       bi._multiDrawStarts[0] = 0;
       bi._multiDrawCounts[0] = bi._geometryInfo[0].count;
       (bi._indirectTexture.image.data as unknown as Uint32Array)[0] = 0;
       bi._indirectTexture.needsUpdate = true;
       bi._multiDrawCount = 1;
-      bi._multiDrawBytesPerElement = bytes;
+      bi._multiDrawBytesPerElement = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
       bi._visibilityChanged = false;
     }
+    for (const p of this.packs.values()) p.draw(new Uint8Array(this.n), () => true, this.hasLod, 1, () => 0, LOD);
     if (this.boxes) {
       this.boxes.setMatrixAt(0, new THREE.Matrix4());
       this.boxes.count = 1;
@@ -575,21 +608,38 @@ export class AsmBatcher {
     fwd.set(0, 0, -1).transformDirection(camera.matrixWorld);
     const depth = (i: number) => c[i * 3] * fwd.x + c[i * 3 + 1] * fwd.y + c[i * 3 + 2] * fwd.z;
     const boxList: number[] = [];
+    // spojená geometrie; díly v ní dávka přeskočí. Hrany napřed: tělesa mohou dílu zvednout podrobnost kvůli spojení rozsahů.
+    for (const kind of ["edges", "faces:o", "faces:t"] as const) {
+      const pack = this.packs.get(kind);
+      if (!pack) continue;
+      const refs = kind === "edges" ? this.edgeRef : this.faceRef;
+      d.triangles += pack.draw(lv, (i) => {
+        const ref = refs[i];
+        return !!ref && inner(ref.bm)._instanceInfo[ref.id].visible;
+      }, this.hasLod, this.packRuns, depth, LOD);
+      if (kind === "edges") continue;
+      for (const i of pack.item) {
+        const ref = i < 0 ? null : refs[i];
+        if (!ref) continue;
+        const l = lv[i];
+        if (l === HIDDEN) d.hidden++;
+        else if (!inner(ref.bm)._instanceInfo[ref.id].visible) continue;
+        else if (l === BOX && this.opaque[i]) {
+          d.box++;
+          boxList.push(i);
+        } else if (l === FULL || !this.hasLod[i]) d.full++;
+        else d.lod++;
+      }
+    }
     for (const [key, s] of this.slots) {
       const bi = inner(s.bm);
       const lines = key.startsWith("edges");
       const refs = lines ? this.edgeRef : this.faceRef;
-      // předpočítané vrcholy, až jsou hotové u všech dávek – obraz se přepne naráz
-      const bake = this.bakeOn && !this.bakeAt ? s.bake : undefined;
-      if (!bake?.geo) this.unbake(s);
-      else if (s.bm.geometry !== bake.geo) {
-        s.bm.geometry = bake.geo;
-        s.bm.material = this.mats.get(this.matKey(key, true))!;
-      }
+      const at = this.packAt[lines ? "edges" : key.startsWith("faces:t") ? "faces:t" : "faces:o"];
       const order: number[] = [];
       for (let i = 0; i < n; i++) {
         const ref = refs[i];
-        if (!ref || ref.bm !== s.bm) continue;
+        if (!ref || ref.bm !== s.bm || at[i] >= 0) continue; // spojené už jsou nakreslené výš
         const l = lv[i];
         const shown = bi._instanceInfo[ref.id].visible;
         if (!lines) {
@@ -613,16 +663,16 @@ export class AsmBatcher {
         const i = order[j];
         const ref = refs[i]!;
         const low = !lines && lv[i] !== FULL && this.hasLod[i];
-        const b = bake?.geo ? bake.range : null;
-        bi._multiDrawStarts[j] = b ? (low ? b.lStart : b.start)[ref.k] : low ? ref.lStart : ref.start;
-        bi._multiDrawCounts[j] = b ? (low ? b.lCount : b.count)[ref.k] : low ? ref.lCount : ref.count;
+        bi._multiDrawStarts[j] = low ? ref.lStart : ref.start;
+        bi._multiDrawCounts[j] = low ? ref.lCount : ref.count;
         ind[j] = ref.id;
         if (!lines) d.triangles += (low ? ref.lCount : ref.count) / 3;
       }
       bi._multiDrawCount = order.length;
-      bi._multiDrawBytesPerElement = bake?.geo ? 4 : lines ? 1 : s.base.getIndex()!.array.BYTES_PER_ELEMENT;
+      bi._multiDrawBytesPerElement = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
       bi._visibilityChanged = false;
-      bi._indirectTexture.needsUpdate = true;
+      s.bm.visible = order.length > 0;
+      if (order.length) bi._indirectTexture.needsUpdate = true;
     }
     if (boxList.length || this.boxes) {
       const b = this.boxMesh();
@@ -657,9 +707,10 @@ export class AsmBatcher {
    * Komponenta se kreslí zvlášť (`solo` – vlastní materiál s vyzářením, tažení gizmem) nebo zase v dávce.
    * Vrací true, když se něco změnilo.
    */
-  solo(o: THREE.Object3D, on: boolean): boolean {
+  solo(o: THREE.Object3D, on: boolean, hold = false): boolean {
     const r = this.inst.get(o);
     if (!r) return false;
+    if (hold) this.held.add(o);
     const was = o.layers.isEnabled(0);
     if (was === on) return false;
     o.layers.set(on ? 0 : PROXY_LAYER);
@@ -667,11 +718,35 @@ export class AsmBatcher {
     return true;
   }
 
+  /** díly, které okno samo hýbe (tažení gizmem): zůstávají zvlášť do příští podoby sestavy */
+  private held = new Set<THREE.Object3D>();
+  /**
+   * Zvýraznění těles komponenty přímo ve spojené geometrii (0 = žádné, 1 = vybraná, 2 = pod myší) – vybraná podsestava o stovkách
+   * dílů nepřidá ani jeden kus. Vrací, jestli se něco změnilo; null = díl ve spojené geometrii není, musí se kreslit zvlášť.
+   */
+  glow(o: THREE.Object3D, g: 0 | 1 | 2): boolean | null {
+    const r = this.inst.get(o);
+    if (!r || this.held.has(o)) return null;
+    for (const kind of ["faces:o", "faces:t"] as const) {
+      const k = this.packAt[kind][r.i] ?? -1;
+      if (k < 0) continue;
+      const back = this.solo(o, false);
+      return this.packs.get(kind)!.glow(k, g) || back;
+    }
+    return null;
+  }
+
   /** zrušení všech dávek (sestava zavřena / malá sestava) – materiály zůstávají pro další použití */
   clear() {
     for (const k of [...this.slots.keys()]) this.drop(k);
     this.shards.clear();
     this.dropBoxes();
+    for (const p of this.packs.values()) p.dispose();
+    this.packs.clear();
+    this.building = null;
+    this.items = [];
+    this.kinds = { "faces:o": [], "faces:t": [], edges: [] };
+    this.bakeAt = 0;
     this.inst.clear();
     this.n = 0;
     this.triangles = 0;

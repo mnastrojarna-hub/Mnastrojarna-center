@@ -499,8 +499,8 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 | VS27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
 | VS27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 | VS27-06 | **[27. 12.: v kódu, nenasazeno; ověřeno v Chromiu 109 bez karty, na skutečném počítači ne]** **Počítač bez grafické karty: otáčení bez WebGL.** Pohyb, výběr i změny kreslí rasterizér v pomocných vláknech. | Sestava ~2 450 výskytů při 1536 × 730 aspoň 30 snímků/s; při pohybu žádné volání WebGL (`cad-w27-bez-karty`). | P0 |
-| VS27-07 | Spojená geometrie pro všechna zařízení (stará karta bez `WEBGL_multi_draw`). | Volání ≤ 10 a kusů ≤ 20 na snímek, hlídá syntetická sestava 49 podsestav / ~2 450 výskytů / ~750 dílů. | P0 |
-| VS27-08 | Klik na díl velké sestavy. | ≤ 100 ms od kliku po obraz. | P1 |
+| VS27-07 | **[27. 12.: v kódu, nenasazeno]** Spojená geometrie pro všechna zařízení (stará karta bez `WEBGL_multi_draw`). | Volání ≤ 10 a kusů ≤ 20 na snímek, hlídá `cad-w27-spojena` (49 podsestav, 2 450 výskytů, 747 dílů), i s vybranou podsestavou a po skrytí. | P0 |
+| VS27-08 | **[27. 12.: v kódu, nenasazeno]** Klik na díl velké sestavy: díl se vybarví hned, strom a panely se dopočítají potom. | ≤ 100 ms od kliku po obraz s vybarveným dílem. | P1 |
 
 Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
 

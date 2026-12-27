@@ -1,5 +1,5 @@
 /**
- * Předpočítané polohy vrcholů velké sestavy pro kreslení bez grafické karty (vlna 27). Dávka (asm-batch.ts) si pro každý vrchol čte
+ * Předpočítané polohy vrcholů velké sestavy (vlna 27) pro spojenou geometrii (asm-pack.ts). Dávka (asm-batch.ts) si pro každý vrchol čte
  * z textur číslo výskytu, matici dílu a barvu – karta to nepozná, procesor na tom strávil třetinu snímku. Když sestava chvíli
  * stojí, spočítají se vrcholy rovnou v místě dílu; matice odpadne a zbude jedno čtení barvy. Trojúhelníky se přerovnají tak, aby
  * sousední sdílely už spočítané vrcholy, a čáry hran dostanou společné koncové body.
@@ -108,8 +108,6 @@ function prep(g: THREE.BufferGeometry, keep: boolean): Prep {
   return p;
 }
 
-const same = (a: BakePart, b: BakePart) => a.geo === b.geo && a.lod === b.lod && a.id === b.id && a.matrix.equals(b.matrix);
-
 /** Předpočítaná geometrie jedné dávky; staví se po kouscích (`step`), ať okno nečeká. */
 export class SlotBake {
   geo: THREE.BufferGeometry | null = null;
@@ -118,7 +116,8 @@ export class SlotBake {
   private v = 0;
   private i = 0;
   private pos: Float32Array;
-  private nor: Float32Array | null;
+  /** normály po 16 bitech a čtyřech složkách (třetina paměti ušetřena, chyba směru pod 0,002°) */
+  private nor: Int16Array | null;
   private ids: Float32Array;
   private index: Uint32Array;
 
@@ -127,19 +126,18 @@ export class SlotBake {
     return parts.reduce((n, p) => n + p.geo.getAttribute("position").count + (p.lod ? p.lod.getAttribute("position").count : 0), 0);
   }
 
-  constructor(readonly parts: BakePart[], private lines: boolean, private keep: boolean) {
+  /** díly; po dokončení prázdné (geometrie skrytého dílu se tu nedrží v paměti) */
+  parts: BakePart[];
+  constructor(parts: BakePart[], private lines: boolean, private keep: boolean) {
+    this.parts = parts;
     const n = parts.length;
     this.range = { start: new Int32Array(n), count: new Int32Array(n), lStart: new Int32Array(n), lCount: new Int32Array(n) };
     const nV = SlotBake.vertices(parts);
     const size = (g: THREE.BufferGeometry | null) => (g ? (g.getIndex()?.count ?? g.getAttribute("position").count) : 0);
     this.pos = new Float32Array(nV * 3);
-    this.nor = lines ? null : new Float32Array(nV * 3);
+    this.nor = lines ? null : new Int16Array(nV * 4);
     this.ids = new Float32Array(nV);
     this.index = new Uint32Array(parts.reduce((s, p) => s + size(p.geo) + size(p.lod), 0));
-  }
-
-  matches(parts: BakePart[]): boolean {
-    return parts.length === this.parts.length && parts.every((p, k) => same(p, this.parts[k]));
   }
 
   /** pokračuje nejdéle `ms`; true = hotovo */
@@ -147,19 +145,20 @@ export class SlotBake {
     if (this.geo) return true;
     const end = performance.now() + ms;
     const { parts, range } = this;
-    while (this.at < parts.length) {
-      const k = this.at++;
+    // napřed plné sítě všech dílů, pak hrubší: sousední díly téže podrobnosti jsou jeden souvislý rozsah
+    while (this.at < 2 * parts.length) {
+      const low = this.at >= parts.length;
+      const k = this.at++ % parts.length;
       const p = parts[k];
-      range.start[k] = this.i * 4;
-      range.count[k] = this.add(p.geo, p);
-      range.lStart[k] = p.lod ? this.i * 4 : range.start[k];
-      range.lCount[k] = p.lod ? this.add(p.lod, p) : range.count[k];
-      if (performance.now() > end && this.at < parts.length) return false;
+      (low ? range.lStart : range.start)[k] = this.i * 4;
+      const g = low ? p.lod : p.geo;
+      (low ? range.lCount : range.count)[k] = g ? this.add(g, p) : 0;
+      if (performance.now() > end && this.at < 2 * parts.length) return false;
     }
     const g = new THREE.BufferGeometry();
-    const put = (a: Float32Array, size: number) => new THREE.BufferAttribute(a.length === this.v * size ? a : a.slice(0, this.v * size), size);
+    const put = (a: Float32Array | Int16Array, size: number, norm = false) => new THREE.BufferAttribute(a.length === this.v * size ? a : a.slice(0, this.v * size), size, norm);
     g.setAttribute("position", put(this.pos, 3));
-    if (this.nor) g.setAttribute("normal", put(this.nor, 3));
+    if (this.nor) g.setAttribute("normal", put(this.nor, 4, true));
     g.setAttribute("bakeId", put(this.ids, 1));
     g.setIndex(new THREE.BufferAttribute(this.index, 1));
     // vrcholy má po odeslání karta, stránka je podruhé držet nemusí
@@ -167,6 +166,7 @@ export class SlotBake {
     this.pos = this.ids = new Float32Array(0);
     this.nor = null;
     this.index = new Uint32Array(0);
+    this.parts = [];
     this.geo = g;
     return true;
   }
@@ -187,12 +187,14 @@ export class SlotBake {
     if (this.nor && nn) {
       // stejně jako shader dávky: normála dělená druhou mocninou měřítka, pak otočená
       const q = [0, 4, 8].map((c) => 1 / (e[c] * e[c] + e[c + 1] * e[c + 1] + e[c + 2] * e[c + 2]));
-      for (let j = 0, o = base * 3; j < src.length; j++, o += 3) {
+      for (let j = 0, o = base * 4; j < src.length; j++, o += 4) {
         const s = src[j] * 3;
         const [x, y, z] = [nn[s] * q[0], nn[s + 1] * q[1], nn[s + 2] * q[2]];
-        this.nor[o] = e[0] * x + e[4] * y + e[8] * z;
-        this.nor[o + 1] = e[1] * x + e[5] * y + e[9] * z;
-        this.nor[o + 2] = e[2] * x + e[6] * y + e[10] * z;
+        const [u, v, w] = [e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z];
+        const f = 32767 / (Math.hypot(u, v, w) || 1);
+        this.nor[o] = Math.round(u * f);
+        this.nor[o + 1] = Math.round(v * f);
+        this.nor[o + 2] = Math.round(w * f);
       }
     }
     this.ids.fill(p.id, base, base + src.length);
@@ -208,13 +210,25 @@ export class SlotBake {
   }
 }
 
-/** materiál dávky kreslící z předpočítaných vrcholů: bez matice dílu, barva podle čísla výskytu u vrcholu */
+/** barvy vyzáření zvýrazněného dílu: 1 = vybraný, 2 = pod myší (stejné jako u dílu kresleného zvlášť – viewport.tsx) */
+export const GLOW_HEX = [0x5a0d08, 0x6a4500];
+const glsl = (hex: number) => `vec3( ${new THREE.Color(hex).toArray().map((x) => x.toFixed(6)).join(", ")} )`;
+
+/**
+ * materiál kreslící z předpočítaných vrcholů: bez matice dílu, barva podle čísla výskytu u vrcholu. Průhlednost v barvě nese i stav
+ * dílu: záporná = skrytý, +2 = vybraný, +4 = pod myší.
+ */
 export function bakedShader<M extends THREE.Material>(m: M): M {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace("#include <batching_pars_vertex>", "attribute float bakeId;\n#include <batching_pars_vertex>")
+      .replace("#include <batching_pars_vertex>", "attribute float bakeId;\nvarying vec3 vGlow;\n#include <batching_pars_vertex>")
       .replace("#include <batching_vertex>", "const mat4 batchingMatrix = mat4( 1.0 );")
-      .replace("#include <color_vertex>", "vColor = getBatchingColor( bakeId );");
+      .replace("#include <color_vertex>", `vColor = getBatchingColor( bakeId );
+float mnGlow = floor( max( vColor.a, 0.0 ) * 0.5 );
+vColor.a -= 2.0 * mnGlow;
+vGlow = mnGlow == 1.0 ? ${glsl(GLOW_HEX[0])} : mnGlow == 2.0 ? ${glsl(GLOW_HEX[1])} : vec3( 0.0 );`)
+      .replace("#include <project_vertex>", "#include <project_vertex>\nif ( vColor.a < 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );");
+    s.fragmentShader = "varying vec3 vGlow;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;");
   };
   m.customProgramCacheKey = () => "mn-bake";
   return m;
