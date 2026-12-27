@@ -10,7 +10,7 @@ attach: chybí název souboru	attach: Dateiname fehlt
 bez prvku díry	ohne Bohrungs-Feature
 booleovská operace jádra selhala	die boolesche Operation des Kerns ist fehlgeschlagen
 díl „{0}“ není mezi otevřenými záložkami – dostupné: {1}	Teil „{0}“ ist nicht unter den geöffneten Registerkarten – verfügbar: {1}
-Díly ({0}):	Teile ({0}):
+Různé díly ({0}), počet výskytů před názvem:	Verschiedene Teile ({0}), Anzahl der Vorkommen vor dem Namen:
 Díry ({0}):	Bohrungen ({0}):
 dno kužel {0}°	Kegelgrund {0}°
 chybí	fehlt
@@ -22,7 +22,7 @@ Kontrola „{0}“: objem {1} cm³ · hmotnost {2} kg (hustota {3} g/cm³{4}) ·
 kontrola díl: komponenta „{0}“ není díl s historií (importovaný soubor) – kontrola sestava	prüfen teil: Komponente „{0}“ ist kein Teil mit Verlauf (importierte Datei) – prüfen baugruppe
 kontrola modelu jako tabulka: přesný objem, hmotnost, hustota (rho.assumed = materiál jen označením), obálka, počet těles, platnost; díry (souosé úseky sloučené, zahloubení, závit a hloubka závitu, ploché dno / kužel hrotu) spojené s prvky díry – prvek bez díry v geometrii = ⚠ check.hole-missing; sestava: V.sum i V.union, hmotnost, přesná obálka, vazby, kolize po třídách a řádek na každý různý díl; polohy = i středy děr	Modellprüfung als Tabelle: exaktes Volumen, Masse, Dichte (rho.assumed = Werkstoff nur als Bezeichnung), Hüllquader, Anzahl der Körper, Gültigkeit; Bohrungen (koaxiale Abschnitte zusammengefasst, Senkung, Gewinde und Gewindetiefe, flacher Grund / Bohrspitzenkegel) mit den Bohrungs-Features verknüpft – Feature ohne Bohrung in der Geometrie = ⚠ check.hole-missing; Baugruppe: V.sum und V.union, Masse, exakter Hüllquader, Verknüpfungen, Kollisionen nach Klassen und eine Zeile je Teil; positionen = auch Bohrungsmitten
 kontrola sestava: otevřený dokument není sestava	prüfen baugruppe: das geöffnete Dokument ist keine Baugruppe
-Kontrola sestavy „{0}“: {1} komponent ({2} různých dílů) · objem Σ {3} cm³, sjednocení {4} cm³ · hmotnost Σ {5} kg · obálka {6}{7} · kolize {8} (šroub v závitu {9}, pod hlavou {10}, skutečné {11}, nevyhodnotitelné {12}) · platných dílů {13} z {14}	Baugruppenprüfung „{0}“: {1} Komponenten ({2} verschiedene Teile) · Volumen Σ {3} cm³, Vereinigung {4} cm³ · Masse Σ {5} kg · Hüllquader {6}{7} · Kollisionen {8} (Schraube im Gewinde {9}, unter dem Kopf {10}, echt {11}, nicht auswertbar {12}) · gültige Teile {13} von {14}
+Kontrola sestavy „{0}“: {1} · objem Σ {2} cm³, sjednocení {3} cm³ · hmotnost Σ {4} kg · obálka {5}{6} · kolize {7} (šroub v závitu {8}, pod hlavou {9}, skutečné {10}, nevyhodnotitelné {11}) · platných různých dílů {12} z {13}	Baugruppenprüfung „{0}“: {1} · Volumen Σ {2} cm³, Vereinigung {3} cm³ · Masse Σ {4} kg · Hüllquader {5}{6} · Kollisionen {7} (Schraube im Gewinde {8}, unter dem Kopf {9}, echt {10}, nicht auswertbar {11}) · gültige Teile {12} von {13}
 kontrola: díl „{0}“ nemá těleso	prüfen: Teil „{0}“ hat keinen Körper
 kontrola: neznámá volba „{0}“ – {1}	prüfen: unbekannte Option „{0}“ – {1}
 kontrola: otevřený dokument je 2D výkres	prüfen: das geöffnete Dokument ist eine 2D-Zeichnung

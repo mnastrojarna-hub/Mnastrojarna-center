@@ -78,6 +78,8 @@ import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
 import { splitEntities, unreadTokens } from "./w26pohyb/unread"; // vlna 26 AU26-02
 import { parseJobLine } from "./job";
 import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
+import { densityInfo } from "./mass-model";
+import { parseMassValue } from "./agent-mass";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
 import { parseSupplyTokens } from "./bom-model";
@@ -132,7 +134,7 @@ export type AgentOp =
   /** kontrola (tabulka dílu / sestavy) a porovnat (se souborem reference) – agent-check.ts, provedení engine/check.ts, compare-text.ts */
   | CheckOp
   | { k: "new"; name: string; assembly: boolean; line: number; /** `znovu` / `nový` za názvem (agent-runs.ts) */ reuse?: NewDocMode }
-  | { k: "meta"; patch: { name?: string; material?: string; materialName?: string; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
+  | { k: "meta"; patch: { name?: string; material?: string; materialName?: string; /** vlastní hustota [g/cm³] a hmotnost kusu [kg]; null = zrušit (MG27-04) */ density?: number | null; massEach?: number | null; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
   /**
    * prvek; `fillTop` = souřadnice v ose prvku doplnit na horní plochu tělesa (díra „v x y“ bez z, text); `fillPoints` = u díry
    * s více polohami, které body `points` se doplní (fillHoleTops, agent-hole.ts); `note` = poznámka do protokolu
@@ -227,6 +229,8 @@ syn("assembly", "sestava");
 syn("name", "název", "nazev", "pojmenovat");
 syn("material", "materiál", "material");
 syn("color", "barva", "colour");
+syn("density", "hustota", "rho", "dichte", "měrná-hmotnost"); // vlna 27 (MG27-04)
+syn("piecemass", "hmotnost", "váha", "vaha", "weight", "piece-mass", "masse", "gewicht", "stückgewicht"); // „mass“ je už kóta (Maß)
 // druh položky kusovníku dílu: vyráběný / normálie / nakupovaný (vlna 22, bod 19 – cad/bom-model.ts)
 syn("supply", "druh", "beschaffung");
 syn("box", "kvádr", "kvadr", "hranol", "deska");
@@ -1054,6 +1058,12 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           ops.push({ k: "meta", patch: designationPatch(q), line: no });
           return;
         }
+        case "density":
+          ops.push({ k: "meta", patch: { density: parseMassValue("density", tokens) }, line: no });
+          return;
+        case "piecemass":
+          ops.push({ k: "meta", patch: { massEach: parseMassValue("massEach", tokens) }, line: no });
+          return;
         case "color":
           ops.push({ k: "meta", patch: { color: tokens[0] }, line: no });
           return;
@@ -1814,6 +1824,8 @@ export type AsmStatus = {
   detail?: { lightweight: number; exact: number };
   volume?: number;
   massKg?: number;
+  /** výskyty bez známé hmotnosti – `massKg` je pak jen součet známých (MG27-04) */
+  massUnknown?: number;
   /** null = kolize zatím nekontrolovány */
   clash?: { count: number; pairs: string[]; at: string; /** sestava se od kontroly změnila – výsledek neplatí */ stale?: boolean; /** třídy po pravidlech dokumentu (vlna 22, bod 5) – `clash=5(thread=3,real=2)` */ classes?: ClashCounts } | null;
   /** stav vazeb z posledního přepočtu (řádek „Vazby:“) */
@@ -1835,6 +1847,16 @@ const STALE_NOTE_TEXT: Record<string, () => string> = {
   compare: () => tr("Porovnání s referencí"),
 };
 
+/** materiál do stavu: označení, podle čeho je hustota (třída / vlastní / neznámá) a ruční hmotnost kusu (MG27-04) */
+export function materialText(doc: CadDoc): string {
+  const rho = densityInfo(doc);
+  const cls = MATERIALS.find((x) => x.id === rho.cls);
+  const name = doc.materialName?.trim();
+  const by = rho.value === null ? tr("hustota neznámá") : rho.by === "own" ? tr("vlastní hustota {0} g/cm³", String(rho.value).replace(".", ",")) : "";
+  const base = name ? (by ? `${name} (${by})` : tr("{0} (hustota podle: {1})", name, cls?.label ?? doc.material)) : cls ? (by ? `${cls.label} (${by})` : `${cls.label} (${cls.density} g/cm³)`) : doc.material || "–";
+  return doc.massEach ? tr("{0}, hmotnost kusu {1} kg zadaná ručně", base, fmt(doc.massEach, 6)) : base;
+}
+
 /** Textový stav dokumentu – zpětná vazba pro agenta bez obrázku. */
 export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmStatus, stale: readonly StaleNote[] = []): string {
   if (doc.kind === "draft") return draftDocStatusText(doc);
@@ -1848,8 +1870,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
   // posuvník stromu (kolo 18, rollback.ts): vrácené prvky pod posuvníkem – ℹ vrácen (počítají se mezi „off“, text zvlášť)
   const rolledCount = doc.features.filter((f) => st.get(f.id)?.rolled || (!st.get(f.id) && f.rolled)).length;
   const lines: string[] = [];
-  const matClass = MATERIALS.find((x) => x.id === doc.material);
-  const matText = doc.materialName?.trim() ? tr("{0} (hustota podle: {1})", doc.materialName.trim(), matClass?.label ?? doc.material) : (matClass ? `${matClass.label} (${matClass.density} g/cm³)` : doc.material || "–");
+  const matText = materialText(doc);
   lines.push(tr("Dokument: „{0}“ · {1} · materiál {2} · prvků {3} ({4} ✓{5}, {6} ✗){7}", doc.name, doc.kind === "assembly" ? tr("sestava") : tr("díl"), matText, doc.features.length, okCount - warnCount - uncheckedCount - offCount, `${uncheckedCount ? `, ${uncheckedCount} ℹ ${tr("nezkontrolováno")}` : ""}${offCount - rolledCount > 0 ? `, ${offCount - rolledCount} ℹ ${tr("potlačeno")}` : ""}${rolledCount ? `, ${rolledCount} ℹ ${tr("vráceno")}` : ""}${warnCount ? `, ${warnCount} ⚠` : ""}`, doc.features.length - okCount, res?.bodies && res.bodies.length > 1 ? tr(" · těles {0}", res.bodies.length) : ""));
   const roll = doc.kind === "assembly" ? null : rollText(doc);
   if (roll) lines.push(tr("Posuvník stromu: vrácen {0} – model je stav v čase posuvníku, prvky pod ním se nestaví; výstupy a předání: nejdřív strom na konec", roll));
@@ -1872,7 +1893,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
     lines.push(...asmStatusLines(doc, asm?.mates, asm?.matesStale, asm?.springs, asm?.mateConflicts)); // komponenty s polohou (⚓ = ukotvená), souhrn vazeb, pružiny
     if (asm) {
       const [a, b] = asm.bbox ?? [null, null];
-      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) : ""));
+      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) + (asm.massUnknown ? tr(" – NEÚPLNÁ: {0} výskytů bez známé hmotnosti", asm.massUnknown) : "") : ""));
       lines.push(
         asm.clash
           ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
@@ -2047,6 +2068,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "nastavení [výpis] · nastavení <klíč> <hodnota>|výchozí · nastavení výchozí · nastavení export · nastavení import \"soubor.json\" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa>|výchozí|žádná [přeřadit]", en: "settings list / settings units inch / settings reset / settings export / settings import / settings shortcut feature.fillet Ctrl+Shift+B", de: "einstellungen liste / einstellungen einheiten zoll / einstellungen zurücksetzen / einstellungen export / einstellungen import / einstellungen kürzel feature.fillet Strg+Umschalt+B", desc: tr("každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mncad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu") },
   { cmd: "vyber F3 E2 V5 [přidat] · vyber Čep:F3|#2:F3|comp:Čep · vyber nic · vyber", en: "select F3 E2 / select F4 add / select none", de: "auswählen F3 E2 / auswählen F4 hinzufügen / auswählen nichts", desc: tr("výběr entit textem stejně jako klik do modelu (i v náhledu bez WebGL): čísla jako popisky pro výběr a měřit; přidat = Ctrl + klik; nic = Esc; bez id vypíše výběr; v sestavě se stejnými komponentami #2:F3. Výběr převezmou tlačítka Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“ ve formulářích – textové příkazy ne: zaoblit 3 bez hran zaoblí všechny hrany, vybrané zadejte čísly (zaoblit 3 hrany E2;E5, skica plocha F3); také window.mncad.select()") },
   { cmd: "řez X|Y|Z [poloha] [obráceně] · řez vyp", en: "section x 25 flip / section off", de: "schnitt x 25 umkehren / schnitt aus", desc: tr("řez modelem rovinou kolmou na osu v poloze (mm, bez polohy střed modelu); obráceně = druhá strana; protokol vypíše rozsah modelu v ose; v sestavě má každá komponenta s objemem čelo řezu v rovině řezu (barva komponenty a šrafy – sousední díly se liší; kolize červeně), i bez WebGL, při přehrávání studie a ve snímcích / videu; čelo se nevybírá; v drátovém zobrazení čela nejsou") },
+  { cmd: "hustota 0,6 | hustota 600 kg/m3 | hmotnost 3,25 | hmotnost 850 g | … auto", en: "density, weight", de: "dichte, gewicht", desc: tr("vlastní hustota materiálu (g/cm³) nebo hmotnost jednoho kusu (kg) u dílu; v sestavě: sestava komponenta „X“ hustota … / hmotnost …; auto = zpět podle třídy a objemu") },
   { cmd: "barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí", en: "color face F3 #e03930 / color face top default", de: "farbe fläche F3 #e03930 / farbe fläche oben standard", desc: tr("barva ploch číslem (F1… jako popisky pro výběr) nebo pravidlem jako u skořepiny (horní, +X, válcové…); výchozí = barva tělesa") },
   // a2 (kolo 4): volby karty Zobrazení, filtr výběru, Smazat nad výběrem, katalog normálií, podklad skici
   { cmd: "zobraz pravoúhlá|perspektiva · zobraz pozadí motiv|modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad", en: "view orthographic / view perspective / view background white / view mouse touchpad", de: "ansicht orthogonal / ansicht perspektive / ansicht hintergrund weiß / ansicht maus einfach", desc: tr("volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI bez okna zapíše tentýž klíč jako nastavení (ortho, bg, mouse) s ℹ ui.no-view – platí do konce běhu") },
@@ -2104,7 +2126,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "sestava šroub \"<X>\" <plocha díry> [matice] [bez podložky] [obráceně]", en: "assembly bolt", de: "baugruppe schraube", desc: tr("šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry") },
   { cmd: "sestava podsestava \"<A>\" \"<B>\" … [jako \"název\"] · sestava rozpustit \"<P>\" · sestava upravit \"<X>\" … sestava hotovo · sestava otevřít \"<X>\"", en: "assembly subassembly, assembly dissolve, assembly edit, assembly done, assembly open", de: "baugruppe unterbaugruppe, baugruppe auflösen, baugruppe bearbeiten, baugruppe fertig, baugruppe öffnen", desc: tr("podsestavy (vazby se převedou), úprava dílu v kontextu sestavy – příkazy mezi upravit a hotovo pracují s dílem a změna se propíše do všech stejných komponent; otevřít = vlastní karta propojená se sestavou, změny pak převezme sestava obnovit vše") },
   { cmd: "sestava komponenta \"<X>\" druh vyráběný|normálie|nakupovaný|auto [katalog \"…\"] [výrobce \"…\"] [rozměr \"…\"] [třída \"…\"] [revize \"…\"] [odkaz \"…\"] · druh nakupovaný [katalog \"…\"] [výrobce \"…\"] [revize \"…\"] [odkaz \"…\"] (v dílu)", en: "assembly component … kind make|standard|buy|auto catalog vendor size class · supply buy catalog … (part)", de: "baugruppe komponente … art fertigung|norm|kauf|auto katalog hersteller größe klasse · beschaffung kauf katalog … (Teil)", desc: tr("druh položky kusovníku: vyráběný díl (výkres, číslo, označení materiálu), normálie (norma, rozměr, pevnostní třída) nebo nakupovaný díl (katalogové číslo, výrobce); výchozí: normálie z knihovny = normálie, importovaný STEP bez prvků = nakupovaný, vlastní díl = vyráběný; kusovník je v oddílech podle druhu a výkresy se přibalují jen u vyráběných dílů") },
-  { cmd: "sestava obnovit \"<X>\" [\"<Y>\" …] | vše [údaje]", en: "assembly refresh \"X\" | all [props]", de: "baugruppe aktualisieren \"X\" | alle [daten]", desc: tr("komponenta je kopie dílu: převezme díl ze záložky (geometrie, číslo, materiál, druh, výkresy), poloha, vazby a přezdívka zůstanou; „údaje“ = jen číslo, materiál a druh; kusovník, list sestavy a stav hlásí ⚠ asm.stale-copy, dokud je kopie starší než díl") },
+  { cmd: "sestava obnovit \"<X>\" [\"<Y>\" …] | vše [údaje] · sestava obnovit samo ano|ne", en: "assembly refresh \"X\" | all [props] | auto yes|no", de: "baugruppe aktualisieren \"X\" | alle [daten] | automatisch ja|nein", desc: tr("komponenta je kopie dílu: převezme díl ze záložky (geometrie, číslo, materiál, druh, výkresy), poloha, vazby a přezdívka zůstanou; „údaje“ = jen číslo, materiál a druh; kusovník, list sestavy a stav hlásí ⚠ asm.stale-copy, dokud je kopie starší než díl") },
   { cmd: "kusovník [strukturovaně] [csv]", en: "bom", de: "stückliste", desc: tr("kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()") },
   { cmd: "rám formy [šířka délka] [deska-a N] [deska-b N] [upínací N] [opěrná N] [rozpěrky N] [šířka-rozpěrek N] [vyhazovací N] [kotevní N] [sloupky Ø] [dutina X Y H | bez dutiny] [materiál …]", en: "moldbase", de: "formaufbau", desc: tr("rám vstřikovací formy jako průvodce (výchozí 296 × 346 mm) – nová záložka se sestavou desek, vedení, šroubů a vyhazovačů") },
   { cmd: "záložky · záložka \"název\"|N · zavřít záložku [\"název\"|N]", en: "tabs, tab, close tab", de: "registerkarten, registerkarte, registerkarte schließen", desc: tr("otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()") },

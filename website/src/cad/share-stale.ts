@@ -32,7 +32,7 @@ function metaOf(doc: CadDoc): unknown {
     }
     return o;
   };
-  return clean({ name: doc.name, material: doc.material, materialName: doc.materialName, props: doc.props, supply: doc.supply, color: doc.color, faceColors: doc.faceColors, functional: doc.functional });
+  return clean({ name: doc.name, material: doc.material, materialName: doc.materialName, density: doc.density, massEach: doc.massEach, props: doc.props, supply: doc.supply, color: doc.color, faceColors: doc.faceColors, functional: doc.functional });
 }
 
 /** obsah dokumentu, který odkaz nese (bez evidence exportů / chyb exportu a bez vložených dat importů) */

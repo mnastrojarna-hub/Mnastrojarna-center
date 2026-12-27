@@ -80,7 +80,47 @@ export const MATERIALS = [
   { id: "1.2516", get label() { return tr("1.2516 – vyhazovače"); }, density: 7.85 },
   // Q26-14d: rychlořezná ocel (HSS, HSS-E, HSS-E-PM, HS6-5-2 …) – hustota 8,1 g/cm³ (podle slitiny 8,0–8,2), ne 7,85 jako konstrukční ocel
   { id: "hss", get label() { return tr("HSS (rychlořezná ocel)"); }, density: 8.1 },
+  // Vlna 27 (MG27-04): další kovy, plasty, dřevo, desky a stavební hmoty. Zdroje hustot: EN 1991-1-1 příloha A (sklo tabulové
+  // 25 kN/m³, beton 24, železobeton 25, řezivo C24 4,2, D40 7,0, dřevotříska 7–8, MDF 8,0, litina 71–72,5, olovo, zinek),
+  // Handbook of Finnish Plywood tab. 3-1 (bříza 680, jehličnatá 520 kg/m³), technický list Kronospan OSB 3 (600 kg/m³),
+  // Engineering ToolBox (pryž tvrdá 1,2; EPS 15–30 kg/m³; rohož z minerální vlny 50; sádrokarton 800; PVC 1,39–1,42; cínový
+  // bronz 8,8) a tabulky polotovarů plastů (PA6 1,14; PE-HD 0,95; PP 0,91; PMMA 1,19; PC 1,20; PTFE 2,18; ABS 1,05; PET 1,36).
+  { id: "litina", get label() { return tr("Litina"); }, density: 7.2 },
+  { id: "bronz", get label() { return tr("Bronz (cínový)"); }, density: 8.8 },
+  { id: "olovo", get label() { return tr("Olovo"); }, density: 11.34 },
+  { id: "zinek", get label() { return tr("Zinek"); }, density: 7.13 },
+  { id: "pa6", get label() { return tr("PA6 (polyamid)"); }, density: 1.14 },
+  { id: "pe-hd", get label() { return tr("PE-HD (polyetylen)"); }, density: 0.95 },
+  { id: "pp", get label() { return tr("PP (polypropylen)"); }, density: 0.91 },
+  { id: "pvc", get label() { return tr("PVC (tvrdé)"); }, density: 1.4 },
+  { id: "pmma", get label() { return tr("PMMA (plexisklo)"); }, density: 1.19 },
+  { id: "pc", get label() { return tr("PC (polykarbonát)"); }, density: 1.2 },
+  { id: "ptfe", get label() { return tr("PTFE (teflon)"); }, density: 2.18 },
+  { id: "abs", get label() { return tr("ABS (plast)"); }, density: 1.05 },
+  { id: "pet", get label() { return tr("PET (plast)"); }, density: 1.36 },
+  { id: "sklo", get label() { return tr("Sklo"); }, density: 2.5 },
+  { id: "smrk", get label() { return tr("Smrk (jehličnaté řezivo C24)"); }, density: 0.42 },
+  { id: "dub", get label() { return tr("Dub (tvrdé dřevo)"); }, density: 0.7 },
+  { id: "osb", get label() { return tr("OSB (deska)"); }, density: 0.6 },
+  { id: "preklizka", get label() { return tr("Překližka (bříza)"); }, density: 0.68 },
+  { id: "preklizka-smrk", get label() { return tr("Překližka-smrk (jehličnatá)"); }, density: 0.52 },
+  { id: "drevotriska", get label() { return tr("Dřevotříska"); }, density: 0.7 },
+  { id: "mdf", get label() { return tr("MDF (deska)"); }, density: 0.8 },
+  { id: "beton", get label() { return tr("Beton"); }, density: 2.4 },
+  { id: "zelezobeton", get label() { return tr("Železobeton"); }, density: 2.5 },
+  { id: "sadrokarton", get label() { return tr("Sádrokarton"); }, density: 0.8 },
+  { id: "pryz", get label() { return tr("Pryž"); }, density: 1.2 },
+  { id: "eps", get label() { return tr("EPS (pěnový polystyren)"); }, density: 0.02 },
+  { id: "vata", get label() { return tr("Vata (minerální rohož)"); }, density: 0.05 },
 ] as const;
+
+/** výchozí třída – bez jiné volby; díl s ní a s nepoznaným označením má hustotu neznámou (cad/mass-model.ts) */
+export const DEFAULT_MATERIAL = "ocel";
+const ADDED_FROM = MATERIALS.findIndex((m) => m.id === "litina");
+/** třída přidaná ve vlně 27: dřív se její označení počítalo mlčky jako ocel */
+export const isDensityClass = (id: string): boolean => MATERIALS.findIndex((m) => m.id === id) >= ADDED_FROM;
+/** hustota třídy v g/cm³ (neznámé id = výchozí třída, jako dřív) */
+export const materialDensity = (id: string | undefined): number => (MATERIALS.find((m) => m.id === (id || DEFAULT_MATERIAL)) ?? MATERIALS[0]).density;
 
 /** značka materiálu do razítka a kusovníku: bez poznámky katalogu o použití („1.7131 (16MnCr5) – vedení“ → „1.7131 (16MnCr5)“) */
 export const sheetMaterial = (label: string): string => label.replace(/\s+[–-]\s.*$/, "");

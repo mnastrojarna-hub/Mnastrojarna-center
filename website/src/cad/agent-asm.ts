@@ -13,6 +13,7 @@
  * Provedení (jádro, řešič vazeb, záložky): cad/asm-agent.ts.
  */
 import { knownMaterialId } from "./material-designation";
+import { massValue } from "./agent-mass";
 import { getLang, tr } from "./i18n";
 import { supplyKindOf, supplyWord, supplyWordsHelp, supplyOf, supplySection, kindsIn, bomNotes } from "./bom-model";
 import { MATERIALS } from "@/lib/mesh-metrics";
@@ -46,6 +47,9 @@ export type CompPatch = {
   number?: string;
   group?: string;
   material?: string;
+  /** vlastní hustota [g/cm³] / hmotnost kusu [kg]; null = zrušit (MG27-04) */
+  density?: number | null;
+  massEach?: number | null;
   /** přezdívka instance („“ = zrušit) */
   alias?: string;
   /** druh položky kusovníku a údaje normálie / nákupu (bom-model.ts); `kind: null` = zpět na výchozí druh */
@@ -91,7 +95,7 @@ export type AsmCmd =
   | { k: "open"; comp: string }
   | { k: "bom"; structured: boolean; csv: boolean }
   /** obnova komponent z dílů záložek (asm-refresh.ts, bod 22g): `metaOnly` = jen číslo, materiál a druh */
-  | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean }
+  | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean; /** volba „převzít změny samo“ této sestavy (CadDoc.autoRefresh) */ auto?: boolean }
   /** N22-09: stejný díl ve více polohách – najít, `unify` = převést na jeden díl (w26vykres/same-parts.ts) */
   | { k: "sameParts"; unify: boolean }
   /** GUI-B09: svařenec / odvozený díl ze sestavy (cad/derived-part.ts) – nový díl v záložce; `refresh` = v odvozeném dílu převzít stav sestavy */
@@ -180,6 +184,7 @@ const DERIVE = {
 };
 /** sestava stejné díly [sjednotit] (N22-09) */
 const SAME = { parts: W("díly", "díl", "parts", "part", "teile", "teil"), unify: W("sjednotit", "spojit", "unify", "link", "vereinheitlichen", "verknüpfen") };
+const AUTO = W("samo", "sama", "automaticky", "auto", "automatisch");
 const ALL = W("vše", "všechny", "všechno", "all", "everything", "alle", "alles");
 /** sestava vazby přepočítat (resolve / neu berechnen) */
 const RESOLVE = W("přepočítat", "přepočti", "vyřešit", "resolve", "solve", "recompute", "neuberechnen", "berechnen", "aktualisieren");
@@ -232,6 +237,8 @@ const O = {
   alias: W("přezdívka", "alias", "spitzname"),
   /** druh položky kusovníku a údaje normálie / nákupu (vlna 22, bod 19) */
   supply: W("druh", "kind", "supply", "art", "beschaffung"),
+  density: W("hustota", "density", "rho", "dichte"),
+  mass: W("hmotnost", "váha", "mass", "weight", "masse", "gewicht"),
   catalog: W("katalog", "katalogové", "catalog", "catalogue", "katalognummer", "bestellnummer"),
   vendor: W("výrobce", "dodavatel", "vendor", "manufacturer", "supplier", "hersteller", "lieferant"),
   size: W("rozměr", "size", "größe", "groesse", "abmessung"),
@@ -641,6 +648,14 @@ function parseAssembly(c: Cur): AsmCmd {
       const comps: string[] = [];
       let all = false;
       let metaOnly = false;
+      // sestava obnovit samo ano|ne (vlna 27, MG27-05)
+      if (!c.peek()?.q && !c.done && AUTO.has(c.word())) {
+        c.i++;
+        const v = c.done ? "ano" : c.str(tr("ano nebo ne")).toLowerCase();
+        const on = /^(ano|zap|zapnout|yes|on|ja|ein|an)$/.test(v);
+        if (!on && !/^(ne|vyp|vypnout|no|off|nein|aus)$/.test(v)) throw new Error(tr("sestava obnovit samo: čekám ano nebo ne, ne „{0}“", v));
+        return { k: "refresh", comps: [], metaOnly: false, auto: on };
+      }
       while (!c.done) {
         if (!c.peek()!.q && ALL.has(c.word())) {
           c.i++;
@@ -838,6 +853,13 @@ function parseComp(c: Cur): AsmCmd {
     } else if (c.is(O.material)) {
       c.i++;
       p.material = c.str(tr("materiál"));
+    } else if (c.is(O.density) || c.is(O.mass)) {
+      const f = c.is(O.density) ? "density" : "massEach";
+      c.i++;
+      let t = c.str(f === "density" ? tr("hustota") : tr("hmotnost"));
+      const u = c.peek();
+      if (u && !u.q && /^(k?g|kg\/(m3|m³|dm3)|g\/(cm3|cm³)|t\/(m3|m³))$/i.test(u.t)) t += c.next()!.t;
+      p[f] = massValue(f, t);
     } else if (c.is(O.supply)) {
       c.i++;
       const t = c.next();
@@ -1502,8 +1524,9 @@ export function bomText(rows: BomRow[], docName: string, structured: boolean): s
   const qty = rows.filter((r) => !structured || (r.level ?? 0) === 0).reduce((s, r) => s + r.qty, 0);
   const leafRows = structured ? rows.filter((r) => !r.assembly) : rows;
   const total = structured ? rows.filter((r) => (r.level ?? 0) === 0).reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0) : leafRows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
-  const unknown = rows.some((r) => r.massKg == null);
-  const head = tr("Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}", docName, structured ? tr("strukturovaný") : tr("plochý"), rows.length, qty, fmt(total, 3), unknown ? tr(" (bez dílů, které se nepostavily)") : "");
+  // řádky bez hmotnosti (nepostavený díl, materiál s neznámou hustotou): součet je NEÚPLNÝ, ne „celkem“ (MG27-04)
+  const none = (structured ? rows.filter((r) => (r.level ?? 0) === 0) : leafRows).filter((r) => r.massKg == null);
+  const head = tr("Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}", docName, structured ? tr("strukturovaný") : tr("plochý"), rows.length, qty, fmt(total, 3), none.length ? tr(" – NEÚPLNÁ, bez známé hmotnosti: {0}", `${none.slice(0, 5).map((r) => `„${r.name}“`).join(", ")}${none.length > 5 ? ` + ${none.length - 5}` : ""}`) : "");
   const lines = [head, tr("Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks")];
   // RPL-N-BOM-STRUKT: díly podsestavy „└ “ pod jejím řádkem – kusy na 1 ks podsestavy, hmotnost už v řádku podsestavy
   const tree = structured && rows.some((r) => (r.level ?? 0) > 0);

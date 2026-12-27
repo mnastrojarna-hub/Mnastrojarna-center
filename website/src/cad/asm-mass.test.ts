@@ -10,8 +10,8 @@ const PIN: PartMass = { volume: Math.PI * 100 * 40, area: 2 * Math.PI * 100 + 2 
 describe("hmotnostní vlastnosti sestavy (Nástroje › Hmotnost v sestavě)", () => {
   it("součet hmotností a objemů podle materiálů, těžiště vážené hmotností ve světových souřadnicích", () => {
     const leaves: MassLeaf[] = [
-      { id: "a", name: "Deska", key: "box", matrix: IDENT, density: 7.85, material: "Ocel" },
-      { id: "b", name: "Čep", key: "pin", matrix: placementMatrix({ position: [50, 25, 10], rotation: [0, 0, 0] }), density: 2.7, material: "Hliník" },
+      { id: "a", name: "Deska", key: "box", matrix: IDENT, mass: { material: "ocel", density: 7.85 }, material: "Ocel" },
+      { id: "b", name: "Čep", key: "pin", matrix: placementMatrix({ position: [50, 25, 10], rotation: [0, 0, 0] }), mass: { material: "ocel", density: 2.7 }, material: "Hliník" },
     ];
     const r = asmMassProps(leaves, new Map([["box", BOX], ["pin", PIN]]));
     const mBox = massOf(BOX.volume, 7.85);
@@ -33,9 +33,9 @@ describe("hmotnostní vlastnosti sestavy (Nástroje › Hmotnost v sestavě)", (
     const rot = placementMatrix({ position: [0, 0, 0], rotation: [90, 0, 0] }); // osa Z čepu → −Y
     expect(applyMatrix(rot, [0, 0, 20]).map((v) => Math.round(v * 1e9) / 1e9)).toEqual([0, -20, 0]);
     const leaves: MassLeaf[] = [
-      { id: "1", name: "Čep", key: "pin", matrix: IDENT, density: 7.85, material: "Ocel" },
-      { id: "2", name: "Čep", key: "pin", matrix: rot, density: 7.85, material: "Ocel" },
-      { id: "3", name: "STEP bez tělesa", key: "x", matrix: IDENT, density: 7.85, material: "Ocel" },
+      { id: "1", name: "Čep", key: "pin", matrix: IDENT, mass: { material: "ocel", density: 7.85 }, material: "Ocel" },
+      { id: "2", name: "Čep", key: "pin", matrix: rot, mass: { material: "ocel", density: 7.85 }, material: "Ocel" },
+      { id: "3", name: "STEP bez tělesa", key: "x", matrix: IDENT, mass: { material: "ocel", density: 7.85 }, material: "Ocel" },
     ];
     const r = asmMassProps(leaves, new Map([["pin", PIN], ["x", null]]));
     expect(r.rows).toHaveLength(2);

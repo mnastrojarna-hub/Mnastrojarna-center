@@ -1,0 +1,94 @@
+ – NEÚPLNÁ, bez známé hmotnosti: {0}	 – INCOMPLETE, no known mass: {0}
+ – NEÚPLNÁ: {0} výskytů bez známé hmotnosti	 – INCOMPLETE: {0} instances without a known mass
+ · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti	 · the mass is INCOMPLETE: {0} instances without a known mass
+– neúplná: {0} ks bez známé hmotnosti	– incomplete: {0} pcs without a known mass
+, neznámá – zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu materiálu	, unknown – enter density <g/cm³>, weight <kg per piece> or a material class
+, vlastní	, custom
+, z hmotnosti kusu zadané ručně	, from the piece mass entered by hand
+{0} (hmotnost zadaná ručně)	{0} (mass entered by hand)
+{0} (hustota neznámá)	{0} (density unknown)
+{0}, hmotnost kusu {1} kg zadaná ručně	{0}, piece mass {1} kg entered by hand
+→ hmotnost kusu {0} kg zadaná ručně má přednost před hustotou; zrušíš ji: hmotnost auto	→ the piece mass {0} kg entered by hand takes precedence over the density; clear it with: weight auto
+→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – hustotu z něj program nezná	→ component “{0}”: material “{1}” stored as a title block designation – the program does not know its density
+→ materiál „{0}“ uložen jako označení do razítka – hustotu z něj program nezná	→ material “{0}” stored as a title block designation – the program does not know its density
+→ vlastní hustota {0} g/cm³ zrušena – platí třída materiálu	→ custom density {0} g/cm³ cleared – the material class applies
+≥ {0} kg (neúplná: {1} dílů bez hmotnosti)	≥ {0} kg (incomplete: {1} parts without a mass)
+✓ díl „{0}“: {1}	✓ part “{0}”: {1}
+✓ materiál „{0}“ = označení do razítka, vlastní hustota {1} g/cm³ zůstává	✓ material “{0}” = title block designation, the custom density {1} g/cm³ stays
+ABS (plast)	ABS (plastic)
+Beton	Concrete
+Bronz (cínový)	Bronze (tin)
+Dřevotříska	Particle board
+Dub (tvrdé dřevo)	Oak (hardwood)
+EPS (pěnový polystyren)	EPS (expanded polystyrene)
+Hmotnost kusu (kg)	Piece mass (kg)
+hmotnost kusu {0} kg (zadaná ručně)	piece mass {0} kg (entered by hand)
+hmotnost kusu z objemu a hustoty	piece mass from volume and density
+hmotnost neznámá	mass unknown
+hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit "{0}")	the mass of a subassembly is the sum of its parts – set it on the parts (assembly edit "{0}")
+hmotnost: čekám hmotnost jednoho kusu v kg (např. hmotnost 3,25 nebo hmotnost 850 g) nebo auto, ne „{0}“	weight: expected the mass of one piece in kg (e.g. weight 3.25 or weight 850 g) or auto, not “{0}”
+hustota	density
+hustota a hmotnost: v sestavě se zadávají komponentě – sestava komponenta "…" hustota 0,6 nebo hmotnost 3,25	density and weight: in an assembly set them on a component – assembly component "…" density 0.6 or weight 3.25
+Hustota materiálu, který v nabídce není. Prázdné pole = podle třídy. Číslo s čárkou i tečkou, i výraz.	Density of a material that is not in the list. Empty = by class. Decimal comma or point, expressions too.
+hustota neznámá	density unknown
+hustota podle třídy materiálu	density by material class
+hustota: čekám číslo v g/cm³ od 0 do {0} (např. hustota 0,6 nebo hustota 600 kg/m3) nebo auto, ne „{1}“	density: expected a number in g/cm³ from 0 to {0} (e.g. density 0.6 or density 600 kg/m3) or auto, not “{1}”
+K POTVRZENÍ (A21): materiál „{0}“ – hustotu program nezná, hmotnost dílu se neuvádí; zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu (materiál ocel), nebo ji potvrď u uživatele (R23)	TO CONFIRM (A21): material “{0}” – the program does not know its density, the part mass is not given; enter density <g/cm³>, weight <kg per piece> or a class (material steel), or confirm it with the user (R23)
+materiál „{0}“: hustotu program nezná – hmotnost dílu je neznámá a součet sestavy neúplný; zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu (materiál ocel)	material “{0}”: the program does not know its density – the part mass is unknown and the assembly total incomplete; enter density <g/cm³>, weight <kg per piece> or a class (material steel)
+MDF (deska)	MDF (board)
+neúplná	incomplete
+neznámá – zadejte hustotu nebo hmotnost kusu	unknown – enter the density or the piece mass
+Olovo	Lead
+OSB (deska)	OSB (board)
+PA6 (polyamid)	PA6 (nylon)
+PE-HD (polyetylen)	PE-HD (polyethylene)
+PET (plast)	PET (plastic)
+Pryž	Rubber
+předpoklad	assumed
+Překližka (bříza)	Plywood (birch)
+Překližka-smrk (jehličnatá)	Plywood (softwood)
+PTFE (teflon)	PTFE (Teflon)
+PVC (tvrdé)	PVC (rigid)
+Sádrokarton	Plasterboard
+Sklo	Glass
+Skutečná hmotnost jednoho kusu, třeba nakupovaného dílu nakresleného jen obrysem. Má přednost před hustotou. Prázdné pole = z objemu.	Real mass of one piece, e.g. a purchased part drawn only as an envelope. Takes precedence over the density. Empty = from the volume.
+Smrk (jehličnaté řezivo C24)	Spruce (softwood timber C24)
+Součet je neúplný: {0} dílů nemá známou hmotnost ({1}). Zadejte jim materiál, hustotu nebo hmotnost kusu.	The total is incomplete: {0} parts have no known mass ({1}). Give them a material, a density or a piece mass.
+Vata (minerální rohož)	Mineral wool (mat)
+Vlastní hustota (g/cm³)	Custom density (g/cm³)
+vlastní hustota {0} g/cm³	custom density {0} g/cm³
+vlastní hustota materiálu (g/cm³) nebo hmotnost jednoho kusu (kg) u dílu; v sestavě: sestava komponenta „X“ hustota … / hmotnost …; auto = zpět podle třídy a objemu	custom material density (g/cm³) or the mass of one piece (kg) of a part; in an assembly: assembly component “X” density … / weight …; auto = back to class and volume
+zadaná ručně	entered by hand
+Zinek	Zinc
+Železobeton	Reinforced concrete
+„{0}“: jiná geometrie dílu	“{0}”: different part geometry
+„{0}“: jiná poloha	“{0}”: different position
+„{0}“: skrytí se liší	“{0}”: visibility differs
+(pozor: kopie může mít i vlastní úpravy – obnova je přepíše)	(note: the copy may have its own changes – the refresh overwrites them)
+✓ sestava „{0}“ na změny dílů a podsestav jen upozorní (sestava obnovit vše je převezme)	✓ assembly “{0}” only warns about changed parts and subassemblies (assembly refresh all takes them over)
+✓ sestava „{0}“ převezme změny otevřených dílů a podsestav sama – jen u kopií, které nejsou upravené v sestavě	✓ assembly “{0}” takes over changes of open parts and subassemblies by itself – only for copies not edited in the assembly
+✓ sestava „{0}“ vložena jako podsestava ({1} komponent){2} – kopie: po změně sestavy „{0}“ zadej sestava obnovit vše	✓ assembly “{0}” inserted as a subassembly ({1} components){2} – a copy: after changing assembly “{0}” enter assembly refresh all
+ano nebo ne	yes or no
+dílů v sestavě {0} × {1}	parts in the assembly {0} × {1}
+Kopie může mít i vlastní úpravy – obnova je přepíše.	The copy may have its own changes – the refresh overwrites them.
+Obnovit podsestavu	Refresh subassembly
+podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: sestava obnovit {2} (všechny: sestava obnovit vše)	subassembly “{0}” in the assembly is older than the open assembly “{1}” or its parts – take over: assembly refresh {2} (all: assembly refresh all)
+podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: tlačítko „Obnovit z dílů“	subassembly “{0}” in the assembly is older than the open assembly “{1}” or its parts – take over: the “Refresh from parts” button
+Podsestava je starší než otevřená sestava „{0}“ nebo její díly.	The subassembly is older than the open assembly “{0}” or its parts.
+sestava obnovit samo: čekám ano nebo ne, ne „{0}“	assembly refresh auto: expected yes or no, not “{0}”
+sestava se liší od přehrání deníku: {0}	the assembly differs from the journal replay: {0}
+soubor „{0}“ z deníku není v sestavě ani po ruce – jeho původ nejde doložit	file “{0}” from the journal is neither in the assembly nor at hand – its origin cannot be proven
+těžiště sestavy se liší	the assembly centre of gravity differs
+vložený dokument „{0}“ nemá deník – jeho původ nejde doložit	embedded document “{0}” has no journal – its origin cannot be proven
+vložený dokument „{0}“ není ověřený: {1}	embedded document “{0}” is not verified: {1}
+vložený dokument „{0}“ se odkazuje sám na sebe	embedded document “{0}” refers to itself
+díly nejde změřit: {0}	parts that cannot be measured: {0}
+neznámý – zvolte třídu nebo zadejte hustotu	unknown – choose a class or enter the density
+deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	the journal does not contain the insertion of the parts – the job started after them (enter job start first)
+{0} komponent ({1} různých dílů)	{0} components ({1} distinct parts)
+vloženo komponent {0} (z toho podsestav {1}) · různých dílů {2} · výskytů dílů celkem {3}	inserted components {0} (of which subassemblies {1}) · distinct parts {2} · part occurrences in total {3}
+{0} vložených · {1} výskytů dílů ·	{0} inserted · {1} part occurrences ·
+ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}	ℹ subassembly “{0}” has no record of the assembly it came from (older file); the open assembly of the same name differs – take it over: assembly refresh {1}
+Chcete model otevřít v prohlížeči na počítači nebo telefonu? Napište „uložit odkaz“ – uloží se pod krátký odkaz s QR kódem.	Would you like to open the model in a browser on a computer or phone? Reply “save a link” – it is stored under a short link with a QR code.
+ℹ výsledek je jen v souborech, na webu není. Požádá-li uživatel o odkaz: předat odkaz (krátký odkaz a QR, model se otevře v prohlížeči na počítači i telefonu)	ℹ the result exists only as files, not on the web. If the user asks for a link: handover link (short link and QR, the model opens in a browser on a computer and phone)
+ℹ ručně kreslený 2D výkres nemá vazbu na model „{0}“, který je v relaci. Výkres z modelu s kótami, které se změní s ním: záložka "{0}" a výkres auto	ℹ a hand-drawn 2D drawing is not linked to the model “{0}” in this session. A drawing from the model whose dimensions follow it: tab "{0}" and drawing auto
