@@ -179,7 +179,7 @@ async function open(b, path) {
     await run('nový díl U24\nskica XY: obdélník 100 60\nprvek sheet.base sketchId=$last t=2\nprvek sheet.flange edges=9 length=20 angle=90 radius=0 relief=rect reliefWidth=4 reliefDepth=5\nprvek sheet.unfold'); await idle();
     const k4st = await status();
     const k4line = (k4st.split('\n').find((l) => /Rozvinout/.test(l)) || '').trim();
-    ok(/⚠/.test(k4line) && /úleva ohybu se v rozvinu nekreslí/.test(k4st), `K4: Rozvinout hlásí varování: „${k4line.slice(0, 120)}“`);
+    ok(k4line && !/[⚠✗]/.test(k4line), `K4: Rozvinout s úlevou ohybu bez varování (zářezy jsou v rozvinu): „${k4line.slice(0, 120)}“`);
 
     ok(errs.length === 0, `/cad bez chyb stránky ${JSON.stringify(errs).slice(0, 200)}`);
     await ctx.close();

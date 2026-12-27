@@ -1,0 +1,6 @@
+# Vlna 27 – otvory v ohybu podle čáry, úleva ohybu v rozvinu
+Ohyb zastaven – {0}	Biegung gestoppt – {0}
+otvor nebo zářez v ohýbaném pruhu se nepodařilo ohnout. Posuňte čáru ohybu nebo otvor, nebo ho udělejte až po ohybu.	die Bohrung oder der Einschnitt in der Biegezone ließ sich nicht mitbiegen. Biegelinie oder Bohrung verschieben oder erst nach dem Biegen herstellen.
+otvor v ohýbaném pruhu nejde kolmo skrz celý plech (slepá díra, zahloubení, šikmá díra, sražení nebo zaoblení hrany). Posuňte čáru ohybu nebo otvor, nebo ho udělejte až po ohybu.	die Öffnung in der Biegezone geht nicht senkrecht durch das ganze Blech (Sackloch, Senkung, schräge Bohrung, Fase oder Rundung). Biegelinie oder Öffnung verschieben oder erst nach dem Biegen herstellen.
+v ohýbaném pruhu je materiál mimo tloušťku plechu (příruba, prolis, nálitek). Posuňte čáru ohybu, nebo ten prvek přidejte až po ohybu.	in der Biegezone liegt Material außerhalb der Blechdicke (Lasche, Prägung, Auge). Biegelinie verschieben oder dieses Element erst nach der Biegung hinzufügen.
+úleva ohybu zasahuje v modelu i mimo rovnou plochu u ohybu (sousední ohyb nebo otvor). Zmenšete úlevu, nebo ji udělejte Rohovou úlevou.	der Biegefreistich schneidet im Modell auch außerhalb der ebenen Fläche an der Biegung (benachbarte Biegung oder Bohrung). Freistich verkleinern oder Eckfreistich verwenden.

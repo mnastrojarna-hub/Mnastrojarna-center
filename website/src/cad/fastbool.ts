@@ -233,6 +233,32 @@ function bsplineEdgesOff(s: Shape): boolean {
 }
 
 /**
+ * W27-P1-3: hrany mezi kusy téže válcové plochy, které se při sjednocení ploch NESMÍ spojit: závit přes víc otáček (hlava a pata
+ * šneku) by dal jednu válcovou plochu širší než 360° a tu kontrola těles odmítne. null = žádná taková plocha nevznikla.
+ */
+function overturned(simple: Shape, out: Shape): { wrapped: unknown }[] | null {
+  const turns = (s: Shape) => s.faces.some((f) => {
+    if (f.geomType !== "CYLINDRE") return false;
+    const b = f.UVBounds;
+    return b.uMax - b.uMin > 2 * Math.PI + 1e-6;
+  });
+  if (!turns(simple) || turns(out)) return null;
+  const oc: OC = r.getOC();
+  const seen = new Map<number, { wrapped: unknown; isSame(o: unknown): boolean }[]>();
+  const keep: { wrapped: unknown }[] = [];
+  for (const f of out.faces) {
+    if (f.geomType !== "CYLINDRE") continue;
+    for (const e of f.edges) {
+      if (oc.BRep_Tool.IsClosed(e.wrapped)) continue;
+      const same = seen.get(e.hashCode) ?? [];
+      if (same.some((x) => x.isSame(e))) keep.push(e);
+      else seen.set(e.hashCode, [...same, e]);
+    }
+  }
+  return keep;
+}
+
+/**
  * Sjednocení souplošných ploch a hran výsledku – totéž nastavení jako `SimplifyResult` booleovské operace (hrany i plochy,
  * spojování B-spline, úhlová tolerance 0,001, lineární = tolerance operace), ale s BEZPEČNÝM režimem vstupu (QA3-B11):
  * `SimplifyResult` jádra měnil sdílené plochy a hrany i u těles, ze kterých výsledek vznikl (vstupní tělesa pak byla
@@ -244,7 +270,7 @@ function bsplineEdgesOff(s: Shape): boolean {
 function unifySafe(out: Shape, fuzzy: number): Shape {
   const oc: OC = r.getOC();
   const small = faceCount(out, SIMPLIFY_CHECK_FACES) <= SIMPLIFY_CHECK_FACES;
-  let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
+  let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; KeepShape(s: unknown): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
   let copy: { Shape(): unknown; delete(): void } | null = null;
   let trsf: { delete(): void } | null = null;
   let copied: { delete(): void } | null = null;
@@ -259,12 +285,13 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       work = copy!.Shape() as typeof work;
       copied = work;
     }
-    const unify = (concat: boolean) => {
+    const unify = (concat: boolean, keepEdges: { wrapped: unknown }[] = []) => {
       u?.delete();
       u = new oc.ShapeUpgrade_UnifySameDomain(work, true, true, concat);
       u!.SetSafeInputMode(true);
       u!.SetAngularTolerance(0.001);
       if (fuzzy > 0) u!.SetLinearTolerance(fuzzy);
+      for (const e of keepEdges) u!.KeepShape(e.wrapped);
       u!.Build();
       const raw = u!.Shape() as { delete(): void };
       try {
@@ -281,6 +308,14 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       simple.delete();
       simple = null;
       simple = unify(false);
+    }
+    if (faceCount(simple, Infinity) < faceCount(out, Infinity)) {
+      const keep = overturned(simple, small ? (r.cast(work as never) as unknown as Shape) : out);
+      if (keep) {
+        simple.delete();
+        simple = null;
+        simple = unify(false, keep);
+      }
     }
     if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal

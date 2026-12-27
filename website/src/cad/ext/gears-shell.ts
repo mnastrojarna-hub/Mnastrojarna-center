@@ -8,7 +8,7 @@ import { arcSweep, rot2, TAU } from "../gears/num";
 import type { PatchGridData, PatchGroup, Profile2D, Seg2, Vec2 } from "../gears/types";
 import { tr } from "../i18n";
 import { interpolateCurve } from "../spline-occ";
-import { bsplineSurface, curveData, faceOf, interpCurve } from "../surf-geom";
+import { bsplineSurface, curveData, faceOf, helixBand, interpCurve } from "../surf-geom";
 import type { Vec3 } from "../types";
 import { seamMerged } from "./gears-kernel";
 import type { Shape } from "./registry";
@@ -59,6 +59,66 @@ export function patchSurface(g: PatchGrid, tv: number[]): OC {
   return bsplineSurface(cols.map((c) => c.poles), { knots: rows[0].knots, mults: rows[0].mults, degree: rows[0].degree }, { knots: cols[0].knots, mults: cols[0].mults, degree: cols[0].degree });
 }
 
+/** zkroucení mřížky (rad na mm osy) z prvních dvou řad */
+function twistOf(g: PatchGrid, tv: number[]): number {
+  const [a, b] = [g.rows[0][0], g.rows[1][0]];
+  return Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / (tv[1] - tv[0]);
+}
+
+/** poloměr záplaty, která leží na válci kolem osy (hlava, pata); null = jiná plocha */
+function landRadius(g: PatchGrid): number | null {
+  const row = g.rows[0];
+  const rad = Math.hypot(row[0][0], row[0][1]);
+  return g.tu.length > 2 && row.every((p) => Math.abs(Math.hypot(p[0], p[1]) - rad) < 1e-9 * Math.max(1, rad)) ? rad : null;
+}
+
+/**
+ * Šroubová plocha po kusech nejvýš `arc` rad: řádek v z0 se stáčí o tau rad/mm. Ve směru osy Hermitův kvintik (poloha a obě
+ * derivace šroubovice v uzlech po ≤ 0,2 rad): odchylka od přesné šroubovice ~1e-8 mm, tj. pod tolerancí jádra.
+ */
+export function helixFaces(g: PatchGrid, tv: number[], arc: number): r.Face[] {
+  const tau = twistOf(g, tv);
+  const [z0, z1] = [tv[0], tv[tv.length - 1]];
+  const parts = Math.max(1, Math.ceil((Math.abs(tau) * (z1 - z0)) / arc - 1e-9));
+  const land = landRadius(g);
+  const row = g.rows[0];
+  const n = g.tu.length;
+  const tangents = g.d0 && g.d1 && n > 2 ? row.map((_, i) => (i === 0 ? g.d0![0] : i === n - 1 ? g.d1![0] : null)) : undefined;
+  const base = curveData(interpCurve(row, g.tu, tangents ? { tangents } : {}));
+  const turn = (p: Vec3, z: number): Vec3 => {
+    const [x, y] = rot2([p[0], p[1]], tau * (z - z0));
+    return [x, y, p[2] + z - z0];
+  };
+  const sweep = row.slice(1).reduce((s, p, i) => s + Math.atan2(row[i][0] * p[1] - row[i][1] * p[0], row[i][0] * p[0] + row[i][1] * p[1]), 0);
+  const a0 = Math.atan2(row[0][1], row[0][0]);
+  return Array.from({ length: parts }, (_, k) => {
+    const [za, zb] = [z0 + ((z1 - z0) * k) / parts, z0 + ((z1 - z0) * (k + 1)) / parts];
+    if (land !== null) return helixBand(land, za, zb, a0 + tau * (za - z0), a0 + tau * (za - z0) + sweep, tau);
+    const m = Math.max(1, Math.ceil((Math.abs(tau) * (zb - za)) / 0.2 - 1e-9));
+    const h = (zb - za) / m;
+    /** Bézierův pól k-tého řádu od uzlu: s = 1 za uzlem, −1 před ním (P1 = p + h/5·p', P2 = p + 2h/5·p' + h²/20·p'') */
+    const near = (p: Vec3, k: 1 | 2, s: 1 | -1): Vec3 => {
+      const d = (s * k * h) / 5;
+      const c = k === 2 ? 1 - (h * h * tau * tau) / 20 : 1;
+      return [c * p[0] - d * tau * p[1], c * p[1] + d * tau * p[0], p[2] + d];
+    };
+    /** póly jednoho sloupce: uzly násobnosti 3 (hladkost C2) → v každém vnitřním uzlu místo tří Bézierových pólů jeden */
+    const col = (p0: Vec3): Vec3[] => {
+      const at = Array.from({ length: m + 1 }, (_, j) => turn(p0, za + h * j));
+      const out: Vec3[] = [at[0], near(at[0], 1, 1)];
+      for (let j = 0; j < m; j++) {
+        const [b2, b3, b4] = [near(at[j], 2, 1), near(at[j + 1], 2, -1), near(at[j + 1], 1, -1)];
+        out.push(b2, b3);
+        if (j < m - 1) out.push([2 * b4[0] - b3[0], 2 * b4[1] - b3[1], 2 * b4[2] - b3[2]]);
+        else out.push(b4, at[m]);
+      }
+      return out;
+    };
+    const knots = Array.from({ length: m + 1 }, (_, j) => za + h * j);
+    return faceOf(bsplineSurface(base.poles.map(col), { knots: base.knots, mults: base.mults, degree: base.degree }, { knots, mults: knots.map((_, j) => (j === 0 || j === m ? 6 : 3)), degree: 5 }));
+  });
+}
+
 /** hrana jedné řady mřížky (shodná s okrajem záplaty) */
 function rowEdge(g: PatchGrid, j: number, mv: (p: Vec3) => Vec3): r.Edge {
   const n = g.tu.length;
@@ -71,6 +131,13 @@ function rowEdge(g: PatchGrid, j: number, mv: (p: Vec3) => Vec3): r.Edge {
   };
   const tangents: (Vec3 | null)[] | undefined = g.d0 && g.d1 ? pts.map((_, i) => (i === 0 ? dir(g.d0![j]) : i === n - 1 ? dir(g.d1![j]) : null)) : undefined;
   return interpolateCurve(pts, { params: g.tu, ...(tangents ? { tangents } : {}) }).edge;
+}
+
+/** okraj víka na válci hlavy / paty: přesný oblouk (soustředný s osou), stejně jako okraj válcové plochy */
+function arcEdge(g: PatchGrid, j: number, mv: (p: Vec3) => Vec3): r.Edge {
+  const row = g.rows[j];
+  const [a, b] = [mv(row[0]), mv(row[row.length - 1])];
+  return r.makeThreePointArc(a, mv(row[row.length >> 1]), b);
 }
 
 const rotZ = (a: number) => {
@@ -131,6 +198,12 @@ export type VolumeOpts = {
   walls?: { wrapped: unknown }[];
   /** vnější válec o tomto poloměru: obrys zubů je pak OTVOR ve víku (mezikruží) */
   outerR?: number;
+  /**
+   * Závit (šnek): plochy jako přesné šroubovice, každá nejvýš přes tento úhel (rad), hlava a pata jako kus válce. Závit přes
+   * víc otáček v jedné ploše jádro při sjednocení s válcem neprotnulo (W27-P1-3): těleso mělo chybný objem a někdy se dokonce
+   * hlásilo jako platné. Válec téhož průměru jako pata nebo hlava závitu se s válcovou plochou sjednotí jako shodná plocha.
+   */
+  helixArc?: number;
 };
 
 /**
@@ -145,6 +218,11 @@ export function toothVolume(groups: PatchGroup[], count: number, opts: VolumeOpt
   try {
     for (const grp of groups) {
       for (const g of grp.grids) {
+        if (opts.helixArc) {
+          // skutečně otočené kopie: plocha válce s posunutým umístěním jádro při sjednocení mátla
+          for (const f of helixFaces(g, grp.tv, opts.helixArc)) for (let k = 0; k < count; k++) faces.push(k ? f.clone().rotate((360 * k) / count, [0, 0, 0], [0, 0, 1]) : f);
+          continue;
+        }
         const f0 = faceOf(patchSurface(g, grp.tv));
         faces.push(f0);
         for (let k = 1; k < count; k++) {
@@ -165,7 +243,7 @@ export function toothVolume(groups: PatchGroup[], count: number, opts: VolumeOpt
       const edges: r.Edge[] = [];
       for (let k = 0; k < count; k++) {
         const mv = rotZ((TAU * k) / count);
-        for (const g of grp.grids) edges.push(rowEdge(g, j, mv));
+        for (const g of grp.grids) edges.push(opts.helixArc && landRadius(g) !== null ? arcEdge(g, j, mv) : rowEdge(g, j, mv));
       }
       const w = r.assembleWire(edges);
       return reverse ? reversedWire(w) : w;

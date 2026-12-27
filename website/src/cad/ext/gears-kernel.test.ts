@@ -8,14 +8,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildShape } from "../build";
-import { checkShape, isValidShape } from "../check";
+import { checkShape, exactCheck, isValidShape } from "../check";
 import { isInside } from "../direct";
 import { GEAR_KINDS, KINDS, gearCompute, gearProfile, solvePair, type GearData, type PairKind, type Seg2, type Vec2 } from "../gears";
 import { boreArea, readBody, revolveVolume } from "../gears/common";
 import { cylGeom, cylProfile, flankAngle } from "../gears/involute";
 import { RACKS } from "../gears/rack";
+import { wormTransverse } from "../gears/worm";
 import { emptyDoc, type CadDoc, type Feature, type Vec3 } from "../types";
 import { liftXY, prism, profileWire, revolveSection, sectorPattern, segEdge } from "./gears-kernel";
+import { segSamples } from "./gears-shell";
 import "./index";
 import "../feat/index";
 
@@ -258,6 +260,64 @@ describe("pořadí ploch a čepy šneku", () => {
     const [[, , z0], [, , z1]] = jb.boundingBox.bounds;
     expect(z1 - z0).toBeCloseTo(28 + 20, 6);
   }, 120_000);
+});
+
+describe("šnek sjednocený s válcem (W27-P1-3)", () => {
+  /**
+   * Průřez závitu kolmo na osu je v každé výšce stejný (jen pootočený) → objem sjednocení s válcem na ose je přesně
+   * V(šnek) + V(válec) − A∩ · překrytí. A∩ (průřez závitu uvnitř válce) se bere z válce přes celý šnek a ověří profilem.
+   */
+  const areaIn = (p: { tooth: Seg2[]; count: number }, R: number) => {
+    // průnik mnohoúhelníku s kruhem: součet přes hrany (trojúhelníky a výseče se středem v ose)
+    const pts: Vec2[] = [];
+    for (let k = 0; k < p.count; k++) {
+      const a = (2 * Math.PI * k) / p.count;
+      for (const s of p.tooth) for (const q of segSamples(s).pts.slice(0, -1)) pts.push([q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)]);
+    }
+    const N = 4000;
+    let sum = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      let q = a;
+      const n = Math.max(1, Math.ceil((N * Math.hypot(b[0] - a[0], b[1] - a[1])) / 100));
+      for (let j = 1; j <= n; j++) {
+        const c: Vec2 = [a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n];
+        const m = Math.min(1, R / Math.hypot((q[0] + c[0]) / 2, (q[1] + c[1]) / 2));
+        sum += ((q[0] * c[1] - q[1] * c[0]) / 2) * m * m;
+        q = c;
+      }
+    }
+    return Math.abs(sum);
+  };
+  const cyl = (d: number, h: number, z: number): Feature => ({ id: "c", name: "Válec", type: "cylinder", radius: d / 2, height: h, position: [0, 0, z], axis: "Z", mode: "add" }) as unknown as Feature;
+  const L = 30;
+  for (const [nm, data, D, h, z] of [
+    // dřív: 20 389 mm³ místo 20 786 mm³, resp. válec prošel závitem bez průniku (22 114 mm³) a těleso se hlásilo jako platné
+    ["Ø20 od z = 25", {}, 20, 40, 25],
+    ["Ø20 od z = 22", {}, 20, 40, 22],
+    ["Ø15,2 = pata závitu", {}, 15.2, 40, 20],
+    ["Ø24 = hlava závitu, dva chody", { z1: 2 }, 24, 40, 20],
+    ["Ø20 pod čelem, levý, tři chody", { z1: 3, hand: "left" }, 20, 33, -30],
+  ] as [string, GearData, number, number, number][])
+    it(`${nm}: přesný objem, platné těleso, STEP téhož objemu a drážka napříč`, async () => {
+      const g = gear("gear.worm", { m: 2, q: 10, L, ...data });
+      const alone = (await build(g)).body;
+      const { body } = await build(g, cyl(D, h, z));
+      const over = Math.min(L, z + h) - Math.max(0, z);
+      const def = KINDS.worm;
+      const i = def.read({ ...def.defaults(), m: 2, q: 10, L, ...data });
+      const A = areaIn(wormTransverse(i as never, def.compute(i as never) as never), D / 2);
+      const long = (await build(g, cyl(D, L + 20, -10))).body;
+      const Ax = (vol(alone) + Math.PI * (D / 2) ** 2 * (L + 20) - vol(long)) / L;
+      expect(rel(Ax, A)).toBeLessThan(5e-3); // profil jako mnohoúhelník
+      expect(rel(vol(body), vol(alone) + Math.PI * (D / 2) ** 2 * h - Ax * over)).toBeLessThan(1e-6);
+      expect(exactCheck(body).valid).toBe(true);
+      expect(body.solids).toHaveLength(1);
+      const back = (await r.importSTEP(body.blobSTEP())) as Shape;
+      expect(rel(vol(back), vol(body))).toBeLessThan(1e-6);
+      const slot = await build(g, cyl(D, h, z), { id: "k", name: "Drážka", type: "box", size: [30, 4, 100], position: [18, 0, 10], centered: true, mode: "cut" } as unknown as Feature);
+      expect(exactCheck(slot.body).valid).toBe(true);
+    }, 180_000);
 });
 
 describe("výstupy a volby těla", () => {

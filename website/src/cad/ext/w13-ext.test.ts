@@ -18,6 +18,7 @@ import { checkShape, mirrorCandidates } from "./advanced";
 import { getExt, hasExtTool, type ExtBuildCtx } from "./index";
 import { flangeFieldState, flangeRelief } from "./sheetmetal";
 import { bendAllowance, flangeGeometry, flangeNumber, flatLayout, type EdgeGeom } from "./sheetmetal-flat";
+import { kernelLayout } from "./sheetmetal-flat-kernel";
 
 beforeAll(async () => {
   const oc = await (opencascade as unknown as (o: object) => Promise<unknown>)({
@@ -338,11 +339,13 @@ describe("24 – sheet.flange: úleva ohybu v obou polohách materiálu, přes c
     const auto = await flange({ position: "materialInside", relief: "rect", reliefWidth: 4, reliefDepth: 0 });
     expect(r.measureVolume(none) - r.measureVolume(auto)).toBeCloseTo(2 * 4 * T * T, 2); // hloubka 0 → t = 2 za začátek ohybu
   }, 90_000);
-  it("rozvin úlevu nekreslí – ohlásí to varováním (ne potichu)", async () => {
+  it("rozvin bez jádra úlevu zakreslit neumí – zastaví se (W27-P1-2, dřív jen varoval)", async () => {
     const { d, body } = await plate();
     d.features.push(ext(d, "sheet.flange", { edges: [edgeAtY(body, 30)], length: 20, relief: "rect", reliefWidth: 4 }));
-    const lay = await flatLayout(d, resolver(d));
-    expect(lay.warnings.join(" ")).toMatch(/úleva ohybu se v rozvinu nekreslí/);
+    await expect(flatLayout(d, resolver(d))).rejects.toThrow(/Rozvin zastaven/);
+    const lay = await kernelLayout(d);
+    expect(lay.warnings).toEqual([]);
+    expect(lay.outer.length).toBeGreaterThan(8); // zářezy v obrysu
   }, 60_000);
   it("formulář: šířka a hloubka úlevy zašedlé bez druhu úlevy; hloubka vysvětlí 0 = t; záporná hloubka je chyba", () => {
     const p = { t: T, r: 2, k: K };
@@ -532,14 +535,17 @@ describe("kontrola 3 – formulář lemu ukazuje u chybějící hodnoty to, s č
   });
 });
 
-describe("kontrola 4 – 3D Rozvinout hlásí, co v rozvinu chybí (úleva ohybu)", () => {
-  it("varování u prvku Rozvinout, ne tichý ✓", async () => {
+describe("kontrola 4 – 3D Rozvinout má v rozvinu i úlevu ohybu (W27-P1-2, dřív jen varoval)", () => {
+  it("plochý díl bez obou zářezů a bez varování", async () => {
     const { d, body } = await plate();
     d.features.push(ext(d, "sheet.flange", { edges: [edgeAtY(body, 30)], length: 20, angle: 90, radius: 0, relief: "rect", reliefWidth: 4, reliefDepth: 5 }));
     d.features.push(ext(d, "sheet.unfold", {}));
     const res = await buildShape(d);
     expect(res.status.map((s) => s.error ?? "ok")).toEqual(["ok", "ok", "ok", "ok"]);
-    expect(res.status[3].warning).toMatch(/úleva ohybu se v rozvinu nekreslí/);
+    expect(res.status[3].warning).toBeUndefined();
+    const plain = structuredClone(d);
+    (plain.features[2] as { data: Record<string, unknown> }).data.relief = "none";
+    expect(r.measureVolume((await buildShape(plain)).body!) - r.measureVolume(res.body!)).toBeCloseTo(2 * 4 * 5 * T, 2);
   }, 90_000);
 });
 
