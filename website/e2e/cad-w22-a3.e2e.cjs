@@ -419,8 +419,9 @@ async function menuExport(b, tag) {
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByRole('button', { name: /STEP AP214/ }).first().click();
-  await p.waitForSelector('[data-export-job][data-export-state="done"]', { timeout: 300000 });
-  const done = p.locator('[data-export-job][data-export-state="done"]').last();
+  // hláška o dokončení se po chvíli sama skryje – údaje se čtou hned a najednou (na pomalém stroji mezi dvěma čteními zmizela)
+  const doneAttrs = await p.waitForFunction(() => { const e = [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].pop(); return e ? Object.fromEntries([...e.attributes].map((x) => [x.name, x.value])) : null; }, null, { timeout: 300000 }).then((h) => h.jsonValue());
+  const done = { getAttribute: async (n) => doneAttrs[n] ?? null };
   // kolo 4 + stopa x2 (vědomá úprava, viz exports()): soubor závitu šroubovicí se zpřesněnými p-křivkami po načtení přesnou
   // kontrolou projde → záznam úlohy „ok“, text ✓ věrná kopie s poznámkou o zpřesnění (kolo 4 bez x2: „fail“)
   const menuRec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);

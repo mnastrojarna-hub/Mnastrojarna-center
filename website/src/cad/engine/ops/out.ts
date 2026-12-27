@@ -38,7 +38,8 @@ import { outputsCmd, recordOutput, warnStaleExport } from "../outputs-ops";
 import { shareContent, shareContentText, shareLinkKv, verifyKv, type ShareContent } from "../share-content";
 import { modelId, sameModel } from "../../doc-outputs";
 import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCode } from "../sheet-eval";
-import { staleCopies, staleCopyText } from "../../asm-refresh";
+import { staleCopyText } from "../../asm-refresh";
+import { staleIn } from "../../w25asm17/stale-guard";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
 import { refusedSheetPoints } from "../../w26menu/refused-sheet"; // AU26-03
@@ -309,7 +310,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   // 22g (kolo 6): výkres sestavy z kopie dílu starší než díl v záložce – řádek exportu to řekne sám (jako `--formats`),
   // ne jen dřívější řádek změny dílu / listu; údaje v souboru jsou z vložení
   if (d.kind === "assembly")
-    for (const sc of staleCopies(d, (n, w) => ctx.ws.findPart(n, w))) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
+    for (const sc of staleIn(d, ctx.ws)) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
   // neúplné kóty listu (bod 18) = ⚠ drawing.dims-incomplete, ostatní varování listu ⚠ drawing.warning
   // řez mimo těleso (22i kolo 6): ✗ drawing.section-miss jako u příkazu výkresu – a když ho protokol pro týž list už má
   // (příkaz `výkres řez …`, konec bloku), podruhé se nehlásí (dřív navíc ⚠ drawing.warning s odznakem bez kódu řezu)

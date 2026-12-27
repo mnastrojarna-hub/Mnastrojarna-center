@@ -464,7 +464,8 @@ export function useFamily(env: FamilyEnv) {
     await E.current.run("sestava obnovit vše");
   };
   // R26-05: po zapnutí se změny dílů převezmou samy při přechodu na sestavu; díl upravený i v sestavě jen na klepnutí
-  const canTake = autoParts && changed.length > 0 && changed.every((x) => !x.local.length);
+  // + volba uložená v sestavě (`sestava obnovit samo ano`, MG27-05); kopie bez otisku se samy nepřepisují
+  const canTake = (autoParts || doc.autoRefresh === true) && changed.length > 0 && changed.every((x) => !x.local.length && !x.legacy);
   useEffect(() => {
     if (!canTake) return;
     const t = setTimeout(function go2() {
@@ -568,7 +569,11 @@ export function useFamily(env: FamilyEnv) {
     autoMenu: () => [
       { divider: true, label: tr("Dělat samo") },
       { id: "files", label: tr("Přepisovat zastaralé soubory"), icon: "fileRefresh", active: auto, hint: tr("po uložení nebo po chvíli klidu, když to prohlížeč dovolí"), onClick: () => env.applySettings({ ...env.prefs, familyAuto: !auto }) },
-      { id: "parts", label: tr("Převzít změny dílů do sestavy"), icon: "asm", active: autoParts, hint: tr("při přechodu na sestavu; vypnuto = program to jen nabídne"), onClick: () => env.applySettings({ ...env.prefs, familyParts: !autoParts }) },
+      { id: "parts", label: tr("Převzít změny dílů do sestavy"), icon: "asm", active: autoParts || doc.autoRefresh === true, hint: tr("při přechodu na sestavu; vypnuto = program to jen nabídne"), onClick: () => {
+        const on = autoParts || doc.autoRefresh === true;
+        env.applySettings({ ...env.prefs, familyParts: !on });
+        if (on && doc.autoRefresh) void E.current.run("sestava obnovit samo ne");
+      } },
     ],
     auto,
   };

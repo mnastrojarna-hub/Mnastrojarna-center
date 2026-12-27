@@ -14,6 +14,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { applyDrawingCmd } from "./drawing-agent";
 import { entityInfo } from "./inspect";
+import { metaOnly, withMass } from "./mass-model";
 import { emptyDoc, uid, type CadDoc, type Feature } from "./types";
 
 const SOLID = new Set(["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "sweep", "loft", "thicken", "ext"]);
@@ -41,7 +42,7 @@ export async function runText(text: string): Promise<{ doc: CadDoc; log: string[
   };
   for (const op of prog.ops) {
     if (op.k === "new") d = emptyDoc(op.name);
-    else if (op.k === "meta") d = { ...d, ...op.patch };
+    else if (op.k === "meta") d = { ...withMass(d, op.patch), ...metaOnly(op.patch) };
     else if (op.k === "entities") applySketchOp(d.features, op); // jako konzole: id e1…, uzavření lomených čar podle celé skici
     else if (op.k === "feature") {
       const f = prepare(op.feature);

@@ -22,6 +22,7 @@ import { makeFromText } from "@/cad/library";
 import { buildShape, registerTextFont } from "@/cad/build";
 import { motionCached } from "@/cad/asm-agent-kin";
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { metaOnly, withMass } from "@/cad/mass-model";
 import type { PartFace } from "@/cad/mates";
 import { listeners } from "./loopback-self";
 
@@ -285,7 +286,7 @@ export class Session {
             push(`✓ new ${op.assembly ? "assembly" : "part"} "${op.name}"`);
             break;
           case "meta":
-            d = { ...d, ...op.patch };
+            d = { ...withMass(d, op.patch), ...metaOnly(op.patch) };
             break;
           case "features":
             d = { ...d, features: [...d.features, ...op.features.map(prepare)] };

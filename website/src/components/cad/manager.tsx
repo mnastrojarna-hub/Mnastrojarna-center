@@ -1,7 +1,8 @@
 "use client";
 
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
-import { withDesignation } from "@/cad/material-designation";
+import { withClass, withDesignation } from "@/cad/material-designation";
+import { classValue, MassFields, UnknownOption } from "./mass-fields";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useRef, useState } from "react";
@@ -437,7 +438,8 @@ export function Manager({
       <div className="shrink-0 space-y-2 border-t border-[#d5dbe2] bg-[#f7f9fb] p-3">
         <label className="block">
           <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
-          <select value={doc.material} onChange={(e) => onCommit({ ...doc, material: e.target.value })} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+          <select value={classValue(doc)} onChange={(e) => onCommit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+            <UnknownOption doc={doc} />
             {MATERIALS.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label} ({x.density} {tr("g/cm³)")}
@@ -457,13 +459,14 @@ export function Manager({
             onBlur={(e) => {
               // jedno pravidlo s textovým příkazem `materiál …` (material-designation.ts, vlna 22 kolo 6)
               const next = withDesignation(doc, e.target.value);
-              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) onCommit(next);
+              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material || next.density !== doc.density)) onCommit(next);
             }}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px] outline-none focus:border-brand"
           />
           <MaterialNoteLine doc={doc} />
         </label>
+        <MassFields doc={doc} onChange={onCommit} />
         {(doc.configs?.length ?? 0) > 0 && (
           <label className="block">
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Aktivní stav")}</span>

@@ -67,7 +67,7 @@ describe("sada A (trénovací, ověření kola 15): otevřený bod nezastaví v 
     for (const p of perms(["T", "M", "X"])) expectOpen(await run(["přísně", ...A_BASE, ...seq(p), A_END], false), "handover.pending", `S${p.join("")}`);
   }, 900_000);
   it("5 materiálů jen označením s --strict → bez STOP", async () => {
-    for (const m of ["materiál Inconel 718", "materiál PEEK", "materiál Hardox 500", "materiál CuSn8", "materiál wolfram"]) {
+    for (const m of ["materiál Inconel 718", "materiál PEEK", "materiál Hardox 500", "materiál Monel 400", "materiál wolfram"]) {
       const r = await run([...A_BASE, A_E.T!, A_E.M!, m, A_END], true);
       expectOpen(r, "material.density-assumed", m);
     }

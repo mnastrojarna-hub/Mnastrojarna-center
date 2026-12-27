@@ -15,7 +15,8 @@ import { subAssemblies } from "../w26podsestavy/bom-level";
 import { asmKey, subLookup } from "../w26podsestavy/sub-sheets";
 import { failuresLines } from "../export-failures";
 import type { OutputsCmd } from "../agent-outputs";
-import { staleCopies, staleCopyText } from "../asm-refresh";
+import { staleCopyText } from "../asm-refresh";
+import { staleIn } from "../w25asm17/stale-guard";
 import { docSupply } from "../bom-model";
 import { sourceKey } from "../assembly";
 import { exportsText, modelId, recordExport, sameModel, type ModelId, sheetIssueLine, staleExportText, staleExports, staleOutputs, staleOutputsText, staleSheets, staleSheetText, type ExportInput, type StaleItem } from "../doc-outputs";
@@ -101,7 +102,7 @@ export function staleItems(ctx: OpCtx, d: CadDoc): StaleItem[] {
   const analyses = d.kind === "draft" ? [] : staleResults(ctx.ws, docKeyOf(ctx), d);
   const copies =
     d.kind === "assembly"
-      ? staleCopies(d, (n, w) => ctx.ws.findPart(n, w)).map((s) => ({ name: s.comp.alias ?? s.comp.name, why: staleCopyText(s), fix: `sestava obnovit ${s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`}` }))
+      ? staleIn(d, ctx.ws).map((s) => ({ name: s.comp.alias ?? s.comp.name, why: staleCopyText(s), fix: `sestava obnovit ${s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`}` }))
       : [];
   // pohybová studie: co se od výpočtu změnilo (stejný text jako ⚠ motion.stale u `pohyb stav`)
   const mo = analyses.includes("motion") ? motionStateOf(motionStoreOf(ctx.ws.asm), docKeyOf(ctx), d) : null;
