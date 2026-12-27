@@ -15,6 +15,7 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { lookLayoutTag } from "./w27vykres/dim-look";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
 import { camOf, defaultDrawingOptions, holeTableViewOf, makeDrawing, proj, viewExtent, withAnnotations, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
@@ -27,6 +28,7 @@ import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { countOf, expectedDims } from "./dim-check";
 import { visibleBoxSpan } from "./dim-visible";
 import { featureNames } from "./dim-brep";
+import { slantCorners } from "./w27vykres/slant-dims";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
@@ -131,7 +133,7 @@ export function smartGenKey(doc: CadDoc, views: Pick<PlacedView, "key" | "px" | 
   const lay = views.map((v) => `${v.key}:${v.px.toFixed(2)}:${v.py.toFixed(2)}:${v.s}`).join("|");
   // w15: kóty na tisíciny, funkční rozměry a kótování děr (jiné volby = přegenerovat)
   const w15 = `#w15r2${opts.functional?.length ? `#f${opts.functional.join(";")}` : ""}${opts.holes && opts.holes !== "auto" ? `#h${opts.holes}` : ""}`;
-  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
+  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}${lookLayoutTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
 }
 
 /** Bod skici (u; v) ve 3D (stejně jako replicad makePlane: XY → (u; v; d), XZ → (u; −d; v), YZ → (d; u; v)). */
@@ -492,6 +494,15 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   // prvky z vysunutých skic (kapsy, výstupky, drážky): rozměry, poloha, hloubka
   if (!turned) extrudeDims(c);
   if (!turned) boxDims(c);
+  // doplňky výkresu, bod 2: kde šikmá plocha začíná – v řadě s ostatními kótami; její úhel doplní w27vykres/slant-dims.ts
+  if (!turned)
+    for (const s of slantCorners(g, doc, views)) for (const axis of [0, 1] as const) {
+      const v = views.find((x) => x.key === s.view)!;
+      const e = partExt(c, v);
+      // na stranu, kde rohy leží – vynášecí čáry pak nevedou přes celý díl
+      const far = s.pts[axis].every((q) => (axis === 0 ? q[1] < (e.y0 + e.y1) / 2 : q[0] > (e.x0 + e.x1) / 2));
+      if (s.pts[axis].length) positionDims(c, v, s.pts[axis], null, null, [axis !== 0, axis !== 1], far);
+    }
   // souřadnicové kóty poloh (desky s mnoha dírami) v první řadě u obrysu
   flushOrd(c);
   // polohy a rozměry prvků najednou – kratší blíž obrysu, delší vně (vynášecí čáry se nekříží s kótovacími)
@@ -1309,7 +1320,7 @@ type Axial = { axis: 0 | 1; faces: { at: number; r: number }[] };
  * jinak od základní hrany (levá / spodní hrana obrysu) od základny nebo řetězově. `center` = střed rotačního dílu (datum
  * radiálně); `axial` = podél osy rotačního dílu se poloha kótuje od bližšího čela.
  */
-function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null, skip: readonly boolean[] = []) {
+function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null, skip: readonly boolean[] = [], /** kóty nahoře / vpravo od obrysu (body leží u horní / pravé hrany) */ far?: boolean) {
   if (!pts.length) return;
   // desky s mnoha dírami (B12): souřadnicové kóty od základny (umístí flushOrd), nebo polohy v tabulce děr
   if (!center && !axial && c.tableViews.has(v.key)) return;
@@ -1327,9 +1338,10 @@ function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Ax
     const lo = axis === 0 ? vx0 : vy1; // základní hrana: levá / spodní (y dolů → největší y)
     const mid = center ? center[axis] : axis === 0 ? (vx0 + vx1) / 2 : (vy0 + vy1) / 2;
     const vals = uniq(pts.map((p) => p[axis])).sort((a, b) => (axis === 0 ? a - b : b - a));
-    const sideList: Side[] = axis === 0 ? ["bottom", "top"] : ["left", "right"];
+    const sideList: Side[] = axis === 0 ? (far ? ["top", "bottom"] : ["bottom", "top"]) : far ? ["right", "left"] : ["left", "right"];
     const ptAt = (val: number) => pts.find((p) => Math.abs(p[axis] - val) < 1e-3)!;
-    const symmetric = vals.every((x) => vals.some((y) => Math.abs(x + y - 2 * mid) < 1e-3));
+    // roh šikmé plochy přesně v půli dílu není souměrnost – potřebuje kótu (díra v půli je na ose)
+    const symmetric = !(far !== undefined && vals.every((x) => Math.abs(x - mid) < 1e-3)) && vals.every((x) => vals.some((y) => Math.abs(x + y - 2 * mid) < 1e-3));
     const what = tr("poloha díry");
     if (center && axial?.axis === axis) {
       // od čela bližšího dírám: první od čela, další řetězově (nebo od čela); stejné rozteče jednou kótou „n× rozteč“

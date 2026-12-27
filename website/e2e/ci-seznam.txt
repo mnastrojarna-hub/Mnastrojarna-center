@@ -10,6 +10,7 @@ cad-w26-gui
 cad-w26-vykres
 cad-w27-vykres
 cad-w27-vykres-okna
+cad-w27-vykres-doplnky
 cad-w27-vykres-cisty
 cad-w26-m1
 cad-w26-podsestavy

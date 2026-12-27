@@ -149,10 +149,11 @@ P1 = dílna to potřebuje často, P2 = občas, P3 = výjimečně.
 
 | Co chybí | P | Jak to jde dnes |
 |---|---|---|
-| Skryté hrany, tečné hrany a osy zvlášť pro každý pohled | P1 | jen pro celý list, ISO zvlášť |
-| Nový výkres bez „Výkres auto“ neokótuje úhel a polohu šikmé plochy | P1 | Výkres auto nebo Kontrola kót, Doplnit |
-| Vynesený a sklopený průřez (ISO 128-3) | P1 | celý řez s vlastním měřítkem |
-| Styl kót a písma podniku uložený jako šablona | P1 | výška písma u textu, šablona jen pro razítko |
+| Skryté a tečné hrany zvlášť pro každý pohled | – | **HOTOVO 27. 12.:** okno pohledu, `výkres pohled přední skryté ano tečné tence`, `výkres pohled vše …` |
+| Osy zvlášť pro každý pohled | P2 | jen pro celý list |
+| Nový výkres okótuje úhel a polohu šikmé plochy | – | **HOTOVO 27. 12.:** hned při založení, smazaná kóta se nevrací |
+| Vynesený a sklopený průřez (ISO 128-3) | – | **HOTOVO 27. 12.:** dva kliky přes díl, `výkres řez vynesený|sklopený přední x 50` |
+| Styl kót a písma podniku uložený jako šablona | – | **HOTOVO 27. 12.:** okno Vzhled kót, `výkres styl kót …`, výchozí pro nové listy, soubor |
 | Kóta délky oblouku a lomená kóta velkého poloměru | P2 | poznámka s odkazem |
 | Rozložená sestava jako pohled na listu | P2 | rozložení jen v 3D okně |
 | Složený rámeček geometrické tolerance (dvě řady, spojovací kóta) | P2 | dva samostatné rámečky |

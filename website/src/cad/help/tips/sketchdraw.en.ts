@@ -675,6 +675,24 @@ export default {
     cmd: "drawing section stepped top points -50 5 0 5 0 -5 50 -5",
     note: "In the list the section can be flipped (viewed from the other side) or deleted.",
   },
+  "drawing-ws/vt-removed": {
+    what: "Cross-section at one spot of the part, drawn next to the view on the extension of the cutting line – only the cut face, no edges behind it.",
+    when: "Shafts with a keyway, ribs, arms and profiles: shows the shape at that spot.",
+    steps: ["Click two points of the line across the part; a second click on the same spot = straight across the part.", "Set the position of the cut in the window; the section can be dragged elsewhere."],
+    cmd: "drawing section removed front x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Cross-section revolved into the view itself: thin outline with hatching and an axis at the cut.",
+    when: "Long parts with a constant section – profile, shaft, arm – when there is no room beside the view.",
+    steps: ["Click two points of the line across the part; a second click on the same spot = straight across the part.", "Drag the section to move it along the part."],
+    cmd: "drawing section revolved front x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Look of all dimensions on the sheet: text size, arrows, extension lines, line width, decimals and separator.",
+    when: "Your company or customer has its own dimensioning conventions.",
+    steps: ["Set the look – the preview and the sheet change at once.", "Save it under a name as the company style; it can be the default for new sheets.", "Save it to a file for colleagues."],
+    cmd: "drawing dimension style text 5 arrow slash decimals 2",
+  },
   "drawing-ws/vt-aligned": {
     what: "Aligned section: two legs of the cutting line, the inclined leg is rotated into the plane of the main one.",
     when: "Rotational parts with holes at an angle – flanges, hubs, spoked wheels.",

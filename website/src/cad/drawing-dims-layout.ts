@@ -5,9 +5,10 @@
  * a žádná čára kóty nesmí přeškrtnout text – co se čistě umístit nedá, se vynechá a nahlásí.
  */
 import { annotationGeometry, annToSheet, dimLabel, sheetToAnn, type DrawingResult, type PlacedView } from "./drawing";
-import { boxesOverlap, calloutLines, calloutTexts, CALLOUT_SIZE, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
+import { boxesOverlap, calloutLines, calloutTexts, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
 import type { DrawingAnnotation, Vec2 } from "./types";
 import { ordinateGeom, spreadOrdinates } from "./drawing-ordinate";
+import { dimTextSize, setDimLook } from "./w27vykres/dim-look";
 import { onEdgeCorridor } from "./w25drw/overall-corridor"; // vlna 25 kolo 11 (drw): místo pro celkové kóty
 
 export type Side = "top" | "bottom" | "left" | "right";
@@ -34,7 +35,6 @@ export type CallReq = {
 
 export const ROW0 = 8;
 export const ROW_STEP = 7;
-const DIM_SIZE = 3.5;
 const MAX_ROWS = 7;
 
 const rectOf = (v: PlacedView): Box => ({ x0: v.px, y0: v.py, x1: v.px + v.w * v.s, y1: v.py + v.h * v.s });
@@ -90,7 +90,8 @@ export class DimLayout {
   /** vlna 25 kolo 11 (drw): popisy nejdřív mimo prodloužení hran pohledu (vynášecí čáry celkových kót) – w25drw/overall-corridor.ts */
   corridors = false;
 
-  constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock">>) {
+  constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock" | "extraViews" | "dimLook">>) {
+    if (d.dimLook !== undefined) setDimLook(d.dimLook);
     this.views = d.views;
     this.rects = d.views.map(rectOf);
     // izometrie (tenké čáry) a razítko jako překážky
@@ -100,6 +101,8 @@ export class DimLayout {
     const H = d.sheet.h;
     this.rects.push(titleBlockBox(d.titleBlock, W, H));
     for (const t of d.texts) this.boxes.push(textBox(t));
+    // průřez sklopený do pohledu (ISO 128-3): kóta nepatří přes jeho šrafy
+    for (const x of d.extraViews ?? []) if (x.form === "revolved") this.boxes.push({ x0: x.x, y0: x.y, x1: x.x + x.w, y1: x.y + x.h });
     // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
     for (const p of d.polys) if ((p.layer === "center" || p.layer === "cut") && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
@@ -144,14 +147,14 @@ export class DimLayout {
       const y = side === "bottom" ? r.y1 + dist : r.y0 - dist;
       const A2: Vec2 = [A[0], y];
       const B2: Vec2 = [B[0], y];
-      const text = textBox({ x: (A[0] + B[0]) / 2, y: y - 1.2, s: label, size: DIM_SIZE, anchor: "middle" });
+      const text = textBox({ x: (A[0] + B[0]) / 2, y: y - 1.2, s: label, size: dimTextSize(), anchor: "middle" });
       return { offset: y - A[1], text, segs: [[A, A2], [B, B2], [A2, B2]] };
     }
     if (side !== "left" && side !== "right") return null;
     const x = side === "right" ? r.x1 + dist : r.x0 - dist;
     const A2: Vec2 = [x, A[1]];
     const B2: Vec2 = [x, B[1]];
-    const text = textBox({ x: x - 1.2, y: (A[1] + B[1]) / 2, s: label, size: DIM_SIZE, anchor: "middle", rotate: -90 });
+    const text = textBox({ x: x - 1.2, y: (A[1] + B[1]) / 2, s: label, size: dimTextSize(), anchor: "middle", rotate: -90 });
     return { offset: x - A[0], text, segs: [[A, A2], [B, B2], [A2, B2]] };
   }
 
@@ -280,7 +283,7 @@ export class DimLayout {
       return 80 * circles.filter((k) => Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > 0.3 && Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > k.r && near(k.c) < k.r + 0.8).length + (corners.some((q) => near(q) < 3) ? 40 : 0);
     };
     const lines = calloutLines({ lines: req.lines });
-    const w = Math.max(6, ...lines.map((l) => textWidth(l, CALLOUT_SIZE))) + 2;
+    const w = Math.max(6, ...lines.map((l) => textWidth(l, dimTextSize()))) + 2;
     const rings = req.rings?.length ? req.rings : req.ring ? [req.ring] : [{ c: req.tip, r: 0 }];
     // kandidáti: kružnice × směr, seřazení podle preferovaného směru a délky odkazu
     const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number; over: boolean }[] = [];

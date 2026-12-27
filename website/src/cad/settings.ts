@@ -61,6 +61,9 @@ export type Settings = {
   /** pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts) a výchozí pro nové listy (název) */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   titleTemplateDefault?: string;
+  /** uložené styly kót (w27vykres/dim-look.ts) a výchozí pro nové listy (název) */
+  dimLooks?: import("./w27vykres/dim-look").DimLookRec[];
+  dimLookDefault?: string;
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
   /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = zapnuto) */
@@ -517,5 +520,5 @@ export function reservedShortcut(id: string, combo: string): string | null {
 
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
 export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
-  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault };
+  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
 }

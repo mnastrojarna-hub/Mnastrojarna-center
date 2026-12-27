@@ -399,9 +399,12 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
   }, 600_000);
   it("M1-18 (R8): šikmá rovina (klín) – úhel stopy od osy X a poloha šikmé plochy; dokótovat → HOTOVO; úhel jinde než na šikmé ploše položku nesplní", async () => {
     const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 40 30 0 30 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];
-    const bad = await run([...WEDGE, "výkres kontrola úplnosti"]);
+    // vlna 27, doplňky výkresu: nový list úhel i polohu šikmé plochy okótuje sám; smazané položky kontrola dál hlásí
+    const own = await run([...WEDGE, "výkres kontrola úplnosti"]);
+    expect(own.txt).toMatch(/Úplnost kót: velikosti 4\/4 · polohy 1\/1/);
+    const bad = await run([...WEDGE, "výkres smazat a1 a5", "výkres kontrola úplnosti"]);
     expect(bad.txt).toMatch(/chybí 2 \(velikosti 3\/4, polohy 0\/1\): úhel šikmé plochy F3 – 26,57° od osy X[^\n]*; poloha šikmé plochy F3 – X 40/);
-    const ok = await run([...WEDGE, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    const ok = await run([...WEDGE, "výkres smazat a5", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
     expect(ok.txt).toMatch(/26,57° \(úhel šikmé plochy F3 – 26,57° od osy X\)/);
     expect(ok.txt).toMatch(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/);
     expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);

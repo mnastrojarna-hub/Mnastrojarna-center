@@ -246,3 +246,111 @@ Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.	Verble
 značka × pohled	Zeichen × Ansicht
 značka × značka nebo text	Zeichen × Zeichen oder Text
 značky na volné místo: výkres uspořádat	Zeichen an freien Platz: zeichnung anordnen
+  žádný uložený styl – uložit: výkres styl kót uložit "Firma" výchozí	  kein gespeicherter Stil – speichern: zeichnung maßstil speichern "Firma" standard
+ jako výchozí pro nové listy	 als Standard für neue Blätter
+„{0}“ není soubor stylu kót MNCADu	„{0}“ ist keine MNCAD-Maßstildatei
+= styl kót listu: {0}	= Maßstil des Blatts: {0}
+⚠ průřez se rozpadl na {0} samostatné části – podle ISO 128-3 se takové místo kreslí jako řez: výkres řez zalomený {1} body …	⚠ der Querschnitt zerfällt in {0} getrennte Teile – nach ISO 128-3 gehört dort ein Schnitt hin: zeichnung schnitt abgesetzt {1} punkte …
+✓ {0} {1} (pohled {2}, čára {3}) – na listu x {4}…{5}, y {6}…{7}	✓ {0} {1} (Ansicht {2}, Linie {3}) – auf dem Blatt x {4}…{5}, y {6}…{7}
+✓ nové listy mají styl kót „{0}“	✓ neue Blätter verwenden den Maßstil „{0}“
+✓ nové listy mají výchozí styl kót podle norem	✓ neue Blätter verwenden den Normmaßstil
+✓ řez {0} smazán	✓ Schnitt {0} gelöscht
+✓ styl kót „{0}“ načten, uložen a použit na listu{1}: {2}	✓ Maßstil „{0}“ geladen, gespeichert und auf das Blatt angewendet{1}: {2}
+✓ styl kót „{0}“ smazán z uložených (listy, které ho mají, se nemění)	✓ Maßstil „{0}“ aus den gespeicherten gelöscht (Blätter mit diesem Stil ändern sich nicht)
+✓ styl kót „{0}“ uložen{1}: {2}	✓ Maßstil „{0}“ gespeichert{1}: {2}
+✓ styl kót ({0} listů): {1}	✓ Maßstil ({0} Blätter): {1}
+✓ styl kót uložen do souboru {0}	✓ Maßstil in Datei {0} gespeichert
+✓ všechny pohledy: {0}	✓ alle Ansichten: {0}
+bez tečných hran	ohne Tangentialkanten
+Co se nakreslí	Was gezeichnet wird
+čára {0}	Linie {0}
+čára řezu neprotíná díl	die Schnittlinie schneidet das Teil nicht
+čárka 0,5	Komma 0,5
+Čárkovaně	Gestrichelt
+desetinná tečka	Dezimalpunkt
+Desetinný oddělovač	Dezimaltrennzeichen
+Doplňovat nuly (25,00)	Nullen ergänzen (25,00)
+Hrany stejně ve všech pohledech	Kanten in allen Ansichten gleich
+ℹ v příkazové řádce platí uložené styly do konce běhu – natrvalo je drží soubor (výkres styl kót export)	ℹ in der Befehlszeile gelten gespeicherte Stile bis zum Ende des Laufs – dauerhaft hält sie eine Datei (zeichnung maßstil export)
+Jako obrys	Wie Umriss
+jen řezná plocha vedle pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	nur die Schnittfläche neben der Ansicht: Schnittstelle anklicken, der zweite Klick bestimmt die Linienrichtung (dieselbe Stelle = quer über das Teil)
+mezera vynášecí čáry	Abstand der Maßhilfslinie
+Místo řezu X [mm]	Schnittstelle X [mm]
+Místo řezu Y [mm]	Schnittstelle Y [mm]
+Načíst styl ze souboru	Stil aus Datei laden
+název stylu	Stilname
+Název stylu kót	Name des Maßstils
+nejvýš {0} desetinných míst	höchstens {0} Nachkommastellen
+Nekreslit	Nicht zeichnen
+Nové listy	Neue Blätter
+otevřená šipka	offener Pfeil
+písmo {0}	Schrift {0}
+písmo, šipky, vynášecí čáry, desetinná místa a firemní styl	Schrift, Pfeile, Maßhilfslinien, Nachkommastellen und Firmenstil
+plná šipka	gefüllter Pfeil
+počet desetinných míst	Anzahl Nachkommastellen
+podle jazyka	nach Sprache
+podle norem	nach Norm
+Použít na všechny listy	Auf alle Blätter anwenden
+Průřez {0}–{0} vložen.	Querschnitt {0}–{0} eingefügt.
+Průřez jde po pohledu i táhnout.	Der Querschnitt lässt sich auch entlang der Ansicht ziehen.
+průřez se na list nevešel – zvolte větší formát nebo menší měřítko	der Querschnitt passt nicht auf das Blatt – größeres Format oder kleineren Maßstab wählen
+Průřez se rozpadl na {0} části – podle ISO 128-3 tu patří celý řez.	Der Querschnitt zerfällt in {0} Teile – nach ISO 128-3 gehört hier ein voller Schnitt hin.
+Průřez sklopen do pohledu – jde po něm táhnout.	Querschnitt in die Ansicht umgeklappt – er lässt sich entlang ziehen.
+Průřez v pohledu	Querschnitt in der Ansicht
+Průřez vedle	Querschnitt daneben
+průřez: čára řezu je přímá – zadejte 2 body	Querschnitt: die Schnittlinie ist gerade – 2 Punkte angeben
+přesah vynášecí čáry	Überstand der Maßhilfslinie
+řezná plocha otočená přímo do pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	Schnittfläche direkt in die Ansicht geklappt: Schnittstelle anklicken, der zweite Klick bestimmt die Linienrichtung (dieselbe Stelle = quer über das Teil)
+sklopený průřez	umgeklappter Querschnitt
+Sklopený průřez	Umgeklappter Querschnitt
+sklopený průřez {0}	umgeklappter Querschnitt {0}
+Sklopený průřez {0}	Umgeklappter Querschnitt {0}
+skryté hrany čárkovaně	verdeckte Kanten gestrichelt
+skryté hrany jako list	verdeckte Kanten wie das Blatt
+skryté hrany pohledu: ano (čárkovaně), ne, nebo auto (jako list)	verdeckte Kanten der Ansicht: ja (gestrichelt), nein oder auto (wie das Blatt)
+Smazat uložený styl „{0}“	Gespeicherten Stil „{0}“ löschen
+soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky	Datei „{0}“ nicht gefunden – ins CAD-Fenster ziehen oder in den Arbeitsordner legen
+Styl kót	Maßstil
+Styl kót „{0}“ načten a použit na listu.	Maßstil „{0}“ geladen und auf das Blatt angewendet.
+styl kót „{0}“ není uložený – uložené: {1}	Maßstil „{0}“ ist nicht gespeichert – gespeichert: {1}
+Styl kót „{0}“ uložen{1}.	Maßstil „{0}“ gespeichert{1}.
+styl kót „{0}“: soubor není platný JSON	Maßstil „{0}“: die Datei ist kein gültiges JSON
+Styl kót (písmo, šipky, desetinná místa)	Maßstil (Schrift, Pfeile, Nachkommastellen)
+styl kót: {0} je číslo {1} až {2} – zadáno {3}	Maßstil: {0} ist eine Zahl von {1} bis {2} – angegeben {3}
+styl kót: oddělovač je čárka nebo tečka	Maßstil: das Trennzeichen ist Komma oder Punkt
+styl kót: soubor „{0}“ tady nejde přečíst	Maßstil: Datei „{0}“ kann hier nicht gelesen werden
+styl kót: šipka je plná, otevřená, čárka nebo tečka	Maßstil: der Pfeil ist voll, offen, Strich oder Punkt
+tečka	Punkt
+tečka 0.5	Punkt 0.5
+Tečné hrany (přechody zaoblení)	Tangentialkanten (Rundungsübergänge)
+tečné hrany jako obrys	Tangentialkanten wie Umriss
+tečné hrany pohledu: tence, ne, nebo plně (jako obrys)	Tangentialkanten der Ansicht: dünn, aus oder voll (wie Umriss)
+tečné hrany tence	Tangentialkanten dünn
+Tence	Dünn
+tloušťka čáry	Linienbreite
+ukládá se z okna Vzhled kót ve výkresu nebo příkazem výkres styl kót uložit	gespeichert im Fenster Maßdarstellung der Zeichnung oder mit zeichnung maßstil speichern
+Uložený styl kót	Gespeicherter Maßstil
+Uložit jako firemní styl	Als Firmenstil speichern
+Uložit styl do souboru	Stil in Datei speichern
+velikost písma	Schriftgröße
+velikost šipky	Pfeilgröße
+vlastní nastavení	eigene Einstellung
+výchozí pro nové listy	Standard für neue Blätter
+Výchozí styl kót nových listů	Standardmaßstil neuer Blätter
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo	zeichnung ansicht <vorne|oben|links|iso|schnitt|B> maßstab 1:5|auto · verschieben dx dy · ausschnitt x1 y1 x2 y2|nein · umkehren; iso: richtung vorne-links-oben, drehen 90, stil schattiert · verdeckt ja|nein|auto · tangential dünn|aus|voll (auch zeichnung ansicht alle …); zeichnung ansicht projizieren vorne rechts
+výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2	zeichnung schnitt umgeklappt <Hauptansicht> x 50 | y 20 | punkte x1 y1 x2 y2
+výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne	zeichnung schnitt löschen <Buchstabe> – abgesetzter, gedrehter oder herausgezogener Schnitt (B, C…), umgeklappter S1, S2…; Schnitt A–A abschalten: zeichnung schnitt nein
+výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]	zeichnung schnitt herausgezogen <Hauptansicht> x 50 | y 20 | punkte x1 y1 x2 y2 [umkehren] [platzieren x y]
+výkres styl kót {0}: chybí název v uvozovkách – {1}	zeichnung maßstil {0}: Name in Anführungszeichen fehlt – {1}
+výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano|ne oddělovač tečka|čárka|auto [všechny listy] · norma · uložit "Firma" [výchozí] · použít "Firma" · výchozí "Firma"|žádný · smazat "Firma" · export ["Firma"] · import "soubor.json"	zeichnung maßstil schrift 5 pfeil voll|offen|strich|punkt größe 4 abstand 1 überstand 2 linie 0,35 stellen 2 nullen ja|nein trennzeichen punkt|komma|auto [alle blätter] · norm · speichern "Firma" [standard] · verwenden "Firma" · standard "Firma"|kein · löschen "Firma" · export ["Firma"] · import "datei.json"
+výkres styl kót: neznámé „{0}“ – {1}	zeichnung maßstil: unbekannt „{0}“ – {1}
+vynášecí čára mezera {0}, přesah {1}	Maßhilfslinie Abstand {0}, Überstand {1}
+vynesený průřez	herausgezogener Querschnitt
+Vynesený průřez	Herausgezogener Querschnitt
+Vzhled kót	Maßdarstellung
+Vzhled kót mají všechny listy výkresu ({0}).	Alle Blätter der Zeichnung haben diese Maßdarstellung ({0}).
+vždy {0} desetinných míst	immer {0} Nachkommastellen
+Zakončení čáry	Linienenden
+průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou	Querschnitt an einer Stelle (nur Schnittfläche, ISO 128-3): herausgezogen neben der Ansicht, umgeklappt in der Ansicht mit dünner Linie
+skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled	verdeckte Kanten (gestrichelt) und Tangentialkanten der Rundungen je Ansicht
+vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	Maßdarstellung des Blatts und Firmenstil: speichern, Standard für neue Blätter, Datei für Kollegen

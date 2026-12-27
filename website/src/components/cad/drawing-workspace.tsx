@@ -62,6 +62,7 @@ import { arrangeAnns, arrangeViews, layoutSig, settleAnn } from "@/cad/w27vykres
 import { DrawingBar, type BarItem } from "./w27vykres/bar"; // vlna 27 (VM27-09): pás výkresu a okna nastavení
 import { useNarrow } from "./w27vykres/fields";
 import { ViewWin } from "./w27vykres/view-win";
+import { DimLookWin } from "./w27vykres/dim-look-win";
 import { AnnWin } from "./w27vykres/ann-win";
 import { ChangeMarks, ChangesBar } from "./w27vykres/changes-bar";
 import { annotationShapes, genEditCount } from "@/cad/drawing-boxsel";
@@ -1138,6 +1139,19 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     markDirty();
     setOpts((o) => ({ ...o, ...p }));
   };
+  const [lookOpen, setLookOpen] = useState(false);
+  /** vzhled kót listu na všechny listy výkresu */
+  const lookToAll = () => {
+    if (!onDrawingsChange) return;
+    const cur = sheets.map((s, i) => {
+      const { dimLook: _l, ...o } = (i === sheetIdx ? sheetDoc() : s).options as Partial<DrawingOptions>;
+      void _l;
+      return { ...(i === sheetIdx ? sheetDoc() : s), options: { ...o, ...(opts.dimLook ? { dimLook: opts.dimLook } : {}) } as unknown as Record<string, unknown> };
+    });
+    dirty.current = false;
+    emit(cur);
+    flash(tr("Vzhled kót mají všechny listy výkresu ({0}).", cur.length));
+  };
   const vsel = useViewSel({ res, opts, patch: patchOpts, enabled: !annTool && !vt.tool && !prompt, zoom: view.z, hitAt: bsel.hitAt, onTapAnn: (id) => bsel.setSel([id]) });
   const pickView = (k: string) => {
     bsel.setSel([]);
@@ -1668,6 +1682,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         vtItem("dwin"),
         vtItem("stepped"),
         vtItem("aligned"),
+        vtItem("removed"),
+        vtItem("revolved"),
         vtItem("bo"),
         vtItem("bo1"),
       ],
@@ -1676,7 +1692,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     {
       label: tr("Rozložení"),
       big: 1,
-      items: [{ id: "arrange", tip: "dw-arrange", icon: "dw-arrange", label: tr("Uspořádat"), hint: tr("pohledy, kóty a značky, které leží přes sebe, postaví na volná místa"), run: arrangeAll } as BarItem],
+      items: [{ id: "arrange", tip: "dw-arrange", icon: "dw-arrange", label: tr("Uspořádat"), hint: tr("pohledy, kóty a značky, které leží přes sebe, postaví na volná místa"), run: arrangeAll } as BarItem, { id: "dimlook", tip: "dw-dimlook", icon: "dw-dimlook", label: tr("Vzhled kót"), hint: tr("písmo, šipky, vynášecí čáry, desetinná místa a firemní styl"), on: lookOpen, run: () => { bsel.setSel([]); vsel.setSel(null); setAnnTool(null); vt.setTool(null); setLookOpen(!lookOpen); } } as BarItem],
     },
   ];
   const selWin =
@@ -1711,6 +1727,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           camera3d={() => camera3d?.() ?? null}
           flash={flash}
         />
+      ) : lookOpen ? (
+        <DimLookWin narrow={narrow} look={opts.dimLook} set={(l) => set("dimLook", l)} onAll={sheets.length > 1 ? lookToAll : undefined} onClose={() => setLookOpen(false)} flash={flash} />
       ) : null
     ) : null;
 

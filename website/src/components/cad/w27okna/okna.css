@@ -1306,3 +1306,17 @@ html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].tex
     display: block;
   }
 }
+/* náhled vzhledu kót (dim-look-win.tsx) */
+.cad-dw-nahled {
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--cad-okno-line);
+  border-radius: 9px;
+  background: #fff;
+}
+.cad-dw-nahled > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 190px;
+}

@@ -16,7 +16,8 @@ import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
-import { makeSmartDrawing } from "./drawing-dims";
+import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
+import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
@@ -601,7 +602,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
         const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
-        reply(post, m, brep ? { ...out, brep } : out);
+        const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
+        reply(post, m, brep ? { ...full, brep } : full);
         break;
       }
       default: {
