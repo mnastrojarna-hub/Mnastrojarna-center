@@ -262,4 +262,12 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
 - **Klik:** od 200 dílů se díl vybarví hned a překreslení stromu, karet a panelů čeká na zobrazení toho obrazu (nejdéle 200 ms); klávesa
   nebo další stisk ho dokončí okamžitě. Od kliku po obraz 61 ms, celý program doběhne za 420 ms (dřív 690 až 840 ms). Třída materiálu
   se nově počítá jednou pro každé označení (byla 95 ms z kliku).
-- **Chrome 109:** v sestaveném CSS není nic, co neumí. Čtečka PDF je sestavení „legacy“; náhradní dekodér JPEG je nově také.
+- **Chrome 109:** v sestaveném CSS není nic, co neumí. Čtečka PDF tam nefungovala: sestavení „legacy“ nedoplňuje `Promise.withResolvers`,
+  `AbortSignal.any` a `ArrayBuffer.transferToFixedLength`; doplní je `scripts/vendor-pdfjs.mjs`. Náhradní dekodér JPEG je nově také „legacy“.
+  Přímo v Chromiu 109 prošly `cad-w27-bez-karty`, `cad-sketch-fixes`, `cad-w7-drawing`, `cad-w7-asm` a `cad-w9-2d`. Bez WebGL jede náhradní zobrazení.
+- **Zamrznutí po otevření:** náhled do nedávných souborů asi 10 s po otevření kreslil celou sestavu softwarovým WebGL na hlavním vlákně. Teď
+  se vezme z obrazu, který už vlákna nakreslila.
+- **Start bez karty:** odlesky okolí a zahřívání shaderů se nepřipravují, dokud je WebGL nepotřebuje. Chromium 109 při otevření: nejdelší
+  zásek 2 409 → 419 ms, součet dlouhých úloh 5,9 → 3,1 s.
+- **Celkem bez karty** (tatáž sestava, stroj při zátěži 3): otáčení 52 až 58 snímků/s, telefon 412 px 48, klik po obraz 24 až 40 ms. Při
+  zátěži 10 až 14 to bylo 19 až 26. Kolečko dá jeden obraz na událost.

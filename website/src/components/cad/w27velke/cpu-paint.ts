@@ -192,6 +192,10 @@ export class CpuPaint {
     this.send(this.view!, false, this.fineAt);
     return false;
   }
+  /** ukázaný obraz jako PNG (průhledné pozadí jako u WebGL) */
+  shot(): string {
+    return this.cv.toDataURL("image/png");
+  }
   get idle(): boolean {
     return !this.want && !this.busy;
   }

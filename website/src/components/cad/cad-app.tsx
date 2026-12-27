@@ -1642,14 +1642,17 @@ export function CadApp() {
   // UI26-09: náhled do nedávných souborů až z hotového modelu (dřív se fotilo prázdné okno 0,6 s po otevření), nejvýš 1× za 10 s
   useEffect(() => {
     if (!loaded.current || busy || core !== "ready" || !docHasContent(doc)) return;
-    const t = setTimeout(
-      () => {
+    let t: ReturnType<typeof setTimeout>;
+    let tries = 0;
+    t = setTimeout(
+      function take() {
         // díl: v okně musí být výsledek právě tohoto dokumentu (sestava a 2D výkres se kreslí bez něj)
         const shown = resultFor.current;
         if (docTabKind(doc) === "part" && (shown?.key !== docId.current || shown.geo !== geoKey(doc))) return;
         if (persistMode() !== "encrypted" || !isUnlocked()) return;
-        const snap = vp.current?.snapshot();
-        if (!snap) return;
+        const snap = vp.current?.snapshot(true);
+        // bez grafické karty se kvůli náhledu nekreslí znovu; vezme se klidový obraz, až bude hotový
+        if (!snap) return void (tries++ < 20 && (t = setTimeout(take, 3000)));
         lastThumb.current = Date.now();
         const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
         void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch(() => undefined);

@@ -17,10 +17,10 @@ let loading: Promise<PdfJs> | null = null;
 export function loadPdfJs(): Promise<PdfJs> {
   if (!loading) {
     if (typeof document === "undefined") return Promise.reject(new Error(tr("PDF lze načíst jen v prohlížeči.")));
-    const url = `${PDFJS_BASE}pdf.min.mjs`;
+    const url = `${PDFJS_BASE}pdf.min.mjs?v=2`;
     loading = (import(/* webpackIgnore: true */ /* @vite-ignore */ url) as Promise<PdfJs>).then(
       (m) => {
-        m.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}pdf.worker.min.mjs`;
+        m.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}pdf.worker.min.mjs?v=2`;
         return m;
       },
       () => {

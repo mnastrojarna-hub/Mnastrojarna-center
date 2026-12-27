@@ -105,7 +105,8 @@ export type ViewportHandle = {
   clickHint: (id: string, additive?: boolean) => boolean;
   setView: (v: ViewName) => void;
   fit: () => void;
-  snapshot: () => string | null;
+  /** `cheap` = jen když je hotový obraz po ruce (náhled do nedávných); bez grafické karty se kvůli němu nekreslí znovu */
+  snapshot: (cheap?: boolean) => string | null;
   bounds: () => { center: Vec3; radius: number };
   /** přiblíží pohled na kouli (střed, poloměr) při zachování směru pohledu */
   focus: (center: Vec3, radius: number) => void;
@@ -225,6 +226,11 @@ const EARLY_PARTS = 200;
 type St = {
   /** právě kliknutý výběr (null = nic) dřív, než ho zpracuje program; undefined = platí `selection` */
   clicked?: SelItem | null;
+  /** hotový obraz z vláken procesoru, když platí pro současný pohled i scénu; null = kreslí WebGL nebo ještě není */
+  cpuShot: () => string | null;
+  /** kreslí teď vlákna procesoru (WebGL by okno zdrželo na vteřiny)? */
+  cpuOnly: () => boolean;
+  lightUp: () => void;
   /** jednou po dalším ukázaném snímku */
   onPaint: (() => void) | null;
   /** velkou sestavu kreslí vlákna, ne WebGL (w27velke/cpu-paint.ts) */
@@ -560,7 +566,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    /** odlesky okolí: s kartou hned; bez ní (vteřiny softwarového WebGL při startu) až se jím opravdu kreslí model */
+    const lightUp = () => {
+      if (!scene.environment) scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    };
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
     const persp = new THREE.PerspectiveCamera(30, 1, 0.1, 1e6);
     persp.up.set(0, 0, 1);
@@ -687,6 +696,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     /** rozměr okna; čtení z prvku by v každém snímku vynutilo rozložení celé stránky */
     const size = { w: el.clientWidth, h: el.clientHeight };
     let cpuPosed = "";
+    if (!cpu) lightUp();
+    const poseOf = (c: THREE.Camera) => `${c.matrixWorld.elements.join()}|${c.projectionMatrix.elements.join()}|${size.w}x${size.h}`;
     // spojená geometrie na všech zařízeních; když kreslí vlákna procesoru, nemá co zrychlit
     batch.bakeOn = !cpu;
     const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 4;
@@ -797,7 +808,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       // v klidu po kouscích spojit geometrii, otáčení je pak jen pár volání karty (w27velke/asm-pack.ts)
       batch.bakeOn = !cpu || cpu.dead;
       if (batch.bakePending && !moving && !interacting && !propsRef.current.loading && batch.bakeStep(now, 8)) dirty = true;
-      const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= 2 * ASYNC_PARTS && !loupeAt; // díl = plochy + hrany
+      // díl = plochy + hrany; při načítání od prvního dílu, ať se kvůli pár dílům nepřipravuje WebGL
+      const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= (propsRef.current.loading ? 2 : 2 * ASYNC_PARTS) && !loupeAt;
       if (cpuOn && (moved || dirty) && side?.pending) side.cancel();
       const done = !!side?.ready();
       // scéna se mezitím změnila (řez, barva, výběr): zastaralý obraz neukazovat a hned kreslit nový. Podruhé za sebou už ano,
@@ -822,7 +834,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           const first = !cpu.on;
           const changed = first || !moved ? cpuSync() : false;
           // stejný pohled i scéna (React jen překreslil okno): obraz platí
-          const pose = `${cam.matrixWorld.elements.join()}|${cam.projectionMatrix.elements.join()}|${size.w}x${size.h}`;
+          const pose = poseOf(cam);
           if (changed || pose !== cpuPosed || paintNow || first) {
             cpuPosed = pose;
             cpu.request(cpuPose, moving || interacting);
@@ -846,6 +858,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (calm && !propsRef.current.loading && !batch.bakePending && side!.begin()) {
             glStale = false;
             const t = performance.now();
+            lightUp();
             renderer.render(scene, cam);
             side!.end();
             drawMs = performance.now() - t;
@@ -865,6 +878,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           side?.cancel(); // rozdělaný obraz je starší než tenhle
+          if (model.children.length || s.asmGroup.children.length) lightUp();
           const waiting = aside && side!.begin();
           renderer.render(scene, s.camera);
           paintNow = false;
@@ -964,13 +978,17 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     tuner.light = !!propsRef.current.lightMotion;
     S.current = {
       onPaint: null,
+      lightUp,
+      cpuOnly: () => !!cpu?.on,
+      cpuShot: () => (cpu?.on && !glStale && !dirty && !propsRef.current.section && S.current && poseOf(S.current.camera) === cpuPosed ? cpu.shot() : null),
       cpuOn: () => !!cpu?.on,
       renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, frameMs: 0, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
     resize();
-    const warm = setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
+    // když velké sestavy kreslí procesor, není na co WebGL zahřívat
+    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)
@@ -2727,10 +2745,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (softView.current) return softView.current.fit();
       fitKeepDir();
     },
-    snapshot: () => {
+    snapshot: (cheap) => {
       if (softView.current) return softView.current.snapshot();
       const s = S.current;
       if (!s) return null;
+      const shot = s.cpuShot();
+      if (shot || (cheap && s.cpuOnly())) return shot;
+      s.lightUp();
       s.renderer.render(s.scene, s.camera);
       return s.renderer.domElement.toDataURL("image/png");
     },
@@ -2761,6 +2782,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (softView.current) return softView.current.frame?.() ?? null;
       const s = S.current;
       if (!s) return null;
+      s.lightUp();
       s.renderer.render(s.scene, s.camera);
       return [s.renderer.domElement];
     },

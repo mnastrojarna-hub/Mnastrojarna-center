@@ -4137,7 +4137,9 @@ grafika, pomůže \`zobraz odlehčit pohyb\` (při otáčení jen největší d�
 \`zobraz odlehčit normálie\` nebo \`zobraz odlehčit jen "Podsestava"\`; \`zobraz odlehčit vyp\` vrátí vše, \`zobraz odlehčit\` vypíše stav.
 Mění se jen 3D okno, model, kusovník ani export ne. \`mezipaměť uložit počítač\` uloží zobrazení sestavy na disk počítače: příští
 otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. \`mezipaměť smazat počítač\` uložené smaže, \`mezipaměť stav\`
-vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat. Bez grafické karty
+(prohlížeč hlásí softwarové kreslení) kreslí velkou sestavu procesor a příkazy se nemění; kartu může zapnout jen člověk (Windows:
+Správce zařízení → Grafické adaptéry, pak akcelerace v nastavení prohlížeče). \`window.mncad\` a snímek obrazu dávají totéž.
 
 **Velká sestava v cloudu (vlna 26).** \`mezipaměť uložit cloud [dní N]\` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. \`mezipaměť odkaz\` vypíše odkaz pro jiné zařízení – klíč je jeho

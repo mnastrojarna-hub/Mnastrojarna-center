@@ -72,7 +72,7 @@ const pdfBytes = () => {
 
 /** začne načítat podklad PDF (čtečka PDF je zpožděná o `delay` ms) a vrátí se, když skicář ukazuje „Načítám…“ */
 async function startSlowUnderlay(p, delay) {
-  await p.route('**/vendor/pdfjs-*/pdf.min.mjs', async (r) => { await new Promise((res) => setTimeout(res, delay)); await r.continue(); });
+  await p.route('**/vendor/pdfjs-*/pdf.min.mjs*', async (r) => { await new Promise((res) => setTimeout(res, delay)); await r.continue(); });
   const chooser = p.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null);
   await p.locator('[data-ribbon] button[aria-label^="Podklad…"]').first().click();
   const fc = await chooser;

@@ -164,6 +164,20 @@ describe("opravdové PDF: jsPDF → pdf.js → entity skici", () => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     expect(pdfjs.version).toBe(PDFJS_VERSION);
   });
+  it("nasazená čtečka i její worker si doplní funkce, které Chrome 109 (poslední pro Windows 7) nemá", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { runInNewContext } = await import("node:vm");
+    for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) {
+      const head = readFileSync(`public/vendor/pdfjs-${PDFJS_VERSION}/${f}`, "utf8").split("\n/**")[0];
+      expect(head.length).toBeLessThan(2000);
+      const g = runInNewContext(`delete Promise.withResolvers; delete ArrayBuffer.prototype.transferToFixedLength; var AbortSignal = {}; ${head}
+        const w = Promise.withResolvers(); w.resolve(5);
+        ({ value: w.promise, cut: [...new Uint8Array(new Uint8Array([1, 2, 3]).buffer.transferToFixedLength(2))].join(), any: typeof AbortSignal.any })`) as { value: Promise<number>; cut: string; any: string };
+      expect(await g.value).toBe(5);
+      expect(g.cut).toBe("1,2");
+      expect(g.any).toBe("function");
+    }
+  });
   it("úsečky, obdélník, kružnice a křivka z PDF v mm (1 bod = 25,4/72 mm), text se nepřevádí", async () => {
     const { jsPDF } = await import("jspdf");
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
