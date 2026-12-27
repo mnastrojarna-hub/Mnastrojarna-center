@@ -1072,7 +1072,7 @@ export function AsmProps({
  * Kusovník – tabulka + CSV. Při více druzích položek oddíly Vyráběné díly / Normálie / Nakupované díly (bom-model.ts);
  * upozornění (`notes`): kopie dílu starší než díl v záložce (s tlačítkem Obnovit z dílu) a co chybí vyráběným dílům.
  */
-export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
+export function BomTable({ rows, onCsv, onDrawing, notes = [], assumed = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; /** MG27-16: díly s předpokládanou hustotou */ assumed?: string[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
   const [plan, setPlan] = useState<string | null>(null);
   const sum = bomMass(rows);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
@@ -1146,6 +1146,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
         <span className="text-[12px] text-[#5b6776]">
           {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{sum.unknown ? "≥ " : ""}{fmtNum(sum.kg, 2)} kg
           {sum.unknown > 0 && <span data-bom-mass-unknown={sum.unknown} className="ml-1 text-[#9a5b00]">{tr("– neúplná: {0} ks bez známé hmotnosti", sum.unknown)}</span>}
+          {assumed.length > 0 && <span data-bom-mass-assumed={assumed.length} className="ml-1 text-[#9a5b00]" title={assumed.join(", ")}>{tr("– z předpokladů: hustota {0} dílů je jen předpokládaná", assumed.length)}</span>}
         </span>
         <span className="flex-1" />
         <button type="button" onClick={onCsv} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">

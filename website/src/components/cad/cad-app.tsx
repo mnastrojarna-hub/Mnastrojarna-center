@@ -85,7 +85,7 @@ import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS, cadAssistantsHref, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
-import { asmMass } from "@/cad/w26vykres/asm-mass";
+import { asmMass, assumedDensityParts } from "@/cad/w26vykres/asm-mass";
 import { FamilyCards, FamilyPhone, FamilyStrip, useFamilyKeys } from "./w26rodina/family-bar"; // R26: karty dílů a pruh souborů
 import { useFamily, type Family } from "./w26rodina/use-family";
 import { cameraMemory } from "./w26rodina/view-memory";
@@ -5904,6 +5904,7 @@ export function CadApp() {
             </div>
             <BomTable
               rows={bom}
+              assumed={assumedDensityParts(doc)}
               notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null, (n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null))}
               onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}

@@ -6,6 +6,7 @@ import { shortId } from "@/cad/drawing-marks";
 import { tr } from "@/cad/i18n";
 import type { DrawingAnnotation, SheetChange } from "@/cad/types";
 import { changeText } from "@/cad/w27vykres/changes";
+import { viewOf } from "@/cad/w27vykres/view-changes";
 
 export function ChangesBar({ items, ann, onPick, onDone }: { items: SheetChange[]; ann: DrawingAnnotation[]; onPick: (id: string) => void; onDone: () => void }) {
   if (!items.length) return null;
@@ -37,8 +38,12 @@ export function ChangesBar({ items, ann, onPick, onDone }: { items: SheetChange[
 
 export function ChangeMarks({ items, res, ann, px }: { items: SheetChange[]; res: DrawingResult; ann: DrawingAnnotation[]; px: number }) {
   const ids = new Set(items.map((c) => c.id));
+  const views = items.flatMap((c) => res.views.filter((v) => v.key === viewOf(c)));
   return (
     <g data-change-marks fill="rgba(245,158,11,.16)" stroke="#d97706" strokeWidth={1.5 * px}>
+      {views.map((v) => (
+        <rect key={v.key} data-change-view={v.key} fill="none" strokeDasharray={`${6 * px} ${4 * px}`} x={v.px - 2} y={v.py - 2} width={v.w * v.s + 4} height={v.h * v.s + 4} rx={1} />
+      ))}
       {annotationShapes(res, ann.filter((a) => ids.has(a.id))).map((s) => {
         const p = [...(s.rects ?? []).flatMap((r) => [[r.x0, r.y0], [r.x1, r.y1]])];
         if (!p.length) return null;

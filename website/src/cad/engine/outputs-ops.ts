@@ -12,6 +12,8 @@
  * (výsledek bez původního zadání zopakovat nejde).
  */
 import { subAssemblies } from "../w26podsestavy/bom-level";
+import { outdatedSheets } from "../drawing-recompute";
+import { addChanges, changeText, diffAnns } from "../w27vykres/changes";
 import { asmKey, subLookup } from "../w26podsestavy/sub-sheets";
 import { failuresLines } from "../export-failures";
 import type { OutputsCmd } from "../agent-outputs";
@@ -22,7 +24,7 @@ import { sourceKey } from "../assembly";
 import { exportsText, modelId, recordExport, sameModel, type ModelId, sheetIssueLine, staleExportText, staleExports, staleOutputs, staleOutputsText, staleSheets, staleSheetText, type ExportInput, type StaleItem } from "../doc-outputs";
 import { tr } from "../i18n";
 import { MATE_LABEL, mateLost } from "../mates";
-import type { CadDoc } from "../types";
+import type { CadDoc, SheetChange } from "../types";
 import { drawExtras, ensureMateStatus } from "./asm-status";
 import { asmHooks, coded, sayKv, type OpCtx } from "./ops/util";
 import { runEngineOp } from "./ops/registry";
@@ -181,6 +183,64 @@ function mateTodo(ctx: OpCtx, doc: CadDoc): string[] {
 }
 
 /**
+ * MG27-17: otevřené záložky, ze kterých sestava čerpá – podsestavy se staršími kopiemi nebo výkresem a díly se starším výkresem.
+ * Každá se obnoví ve své záložce (stejné příkazy jako ručně), nejhlubší dřív; pak se vrátí hlavní sestava. Kopie upravená
+ * v podsestavě se sama nepřepíše. Záložka se nemění, když na ní není co obnovit.
+ */
+async function recomputeUnder(ctx: OpCtx): Promise<{ done: string[]; warned: string[] }> {
+  const top = runOf(ctx).doc;
+  const out = { done: [] as string[], warned: [] as string[] };
+  if (top.kind !== "assembly") return out;
+  const names = new Map<string, { name: string; asm: boolean; depth: number }>();
+  const walk = (cs: readonly NonNullable<CadDoc["components"]>[number][], depth: number) => {
+    for (const c of cs) {
+      if (c.source.kind === "file" || depth > 16) continue;
+      const name = c.origin?.part ?? c.source.doc.name;
+      const asm = c.source.kind === "asm";
+      const k = `${asm}|${name.trim().toLowerCase()}`;
+      if ((names.get(k)?.depth ?? -1) < depth) names.set(k, { name, asm, depth });
+      if (asm) walk(c.source.doc.components ?? [], depth + 1);
+    }
+  };
+  walk(top.components ?? [], 0);
+  const openBefore = runOf(ctx).openDrawingAfter;
+  const own = top.name.trim().toLowerCase();
+  // díly (jen výkresy) před podsestavami, podsestavy od nejhlubší
+  for (const n of [...names.values()].sort((a, b) => Number(a.asm) - Number(b.asm) || b.depth - a.depth)) {
+    const same = ctx.ws.listDocs().filter((x) => x.doc.name.trim().toLowerCase() === n.name.trim().toLowerCase());
+    const d = same[0]?.doc;
+    if (same.length !== 1 || !d || n.name.includes('"') || n.name.trim().toLowerCase() === own || (d.kind === "assembly") !== n.asm || d.kind === "draft") continue;
+    const stale = n.asm ? staleIn(d, ctx.ws) : [];
+    const kept = stale.filter((x) => x.local.length || x.legacy);
+    const sheets = outdatedSheets(d).length;
+    if (kept.length) out.warned.push(tr("podsestava „{0}“: kopie upravené v sestavě zůstaly ({1}) – v její záložce sestava obnovit", d.name, kept.map((x) => x.comp.name).join(", ")));
+    if (!(stale.length - kept.length) && !(sheets && d.drawings?.length)) continue;
+    const f = await runFix(ctx, `záložka "${d.name}"`);
+    if (f.ran && runOf(ctx).doc.name === d.name) {
+      const steps: string[] = [];
+      const bad: string[] = [];
+      if (stale.length > kept.length) {
+        const x = await runFix(ctx, kept.length ? stale.filter((s) => !kept.includes(s)).map((s) => `sestava obnovit #${s.index + 1}`).join("\n") : "sestava obnovit vše");
+        steps.push(tr("díly"));
+        bad.push(...(x.ran ? x.problems : ["op.failed"]));
+      }
+      const had = runOf(ctx).doc.drawings?.length ?? 0;
+      if (had) {
+        const x = await runFix(ctx, "výkres přepočítat vše");
+        const marks = (runOf(ctx).doc.drawings ?? []).flatMap((s) => s.changes ?? []);
+        steps.push(tr("výkres ({0} listů{1})", had, marks.length ? tr(", změn {0}: {1}", marks.length, marks.slice(0, 4).map((c) => changeText(c)).join(", ") + (marks.length > 4 ? " …" : "")) : ""));
+        bad.push(...(x.ran ? x.problems : ["op.failed"]));
+      }
+      const line = n.asm ? tr("podsestava „{0}“ obnovena: {1}", d.name, steps.join(" · ")) : tr("díl „{0}“ obnoven: {1}", d.name, steps.join(" · "));
+      (bad.length ? out.warned : out.done).push(line + (bad.length ? tr(" – s varováním: {0}", [...new Set(bad)].join(", ")) : ""));
+    }
+    await runFix(ctx, `záložka "${top.name}"`);
+  }
+  runOf(ctx).openDrawingAfter = openBefore;
+  return out;
+}
+
+/**
  * `přepočítat vše`: kopie dílů v sestavě, stav vazeb, kolize, pohyb, listy; pak seznam toho, co musí udělat člověk.
  * Výpis: co se přepočítalo (✓ jen s platným výsledkem bez nálezu, jinak ⚠ s důvodem), co zbývá (s příkazy) a strojová část
  * `recomputed=N left=N stale=… warned=N`.
@@ -190,6 +250,9 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
   const done: string[] = [];
   const warned: string[] = [];
   const manual: string[] = [];
+  const under = await recomputeUnder(ctx); // MG27-17: nejdřív otevřené podsestavy a výkresy dílů, od nejhlubších
+  done.push(...under.done);
+  warned.push(...under.warned);
   const first = staleItems(ctx, r.doc);
   // 1) kopie dílů v sestavě – D1 (jedna funkce obnovy: `sestava obnovit vše`, přečíslování ploch vazeb a přepočet vazeb)
   if (first.some((x) => x.kind === "copy")) {
@@ -235,14 +298,20 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
     const id = modelId(d);
     for (let i = 0; i < sheets.length; i++) {
       let s = await renderSheet(d, i, compute, extras);
+      let changed: SheetChange[] = [];
       const rc = recomputeSheet(d.drawings![i], s.out.views, id, d);
       if (rc.changed) {
-        d = { ...d, drawings: d.drawings!.map((x, k) => (k === i ? rc.sheet : x)) };
+        // VM27-08 / MG27-17: co na listu změnila změna modelu (kóty i pohledy) zůstane označené, dokud to člověk nevezme na vědomí
+        const now = rc.outdated ? [...rc.views, ...diffAnns(s.out.views, d.drawings![i].annotations, s.anns)] : [];
+        const changes = addChanges(rc.sheet.changes, now);
+        d = { ...d, drawings: d.drawings!.map((x, k) => (k === i ? { ...rc.sheet, changes } : x)) };
+        if (!changes) delete d.drawings![i].changes;
+        if (now.length) changed = now;
         r.doc = d;
         r.changed = true;
         if (rc.settled.length) s = await renderSheet(d, i, compute, extras);
       }
-      const t = tr("list „{0}“ přepočten z modelu {1}{2}", s.name, id.rev, s.warnings.length ? tr(" – varování: {0}", s.warnings.join("; ")) : "");
+      const t = tr("list „{0}“ přepočten z modelu {1}{2}", s.name, id.rev, changed.length ? tr(" – změněno: {0} (označeno na listu, výkres změny)", changed.slice(0, 6).map((c) => changeText(c)).join(", ") + (changed.length > 6 ? " …" : "")) : "") + (s.warnings.length ? tr(" – varování: {0}", s.warnings.join("; ")) : "");
       // list s varováním (ruční kóta bez geometrie, neúplné kóty …) není „✓ přepočten“ bez výhrad (vlna 22, bod 20 – kolo 3)
       if (s.warnings.length) warned.push(t);
       else done.push(t);

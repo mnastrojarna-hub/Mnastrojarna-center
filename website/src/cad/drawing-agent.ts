@@ -25,6 +25,7 @@ import { techMarks } from "./w26vyroba/tech-table";
 import { gearTableStatus } from "./drawing-geartable";
 import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
+import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
@@ -966,6 +967,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   const computeSheet = async () => {
     const o = sheetOptions(sheet());
     const res = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
+    if (!doc.draft) noteViews(sheet().id, modelId(doc).sig, res.views); // MG27-17
     if (res.smart && o.dimensions === "smart") {
       const m = mergeSmart(sheet().annotations, o, res.smart, false, res.views);
       if (m) {
@@ -1241,7 +1243,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const o = sheetOptions(s0);
         const r = recomputeSheet(s0, res.views, id, doc);
         if (r.changed) {
-          const changes = addChanges(s0.changes, diffAnns(res.views, s0.annotations, r.sheet.annotations));
+          const changes = addChanges(s0.changes, [...r.views, ...diffAnns(res.views, s0.annotations, r.sheet.annotations)]);
           put({ ...r.sheet, ...(changes ? { changes } : {}) });
           any = true;
         }
@@ -1252,6 +1254,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const nNew = r.settled.length + regen.length;
         const vals = nNew ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", nNew, [...r.settled.slice(0, 8).map((x) => settledText(x, res.views)), ...regen].slice(0, 8).join(", ") + (nNew > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
         log.push(head + vals);
+        if (r.views.length) log.push(tr("  změněné pohledy: {0}", r.views.map((c) => changeText(c)).join(", ")));
         const orph = orphanText(r.orphans, o);
         if (orph) log.push(`  ${orph}`);
         if (s0.issued && sheetState(doc, s0) === "stale") log.push(tr("  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})", s0.issued.rev, s0.issued.modelRev, nextRevOf(s0.issued.rev)));

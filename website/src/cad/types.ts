@@ -587,11 +587,12 @@ export type DrawingDoc = {
    * otisk geometrie (`modelId`). Jiný otisk než nynější model = list je zastaralý – pruh „Přepočítat výkres“, ⚠ drawing.outdated;
    * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
    */
-  basis?: { rev: string; sig: string };
+  basis?: { rev: string; sig: string; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
   /** vlna 27 (VM27-08): co na listu změnila změna modelu a člověk to ještě nevzal na vědomí (cad/w27vykres/changes.ts) */
   changes?: SheetChange[];
 };
-export type SheetChange = { id: string; kind: "value" | "new" | "gone"; was?: string; now?: string };
+/** `view` = pohled `id` „view:<klíč>“ s jiným rozměrem (`was` → `now`) nebo obrysem (bez hodnot) – MG27-17 */
+export type SheetChange = { id: string; kind: "value" | "new" | "gone" | "view"; was?: string; now?: string };
 
 /**
  * Funkční prvek / základna v modelu (bod 18): prvek historie (díra, kapsa…) nebo plocha (index + otisk) se snímkem geometrie

@@ -5,6 +5,7 @@
  * `ensureLeaves` postaví všechny listové díly sestavy dřív, než se z nich počítá stav, kusovník, kolize, kontrola nebo
  * souhrn – bez toho byl objem Σ neznámý (P2: Σ = NaN) podle toho, zda aplikace díly zrovna stihla načíst.
  */
+import { massAssumed } from "../w26vykres/asm-mass";
 import { balloonItemsOf } from "../w26vykres/asm-items";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
@@ -148,6 +149,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
   let volume = 0;
   let mass = 0;
   let massUnknown = 0; // výskyty s neznámou hmotností (materiál bez hustoty) – součet je neúplný
+  let massSoft = 0; // výskyty s předpokládanou hustotou (MG27-16)
   let known = vis.length > 0;
   for (const l of vis) {
     const v = cache.get(l.key)?.metrics?.volume;
@@ -158,7 +160,10 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
     volume += v;
     const kg = partInfo(cache, l.comp).massKg;
     if (kg === undefined) massUnknown++;
-    else mass += kg;
+    else {
+      mass += kg;
+      if (massAssumed(l.comp)) massSoft++;
+    }
   }
   const clash = ws.asm.clash.get(key);
   // zařazené dvojice po pravidlech dokumentu (vlna 22, bod 5): závady s instancí a místem, šrouby v závitu jen počtem
@@ -170,6 +175,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
     volume: known ? volume : undefined,
     massKg: known ? mass : undefined,
     ...(known && massUnknown ? { massUnknown } : {}),
+    ...(known && massSoft ? { massAssumed: massSoft } : {}),
     clash: clash ? { count: clash.res.length, pairs: statusPairs(cls, doc), classes: countClasses(cls), at: clash.at, ...(clashStale(clash, doc) ? { stale: true } : {}) } : null,
     mates: ws.asm.mateStatus.get(key),
     // stav vazeb spočítaný pro jiný stav sestavy (nebo pro polohy po přepočtu, které dokument nemá) – nikdy jako platný
