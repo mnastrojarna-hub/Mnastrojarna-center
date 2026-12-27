@@ -151,7 +151,12 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
     kót „Přehledový list“) vydá PDF s poznámkou, že nenahrazuje výkresy dílů. Listy obou ukázkových sestav ho mají zapnutý.
 32. **Meze paměti a času v CLI.** Bez voleb: paměť polovina stroje (2 až 6 GB, nejvýš 70 % volné), čas 300 s bez známky postupu,
     nejdéle hodina. Zadané `--max-mem` a `--timeout` platí přesně, `mncad serve` má meze jako dřív.
+33. **Šroub v knihovní matici** hlásila kontrola kolizí jako „nelze vyhodnotit, díra bez závitu“ (⚠ u každé dvojice). Matice
+    v knihovně měla závit zapsaný jako vnější; teď je vnitřní a zadaná délka závitu zahrnuje i sražení na koncích díry.
+    Matice vložená před opravou zůstane, jak je uložená; stačí ji vložit znovu.
+34. **Kalhotový kus z `rozvin`** neprošel přísnou kontrolou (2 ze 7 ploch) a STEP se zadržel. Křivky průniku nohou se teď zpřesní.
 
+Testy 33 a 34: `w27ukazky/matice`, `w27rozvin/solid`.
 Testy 29 až 32: `gears/spline`, `ext/gears-spline`, `formats/step-poles`, `w26vykres/asm-sheet`, `w27limity/auto-limits`, `cli/watchdog`.
 
 Testy 24 až 28: `sheetmetal-w27p1`, `gears-kernel`, `weld-groove` v `src/cad/ext/`; klikáním `e2e/cad-w26-klik-dily.e2e.cjs`.
