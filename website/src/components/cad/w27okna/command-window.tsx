@@ -9,6 +9,8 @@ import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 import { useRootFlag } from "./root-flag";
+import { useAlerts } from "./alerts";
+import { SheetTabs, useSheet } from "./sheet-tabs";
 import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 
 type Pos = { x: number; y: number };
@@ -36,7 +38,7 @@ function save(p: Pos | null) {
 /** null = okno se na telefonu nesbaluje */
 const Low = createContext<boolean | null>(null);
 
-export function CommandWindow({ onClose, className, children, over, expand, ...rest }: { /** telefon: rozbalit (běží vazba, její kroky jsou uvnitř) */ expand?: boolean; onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
+export function CommandWindow({ sheet: tab, onClose, className, children, over, expand, ...rest }: { /** název a ikona do záložky na telefonu */ sheet: { title: string; icon: CadIconName; tone: Tone }; /** telefon: rozbalit (běží vazba, její kroky jsou uvnitř) */ expand?: boolean; onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
   const [pos, setPos] = useState<Pos | null>(null);
   /** telefon: okno otevřené výběrem (po vložení dílu, klikem na díl) začíná nízko – hlavička a hlavní tlačítko, model je vidět */
   const [low, setLow] = useState(!!over);
@@ -45,6 +47,7 @@ export function CommandWindow({ onClose, className, children, over, expand, ...r
   }, [expand]);
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
+  const sheet = useSheet({ ...tab, command: true, alert: useAlerts(win) });
   useSheetInset(win);
   useRootFlag("data-cad-okno", !pos);
   useRootFlag("data-cad-okno-nad", !pos && !!over);
@@ -110,7 +113,9 @@ export function CommandWindow({ onClose, className, children, over, expand, ...r
       <span ref={host} hidden />
       <SheetAside
         onClose={onClose}
+        active={!sheet.covered}
         {...rest}
+        data-list-zakryty={sheet.covered || undefined}
         data-command-window={pos ? "free" : "home"}
         data-over={over || undefined}
         data-low={(over && low) || undefined}
@@ -120,6 +125,7 @@ export function CommandWindow({ onClose, className, children, over, expand, ...r
         onDoubleClick={(e) => grip(e.target) && home()}
         className={cn("cad-okno", className)}
       >
+        <SheetTabs current={sheet.key} />
         <Low.Provider value={over ? low : null}>{children}</Low.Provider>
       </SheetAside>
     </>

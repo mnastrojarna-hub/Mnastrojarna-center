@@ -1,4 +1,7 @@
-import { freeSpot, freeSpotEnd, type Box } from "./place";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { freeSpot, freeSpotEnd, noticeSpot, type Box } from "./place";
+import { SheetStack } from "./sheet-stack";
 import { tipSpot } from "./tip-place";
 import { describe, expect, it } from "vitest";
 import { SIDES, cellsOf, cross, dirKey, faceOn, labelTurns, neg, rolledUp, sideOf, sidesIn, type V3 } from "./cube";
@@ -112,5 +115,90 @@ describe("nápověda u kurzoru a naměřená hodnota", () => {
   it("zkrácený panel řekne svou výšku, aby nelezl přes panel pod sebou", () => {
     const p = freeSpot({ w: 640, h: 700 }, { w: 300, h: 500 }, [{ x: 12, y: 320, w: 300, h: 300 }, { x: 324, y: 12, w: 300, h: 660 }]);
     expect(p.y + (p.h ?? 500)).toBeLessThanOrEqual(320);
+  });
+  it("na telefonu se nápověda vejde mezi tlačítka a kostku, i když je tam těsno", () => {
+    const phone = { w: 390, h: 225 };
+    const keep = [{ x: 12, y: 12, w: 100, h: 50 }, { x: 270, y: 10, w: 115, h: 105 }, { x: 149, y: 105, w: 93, h: 23 }];
+    for (let x = 20; x < 380; x += 30)
+      for (let y = 20; y < 220; y += 20) {
+        const t = { w: 212, h: 22 };
+        const p = tipSpot({ x, y }, t, phone, keep);
+        expect(p.x >= 0 && p.y >= 0 && p.x + t.w <= phone.w && p.y + t.h <= phone.h, `${x},${y}`).toBe(true);
+        expect(keep.some((k) => p.x < k.x + k.w && p.x + t.w > k.x && p.y < k.y + k.h && p.y + t.h > k.y), `${x},${y}`).toBe(false);
+      }
+  });
+  it("hláška se postaví nad lištu a list, když jsou dole", () => {
+    const a = { w: 390, h: 540 };
+    expect(noticeSpot(a, { w: 130, h: 34 }, 56, [])).toEqual({ x: 130, y: 450 });
+    const taken = [{ x: 0, y: 260, w: 390, h: 280 }, { x: 130, y: 200, w: 130, h: 54 }];
+    expect(noticeSpot(a, { w: 130, h: 34 }, 56, taken).y + 34).toBeLessThan(200);
+    // těsno mezi kostkou, tlačítky a lištou: uhne do strany
+    const tight = [{ x: 0, y: 227, w: 390, h: 313 }, { x: 135, y: 161, w: 120, h: 58 }, { x: 60, y: 12, w: 52, h: 50 }, { x: 258, y: 6, w: 130, h: 118 }];
+    const p = noticeSpot(a, { w: 132, h: 35 }, 56, tight);
+    expect(tight.some((k) => p.x < k.x + k.w && p.x + 132 > k.x && p.y < k.y + k.h && p.y + 35 > k.y)).toBe(false);
+  });
+});
+
+describe("listy na telefonu", () => {
+  const s = (key: string, command = false) => ({ key, title: key, icon: "x", command });
+  it("vidět je poslední otevřený, zavřením se vrátí předchozí", () => {
+    const k = new SheetStack();
+    k.open(s("rez"));
+    k.open(s("kolize"));
+    expect([k.get().top, k.get().all.length]).toEqual(["kolize", 2]);
+    k.show("rez");
+    k.open(s("pohyb"));
+    k.close("pohyb");
+    expect(k.get().top).toBe("rez");
+    k.close("rez");
+    expect(k.get().top).toBe("kolize");
+  });
+  it("údaje o výběru nezakryjí rozdělaný příkaz, jiné okno ano", () => {
+    const k = new SheetStack();
+    k.open(s("dira", true));
+    k.open(s("udaje"), true);
+    expect(k.get().top).toBe("dira");
+    k.close("dira");
+    expect(k.get().top).toBe("udaje");
+    k.open(s("rez"));
+    expect(k.get().top).toBe("rez");
+  });
+});
+
+describe("označení oken", () => {
+  it("každé okno má vlastní zapamatované místo", () => {
+    const root = join(process.cwd(), "src/components/cad");
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx$/.test(f) && !f.endsWith("w27okna/win.tsx"));
+    const seen = new Map<string, string>();
+    let n = 0;
+    for (const f of files) {
+      const src = readFileSync(join(root, f), "utf8");
+      for (const m of src.matchAll(/<(?:FloatPanel|WinPanel)\b[\s\S]{0,400}/g)) {
+        n++;
+        const id = /winId=(?:"([^"]+)"|\{`([^`]+)`\})/.exec(m[0]);
+        const title = /title=(\{tr\("[^"]+"\)|\{[\w.]+)/.exec(m[0])?.[1] ?? f;
+        expect(id, `${f}: okno bez winId`).toBeTruthy();
+        const key = id![1] ?? id![2];
+        // stejné označení smí mít jen stejné okno (Pružina mezi díly má dvě podoby)
+        expect(seen.get(key) ?? `${f} ${title}`, `označení „${key}“ mají dvě různá okna`).toBe(`${f} ${title}`);
+        seen.set(key, `${f} ${title}`);
+      }
+    }
+    expect(n).toBeGreaterThan(14);
+  });
+});
+
+describe("výstrahy ve sbaleném okně", () => {
+  it("hlášení chyby a varování v oknech nesou značku, podle které zůstanou vidět", () => {
+    const root = join(process.cwd(), "src/components/cad");
+    const files = ["asm-panel", "asm-supply", "asm-spring-props", "clash-panel", "motion-panel", "compare-dialog", "dfm-panel", "mold-panel", "tech-panel", "asm-weld-dialog", "mass-fields", "springs/spring-between", "ext/surface-a-ui", "w27rozvin/face-panel"];
+    const bad: string[] = [];
+    for (const f of files) {
+      const src = readFileSync(join(root, `${f}.tsx`), "utf8");
+      // odstavec nebo rámeček výstražné barvy (ne tlačítko, ne štítek v řádku)
+      for (const m of src.matchAll(/<(?:p|div)\b[^\n]*?className="[^"]*(?:bg-brand\/10|bg-amber-50|bg-\[#(?:fff8e6|fff4e5|fef2f2)\])[^"]*"[^\n]*/g))
+        if (!/data-vystraha|role="alert"|data-part-drawings-plan/.test(m[0])) bad.push(`${f}: ${m[0].slice(0, 110)}`);
+    }
+    expect(bad).toEqual([]);
   });
 });

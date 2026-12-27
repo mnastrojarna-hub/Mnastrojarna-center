@@ -657,7 +657,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       session.space = s;
       setSelection(session, []);
       force();
-      setTimeout(() => canvas.current?.zoomExtents(), 0);
+      fitSoon();
     },
     openPanel: setPanel,
     download: hooks.download!,
@@ -671,16 +671,21 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (win?.k === "scale") cancelRun();
     setWin(null);
   };
-  // telefon: okno měřítka zabere spodek plátna, výkres se proto posune nad něj a po zavření zase zpět
-  const scaleStep = win?.k === "scale" ? (win.ref ? 2 : 1) : 0;
-  const scaleWas = useRef(0);
+  // okno zabere část plátna (telefon spodek, počítač stranu): celý výkres se posune vedle něj a po zavření zase zpět
+  const winStep = win?.k === "scale" ? (win.ref ? 2 : 1) : win ? 3 : 0;
+  const winWas = useRef(0);
   useEffect(() => {
-    if (scaleWas.current === scaleStep) return;
-    scaleWas.current = scaleStep;
-    if (window.innerWidth >= 640) return;
-    const t = setTimeout(() => canvas.current?.zoomExtents(), 30);
+    if (winWas.current === winStep) return;
+    winWas.current = winStep;
+    const t = setTimeout(() => canvas.current?.refit(), 30);
     return () => clearTimeout(t);
-  }, [scaleStep]);
+  }, [winStep]);
+  // celý výkres až s novým obsahem: časovač po změně občas předběhl překreslení a plátno se srovnalo podle starých rozměrů
+  const [fitTick, setFitTick] = useState(0);
+  const fitSoon = () => setFitTick((n) => n + 1);
+  useEffect(() => {
+    if (fitTick) canvas.current?.zoomExtents();
+  }, [fitTick]);
   const openWin = (w: "scale" | "pdf" | "convert" | "sketch" | "table", to?: "dxf" | "dwg" | "pdf", id?: string) => {
     cancelRun();
     setMeasured(null);
@@ -779,7 +784,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       const tx = new DraftTx(m, session.space);
       attachImage({ tx, session, log: (t) => log(typeof t === "string" ? { text: t, kind: "ok" } : t) }, f.name, src);
       commitModel(tx.model);
-      if (empty) setTimeout(() => canvas.current?.zoomExtents(), 0);
+      if (empty) fitSoon();
       onFlash(tr("Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi."));
     } catch (e) {
       onFlash(tr("Obrázek „{0}“ nejde přečíst. Použijte JPG nebo PNG.", f.name));
@@ -942,8 +947,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               onClose={closeWin}
               onPick={() => openWin("scale")}
               onPreview={(m) => {
+                if (m === preview) return; // nic se nezměnilo – přiblížení uživatele zůstane
                 setPreview(m);
-                setTimeout(() => canvas.current?.zoomExtents(), 0);
+                fitSoon();
               }}
               onApply={(line) => {
                 cancelRun();
@@ -951,7 +957,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
                 setWin(null);
                 void runLine(line).then((r) => {
                   onFlash(r.ok ? (r.log.find((l) => l.startsWith("✓"))?.slice(2) ?? tr("Měřítko opraveno")) : (r.error ?? ""));
-                  setTimeout(() => canvas.current?.zoomExtents(), 0);
+                  fitSoon();
                 });
               }}
             />

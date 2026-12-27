@@ -85,4 +85,6 @@ Stupně: **A** = nová stavba okna (hlavička, volby obrázkem, velká pole, st�
 * **Kostka pohledů:** `w27okna/view-cube.tsx`, `cube-cam.ts`, výpočty `src/cad/w27okna/cube.ts`.
 * **Lišta zobrazení:** `w27okna/vis-bar.tsx`; příkazy bere z pásu, žádné vlastní nezakládá.
 * **Filtr výběru a zámek:** `src/cad/w27okna/filter-state.ts`, `w27okna/use-pick-filter.ts`.
+* **Víc oken na telefonu:** vidět je jeden list, ostatní jsou záložky v jeho hlavičce (`sheet-stack.ts`, `sheet-tabs.tsx`); zavření vrátí předchozí.
+* **Chyby a varování:** hlášení v okně nese `data-vystraha="chyba|pozor"` (nebo `role="alert"`). V nízkém okně zůstane vidět i s tlačítky, sbalená hlavička a záložka mají značku „!“ (`alerts.tsx`). Nové hlášení bez značky zachytí `okna.test.ts`.
 * **Zkoušky:** `src/cad/w27okna/okna.test.ts`, `e2e/cad-w27-okna.e2e.cjs` (i kontrola přetékání do šířky a velikosti tlačítek na telefonu).

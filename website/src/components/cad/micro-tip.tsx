@@ -65,6 +65,14 @@ let timerFor: HTMLElement | null = null;
 let warmUntil = 0;
 /** tlačítko, na které se kliklo / u kterého se bublina zavřela Esc – do opuštění myší se znovu neukáže */
 let suppressed: HTMLElement | null = null;
+/** poslední vstup byl dotyk: kde. Když se pod místem klepnutí změní rozvržení (vysune se okno), prohlížeč pošle novému
+ *  tlačítku událost myši nebo fokus, ačkoli na něj nikdo neukázal – bublina by pak zakryla okno a sama nezmizela. */
+let lastTouch: { x: number; y: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", (e) => void (lastTouch = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null), true);
+  window.addEventListener("keydown", () => void (lastTouch = null), true);
+}
+const ghostHover = (e: { clientX: number; clientY: number }) => !!lastTouch && Math.hypot(e.clientX - lastTouch.x, e.clientY - lastTouch.y) < 3;
 
 /** Zapnuté mikronávody (Nastavení → Obecné)? Čte se při vykreslení i při zobrazení. */
 export const microTipsEnabled = (): boolean => loadSettings().microTips !== false;
@@ -186,7 +194,7 @@ export function useMicroTip(spec: TipSpec, enabled = true): { on: boolean; wrap:
       "data-tip-ctx": spec.ctx,
       onPointerEnter: (e) => {
         elRef.current = e.currentTarget;
-        if (e.pointerType !== "touch" && own(e)) hoverEnter(get, e.currentTarget);
+        if (e.pointerType !== "touch" && own(e) && !ghostHover(e)) hoverEnter(get, e.currentTarget);
       },
       onPointerLeave: (e) => {
         if (e.pointerType !== "touch") hoverLeave(e.currentTarget);
@@ -234,7 +242,7 @@ export function useMicroTip(spec: TipSpec, enabled = true): { on: boolean; wrap:
         if (!own(e)) return;
         elRef.current = e.currentTarget;
         const t = e.target as HTMLElement;
-        if (suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
+        if (!lastTouch && suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
       },
       onBlur: (e) => {
         if (active?.anchor === e.currentTarget) hideTip();

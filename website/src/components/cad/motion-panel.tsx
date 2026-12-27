@@ -696,7 +696,7 @@ export function MotionPanel({
     <>
     {/* kompaktní režim (vlna 22, bod 14): jen lišta přehrávání dole ve 3D okně, plný panel skrytý */}
     {!compact && (
-    <FloatPanel title={tr("Pohybová studie")} icon="transform" tone="pattern" width={352} onClose={onClose} dock={dockTarget} extra={<MotionDockButton />}>
+    <FloatPanel winId="motion" tab={tr("Pohyb")} title={tr("Pohybová studie")} icon="transform" tone="pattern" width={352} onClose={onClose} dock={dockTarget} extra={<MotionDockButton />}>
       <div data-motion-panel data-motion-state={state} data-motion-verdict={verdict} data-motion-doc={doc.name} data-motion-key={live?.key ?? ""} className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-[12px]">
         {liveViews}
         {/* kinematika (motory) / dynamika (síly pružin, gravitace – cad/motion-dynamic.ts) */}
@@ -779,7 +779,7 @@ export function MotionPanel({
                 })()}
               </select>
             ) : (
-              <p className="text-[11px] text-brand-600" data-motor-no-mate>
+              <p className="text-[11px] text-brand-600" data-motor-no-mate data-vystraha="pozor">
                 {draft.kind === "rotary" ? tr("Sestava nemá vazbu Závěs, Souosost ani Šroub.") : tr("Sestava nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub.")}
                 {/* QA3-U07: soukolí z generátoru drží jen vazba ozubení – další krok přímo tady */}
                 {(doc.mates ?? []).some((m) => !m.suppressed && (m.type === "gear" || m.type === "rack")) &&
@@ -798,7 +798,7 @@ export function MotionPanel({
             )}
             {/* vazba už má motor se stejným začátkem: uložení ho NAHRADÍ – nebo navázat další úsek (vlna 22, body 3 a 10) */}
             {sameIdx >= 0 && (
-              <div data-motor-same={sameIdx + 1} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
+              <div data-vystraha="pozor" data-motor-same={sameIdx + 1} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {tr("Vazba „{0}“ už má motor {1} – uložením ho nahradíte. Další pohyb na téže vazbě zapište jako navazující úsek, nebo motoru dejte jiné časové okno / fázi.", dMate ? mateLabel(dMate) : "", sameIdx + 1)}
                 {study.motors[sameIdx]?.kind !== draft.kind && (
                   // U135 (vlna 24): posuv i otáčení jedné Souososti současně – jedna vazba nese jen jeden motor
@@ -819,7 +819,7 @@ export function MotionPanel({
               </p>
             )}
             {chk?.conflicts.map((c, k) => (
-              <p key={k} data-motor-conflict={c.kind} className="rounded bg-brand/10 px-2 py-1 text-[11px] leading-snug text-brand-600">
+              <p key={k} data-motor-conflict={c.kind} data-vystraha="chyba" className="rounded bg-brand/10 px-2 py-1 text-[11px] leading-snug text-brand-600">
                 ⚠ {guiAdvice(c.text)}
               </p>
             ))}
@@ -943,12 +943,12 @@ export function MotionPanel({
               </p>
             )}
             {preview?.error && (
-              <p data-motor-error className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+              <p data-motor-error data-vystraha="chyba" className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
                 {preview.error}
               </p>
             )}
             {preview?.notes.map((x, i) => (
-              <p key={i} data-motor-warning={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
+              <p key={i} data-motor-warning={x.code} data-vystraha="pozor" className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {guiAdvice(x.text)}
                 {x.code === "motion.start-jump" && (
                   <button type="button" data-motor-use-current onClick={() => setDraft({ ...draft, from: undefined, ...(draft.end === "to" ? { to: dCur + dStroke } : {}) })} className="ml-1 underline">
@@ -976,7 +976,7 @@ export function MotionPanel({
         </div>
         {/* upozornění k uloženým motorům pro nynější délku studie (motor nedojede, začátek ≠ aktuální hodnota) – i bez výpočtu */}
         {notes.map((x, i) => (
-          <p key={i} data-motion-note={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
+          <p key={i} data-motion-note={x.code} data-vystraha="pozor" className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
             ⚠ {guiAdvice(x.text)}
             {x.code === "motion.end-unused" && (
               <button type="button" data-motor-to-ranged={Number(x.args[0])} onClick={() => toRanged(Number(x.args[0]) - 1)} className="ml-1 underline">
@@ -1036,7 +1036,7 @@ export function MotionPanel({
           )}
         </div>
         {errText && (
-          <p data-motion-error className="rounded bg-brand/10 p-2 text-[11.5px] text-brand-600">
+          <p data-motion-error data-vystraha="chyba" className="rounded bg-brand/10 p-2 text-[11.5px] text-brand-600">
             {errText}
           </p>
         )}
@@ -1093,7 +1093,7 @@ export function MotionPanel({
             <DynChart res={res} doc={doc} step={step} want={graphWant && graphWant.key !== "clearance" ? graphWant : null} />
             <MotionDiagram res={res} doc={doc} step={step} save={save} onStep={(i) => (setPlay(null), setPos({ res, i }))} />
             {findings.map((x, i) => (
-              <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
+              <p key={i} data-vystraha="pozor" data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {guiAdvice(x.text)}
               </p>
             ))}

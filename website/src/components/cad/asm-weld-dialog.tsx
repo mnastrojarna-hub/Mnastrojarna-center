@@ -131,7 +131,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
   };
   const field = "w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[12.5px]";
   return (
-    <FloatPanel title={tr("Značka svaru – sestava")} icon="weld-symbol" tone="ref" width={phone ? Math.min(360, window.innerWidth - 16) : 360} onClose={onClose}>
+    <FloatPanel winId="asm-weld" title={tr("Značka svaru – sestava")} icon="weld-symbol" tone="ref" width={phone ? Math.min(360, window.innerWidth - 16) : 360} onClose={onClose}>
       <div data-asm-weld data-weld-compact={compact ? "1" : undefined} className="max-h-[62vh] space-y-2.5 overflow-y-auto text-[12px]">
         <p className={compact ? "hidden" : "text-[11.5px] text-[#4a5664]"}>{tr("1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.")}</p>
         <div className="grid grid-cols-1 gap-1.5">
@@ -212,7 +212,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
               <label key={p.key} className="col-span-2 space-y-0.5">
                 <span className="text-[11px] text-[#4a5664]">{p.label}</span>
                 <input type="text" data-weld-field={p.key} value={String(v ?? "")} onChange={(e) => set(p.key, e.target.value)} className={field} />
-                {p.key === "note" && noteBad && <span className="text-[11px] text-[#b91c1c]">{tr("Poznámka nesmí obsahovat oba druhy uvozovek (\" i „“).")}</span>}
+                {p.key === "note" && noteBad && <span data-vystraha="chyba" className="text-[11px] text-[#b91c1c]">{tr("Poznámka nesmí obsahovat oba druhy uvozovek (\" i „“).")}</span>}
               </label>
             );
           })}
@@ -226,7 +226,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
           </p>
         )}
         {msg && (
-          <p data-weld-result={msg.ok ? "ok" : "error"} className={msg.ok ? "rounded bg-[#ecfdf3] px-2 py-1 text-[11.5px] text-[#166534]" : "rounded bg-[#fef2f2] px-2 py-1 text-[11.5px] text-[#b91c1c]"}>
+          <p data-weld-result={msg.ok ? "ok" : "error"} data-vystraha={msg.ok ? undefined : "chyba"} className={msg.ok ? "rounded bg-[#ecfdf3] px-2 py-1 text-[11.5px] text-[#166534]" : "rounded bg-[#fef2f2] px-2 py-1 text-[11.5px] text-[#b91c1c]"}>
             {msg.text}
           </p>
         )}

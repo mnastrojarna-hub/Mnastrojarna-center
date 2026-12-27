@@ -2,6 +2,7 @@
 // Dosavadní scénáře míří na `[data-ribbon] [data-tip-id="<příkaz>"]`; je-li příkaz schovaný ve variantách, nabídka se tu nejdřív
 // rozbalí šipkou (stejně jako to udělá člověk) a klikne se na položku. Chování jinak nemění.
 //   const { chromium } = require('./lib/ribbon.cjs');
+require('./slozka.cjs');
 const pw = require('playwright');
 
 const ID = /\[data-ribbon\]\s*\[data-tip-id="([^"]+)"\]/;

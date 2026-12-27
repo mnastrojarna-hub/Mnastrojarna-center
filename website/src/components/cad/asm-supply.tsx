@@ -78,7 +78,7 @@ function SubStale({ c, doc, onRun, partOf, asmOf }: { c: AsmComponent; doc: CadD
   const s = partOf && asmOf ? staleCopies(doc, partOf, asmOf).find((x) => x.comp.id === c.id) : undefined;
   if (!s) return null;
   return (
-    <div data-copy-stale="asm" className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+    <div data-copy-stale="asm" data-vystraha="pozor" className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
       <p>⚠ {tr("Podsestava je starší než otevřená sestava „{0}“ nebo její díly.", s.part)}</p>
       {(s.local.length > 0 || s.legacy) && <p className="mt-1">{tr("Kopie může mít i vlastní úpravy – obnova je přepíše.")}</p>}
       {onRun && (
@@ -136,12 +136,12 @@ export function AsmSupplyFields({ c, doc, onChange, onRun, partOf, asmOf }: { c:
         </div>
       )}
       {s.kind === "buy" && supplyMissing(s).length > 0 && (
-        <p data-supply-missing className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+        <p data-supply-missing data-vystraha="pozor" className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
           {tr("K objednání chybí: {0}. Tvar ověřte proti modelu výrobce: Nástroje ▸ Porovnat s referencí.", supplyMissing(s).join(", "))}
         </p>
       )}
       {st && st.stale.length > 0 && (
-        <div data-copy-stale={copyFieldsText(st.stale)} className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+        <div data-copy-stale={copyFieldsText(st.stale)} data-vystraha="pozor" className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
           <p>
             ⚠ {st.legacy ? tr("Kopie v sestavě se liší od dílu „{0}“ v záložce: {1}.", name, copyFieldsText(st.stale)) : tr("Kopie je starší než díl „{0}“ v záložce: {1}.", name, copyFieldsText(st.stale))}{" "}
             {tr("Kusovník a výkres sestavy ukazují údaje kopie.")}

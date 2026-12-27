@@ -649,11 +649,11 @@ html[data-mncad-theme="dark"] .cad-proc > span {
     font-size: 16px;
   }
   .cad-stitek {
-    min-height: 36px;
+    min-height: 44px;
   }
   .cad-stitek > button {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .cad-dialog-pozadi {
     padding: 0;
@@ -861,9 +861,9 @@ html[data-cad-vis] [data-soft-toolbar] {
     flex: 0 1 auto;
   }
   .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-jmeno {
-    flex: 1 1 40px;
-    width: 40px;
-    min-width: 0;
+    flex: 1 1 44px;
+    width: 44px;
+    min-width: 44px;
     margin: 0;
   }
 }
@@ -888,7 +888,15 @@ html[data-cad-vis] [data-soft-toolbar] {
 }
 /* telefon: nízké okno = hlavička a patička, obsah až po rozbalení; hláška stojí nad listem a nápovědě ustoupí */
 @media (max-width: 639px) {
+  .cad-okno[data-low] > .overflow-y-auto:not(:has([data-vystraha], [role="alert"])) {
+    display: none;
+  }
+  /* nízké okno: z obsahu zůstanou jen chyby a varování i s tlačítky, která k nim patří */
   .cad-okno[data-low] > .overflow-y-auto {
+    max-height: 32vh;
+    padding: 8px 12px;
+  }
+  .cad-okno[data-low] > .overflow-y-auto :not([data-vystraha], [role="alert"], :is([data-vystraha], [role="alert"]) *, :has([data-vystraha], [role="alert"])) {
     display: none;
   }
   .cad-hlaska {
@@ -949,4 +957,116 @@ html[data-cad-vis] [data-soft-toolbar] {
 /* sbalený panel: jen hlavička (jiné okno potřebovalo jeho místo) */
 .cad-panel[data-mini] > :is(.cad-panel-obsah, .cad-panel-pata) {
   display: none;
+}
+/* telefon: vidět je jediný list, ostatní otevřená okna jsou záložky v jeho hlavičce (sheet-tabs.tsx) */
+@media (max-width: 639px) {
+  .cad-okno[data-list-zakryty],
+  .cad-panel[data-list-zakryty] {
+    display: none;
+  }
+  .cad-listy {
+    display: flex;
+    flex-shrink: 0;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--cad-okno-soft);
+  }
+  .cad-listy::-webkit-scrollbar {
+    display: none;
+  }
+  .cad-okno > .cad-listy {
+    padding: 0 8px;
+  }
+  .cad-okno-hlava[data-zalozky] {
+    align-items: stretch;
+    gap: 0;
+    padding: 0 4px 0 8px;
+    background: var(--cad-okno-soft);
+  }
+  .cad-okno-hlava[data-zalozky] > .cad-listy {
+    flex: 1;
+  }
+  .cad-okno-hlava[data-zalozky] > :is(.cad-okno-ikona, .cad-okno-titul) {
+    display: none;
+  }
+  .cad-okno-hlava[data-zalozky] > button {
+    align-self: center;
+  }
+  .cad-list-zal {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-width: 44px;
+    max-width: 210px;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 0 12px 0 8px;
+    border-radius: 10px 10px 0 0;
+    color: var(--cad-okno-ink2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .cad-list-nazev {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cad-list-zal[aria-selected="true"] {
+    background: var(--cad-okno);
+    color: var(--cad-okno-ink);
+    font-weight: 700;
+    box-shadow: inset 0 3px 0 #c92e26;
+  }
+}
+/* telefon: i vnitřní ovládání oken má plochu pro prst (naměřeno 27. 12. na všech oknech) */
+@media (max-width: 639px) {
+  :is(.cad-okno, .cad-okno-telo) :is(button, summary, select) {
+    min-height: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) :is(select, .cad-seg-btn, .cad-stitek > button, .cad-okno-jmeno) {
+    min-width: 44px;
+  }
+  :is(.cad-okno, .cad-okno-telo) input[type="range"] {
+    height: 44px;
+  }
+  .cad-dialog a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+html[data-mncad-theme="dark"] body [data-bom-notes] {
+  color: #e9b44c !important;
+}
+/* rozbalovací pole bez vlastní barvy by dostalo šedou od prohlížeče */
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) select {
+  background-color: var(--cad-okno);
+}
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].text-\[\#0e7490\] {
+  color: #5fd0ec !important;
+}
+/* značka chyby / varování ve sbalené hlavičce a na záložce listu */
+.cad-znacka {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cad-znacka[data-okno-znacka="chyba"] {
+  background: #c92e26;
+}
+/* telefon: při klepání do modelu je formulář sbalený – chyba a varování prvku zůstanou vidět */
+@media (max-width: 639px) {
+  .cad-okno .cad-stav.max-sm\:hidden:has([data-vystraha]) {
+    display: block;
+  }
 }

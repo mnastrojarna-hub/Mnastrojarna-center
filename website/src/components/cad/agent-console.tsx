@@ -326,7 +326,8 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             aria-live="polite"
             // detail (plný text konzole) je vždy v DOM; při souhrnu / záznamech skrytý – na vyžádání záložkou Detail
             hidden={!!report && shownView !== "detail"}
-            className={cn("h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]", (!out || running) && "text-[#8a95a3]")}
+            className={cn("h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]", (!out || running) && "text-[#b9c2cd]")}
+            data-mncad-dark
           >
             {running
               ? entry!.state === "queued"
