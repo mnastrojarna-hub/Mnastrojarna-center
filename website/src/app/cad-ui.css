@@ -30,6 +30,10 @@ html[data-mncad-theme="light"] :focus-visible {
 html[data-mncad-theme="dark"] :focus-visible {
   outline-color: #ff8a80;
 }
+/* zadávací pole: rámeček výběru leží na okraji pole, ne vedle něj (vypadal jako dva) */
+html[data-mncad-theme] :is(input, select, textarea):focus-visible {
+  outline-offset: -1px;
+}
 /* číselné pole s jednotkou: jeden rámeček kolem celého pole, ne druhý kolem čísla uvnitř */
 html[data-mncad-theme] :is([data-num-box], .focus-within\:border-brand) > input:focus-visible {
   outline: none;

@@ -946,3 +946,7 @@ html[data-cad-vis] [data-soft-toolbar] {
 .cad-okno-velke > .cad-okno-hlava {
   flex-shrink: 0;
 }
+/* sbalený panel: jen hlavička (jiné okno potřebovalo jeho místo) */
+.cad-panel[data-mini] > :is(.cad-panel-obsah, .cad-panel-pata) {
+  display: none;
+}

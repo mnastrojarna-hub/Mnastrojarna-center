@@ -301,6 +301,14 @@ async function cube(p, dir) {
       await p.locator('aside').first().getByText(/Čep/).first().click(); await p.waitForTimeout(700);
       const k2 = await kryti();
       ok(k2.n >= 4 && !k2.out.length, `ani když uhýbají naráz oknu komponenty (${k2.n}) ${k2.out.join(', ')}`);
+      // co se nevešlo, je sbalené do hlavičky a kliknutím se rozbalí (a místo uvolní zase jiné)
+      const m1 = p.locator('.cad-panel[data-mini]').first();
+      if (await m1.count()) {
+        const id = await m1.getAttribute('data-okno-panel'); await m1.locator('[data-okno-rozbalit]').click(); await p.waitForTimeout(500);
+        const k3 = await kryti();
+        ok(!(await p.locator(`[data-okno-panel="${id}"][data-mini]`).count()) && !k3.out.length, `sbalené okno ${id} se rozbalí a nic nezakryje ${k3.out.join(', ')}`);
+        await p.screenshot({ path: `${S}02-okna-rozbaleno.png` });
+      }
       for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all().then((l) => l.reverse())) await x.click();
       await K.escAll(p);
     });
