@@ -51,3 +51,9 @@ Zrušit výpočet	Cancel calculation
 odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	lighter view of a large assembly (View ▸ Lighten), changes only the 3D window: only the largest parts while rotating, no standard parts, only one top-level component; off = back to everything; without an option prints the state; model, BOM and export stay complete
 Sestava je uložená v tomto počítači.	The assembly is saved on this computer.
 Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	This will hardly speed up this assembly: it has only {0} different parts and the time goes into drawing all the pieces.
+MNCAD kreslí bez grafické karty	MNCAD is drawing without a graphics card
+Prohlížeč se ke grafické kartě nedostal, proto MNCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.	The browser could not reach the graphics card, so MNCAD switched to fast drawing by the processor. With the card, rotation will be smoother and more detailed.
+Jak kartu zapnout	How to turn the card on
+Windows: Správce zařízení → Grafické adaptéry. Není některá karta zakázaná nebo s vykřičníkem? Zakázanou povolte, u vykřičníku přeinstalujte ovladač od výrobce počítače.	Windows: Device Manager → Display adapters. Is any card disabled or marked with an exclamation mark? Enable a disabled one; for an exclamation mark, reinstall the driver from the computer manufacturer.
+Chrome a Edge: Nastavení → Systém → zapněte grafickou (hardwarovou) akceleraci a prohlížeč spusťte znovu.	Chrome and Edge: Settings → System → turn on graphics (hardware) acceleration and restart the browser.
+Připojení přes vzdálenou plochu kartu často nepoužije.	A remote desktop connection often does not use the card.

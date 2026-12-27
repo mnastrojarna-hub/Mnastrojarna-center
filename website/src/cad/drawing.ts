@@ -127,6 +127,8 @@ export type DrawingMeta = {
   revisions?: RevisionItem[];
   /** revize modelu, ze které se list počítá (`r·a1b2c3` – cad/doc-outputs.ts `modelId`): patička razítka „Model r·…“, metadata PDF / DXF */
   modelRev?: string;
+  /** přehledový list sestavy – věta v patičce razítka */
+  overview?: boolean;
   /** číslo listu / počet listů (razítko „List i/n“) */
   sheetIndex?: number;
   sheetCount?: number;
@@ -305,6 +307,11 @@ export type DrawingOptions = {
    * bez hodnoty podle přepínače okna (výchozí díly) – w26podsestavy/bom-level.ts
    */
   bomLevel?: "parts" | "subs";
+  /**
+   * přehledový list sestavy (vlna 27, MG27-12): dispozice celku bez požadavku na výkresy dílů – na listu je to napsané
+   * (`meta.overview`) a výstup nese otevřený bod `drawing.overview`; `výkres přehled ano`
+   */
+  overview?: boolean;
   /** list jen s kusovníkem (sloupce přes celý list, razítko; pohledy se nekreslí) – `výkres kusovník list` */
   bomOnly?: boolean;
   /**
@@ -3008,7 +3015,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
   const legend = zoneLegendOf(meta.pmi?.filter((m) => pmiOut.some((o) => o.id === m.id && o.state === "ok")));
-  const tbMeta: DrawingMeta = legend.length ? { ...meta, zoneLegend: legend } : meta.zoneLegend ? { ...meta, zoneLegend: undefined } : meta;
+  const tbMeta0: DrawingMeta = legend.length ? { ...meta, zoneLegend: legend } : meta.zoneLegend ? { ...meta, zoneLegend: undefined } : meta;
+  const tbMeta: DrawingMeta = opts.overview ? { ...tbMeta0, overview: true } : tbMeta0;
 
   // rám, centrovací značky, zóny, razítko
   const marks = frame(SW, SH, polys);

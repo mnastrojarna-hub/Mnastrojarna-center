@@ -10,6 +10,7 @@
  * Malé sestavy jdou beze změny dřívější cestou (`isBigAsm`). Modul je obal klienta jádra – menu, konzole, CLI i serve ho
  * používají, aniž by o něm věděly; průběh i Zrušit jdou stejnou cestou jako u jediného jádra.
  */
+import { lookOf, type Look } from "../asm-color";
 import { springEffective } from "../asm-spring-geom";
 import { flattenAssembly, MAX_DEPTH, placementMatrix, sourceKey, sourceName } from "../assembly";
 import { blobRefsIn, blobSize } from "../blobs";
@@ -20,7 +21,7 @@ import { joinSlices } from "../formats/step-tree";
 import { tr } from "../i18n";
 import { isOutOfMemory } from "../kernel-errors";
 import { CadCancelled, type CadProgress, type KernelClient } from "../kernel-client";
-import type { CadDoc, ComponentSource, Vec3 } from "../types";
+import type { AsmComponent, CadDoc, ComponentSource, Vec3 } from "../types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, type ValidityResult } from "../validity";
 import { mergePart, mergeStep, type MergeChild, type MergeNode, type MergePart } from "./step-merge";
 
@@ -47,16 +48,20 @@ const sizeOf = (s: ComponentSource): number => {
   for (const r of blobRefsIn(s)) n += blobSize(r) ?? 0;
   return n;
 };
-type Leaf = { key: string; source: ComponentSource; name: string; count: number };
+type Leaf = { key: string; source: ComponentSource; name: string; count: number; /** barevná provedení (MG27-10) */ looks: Map<string, Look> };
+const lookKey = (c: AsmComponent): string => JSON.stringify(lookOf(c));
+/** klíč uzlu včetně barev dílů pod ním */
+const variantKey = (c: AsmComponent): string => (c.source.kind === "asm" ? `[${(c.source.doc.components ?? []).map(variantKey).join(",")}]` : lookKey(c));
 
 /** různé díly viditelných komponent (podsestavy rozložené) */
 function leavesOf(doc: CadDoc): Map<string, Leaf> {
   const out = new Map<string, Leaf>();
   for (const f of flattenAssembly(doc)) {
     if (f.hidden) continue;
-    const l = out.get(f.key);
+    let l = out.get(f.key);
     if (l) l.count++;
-    else out.set(f.key, { key: f.key, source: f.comp.source, name: f.comp.name?.trim() || sourceName(f.comp.source), count: 1 });
+    else out.set(f.key, (l = { key: f.key, source: f.comp.source, name: f.comp.name?.trim() || sourceName(f.comp.source), count: 1, looks: new Map() }));
+    l.looks.set(lookKey(f.comp), lookOf(f.comp));
   }
   return out;
 }
@@ -191,7 +196,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
   }
 
   /** strom viditelných komponent; díly bez tělesa a prázdné podsestavy se vynechají (jako při složení v jednom jádře) */
-  function treeOf(doc: CadDoc, has: (key: string) => boolean): MergeNode {
+  function treeOf(doc: CadDoc, has: (key: string, vkey: string) => boolean): MergeNode {
     const memo = new Map<string, MergeNode>();
     const walk = (d: CadDoc, key: string, name: string, depth: number): MergeNode => {
       if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
@@ -201,12 +206,13 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         const c = springEffective(c0);
         const k = sourceKey(c.source);
         const nm = c.name?.trim() || sourceName(c.source);
-        let node = memo.get(k);
+        const vk = `${k}|${variantKey(c)}`;
+        let node = memo.get(vk);
         if (!node) {
-          node = c.source.kind === "asm" ? walk(c.source.doc, k, nm, depth + 1) : { key: k, name: nm };
-          memo.set(k, node);
+          node = { ...(c.source.kind === "asm" ? walk(c.source.doc, k, nm, depth + 1) : { key: k, name: nm }), vkey: vk };
+          memo.set(vk, node);
         }
-        if (node.children ? node.children.length : has(k)) children.push({ name: nm, matrix: placementMatrix(c.placement), node });
+        if (node.children ? node.children.length : has(k, vk)) children.push({ name: nm, matrix: placementMatrix(c.placement), node });
       }
       return { key, name, children };
     };
@@ -220,7 +226,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const refine = { edges: 0, pcurves: 0, before: 0, after: 0, c3: 0 };
     const items = [...leaves.values()].map((l) => ({ ...l, bytes: sizeOf(l.source) }));
     await run("export", items, async (k, l) => {
-      const r = await k.asmPartJob(l.source, { step: true });
+      const r = await k.asmPartJob(l.source, { step: true, looks: [...l.looks.values()] });
       if (!r?.step) {
         known.set(l.key, null);
         return;
@@ -237,15 +243,15 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         refine.c3 += +(m[5] ?? 0);
       }
       header ||= head.slice(0, head.indexOf("DATA;"));
-      got.set(l.key, mergePart(r.step, l.name));
+      [...l.looks.keys()].forEach((look, i) => got.set(`${l.key}|${look}`, mergePart(r.steps?.[i] ?? r.step!, l.name)));
     });
     if (!got.size) throw new Error(tr("Model je prázdný."));
     // pořadí dílů podle sestavy, ne podle toho, které jádro skončilo dřív – stejný model = stejné bajty
-    const parts = new Map([...leaves.keys()].filter((k) => got.has(k)).map((k) => [k, got.get(k)!] as const));
+    const parts = new Map([...leaves.values()].flatMap((l) => [...l.looks.keys()].map((look) => `${l.key}|${look}`)).filter((k) => got.has(k)).map((k) => [k, got.get(k)!] as const));
     header = header.replace(/(FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*')\d{4}-[^']*'/, "$12000-01-01T00:00:00'").replace(/,'MN CAD pcurve-refine[^']*'/, "");
     // tentýž zápis jako markStepRefine (formats/step-pcurves.ts) – největší odchylka a součet hran přes díly
     if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MN CAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
-    const m = await mergeStep(treeOf(doc, (k) => parts.has(k)), parts, {
+    const m = await mergeStep(treeOf(doc, (_k, vk) => parts.has(vk)), parts, {
       header: new TextEncoder().encode(`${header}DATA;\n`),
       tooBig: (mb) => new Error(tr("Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.", mb, 1900)),
       pause: h.pause,

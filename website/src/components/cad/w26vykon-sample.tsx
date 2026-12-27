@@ -18,29 +18,30 @@ export type PerfHost = { view: () => ViewportHandle | null; run: (text: string) 
 let host: PerfHost | null = null;
 export const setPerfHost = (h: PerfHost | null) => void (host = h);
 
-export type PerfSample = { openMs: number | null; fps: number; clashMs: number; parts: number; instances: number; triangles: number };
-/** text hlášení: jen čísla */
+export type PerfSample = { openMs: number | null; fps: number; clashMs: number; parts: number; instances: number; triangles: number; draw?: { mode: string; renderer: string; w: number; h: number } };
+/** text hlášení: čísla a druh vykreslování */
 export const sampleText = (s: PerfSample): string =>
-  `open_ms=${s.openMs ?? "?"} orbit_fps=${s.fps} clash_ms=${s.clashMs} parts=${s.parts} instances=${s.instances} triangles=${s.triangles} cores=${navigator.hardwareConcurrency || "?"} memory_gb=${(navigator as unknown as { deviceMemory?: number }).deviceMemory ?? "?"} pixel_ratio=${Math.round(devicePixelRatio * 100) / 100}`;
+  `open_ms=${s.openMs ?? "?"} orbit_fps=${s.fps} clash_ms=${s.clashMs} parts=${s.parts} instances=${s.instances} triangles=${s.triangles} cores=${navigator.hardwareConcurrency || "?"} memory_gb=${(navigator as unknown as { deviceMemory?: number }).deviceMemory ?? "?"} pixel_ratio=${Math.round(devicePixelRatio * 100) / 100}${s.draw ? ` canvas=${s.draw.w}x${s.draw.h} draw=${s.draw.mode} renderer="${s.draw.renderer.slice(0, 160)}"` : ""}`;
 
-/** otočí pohled o 360° během `ms`; snímky modelu za sekundu */
+/** otočí pohled o 360° během `ms` stejně jako tažení myší (dřív se měřil klidový obraz v plné kvalitě); snímky modelu za sekundu */
 async function orbitFps(v: ViewportHandle, ms = 3000): Promise<number> {
   const from = v.viewState?.();
-  if (!from || !v.setViewState) return 0;
+  if (!from || !v.setViewState || !v.dragOrbit) return 0;
   resetRenderStats();
   const t0 = performance.now();
+  let last = 0;
   await new Promise<void>((done) => {
     const step = () => {
-      const k = (performance.now() - t0) / ms;
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      v.dragOrbit!((k - last) * 2 * Math.PI);
+      last = k;
       if (k >= 1) return done();
-      const a = k * 2 * Math.PI;
-      const [x, y, z] = from.dir;
-      v.setViewState!({ ...from, dir: [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z] });
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
   const fps = (renderStats().frames * 1000) / (performance.now() - t0);
+  v.dragOrbit(null);
   v.setViewState(from);
   return Math.round(fps * 10) / 10;
 }
@@ -60,11 +61,12 @@ export function PerfSampleSetting() {
       setBusy(tr("Měřím otáčení…"));
       const fps = await orbitFps(v);
       const triangles = renderStats().triangles;
+      const draw = v.drawInfo?.();
       setBusy(tr("Měřím kontrolu kolizí…"));
       const t = performance.now();
       await h.run("kolize");
       const open = perfEntries().filter((e) => e.stage === "ui.asm.all").at(-1);
-      setRes({ openMs: open ? Math.round(open.ms) : null, fps, clashMs: Math.round(performance.now() - t), ...asm, triangles });
+      setRes({ openMs: open ? Math.round(open.ms) : null, fps, clashMs: Math.round(performance.now() - t), ...asm, triangles, ...(draw ? { draw } : {}) });
     } catch (e) {
       if (!isCancelled(e)) reportGuiError("model.perf-measure", e);
       setMsg((e as Error).message);
@@ -105,7 +107,7 @@ export function PerfSampleSetting() {
             <button type="button" className={btn} data-perf-copy onClick={() => void navigator.clipboard.writeText(sampleText(res)).then(() => setMsg(tr("Zkopírováno.")), () => setMsg(sampleText(res)))}>
               {tr("Kopírovat výsledek")}
             </button>
-            <button type="button" className={btn} data-perf-send disabled={!!busy} onClick={() => void send()} title={tr("Odejdou jen tato čísla a velikost sestavy – žádný název, soubor ani tvar.")}>
+            <button type="button" className={btn} data-perf-send disabled={!!busy} onClick={() => void send()} title={tr("Odejdou jen tato čísla, velikost sestavy a název grafiky počítače – žádný název dílu, soubor ani tvar.")}>
               {tr("Odeslat výsledek")}
             </button>
           </>

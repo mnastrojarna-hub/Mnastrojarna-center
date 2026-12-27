@@ -8,6 +8,10 @@
  * `--out`, serve paměť relace), písma PDF dává hostitel (`host.fonts`), jádro `host.kernel`. Textové příkazy (`uložit`,
  * `export`, `výkres export`, `skica export`) provádí engine/ops/out.ts, odkazy engine/share-out.ts.
  */
+import { handDrawn, handText, MANUAL_CODE, PURPOSE_CODE, purposeText } from "../w27rucne/manual-draft";
+import { nearModel } from "../w27rucne/near-model";
+import { docHasPaint } from "../asm-color";
+import { stepColorCount } from "../w27barvy/step-paint";
 import { checkFailed, exportCheck, FORMAT_EXT, outFileName, type ExportCheck, type Export3dFormat, type OutDrawingFormat } from "../agent-out";
 import { solidVerdict, type SolidParts } from "../solid-export";
 import { modelSolids } from "./solid-check";
@@ -154,6 +158,11 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     const c = exportCheck(model, file, label, parts);
     // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
+    // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
+    if (format === "step" && docHasPaint(d)) {
+      const n = stepColorCount(bytes);
+      c.line += ` · ${n ? tr("barvy v souboru: {0}", n) : tr("POZOR: barvy modelu soubor nenese")}`;
+    }
     if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
@@ -560,7 +569,7 @@ export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg"
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
+export type OutNote = { code: "draft.manual-drawing" | "draft.manual-purpose" | "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,
@@ -646,6 +655,13 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   if (d.kind === "draft") {
     // DXF / DWG 2D výkresu píše stejný exportér jako `2d export …` (běží i v Node); tisk PDF / SVG rozvržení je jen v aplikaci
     if ((fmt === "dxf" || fmt === "dwg") && d.draft) {
+      // MG27-13: ručně kreslený výkres modelu se nevydá ani volbou --formats
+      const hd = await handDrawn(d as Parameters<typeof handDrawn>[0], ws.listDocs().map((x) => x.doc), () => nearModel(host as Partial<EngineHost>));
+      if (hd) {
+        note({ code: MANUAL_CODE, text: tr("výstup odmítnut – {0}", handText(hd)), level: "error" });
+        return [];
+      }
+      if (d.draft.ext?.purpose) note({ code: PURPOSE_CODE, text: purposeText(d.draft.ext.purpose), level: "warn" });
       // pravidla textu 2D výkresu (vlna 23): text agenta s porušením se nezapíše; text ze souboru z disku = ⚠ (D1)
       const g = (await import("../draft/agent-notes")).draftExportGuard(d.draft);
       if (g.bad.length) {

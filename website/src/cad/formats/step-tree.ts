@@ -10,6 +10,7 @@
  * Funkce pracují nad bajty souboru (index začátků a délek entit), vyříznuté soubory kopírují původní bajty beze změny. Velký soubor
  * se čte po blocích z disku (vlna 26, A5 – `ByteSource`), v paměti je jen index a pár stránek.
  */
+import { itemColors, paintOfItems, solidItems } from "../w27barvy/step-items";
 import { arraySource, heldSource, PagedBytes, type ByteSource } from "../w26vykon/byte-source";
 
 export type StepIndex = {
@@ -32,6 +33,7 @@ export type StepIndex = {
 /** typy entit, které se při čtení rovnou zařadí do seznamů */
 const LISTED = new Set([
   "PRODUCT",
+  "PRODUCT_RELATED_PRODUCT_CATEGORY",
   "PRODUCT_DEFINITION",
   "PRODUCT_DEFINITION_WITH_ASSOCIATED_DOCUMENTS",
   "PRODUCT_DEFINITION_SHAPE",
@@ -233,6 +235,9 @@ function load(ix: StepIndex, id: number): void {
   if (B[i] === C.slash) i = skipWs(B, i, E); // komentář mezi číslem a „=“
   K = skipWs(B, i + 1, E);
 }
+
+/** úsek příkazu „#id = …“ v souboru [začátek, konec bez „;“) */
+export const stmtRange = (ix: StepIndex, id: number): [number, number] => [stmtAt(ix, id), stmtAt(ix, id) + ix.len[id]];
 
 /** typ entity (u složené entity „( A() B() )“ typy oddělené mezerou) */
 export function typeOf(ix: StepIndex, id: number): string {
@@ -533,7 +538,7 @@ export function contextUnitMm(ix: StepIndex, ctx: number): number {
 }
 
 /** kontext reprezentace (poslední parametr SHAPE_REPRESENTATION a odvozených typů) */
-function repContext(ix: StepIndex, rep: number): number {
+export function repContext(ix: StepIndex, rep: number): number {
   const a = parseBody(ix, rep);
   return refOf(a[a.length - 1]);
 }
@@ -547,6 +552,8 @@ export type StepInstance = {
   matrix: number[];
   /** název výskytu (NEXT_ASSEMBLY_USAGE_OCCURRENCE), často prázdný */
   name: string;
+  /** id entity výskytu (NEXT_ASSEMBLY_USAGE_OCCURRENCE) */
+  nauo: number;
 };
 export type StepProduct = {
   pd: number;
@@ -560,6 +567,8 @@ export type StepProduct = {
   geomRoots: number[];
   /** barva dílu z STYLED_ITEM (#rrggbb) */
   color?: string;
+  /** barvy jednotlivých ploch odlišné od `color` (index plochy dílu od 0) – w27barvy/step-paint.ts */
+  faceColors?: Record<number, string>;
 };
 export type StepTree = {
   products: Map<number, StepProduct>;
@@ -576,7 +585,7 @@ export type StepTree = {
   loose: number[];
 };
 
-function colorOfStyled(ix: StepIndex, styled: number): string | undefined {
+export function colorOfStyled(ix: StepIndex, styled: number): string | undefined {
   // BFS po odkazech stylu (PRESENTATION_STYLE_ASSIGNMENT → … → COLOUR_RGB), nanejvýš 10 kroků
   const seen = new Set<number>();
   let front = refsOf(ix, styled).slice(0, -1); // poslední odkaz = stylovaný prvek
@@ -699,7 +708,7 @@ export function stepTree(ix: StepIndex): StepTree | null {
     // posun do mm podle jednotky rodiče
     const k = P.unitMm;
     if (k !== 1) matrix = matrix.map((v, i) => (i >= 12 && i <= 14 ? v * k : v));
-    P.children.push({ pd: child, matrix, name: typeof a[1] === "string" ? a[1] : "" });
+    P.children.push({ pd: child, matrix, name: typeof a[1] === "string" ? a[1] : "", nauo: id });
   }
   const roots = [...products.keys()].filter((pd) => !isChild.has(pd) && products.get(pd)!.children.length);
   if (!roots.length) return null;
@@ -708,16 +717,6 @@ export function stepTree(ix: StepIndex): StepTree | null {
     if (products.has(pd) || !repOfPds.has(pdsOf.get(pd) ?? -1)) continue;
     product(pd);
     loose.push(pd);
-  }
-  // barvy dílů: STYLED_ITEM → prvek geometrie (těleso) → reprezentace dílu
-  const colorOfItem = new Map<number, string>();
-  for (const id of [...list("STYLED_ITEM"), ...list("OVER_RIDING_STYLED_ITEM")]) {
-    const a = parseBody(ix, id); // STYLED_ITEM(name, styles, item)
-    const item = refOf(a[2]);
-    if (item > 0 && !colorOfItem.has(item)) {
-      const c = colorOfStyled(ix, id);
-      if (c) colorOfItem.set(item, c);
-    }
   }
   let leafInstances = 0;
   const leaves = new Set<number>();
@@ -732,22 +731,15 @@ export function stepTree(ix: StepIndex): StepTree | null {
     for (const c of p.children) walk(c.pd, depth + 1);
   };
   for (const r of roots) walk(r, 0);
-  for (const pd of [...leaves, ...loose]) {
-    const p = products.get(pd)!;
-    if (!colorOfItem.size) break;
-    // položky reprezentací geometrie dílu (MANIFOLD_SOLID_BREP…)
-    const reps = [p.rep, ...p.geomRoots.flatMap((s) => (typeOf(ix, s) === "SHAPE_REPRESENTATION_RELATIONSHIP" ? (() => { const a = parseBody(ix, s); return [refOf(a[2]), refOf(a[3])]; })() : []))];
-    for (const rep of reps) {
-      if (!hasEntity(ix, rep)) continue;
-      const items = parseBody(ix, rep)[1];
-      if (!Array.isArray(items)) continue;
-      const hit = items.map((v) => colorOfItem.get(refOf(v))).find(Boolean);
-      if (hit) {
-        p.color = hit;
-        break;
-      }
+  // barvy dílů: STYLED_ITEM na tělese, skořepině nebo ploše (w27barvy/step-items.ts)
+  const styles = itemColors(ix);
+  if (styles.size)
+    for (const pd of [...leaves, ...loose]) {
+      const p = products.get(pd)!;
+      const { color, faces } = paintOfItems(ix, solidItems(ix, p.rep, p.geomRoots), styles);
+      if (color) p.color = color;
+      if (faces) p.faceColors = faces;
     }
-  }
   return { products, roots, leafInstances, leafProducts: leaves.size, mappedItems, loose };
 }
 

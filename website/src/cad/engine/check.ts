@@ -12,6 +12,7 @@
  * různý díl – výpis má v rozpočtu stručného protokolu nejnižší prioritu (souhrn je zvláštní jednořádkový záznam `=`).
  * `vše` = sestava s tabulkou děr každého dílu (v dílu totéž co `kontrola`).
  */
+import { massAssumed, assumedNames } from "../w26vykres/asm-mass";
 import { supplyOf } from "../bom-model";
 import { supplyMissing } from "../w26pohyb/supply-check";
 import type { CheckCmd } from "../agent-check";
@@ -510,12 +511,16 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   let vSum = 0;
   let mSum = 0;
   let mUnknown = 0; // výskyty bez známé hmotnosti – součet je pak neúplný (MG27-04)
+  let mSoft = 0; // výskyty s předpokládanou hustotou (MG27-16)
   for (const l of vis) {
     const p = parts.get(l.key)!.m;
     vSum += p.body.volume;
     const kg = pieceMass(massSource(l.comp), p.body.volume);
     if (kg === undefined) mUnknown++;
-    else mSum += kg;
+    else {
+      mSum += kg;
+      if (massAssumed(l.comp)) mSoft++;
+    }
   }
   const box = st?.bbox ?? null;
   // kolize po třídách (šroub × závit geometricky); objem sjednocení = Σ − průniky dvojic
@@ -540,6 +545,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     ["V.union", num(vUnion / 1000, 3, "cm3")],
     ["m", num(mSum, 3, "kg")],
     ["m.unknown", mUnknown || undefined],
+    ["m.assumed", mSoft || undefined],
     ["bbox", box ? bboxKv(box) : undefined],
     ["mates", mates ? `${mates.ok}/${mates.total}` : undefined],
     ["springs.lost", springs?.lost], // ztracená dosedací plocha pružiny (vlna 22, bod 20)
@@ -562,8 +568,8 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     c.undetermined,
     validN,
     parts.size,
-  ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "") + (mUnknown ? tr(" · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti", mUnknown) : "");
-  const data = { assembly: d.name, components: (d.components ?? []).length, ...(cnt.subs ? { subs: cnt.subs, occurrences: cnt.occ } : {}), parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, ...(mUnknown ? { mass_unknown: mUnknown } : {}), bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
+  ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "") + (mUnknown ? tr(" · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti", mUnknown) : "") + (mSoft ? tr(" · hmotnost je Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})", mSoft, assumedNames(d)) : "");
+  const data = { assembly: d.name, components: (d.components ?? []).length, ...(cnt.subs ? { subs: cnt.subs, occurrences: cnt.occ } : {}), parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, ...(mUnknown ? { mass_unknown: mUnknown } : {}), ...(mSoft ? { mass_assumed: mSoft } : {}), bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
   for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
   reportMateConflicts(ctx, d, st?.mateConflicts ?? []); // vazba v konfliktu s důvodem – ⚠ mate.in-conflict (VER6-SLOT-NACTENI)

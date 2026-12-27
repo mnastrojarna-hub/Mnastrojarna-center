@@ -124,12 +124,20 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
 /** geometrie i údaje kusovníku (číslo, materiál dílu uvnitř podsestavy) */
 const asmKey = (d: CadDoc) => `${sourceKey({ kind: "asm", doc: d })}|${docDataSig(d)}`;
 /** podsestava v kartě, je-li jiná než při otevření a než kopie v sestavě */
-function subTab(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
+function subTab(c: AsmComponent, asmOf: AsmLookup, partOf?: PartLookup): CadDoc | null {
   if (c.source.kind !== "asm" || !c.origin) return null;
   const t = asmOf(c.origin.part);
   if (!t || t.kind !== "assembly") return null;
   const k = asmKey(t);
-  return k !== c.origin.sig && k !== asmKey(c.source.doc) ? t : null;
+  const copy = asmKey(c.source.doc);
+  if (k === c.origin.sig || k === copy) return null;
+  // MG27-17: karta podsestavy, která jen čeká na obnovu svých dílů, není novější než kopie, která je už převzala (jinak by
+  // `sestava obnovit vše` hlásila kopii jako starší donekonečna)
+  if (partOf) {
+    const inner = staleCopies(t, partOf, asmOf);
+    if (inner.length && asmKey(refreshPlan(t, inner.map((x) => x.comp.id), partOf, { asmOf }).doc) === copy) return null;
+  }
+  return t;
 }
 /**
  * Podsestava bez záznamu původu (vložená textem do vlny 27) a otevřená sestava STEJNÉHO NÁZVU s jiným obsahem: shoda názvu není
@@ -141,7 +149,7 @@ export function sameNameSub(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
   return t && t.kind === "assembly" && asmKey(t) !== asmKey(c.source.doc) ? t : null;
 }
 const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
-const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
+const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf, partOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
 /** otisk podsestavy v okamžiku otevření ve vlastní kartě – od něj se pozná, že se tam změnila */
 export const subOrigin = (d: CadDoc): CopyOrigin => ({ part: d.name, sig: asmKey(d), material: d.material });
 
@@ -232,7 +240,7 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     if (!want.has(c.id)) return c;
     if (c.source.kind === "asm" && o.asmOf && !o.metaOnly) {
       // podsestava: nejdřív její nynější stav z vlastní karty, pak změněné díly uvnitř (do libovolné hloubky)
-      const tab = subTab(c, o.asmOf) ?? (o.named ? sameNameSub(c, o.asmOf) : null);
+      const tab = subTab(c, o.asmOf, partOf) ?? (o.named ? sameNameSub(c, o.asmOf) : null);
       const base = tab ? (JSON.parse(JSON.stringify(tab)) as CadDoc) : c.source.doc;
       const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, { ...o, named: false });
       const next: AsmComponent = { ...c, source: { kind: "asm", doc: { ...inner.doc, kind: "assembly" } }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };

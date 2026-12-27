@@ -127,13 +127,16 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
 
 /**
  * Sestava: nárys v řezu středem (je vidět, jak díly do sebe zapadají) a půdorys; sestava se neotáčí – kreslí se v pracovní
- * poloze. `views` = přední a horní pohled spočítaného listu (z nich obálka sestavy).
+ * poloze. Stojí-li plochá sestava (příčka, panel, dveře) hranou k nárysu, místo půdorysu se kreslí bokorys – jinak by její
+ * největší plocha byla jen ve 3D náhledu (MG27-12). `views` = přední a horní pohled spočítaného listu (z nich obálka sestavy).
  */
 export function planAssembly(views: readonly { key: string; x0: number; y0: number; w: number; h: number }[]): Plans {
   const f = views.find((v) => v.key === "front");
   const t = views.find((v) => v.key === "top");
   const size = Math.max(f?.w ?? 0, f?.h ?? 0, t?.h ?? 0);
   const section = t ? sectionAt("XZ", r3(-(t.y0 + t.h / 2))) : null;
-  const cut: ViewPlan = { views: ["front", "top"], rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
-  return { kind: "assembly", size, list: [cut, { views: ["front", "top"], rotation: 0, section: null }] };
+  const thin = !!f && !!t && t.h >= 2 * f.w && f.h >= 2 * f.w;
+  const views2: ViewKey[] = thin ? ["front", "left"] : ["front", "top"];
+  const cut: ViewPlan = { views: views2, rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
+  return { kind: "assembly", size, list: [cut, { views: views2, rotation: 0, section: null }] };
 }

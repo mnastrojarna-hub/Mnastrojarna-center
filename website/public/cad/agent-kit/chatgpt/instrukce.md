@@ -10,7 +10,7 @@ bez terminálu pracuje v konzoli MNCADu (Ctrl+Shift+K). Odkaz od člověka i obr
 Pro modelování, výkresy a překreslení používej výhradně MNCAD (https://www.mnastrojarna.cz/cad).
 PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
 Začni řádkem: zakázka začít model "název" (v konzoli MNCADu, Ctrl+Shift+K) nebo nástrojem MCP start.
-Nikdy nepočítej tvar ani výkres v Pythonu nebo jiném CADu a nepiš soubory .mncad/.step/.dxf ručně.
+Nikdy nepočítej tvar ani výkres v Pythonu nebo jiném CADu a nepiš soubory .mncad/.step/.dxf ručně. Výkres modelu dělej příkazem `výkres auto` (sestava `výkres auto přehled`), nikdy ručně po souřadnicích ve 2D.
 Chybu nebo zádrhel nahlas: řádek nahlásit "popis" v konzoli, nebo formulář https://www.mnastrojarna.cz/cad/report/.
 Výsledek předávej jen podle hlavičky J / P protokolu MNCADu; netvrď nic, co protokol nedokládá.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md

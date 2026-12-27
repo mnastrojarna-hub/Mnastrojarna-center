@@ -7,7 +7,8 @@ import { stepString } from "./step-string";
 
 /** uzel stromu: díl (`key`) nebo podsestava (`children`) */
 export type MergeChild = { name: string; matrix: number[]; node: MergeNode };
-export type MergeNode = { key: string; name: string; children?: MergeChild[] };
+/** `vkey` = barevné provedení (týž díl ve dvou barvách = dva výrobky, MG27-10) */
+export type MergeNode = { key: string; vkey?: string; name: string; children?: MergeChild[] };
 /** soubor dílu připravený ke spojení: jen úsek DATA, nejvyšší číslo entity, kořenový výrobek a jeho reprezentace */
 export type MergePart = { data: Uint8Array; maxId: number; pd: number; rep: number; axis: number };
 
@@ -133,7 +134,7 @@ export async function mergeStep(root: MergeNode, parts: Map<string, MergePart>, 
   for (const [key, p] of parts) done.set(key, { pd: p.pd + off.get(key)!, rep: p.rep + off.get(key)!, axis: p.axis ? p.axis + off.get(key)! : origin });
   let occ = 0;
   const write = (n: MergeNode): { pd: number; rep: number; axis: number } => {
-    const hit = done.get(n.key);
+    const hit = done.get(n.vkey ?? n.key);
     if (hit) return hit;
     const kids = (n.children ?? []).map((c) => ({ c, to: write(c.node), at: axis(c.matrix) }));
     const q = stepString(n.name);
@@ -149,7 +150,7 @@ export async function mergeStep(root: MergeNode, parts: Map<string, MergePart>, 
       add(`CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#${rr},#${add(`PRODUCT_DEFINITION_SHAPE('Placement','Placement of an item',#${nauo})`)})`);
     }
     const r = { pd, rep, axis: origin };
-    done.set(n.key, r);
+    done.set(n.vkey ?? n.key, r);
     return r;
   };
   write(root);

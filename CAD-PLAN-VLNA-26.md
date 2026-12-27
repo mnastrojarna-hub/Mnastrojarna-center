@@ -498,6 +498,9 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 | VS27-03 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
 | VS27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
 | VS27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
+| VS27-06 | **[27. 12.: v kódu, nenasazeno; ověřeno v Chromiu 109 bez karty, na skutečném počítači ne]** **Počítač bez grafické karty: otáčení bez WebGL.** Pohyb, výběr i změny kreslí rasterizér v pomocných vláknech. | Sestava ~2 450 výskytů při 1536 × 730 aspoň 30 snímků/s; při pohybu žádné volání WebGL (`cad-w27-bez-karty`). | P0 |
+| VS27-07 | Spojená geometrie pro všechna zařízení (stará karta bez `WEBGL_multi_draw`). | Volání ≤ 10 a kusů ≤ 20 na snímek, hlídá syntetická sestava 49 podsestav / ~2 450 výskytů / ~750 dílů. | P0 |
+| VS27-08 | Klik na díl velké sestavy. | ≤ 100 ms od kliku po obraz. | P1 |
 
 Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
 
@@ -522,6 +525,14 @@ Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vlo
 | MG27-07 | **[27. 12.: ✅ nasazeno (0.1.0-8ebf42a4), ověřeno testy a místním měřením]** Počty dílů (48 / 262 / 221 / 1 895) bez vysvětlení, co se počítá | U každého součtu uvést jednotku: vložení, různé díly, výskyty, tělesa |
 | MG27-08 | **[27. 12.: nasazeno (0.1.0-8ebf42a4), ověřeno testy a místně; skutečné uložení odkazu živě nezkoušeno]** Agent nemá výsledek ve webovém MNCADu | Po dokončení nabídnout uložení k odkazu a QR; k ověření otevření výsledku na webu (PC i telefon) |
 | MG27-09 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |
+| MG27-10 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** STEP bez barev: barva dílu, tělesa, plochy ani komponenty se do souboru nezapsala | Export (okno, CLI, `předat`, podsestavy) barvy nese i ve vnořené sestavě a import je čte; geometrie a revize beze změny. Velká sestava 2 584 těles: +0,9 % velikosti, čas 52 → 54 s |
+| MG27-11 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** `text "L" … YZ`: slovo v uvozovkách se bralo jako klíčové slovo | Text v uvozovkách je vždy text (`w27slova/quoted-text.ts`), u všech příkazů a tří jazyků |
+| MG27-12 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** List sestavy bez výkresů všech dílů nešel vydat → agent kreslil ručně | **Přehledový list** (`výkres auto přehled`, `výkres přehled ano`, zaškrtávátko v Kontrole kót): vydá PDF i DXF, v patičce „nenahrazuje výkresy dílů“, stav PRACOVNÍ |
+| MG27-13 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** Ruční kreslení výkresu modelu po souřadnicích prošlo; cizí skript upravil hotový STEP | `draft.manual-drawing` ✗ (model po ruce od 10 příkazů, bez předlohy a zakázky od 40), výjimka `2d účel …` se tiskne na list a hlásí; `out.edited` ⚠ na soubor změněný mimo MNCAD |
+| MG27-14 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** Popisky pohledů a razítka 2D listu se počítaly do limitu poznámek | Oddělené od volného textu (`w27rucne/sheet-labels.ts`) |
+| MG27-15 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** Stejná výstupní složka z jiné pracovní složky: `kit.marker-missing`, jiné id zakázky v L1 a J | Běh patří k zakázce složky (ℹ s cestou k `--resume`), id sjednoceno, zbylý rozdíl vysvětlí P |
+| MG27-16 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** Předpokládaná hustota dílů nebyla vidět u kořenové sestavy | `m.assumed`, `mass_assumed`, „Z PŘEDPOKLADŮ“ v protokolu, okně Hmotnost i Kusovníku |
+| MG27-17 | **[27. 12.: opraveno na větvi `claude/w27-motogo2`, nenasazeno]** Po změně podsestavy bylo nutné obnovovat kopie a výkresy zvlášť | `přepočítat vše` a tlačítko obnoví podsestavy, jejich výkresy i hlavní list; změněné pohledy a kóty jsou označené do „Vzít na vědomí“ |
 
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 

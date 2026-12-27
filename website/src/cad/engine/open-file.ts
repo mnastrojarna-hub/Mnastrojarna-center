@@ -4,6 +4,7 @@
  * formáty přes `prepareImport` – sestava STEP se rozdělí na díly jádrem hostitele (`kernel.stepSplit`, ne přes klienta
  * prohlížeče), DWG a DXF jako 2D výkres (skica jen na výslovné přání, `as: "sketch"`). Výsledek je dokument pro novou záložku.
  */
+import { paintDoc } from "../asm-color";
 import { internBlobs } from "../blobs";
 import { stampAgentNotes } from "../drawing-notes-rules";
 import { BIG_STEP, prepareImportWith } from "../formats/import-core";
@@ -93,7 +94,7 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
   if (res.kind === "assembly") return { doc: res.doc, file: f.name, note: res.note };
   if (res.kind === "body") {
     const feat: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) };
-    return { doc: { ...emptyDoc(base), kind: "part", features: [feat] }, file: f.name, ...(res.note ? { note: res.note } : {}) };
+    return { doc: { ...emptyDoc(base), kind: "part", ...paintDoc(res.paint), features: [feat] }, file: f.name, ...(res.note ? { note: res.note } : {}) };
   }
   const sk: Feature = { id: uid(), name: res.name, type: "sketch", plane: { kind: "base", name: "XY", offset: 0 }, entities: res.entities };
   return { doc: { ...emptyDoc(base), kind: "part", features: [sk] }, file: f.name, ...(res.note ? { note: res.note } : {}) };
