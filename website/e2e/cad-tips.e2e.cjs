@@ -34,8 +34,8 @@ const tipInfo = (p) => p.evaluate(() => {
 });
 const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
 const inside = (i) => i.rect.l >= -0.5 && i.rect.t >= -0.5 && i.rect.r <= i.vw + 0.5 && i.rect.b <= i.vh + 0.5;
-const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
-const tabNames = (p) => p.evaluate(() => [...document.querySelector('[data-ribbon]').previousElementSibling.querySelectorAll(':scope > button')].map((x) => x.innerText.trim()));
+const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
+const tabNames = (p) => p.evaluate(() => [...document.querySelector('[data-pas-karty]').querySelectorAll(':scope > button')].map((x) => x.innerText.trim()));
 const park = async (p) => { await p.mouse.move(3, (await p.evaluate(() => innerHeight)) - 3); await p.waitForTimeout(700); };
 
 /**

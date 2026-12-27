@@ -3256,7 +3256,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* panel uchopení */}
       {/* kolo 16 (drwm, GUI16-03): pod 1024 px je vlevo nahoře tlačítko Správce historie a vpravo lišta Dokončit – lišta uchopení o řádek níž */}
-      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px]" onPointerDown={(e) => e.stopPropagation()}>
+      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px] max-sm:top-[64px] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0" onPointerDown={(e) => e.stopPropagation()}>
         {SNAP_ORDER.map((k) => (
           <button
             key={k}

@@ -52,9 +52,9 @@ export function VisBar({ groups, hasBody, color, transparent, onTransparent, hid
   useEffect(() => {
     try {
       const v = localStorage.getItem(KEY);
-      setOpen(v ? v === "1" : window.innerWidth >= 640);
+      setOpen(v ? v === "1" : window.innerWidth >= 640 && window.innerHeight > 520);
     } catch {
-      setOpen(window.innerWidth >= 640);
+      setOpen(window.innerWidth >= 640 && window.innerHeight > 520);
     }
   }, []);
   const flip = () => {

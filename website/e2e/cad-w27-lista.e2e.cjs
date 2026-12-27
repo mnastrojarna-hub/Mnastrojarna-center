@@ -1,5 +1,7 @@
 // Vlna 27 (LI27): hustší lišta, nová sestava na viditelných místech a cesta dílu do sestavy – klikáním jako člověk.
 //   E2E_BASE=… node e2e/cad-w27-lista.e2e.cjs   (E2E_WHO=PC|telefon, E2E_SHOTS=složka na obrázky)
+/** telefon: po prvním příkazu je hlavička schovaná – šipka „Ukázat všechny lišty“ ji vytáhne */
+const vse = async (p) => { const b = p.locator('[data-lista-vse]').first(); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(400); } };
 const { chromium } = require('playwright');
 const path = require('path');
 const { startCad } = require('./w26vykon/start.cjs');
@@ -58,6 +60,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       await p.keyboard.press('Escape');
 
       await kostka();
+      await vse(p);
       await toAsm.scrollIntoViewIfNeeded();
       // DD27-01: při otáčení se kreslí v plném rozlišení displeje, i když jsou snímky pomalé (tady vždy, kreslí procesor)
       const cv = p.locator('main canvas').first();
@@ -85,6 +88,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       await plus('Nový díl');
       await isPart();
       await kostka();
+      await vse(p);
       await toAsm.scrollIntoViewIfNeeded();
       await toAsm.click();
       await shot('4-nabidka');

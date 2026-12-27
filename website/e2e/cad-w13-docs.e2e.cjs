@@ -34,7 +34,7 @@ async function open(p) {
 }
 const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
 const run = async (p, t) => { const r = await p.evaluate((x) => window.mncad.run(x), t); await idle(p); await p.waitForTimeout(600); return r; };
-const clickTab = (p, n) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n);
+const clickTab = (p, n) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n);
 const ribbonBtn = (p, l) => p.evaluate(async (l) => { const b = await window.__rib(l); const r = b ? { disabled: b.disabled } : null; await window.__ribClose(); return r; }, l);
 const clickRibbon = (p, l) => p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l);
 const menuItems = (p) => p.evaluate(() => [...document.querySelectorAll('[data-cad-menu] button')].map((x) => ({ t: x.innerText.trim(), d: x.disabled })));

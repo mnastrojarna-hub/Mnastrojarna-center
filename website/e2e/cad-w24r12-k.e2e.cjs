@@ -58,7 +58,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   /** karta pásu „Výkres“ a tlačítko „Nový výkres“ myší – výchozí list Chytrých kót */
   const openDefaultSheetByMouse = async () => {
     const tab = await p.evaluate(() => {
-      const row = document.querySelector('[data-ribbon]').previousElementSibling;
+      const row = document.querySelector('[data-pas-karty]');
       const t = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres');
       if (!t) return null;
       const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height };

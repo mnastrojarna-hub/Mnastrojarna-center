@@ -124,7 +124,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   // člověk v GUI (Výkres › Nový výkres) – list člověka brána R8 propustí (nálezy kót ohlásí export jako ⚠)
   const refused = await p.evaluate(async () => { try { await window.mncad.exportDrawing('svg'); return ''; } catch (e) { return String((e && e.message) || e); } });
   ok(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\)/.test(refused), 'výkres SVG výchozího listu agenta: ✗ R8 (kóty neúplné) – ' + refused.slice(0, 100));
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
   await p.waitForTimeout(400);
   await p.evaluate(async () => (await window.__rib('Nový výkres')).click());
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await idle(); await p.waitForTimeout(3000);

@@ -4,6 +4,7 @@
  * Výkresové prostředí (jako list výkresu v ZW3D / Inventoru): vlevo nastavení listu, pohledů, řezu,
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
+import { BarMore, BarTools, useBar } from "./w28mobil/phone-bar";
 import { dimLegendLines } from "@/cad/dim-source";
 import { asksTitle } from "@/cad/w26vykres/proposals";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
@@ -272,6 +273,7 @@ const drawSheet = async (d: CadDoc, m: DrawingMeta, o: Partial<DrawingOptions>) 
 
 export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onClose, onShare, onMaterialChange, bom: bom0, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons: balloons0, bomLevel, bomAt, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText, onModelEdit, camera3d, onShowInModel, find, onFound }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
+  const bar = useBar();
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
   /** V26-11: kusovník a pozice na úrovni zvolené listem; `bothLevels` = doplňky pro výpočet všech listů (každý má svou volbu) */
@@ -1845,7 +1847,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   return (
     <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[var(--cad-top,76px)] z-30 flex flex-col bg-[#565354] text-[12.5px] text-ink-700">
       {/* horní lišta */}
-      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2">
+      <header className={cn("flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2", !bar.files && "hidden")}>
         <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
           <rect x="3" y="4" width="18" height="16" rx="1" />
           <path d="M3 15h18M13 15v5M6 8h6M6 11h4" />
@@ -1950,7 +1952,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         </Btn>
       </header>
       {/* listy výkresu */}
-      <div className="flex h-8 shrink-0 items-end gap-1 max-sm:h-11 overflow-x-auto overflow-y-hidden border-b border-black/10 bg-[#dfe5eb] px-3 [scrollbar-width:none] [touch-action:pan-x]">
+      <div className={cn("flex h-8 shrink-0 items-end gap-1 max-sm:h-11 overflow-x-auto overflow-y-hidden border-b border-black/10 bg-[#dfe5eb] px-3 [scrollbar-width:none] [touch-action:pan-x]", !bar.tabs && "hidden")}>
         {sets.length > 1 && (
           <TipBox tip={dwTip({ id: "drawingSel", label: tr("Výkres dílu") }, tr("přepnutí mezi výkresy tohoto dílu / sestavy"))} className="mb-0.5 mr-1 flex shrink-0">
             <select data-drawing-select value={group} onChange={(e) => switchDrawing(e.target.value)} aria-label={tr("Výkres dílu")} title={tipsOn ? undefined : tr("Výkres dílu")} className="rounded border border-black/10 bg-white px-1.5 py-0.5 text-[12px] font-semibold text-ink-700 outline-none">
@@ -2007,6 +2009,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           {tr("List")}{" "}{sheetIdx + 1}/{Math.max(1, sheets.length)}
           {mid ? <span data-model-rev={mid.rev}>{" · "}{tr("model {0}", mid.rev)}</span> : null}
         </span>
+        <BarMore bar={bar} close={close} />
       </div>
       {/* vydaný list ze starší revize modelu (vlna 22, bod 20) */}
       <StaleSheetBanner doc={doc} sheet={saved} mid={mid} onIssue={onDrawingsChange ? issueNow : undefined} onRecompute={onRecomputeAll} />
@@ -2036,8 +2039,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       ) : null}
 
       {/* vlna 27 (VM27-09): pás výkresu – pohledy, řezy, kóty, značky a list; pod ním co se má kliknout a volby nástroje */}
-      <DrawingBar groups={barGroups} opts={opts} set={set} />
-      <div data-tool-strip className="cad-okno-telo cad-dw-strip">
+      <BarTools bar={bar}>
+        <DrawingBar groups={barGroups} opts={opts} set={set} />
+      </BarTools>
+      <div data-tool-strip data-bezi={vt.tool || annTool ? "" : undefined} className="cad-okno-telo cad-dw-strip">
         {vt.tool ? (
           <ViewToolActive vt={vt} />
         ) : (

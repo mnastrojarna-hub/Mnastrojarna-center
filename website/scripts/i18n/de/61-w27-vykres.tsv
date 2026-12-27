@@ -400,7 +400,7 @@ rozteč šraf: 0,7 až 20 mm listu	Schraffurabstand: 0,7 bis 20 mm auf dem Blatt
 Řádky rámečku	Rahmenzeilen
 Řady nad sebou	Gestaffelte Reihen
 Složený rámeček – značka společná s řádkem nad ním	Zusammengesetzter Rahmen – Symbol gemeinsam mit der Zeile darüber
-složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou	zusammengesetzter Toleranzrahmen mit bis zu drei Zeilen: eine Zeile ohne Merkmal teilt das Symbol, eine Zeile mit Merkmal ist ein gestapelter Rahmen
+složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou; víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	zusammengesetzter Toleranzrahmen mit bis zu drei Zeilen: eine Zeile ohne Merkmal teilt das Symbol, eine Zeile mit Merkmal ist ein gestapelter Rahmen; mehrere Zeilen auf einmal mit Schrägstrich trennen: Ø0,2 A B / Ø0,05 A
 Smazat vybrané	Auswahl löschen
 střed oblouku leží daleko mimo list	der Bogenmittelpunkt liegt weit außerhalb des Blatts
 šrafy	Schraffur

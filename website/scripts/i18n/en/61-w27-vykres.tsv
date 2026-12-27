@@ -400,7 +400,7 @@ rozteč šraf: 0,7 až 20 mm listu	hatch spacing: 0.7 to 20 mm on the sheet
 Řádky rámečku	Frame rows
 Řady nad sebou	Stacked rows
 Složený rámeček – značka společná s řádkem nad ním	Composite frame – symbol shared with the row above
-složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou	composite geometric tolerance frame with up to three rows: a row without a characteristic shares the symbol, a row with one is a stacked frame
+složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou; víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	composite geometric tolerance frame with up to three rows: a row without a characteristic shares the symbol, a row with one is a stacked frame; separate several rows at once with a slash: Ø0.2 A B / Ø0.05 A
 Smazat vybrané	Delete selected
 střed oblouku leží daleko mimo list	the arc centre lies far off the sheet
 šrafy	hatch

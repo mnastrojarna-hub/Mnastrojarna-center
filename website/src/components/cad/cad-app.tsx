@@ -95,7 +95,7 @@ import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
 import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
 import { tabHelp } from "@/cad/w26gui/control-help";
-import { BarToggle, usePhoneBar } from "./w28mobil/phone-bar"; // telefon: místo na model
+import { BarMore, BarTools, PhoneBarCtx, useLowScreen, usePhoneBar } from "./w28mobil/phone-bar"; // telefon: místo na model
 import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MNCADu
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
@@ -397,11 +397,13 @@ export function CadApp() {
   const appMenuRef = useRef<HTMLDivElement>(null);
   /** úzká obrazovka (mobil): záložky dokumentů mají vlastní řádek pod lištou a seznam v dolním listu */
   const narrow = useNarrow();
+  /** telefon na šířku */
+  const low = useLowScreen();
   // U2 (vlna 24, K11): na telefonu se inspektor entity neotevírá sám – zakrýval by místo klepnutí (opakované klepnutí = další
   // kandidát pod prstem); otevře ho ⓘ Vlastnosti v liště výběru
   useEffect(() => {
-    if (narrow) setInspectOpen(false);
-  }, [narrow]);
+    if (narrow || low) setInspectOpen(false);
+  }, [narrow, low]);
   const [helpMenu, setHelpMenu] = useState(false);
   /** selhání 3D okna (WebGL): místo pádu chybová obrazovka, zbytek programu funguje; glKey = nový pokus */
   const [glError, setGlError] = useState<RenderFailure | null>(null);
@@ -1696,7 +1698,7 @@ export function CadApp() {
 
   // ---------- přestavba modelu ----------
   const active = doc.features.find((f) => f.id === activeId) ?? null;
-  const bar = usePhoneBar(narrow, !!active, `${activeId}|${sketchId}`);
+  const bar = usePhoneBar(narrow, low, !!active, `${activeId}|${sketchId}`);
   // vlna 26 KLIK: na telefonu kryl otevřený Správce historie půlku plochy – po otevření skici nebo prvku ze stromu se zavře
   useEffect(() => {
     if ((sketchId || activeId) && window.matchMedia("(max-width: 1023px)").matches) setPanels(false);
@@ -5100,7 +5102,8 @@ export function CadApp() {
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
       <AsmPickContext.Provider value={asmPickCtx}>
-      <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933] [--cad-top:calc(80px+var(--cad-pruhy,0px))] max-sm:[--cad-top:calc(88px+var(--cad-pruhy,0px))]" onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
+      <PhoneBarCtx.Provider value={bar}>
+      <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933] [--cad-top:calc(80px+var(--cad-pruhy,0px))] max-sm:[--cad-top:calc(88px+var(--cad-pruhy,0px))]" style={bar.files ? undefined : ({ "--cad-top": "var(--cad-pruhy, 0px)" } as React.CSSProperties)} onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
         {dropHint && (
           <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#1b191a]/40">
             <div className="rounded-2xl border-2 border-dashed border-white/80 bg-white/95 px-10 py-8 text-center shadow-2xl">
@@ -5111,7 +5114,7 @@ export function CadApp() {
         )}
         <HelpLayer />
         {/* Titulní lišta */}
-        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85 max-sm:gap-0 max-sm:px-1">
+        <header className={cn("cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85 max-sm:gap-0 max-sm:px-1", !bar.files && "hidden")}>
           <Link href="/" className="flex h-11 items-center gap-2 pr-2 max-sm:w-9 max-sm:justify-center max-sm:pr-0" title={tr("Zpět na web mnastrojarna.cz")}>
             <LogoMark className="h-6 w-6" />
             <span className="hidden font-display text-[14px] font-bold uppercase tracking-tight text-white sm:inline">
@@ -5250,7 +5253,7 @@ export function CadApp() {
 
         {/* Záložky pásu */}
         {/* řádek záložek pásu: na úzké obrazovce vodorovně posuvný (jen vodorovně – žádné svislé „plavání“) */}
-        <div className="flex h-8 shrink-0 items-stretch gap-0.5 max-sm:h-11 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none] [touch-action:pan-x]">
+        <div data-pas-karty className={cn("flex h-8 shrink-0 items-stretch gap-0.5 max-sm:h-11 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none] [touch-action:pan-x]", bar.phone && "h-11", !bar.tabs && "hidden")}>
           <div ref={appMenuRef} className="relative shrink-0 border-b border-[#d5dbe2] py-1 max-sm:py-0">
             <button type="button" onClick={() => setAppMenu((v) => !v)} className="h-full rounded-sm bg-brand px-3 text-[12px] font-semibold text-white hover:bg-brand-600">
               {tr("Soubor")}
@@ -5311,10 +5314,10 @@ export function CadApp() {
             </button>
           ))}
           <div className="min-w-2 flex-1 border-b border-[#d5dbe2]" aria-hidden />
-          <BarToggle bar={bar} />
+          <BarMore bar={bar} undo={undo} canUndo={!!hist.past.length} />
         </div>
 
-        <div className={bar.shown ? "contents" : "hidden"} onClick={(e) => { const b = (e.target as HTMLElement).closest("[data-ribbon] button"); if (b && !b.matches("[data-variants-open], [data-ribbon-scroll], [aria-haspopup]")) bar.used(); }}>
+        <BarTools bar={bar} covered={drawingOpen || isDraftDoc(doc)}>
         <Ribbon
           ctx={curTab}
           groups={groups[curTab]}
@@ -5332,7 +5335,7 @@ export function CadApp() {
             ) : null
           }
         />
-        </div>
+        </BarTools>
 
         <div className="relative flex min-h-0 flex-1">
           {/* Správce */}
@@ -5856,7 +5859,7 @@ export function CadApp() {
         </div>
 
         {/* Řádek příkazů / stav */}
-        <footer className={cn("cad-status flex h-7 shrink-0 max-sm:h-11 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856] max-sm:gap-1.5 max-sm:px-2", active && formPeek === null && !refPick && "max-sm:hidden")} >
+        <footer className={cn("cad-status flex h-7 shrink-0 max-sm:h-11 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856] max-sm:gap-1.5 max-sm:px-2", active && formPeek === null && !refPick && "max-sm:hidden", low && "hidden")} >
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
@@ -6174,6 +6177,7 @@ export function CadApp() {
           />
         )}
       </div>
+      </PhoneBarCtx.Provider>
       </AsmPickContext.Provider>
       </RefPickContext.Provider>
     </ParamContext.Provider>

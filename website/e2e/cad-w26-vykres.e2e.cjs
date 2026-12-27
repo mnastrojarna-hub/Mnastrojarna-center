@@ -57,7 +57,7 @@ const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet
 const sheetOf = (p) => p.evaluate(() => { const d = window.mncad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, by, no, ...r } = a; return r; }; /* id, kdo kótu vložil (člověk / agent) a pořadí se liší vždy */ const { smartGen, ...o } = s.options; /* otisk kót z náhodných id prvků – v každé aplikaci jiný */ return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
 
 async function newDrawing(p, tap) {
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
   await p.waitForTimeout(400);
   const btn = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
   if (tap) await btn.tap(); else await btn.click();

@@ -138,7 +138,9 @@ export function CommandWindow({ sheet: tab, onClose, className, children, over, 
         data-over={over || undefined}
         data-low={(over && low) || undefined}
         onClick={(e) => {
-          if (!over && onFold && window.innerWidth < 640 && (e.target as HTMLElement).closest("[data-sheet-handle]")) onFold(!folded);
+          const t = e.target as HTMLElement;
+          // zatažený proužek otevře klepnutí kamkoli mimo jeho tlačítka (úchyt sám je na prst nízký)
+          if (!over && onFold && window.innerWidth < 640 && (folded ? grip(t) : t.closest("[data-sheet-handle]"))) onFold(!folded);
           if (over && window.innerWidth < 640 && (grip(e.target) || (e.target as HTMLElement).closest("[data-low-toggle]"))) setLow((v) => !v);
         }}
         style={pos ? ({ "--win-x": `${pos.x}px`, "--win-y": `${pos.y}px` } as React.CSSProperties) : undefined}

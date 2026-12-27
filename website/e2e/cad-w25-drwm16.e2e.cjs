@@ -59,7 +59,7 @@ const waitSheet = async (p) => {
   await p.waitForTimeout(2500);
 };
 async function newDrawing(p, tap = false) {
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^(Výkres|Drawing|Zeichnung)$/.test(x.innerText.trim())).click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => /^(Výkres|Drawing|Zeichnung)$/.test(x.innerText.trim())).click(); });
   await p.waitForTimeout(400);
   const b = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
   if (tap) await b.tap(); else await b.click();
@@ -229,7 +229,7 @@ const step = async (name, p, fn) => {
       await p.locator('button:visible').filter({ hasText: 'Rovina XY (půdorys)' }).first().tap(); await p.waitForTimeout(1500);
       const r = await p.evaluate(() => {
         const bar = document.querySelector('[data-snap-bar]');
-        const covered = [...bar.querySelectorAll('button')].map((x) => { const q = x.getBoundingClientRect(); const top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return x.contains(top) ? null : (x.title || x.innerText) + ' ← ' + ((top && (top.getAttribute('aria-label') || top.innerText || top.tagName)) || '').slice(0, 20); }).filter(Boolean);
+        const covered = [...bar.querySelectorAll('button')].map((x) => { x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); /* na telefonu jeden posuvný řádek */ const q = x.getBoundingClientRect(); const top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return x.contains(top) ? null : (x.title || x.innerText) + ' ← ' + ((top && (top.getAttribute('aria-label') || top.innerText || top.tagName)) || '').slice(0, 20); }).filter(Boolean);
         const fin = document.querySelector('[data-sketch-finish-narrow]');
         const f = fin && fin.getBoundingClientRect();
         const badge = [...document.querySelectorAll('span, div')].find((x) => x.children.length === 0 && /SKICA · XY|Skica · XY/i.test(x.innerText) && x.offsetParent);

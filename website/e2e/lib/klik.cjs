@@ -72,7 +72,7 @@ const pressAt = async (p, x, y) => { if (p.kind === 'tel') await p.touchscreen.t
 /** telefon: pás se při otevřeném formuláři schová; člověk ho ukáže šipkou na konci řádku karet */
 const showBar = async (p) => { const b = p.locator('[data-pas-skryt][aria-expanded="false"]').first(); if (p.kind === 'tel' && (await b.isVisible().catch(() => false))) { await press(p, b); await p.waitForTimeout(250); } };
 /** karta pásu podle názvu */
-const tab = async (p, name) => { const b = p.locator('[role="tablist"], header, nav, body').getByRole('button', { name, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(300); };
+const tab = async (p, name) => { await showBar(p); const b = p.locator('[role="tablist"], header, nav, body').getByRole('button', { name, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(300); };
 /** příkaz pásu podle id: tlačítko, nebo šipka skupiny a položka v nabídce – jako člověk */
 async function ribbon(p, id) {
   await showBar(p);
