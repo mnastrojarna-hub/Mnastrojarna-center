@@ -141,8 +141,9 @@ export async function decodePng(b: Uint8Array): Promise<Pixels> {
 }
 
 export async function decodeJpeg(b: Uint8Array): Promise<Pixels> {
+  // sestavení „legacy“: moderní potřebuje Chrome 119 (Promise.withResolvers)
   // @ts-expect-error – pdfjs-dist nemá k dekodérům obrázků deklarace typů
-  const { JpegImage } = (await import("pdfjs-dist/image_decoders/pdf.image_decoders.mjs")) as { JpegImage: new () => { width: number; height: number; parse(d: Uint8Array): void; getData(o: Record<string, unknown>): Uint8ClampedArray } };
+  const { JpegImage } = (await import("pdfjs-dist/legacy/image_decoders/pdf.image_decoders.mjs")) as { JpegImage: new () => { width: number; height: number; parse(d: Uint8Array): void; getData(o: Record<string, unknown>): Uint8ClampedArray } };
   const j = new JpegImage();
   j.parse(b);
   const rgb = j.getData({ width: j.width, height: j.height, forceRGB: true });

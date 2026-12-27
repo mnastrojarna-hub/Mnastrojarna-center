@@ -246,3 +246,111 @@ Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.	Overla
 značka × pohled	mark × view
 značka × značka nebo text	mark × mark or text
 značky na volné místo: výkres uspořádat	marks to a free place: drawing arrange
+  žádný uložený styl – uložit: výkres styl kót uložit "Firma" výchozí	  no saved style – save one: drawing dimension style save "Company" default
+ jako výchozí pro nové listy	 as the default for new sheets
+„{0}“ není soubor stylu kót MNCADu	“{0}” is not an MNCAD dimension style file
+= styl kót listu: {0}	= dimension style of the sheet: {0}
+⚠ průřez se rozpadl na {0} samostatné části – podle ISO 128-3 se takové místo kreslí jako řez: výkres řez zalomený {1} body …	⚠ the cross-section falls into {0} separate parts – ISO 128-3 requires a section there: drawing section stepped {1} points …
+✓ {0} {1} (pohled {2}, čára {3}) – na listu x {4}…{5}, y {6}…{7}	✓ {0} {1} (view {2}, line {3}) – on the sheet x {4}…{5}, y {6}…{7}
+✓ nové listy mají styl kót „{0}“	✓ new sheets use the dimension style “{0}”
+✓ nové listy mají výchozí styl kót podle norem	✓ new sheets use the standard dimension style
+✓ řez {0} smazán	✓ section {0} deleted
+✓ styl kót „{0}“ načten, uložen a použit na listu{1}: {2}	✓ dimension style “{0}” loaded, saved and applied to the sheet{1}: {2}
+✓ styl kót „{0}“ smazán z uložených (listy, které ho mají, se nemění)	✓ dimension style “{0}” removed from the saved ones (sheets using it do not change)
+✓ styl kót „{0}“ uložen{1}: {2}	✓ dimension style “{0}” saved{1}: {2}
+✓ styl kót ({0} listů): {1}	✓ dimension style ({0} sheets): {1}
+✓ styl kót uložen do souboru {0}	✓ dimension style saved to file {0}
+✓ všechny pohledy: {0}	✓ all views: {0}
+bez tečných hran	no tangent edges
+Co se nakreslí	What is drawn
+čára {0}	line {0}
+čára řezu neprotíná díl	the cutting line does not cross the part
+čárka 0,5	comma 0,5
+Čárkovaně	Dashed
+desetinná tečka	decimal point
+Desetinný oddělovač	Decimal separator
+Doplňovat nuly (25,00)	Add trailing zeros (25.00)
+Hrany stejně ve všech pohledech	Same edges in all views
+ℹ v příkazové řádce platí uložené styly do konce běhu – natrvalo je drží soubor (výkres styl kót export)	ℹ in the command line saved styles last until the run ends – a file keeps them for good (drawing dimension style export)
+Jako obrys	As outline
+jen řezná plocha vedle pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	only the cut face beside the view: click where to cut, the second click sets the line direction (same spot = across the part)
+mezera vynášecí čáry	extension line gap
+Místo řezu X [mm]	Cut position X [mm]
+Místo řezu Y [mm]	Cut position Y [mm]
+Načíst styl ze souboru	Load style from file
+název stylu	style name
+Název stylu kót	Dimension style name
+nejvýš {0} desetinných míst	at most {0} decimals
+Nekreslit	Do not draw
+Nové listy	New sheets
+otevřená šipka	open arrow
+písmo {0}	text {0}
+písmo, šipky, vynášecí čáry, desetinná místa a firemní styl	text, arrows, extension lines, decimals and company style
+plná šipka	filled arrow
+počet desetinných míst	number of decimals
+podle jazyka	by language
+podle norem	by the standards
+Použít na všechny listy	Apply to all sheets
+Průřez {0}–{0} vložen.	Cross-section {0}–{0} added.
+Průřez jde po pohledu i táhnout.	The cross-section can also be dragged along the view.
+průřez se na list nevešel – zvolte větší formát nebo menší měřítko	the cross-section does not fit on the sheet – choose a larger format or a smaller scale
+Průřez se rozpadl na {0} části – podle ISO 128-3 tu patří celý řez.	The cross-section falls into {0} parts – ISO 128-3 requires a full section here.
+Průřez sklopen do pohledu – jde po něm táhnout.	Cross-section revolved into the view – it can be dragged along it.
+Průřez v pohledu	Section in the view
+Průřez vedle	Section beside
+průřez: čára řezu je přímá – zadejte 2 body	cross-section: the cutting line is straight – give 2 points
+přesah vynášecí čáry	extension line overshoot
+řezná plocha otočená přímo do pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	cut face revolved into the view: click where to cut, the second click sets the line direction (same spot = across the part)
+sklopený průřez	revolved section
+Sklopený průřez	Revolved section
+sklopený průřez {0}	revolved section {0}
+Sklopený průřez {0}	Revolved section {0}
+skryté hrany čárkovaně	hidden edges dashed
+skryté hrany jako list	hidden edges as on the sheet
+skryté hrany pohledu: ano (čárkovaně), ne, nebo auto (jako list)	hidden edges of the view: yes (dashed), no, or auto (as the sheet)
+Smazat uložený styl „{0}“	Delete the saved style “{0}”
+soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky	file “{0}” was not found – drag it into the CAD window or put it in the working folder
+Styl kót	Dimension style
+Styl kót „{0}“ načten a použit na listu.	Dimension style “{0}” loaded and applied to the sheet.
+styl kót „{0}“ není uložený – uložené: {1}	dimension style “{0}” is not saved – saved: {1}
+Styl kót „{0}“ uložen{1}.	Dimension style “{0}” saved{1}.
+styl kót „{0}“: soubor není platný JSON	dimension style “{0}”: the file is not valid JSON
+Styl kót (písmo, šipky, desetinná místa)	Dimension style (text, arrows, decimals)
+styl kót: {0} je číslo {1} až {2} – zadáno {3}	dimension style: {0} is a number from {1} to {2} – got {3}
+styl kót: oddělovač je čárka nebo tečka	dimension style: the separator is a comma or a point
+styl kót: soubor „{0}“ tady nejde přečíst	dimension style: file “{0}” cannot be read here
+styl kót: šipka je plná, otevřená, čárka nebo tečka	dimension style: the arrow is filled, open, slash or dot
+tečka	dot
+tečka 0.5	point 0.5
+Tečné hrany (přechody zaoblení)	Tangent edges (fillet transitions)
+tečné hrany jako obrys	tangent edges as outline
+tečné hrany pohledu: tence, ne, nebo plně (jako obrys)	tangent edges of the view: thin, off, or full (as outline)
+tečné hrany tence	thin tangent edges
+Tence	Thin
+tloušťka čáry	line width
+ukládá se z okna Vzhled kót ve výkresu nebo příkazem výkres styl kót uložit	saved from the Dimension look window in the drawing or with drawing dimension style save
+Uložený styl kót	Saved dimension style
+Uložit jako firemní styl	Save as company style
+Uložit styl do souboru	Save style to file
+velikost písma	text size
+velikost šipky	arrow size
+vlastní nastavení	custom settings
+výchozí pro nové listy	default for new sheets
+Výchozí styl kót nových listů	Default dimension style of new sheets
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …); výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · shift dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hidden yes|no|auto · tangent thin|off|full (also drawing view all …); drawing view project front right
+výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2	drawing section revolved <parent> x 50 | y 20 | points x1 y1 x2 y2
+výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne	drawing section delete <letter> – stepped, aligned or removed section (B, C…), revolved S1, S2…; section A–A is turned off by: drawing section no
+výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]	drawing section removed <parent> x 50 | y 20 | points x1 y1 x2 y2 [flip] [place x y]
+výkres styl kót {0}: chybí název v uvozovkách – {1}	drawing dimension style {0}: the name in quotes is missing – {1}
+výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano|ne oddělovač tečka|čárka|auto [všechny listy] · norma · uložit "Firma" [výchozí] · použít "Firma" · výchozí "Firma"|žádný · smazat "Firma" · export ["Firma"] · import "soubor.json"	drawing dimension style text 5 arrow filled|open|slash|dot size 4 gap 1 extension 2 line 0.35 decimals 2 zeros yes|no separator point|comma|auto [all sheets] · norm · save "Company" [default] · use "Company" · default "Company"|none · delete "Company" · export ["Company"] · import "file.json"
+výkres styl kót: neznámé „{0}“ – {1}	drawing dimension style: unknown “{0}” – {1}
+vynášecí čára mezera {0}, přesah {1}	extension line gap {0}, overshoot {1}
+vynesený průřez	removed section
+Vynesený průřez	Removed section
+Vzhled kót	Dimension look
+Vzhled kót mají všechny listy výkresu ({0}).	All sheets of the drawing now have this dimension look ({0}).
+vždy {0} desetinných míst	always {0} decimals
+Zakončení čáry	Line ends
+průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou	cross-section at one spot (cut face only, ISO 128-3): removed beside the view, revolved inside the view in thin line
+skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled	hidden edges (dashed) and tangent fillet edges separately for each view
+vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	look of the sheet dimensions and company style: save, default for new sheets, file for colleagues

@@ -5,7 +5,12 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, meshArrays, registerTextFont } from "@/cad/build";
 import { EXAMPLES } from "@/cad/defaults";
-import type { Vec3 } from "@/cad/types";
+import { flattenLeaves } from "@/cad/asm-flatten";
+import { weldFaceColors } from "@/cad/ext/weld-colors";
+import type { BuildResult, CadDoc, MeshData, Vec3 } from "@/cad/types";
+import { examplePart, openExample } from "@/cad/w27ukazky/pack";
+
+export { EXAMPLES };
 
 export async function initKernel(web: string) {
   const oc = await (opencascade as unknown as (o: object) => Promise<unknown>)({
@@ -18,16 +23,40 @@ export async function initKernel(web: string) {
   await registerTextFont(font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength) as ArrayBuffer);
 }
 
-/** ukázkové modely tak, jak je po kliknutí postaví CAD; kosmetický závit = [střed, osa Z, poloměr, délka, stoupání] */
+/** kosmetické závity dílu pro obrázek: bod, osa (0–2), poloměr, délka, stoupání */
+const threadsOf = (doc: CadDoc) =>
+  doc.features.flatMap((f) => {
+    if (f.type !== "thread" || f.modeled) return [];
+    const [d, pitch] = f.designation.slice(1).replace(",", ".").split("×").map(Number);
+    return [{ p: f.position as Vec3, ax: "XYZ".indexOf(f.axis ?? "Z"), r: d / 2, len: f.length, pitch: Math.max(pitch || 2.5, 2) }];
+  });
+
+/** velká ukázka ze souboru .mnu: sítě dílů v jejich místě a barvě */
+export async function fileExample(web: string, file: string) {
+  const { doc, blocks } = await openExample(new Uint8Array(readFileSync(path.join(web, "public/cad/ukazky", `${file}.mnu`))));
+  const mesh = new Map<string, MeshData>();
+  let last: BuildResult | undefined;
+  for (const b of blocks) {
+    const p = await examplePart(b);
+    if (p?.result.mesh) mesh.set(p.key, (last = p.result).mesh!);
+  }
+  const threads = threadsOf(doc);
+  const colorOf = (d: CadDoc) => d.color ?? "#9DAAB8";
+  if (doc.kind !== "assembly") return { doc, items: [...mesh.values()].map((m) => ({ mesh: m, threads, color: colorOf(doc), faceColors: weldFaceColors(doc, last?.bodies, doc.faceColors), name: doc.name, path: [doc.name], matrix: undefined as number[] | undefined })) };
+  const items = flattenLeaves(doc).filter((l) => !l.hidden && mesh.has(l.key)).map((l) => ({ mesh: mesh.get(l.key)!, color: l.comp.color ?? (l.comp.source.kind === "part" ? colorOf(l.comp.source.doc) : "#9DAAB8"), name: l.comp.name, path: l.path, matrix: l.matrix }));
+  return { doc, items };
+}
+
+/** malé ukázky tak, jak je po kliknutí postaví CAD */
 export async function exampleMeshes() {
   const out = [];
   for (const ex of EXAMPLES) {
+    if (!ex.make) continue; // soubor .mnu → fileExample
     const doc = ex.make();
     const res = await buildDoc(doc, { tolerance: 0.02 });
     const bad = res.status.filter((s) => !s.ok);
     if (!res.mesh || bad.length) throw new Error(`${ex.id}: model se nepostavil (${bad.map((b) => b.error).join("; ")})`);
-    const threads = doc.features.flatMap((f) => (f.type === "thread" && !f.modeled ? [{ position: f.position as Vec3, d: Number(f.designation.slice(1)), length: f.length, pitch: 2.5 }] : []));
-    out.push({ id: ex.id, mesh: res.mesh, threads });
+out.push({ id: ex.id, mesh: res.mesh, threads: threadsOf(doc), color: doc.color ?? "#9DAAB8" });
   }
   return out;
 }

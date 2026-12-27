@@ -19,6 +19,7 @@ import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
+import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -132,6 +133,9 @@ function heapGuard() {
   budget = Math.max(64 * 1048576, Math.min(budget, cacheBytes || budget) * 0.5);
 }
 
+/** oddech uvnitř dlouhého požadavku (kernel-breathe.ts) */
+const breathe = () => breatheAt(heapProbe ? heapProbe() : wasmHeap());
+
 export function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
   if (s.kind === "part") return s.doc;
   return { app: "mnastrojarna-cad", version: 2, name: s.fileName, material: "ocel", features: [{ id: "imp", name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
@@ -149,6 +153,9 @@ export function dropPartData(s: ComponentSource) {
   for (const ref of blobRefsIn(s)) forgetBlob(ref);
 }
 
+/** rozestavěné díly: souběžné požadavky na stejný díl čekají na jednu stavbu */
+const building = new Map<string, Promise<Entry>>();
+
 export async function partEntry(key: string, s: ComponentSource, depth = 0): Promise<Entry> {
   known.set(key, s);
   const hit = cache.get(key);
@@ -156,8 +163,19 @@ export async function partEntry(key: string, s: ComponentSource, depth = 0): Pro
     hit.used = ++tick;
     return hit;
   }
+  // vlna 27: 25 stejných šroubů v podsestavě = 25 souběžných požadavků; dřív se díl na zatíženém počítači stavěl 25× a halda
+  // jádra došla ke stropu 4 GB
+  const now = building.get(key);
+  if (now) return now;
+  const p = buildEntry(key, s, depth).finally(() => building.delete(key));
+  building.set(key, p);
+  return p;
+}
+
+async function buildEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
   // podsestava = složené těleso z jejích komponent (jedna tuhá síť)
   // importované soubory = lehké komponenty (hrubší síť, objem ze sítě) – díly velkých sestav STEP se tak zobrazí rychle
+  await breathe();
   heapGuard();
   const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
   builds++;
@@ -684,6 +702,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     };
     /** tělesa dvojice – jen když je ji opravdu třeba počítat; bez tělesa je dvojice nerozhodnutá (přiznaná, ne tiše vynechaná) */
     const bodies = async (c: Cand): Promise<[Shape, Shape] | null> => {
+      await breathe();
       const A = await bodyOf(items[c.i]);
       const B = await bodyOf(items[c.j]);
       if (A && B) return [A, B];
@@ -856,6 +875,7 @@ export function cachedBody(key: string): Shape | null {
  */
 export function clearPartCache(): void {
   cache.clear();
+  building.clear();
   known.clear();
   cacheBytes = 0;
   budget = PART_BUDGET;

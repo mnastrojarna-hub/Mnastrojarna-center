@@ -20,6 +20,10 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
 
+> **Bez instalace: vzdálený MCP server** \`https://www.mnastrojarna.cz/mcp\` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
+> \`start\`, \`hledat\`, \`navod\`, \`kontrola_zapisu\`, \`otevrit\`, \`stav\`, \`odkaz\`, \`nahlasit\`. Model nepočítá: skript zkontroluje
+> a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka a výsledek vrátí \`stav\`. Bez něj model není hotový ani ověřený.
+>
 > **První volba pro agenty: MCP server a MNCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server \`npx -y mncad mcp\` – nástroje \`start\` (zakázka začít), \`run\` (textové příkazy), \`stav\`,
 > \`export\` a \`nahlasit\`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P
@@ -304,7 +308,7 @@ předat pdf step
 | \`upravit\` · \`potlačit\` / \`zapnout\` · \`smazat <prvek>\` · \`přejmenovat\` · \`přesunout\` · \`duplikovat\` · \`zpět\` / \`znovu\` · \`proměnná\` · \`konfigurace\` · \`skica "Skica 1"\` · \`entita\` · \`kóta k1\` · \`odsadit\` · \`promítnout hrany\` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | \`zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit\` · \`řez X|Y|Z [poloha] [obráceně]\` · \`řez vyp\` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | \`barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí\` · \`akce <id|popisek>\` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| \`ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový díl = nová záložka se stejnými prvky jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`); \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
+| \`ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
 | \`analýza úkosů|tloušťky|křivosti|zebra|vyp\` · \`dělicí rovina\` · \`vyhazovače …\` · \`chlazení …\` · \`smrštění 0,5\` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; \`odebrat\` odečte, \`průnik\` ponechá
@@ -961,7 +965,7 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
 1. Díly jako záložky (\`nový díl Deska\` …), pak \`nová sestava\` a \`vložit "Deska" ukotvit\`, \`vložit "Čep" v 100 0 0\`.
 2. \`sestava plochy "Čep" [rovinné|válcové]\` vypíše plochy komponenty v **souřadnicích sestavy**: \`F3 · rovinná · normála −Z ·
    střed [40; 30; 10] · 122,5 mm²\`, \`F2 · válcová Ø10 · osa Z · střed osy […] · délka 30 mm\` (u dílu v podsestavě \`Díl › F3\`,
-   odkaz \`F3@Díl\`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu). Plochy dílu se pro vazby čtou
+   odkaz \`F3@Díl\`, totéž pravidlem \`+Z@"Základová deska"\`, \`Ø30@"Vodicí sloupek"\`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu). Plochy dílu se pro vazby čtou
    **celé** (kolo 19 – dřív jen prvních 400, válcová Ø42 za nimi „neexistovala“; ⚠ \`asm.faces-truncated\` až nad 20 000 ploch);
    hrany a obecné plochy nejdřív 400, zbytek dílu se dočte, když výběr v první části nic nenajde – chyba pak řekne
    „prohledána jen část dílu (400 z N hran)“ nebo „prohledán celý díl (N ploch)“.
@@ -3355,6 +3359,9 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres smazat a3 a5\` · \`výkres smazat "Ra 1,6"\` · \`výkres smazat vlastní\` · \`výkres smazat vše\` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
 | \`výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]\` · \`výkres detail A měřítko 5:1\` · \`výkres detail smazat A\` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; \`umístit 330 97 odshora\` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en \`from-top\`, de \`von-oben\`) |
 | \`výkres pohled přední měřítko 1:5\` · \`… měřítko auto\` · \`… posun 10 -5\` · \`výkres pohled horní výřez 0 -40 50 0\` · \`… výřez ne\` · \`výkres pohled řez otočit\` | nastavení jednoho pohledu (vlna 27): vlastní měřítko se napíše k pohledu, posun v mm listu, výřez = dva rohy v mm modelu, řez z druhé strany; en \`drawing view front scale 1:5\`, de \`zeichnung ansicht vorne massstab 1:5\` |
+| \`výkres pohled přední skryté ano\` · \`… skryté ne\` · \`… skryté auto\` · \`výkres pohled vše tečné ne\` | skryté hrany (čárkovaně) a tečné hrany zaoblení (\`tence\` / \`plně\` / \`ne\`) zvlášť pro pohled, \`vše\` = všechny pohledy; en \`drawing view front hidden yes\`, \`tangent thin|full|off\`, de \`zeichnung ansicht vorne verdeckt ja\`, \`tangential dünn|voll|aus\` |
+| \`výkres styl kót\` · \`výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano oddělovač tečka [všechny listy]\` · \`výkres styl kót norma\` | vzhled kót listu (písmo, zakončení, vynášecí čáry, tloušťka, desetinná místa); bez voleb výpis stylu a uložených stylů; en \`drawing dimension style text 5 arrow slash decimals 2\`, de \`zeichnung maßstil schrift 5 pfeil strich stellen 2\` |
+| \`výkres styl kót uložit "Firma" [výchozí]\` · \`použít "Firma"\` · \`výchozí "Firma"|žádný\` · \`smazat "Firma"\` · \`export ["Firma"]\` · \`import "firma.kotstyl.json" [výchozí]\` | firemní styl v Nastavení, výchozí pro nové listy, soubor pro kolegy; v příkazové řádce ho mezi běhy přenese soubor |
 | \`výkres pohled promítnout přední vpravo\` | další základní pohled z daného pohledu podle metody promítání listu (ISO E / A); šikmý směr = pomocný pohled |
 | \`výkres pohled iso směr přední-levý-horní otočit 90 styl hrany|skryté|stínovaný měřítko 1:2\` | natočení ISO pohledu (rohem nebo vektorem \`dx dy dz\`), otočení na listu, vzhled a měřítko |
 | \`výkres detail přední v 45 10 okno 30 20 měřítko 2:1\` | detail obdélníkovou oblastí (šířka × výška v mm modelu) |
@@ -3527,6 +3534,8 @@ Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině
 | \`výkres pohled pomocný plocha F7\` · \`výkres pohled pomocný směr 0,5 0 0,87\` | směr podle rovinné plochy (číslo F z \`měřit\`) nebo vektoru k pozorovateli; rodič se vybere sám (pohled, ve kterém je plocha vidět z boku) |
 | \`výkres řez zalomený horní body -70 -10 -20 -10 -20 10 70 10\` | **zalomený řez** (ŘEZ B–B): rovnoběžné úseky spojené skoky; skoky se v řezu nekreslí, šrafy jen v rovinách úseků |
 | \`výkres řez natočený horní body 60 0 0 0 -30 52\` | **natočený řez**: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena – šikmé rameno se otočí do roviny hlavního (příruby, rozteče děr) |
+| \`výkres řez vynesený přední x 50\` · \`… y 20\` · \`… body 50 -20 50 20\` · \`… umístit 330 200\` | **vynesený průřez** (B–B, ISO 128-3): jen řezná plocha v jednom místě, bez hran za ní; stojí na prodloužení čáry řezu, nebo na zadaném místě listu; en \`removed\`, de \`herausgezogen\` |
+| \`výkres řez sklopený přední x 50\` · \`výkres řez smazat S1\` | **sklopený průřez** přímo v pohledu tenkou čarou (jméno S1 se na listu nepíše, slouží ke smazání); en \`revolved\`, de \`umgeklappt\` |
 | \`… otočit\` · \`výkres řez smazat B\` | pohled na řez z druhé strany (šipky obráceně) · smazání |
 | \`výkres řez částečný přední body -25 5 25 5 25 45 -25 45 hloubka 30 křivka\` | **částečný řez**: v oblasti pohledu se odebere materiál do hloubky od přední strany, řezná plocha se šrafuje, hranice tenkou čarou od ruky (\`křivka\` = hladká) · \`výkres řez částečný smazat 1|vše\` |
 | \`výkres přerušení přední x od 50 do 250 [mezera 8] [vlnovka]\` | **přerušený pohled**: střední část se vynechá, části se přisunou (i v pohledech ve stejné promítací čáře), čáry přerušení cikcak / vlnovka; kóty přes přerušení i \`výkres stav\` drží **skutečnou délku** · \`výkres přerušení smazat 1|vše\`. Přerušení přes osu díry = ⚠ s volným úsekem („od 37 do 65“) – kóty polohy k ose by v přerušeném pohledu zmizely |
@@ -4150,7 +4159,9 @@ grafika, pomůže \`zobraz odlehčit pohyb\` (při otáčení jen největší d�
 \`zobraz odlehčit normálie\` nebo \`zobraz odlehčit jen "Podsestava"\`; \`zobraz odlehčit vyp\` vrátí vše, \`zobraz odlehčit\` vypíše stav.
 Mění se jen 3D okno, model, kusovník ani export ne. \`mezipaměť uložit počítač\` uloží zobrazení sestavy na disk počítače: příští
 otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. \`mezipaměť smazat počítač\` uložené smaže, \`mezipaměť stav\`
-vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat. Bez grafické karty
+(prohlížeč hlásí softwarové kreslení) kreslí velkou sestavu procesor a příkazy se nemění; kartu může zapnout jen člověk (Windows:
+Správce zařízení → Grafické adaptéry, pak akcelerace v nastavení prohlížeče). \`window.mncad\` a snímek obrazu dávají totéž.
 
 **Velká sestava v cloudu (vlna 26).** \`mezipaměť uložit cloud [dní N]\` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. \`mezipaměť odkaz\` vypíše odkaz pro jiné zařízení – klíč je jeho

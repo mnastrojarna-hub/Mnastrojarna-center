@@ -80,7 +80,7 @@ check("initialize: instructions = pravidla", /PRAVIDLA MNCAD/.test(init.result?.
 child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 const list = await rpc("tools/list", {});
 const names = (list.result?.tools ?? []).map((t) => t.name).sort().join(",");
-check("tools/list", names === "export,nahlasit,run,start,stav", names);
+check("tools/list", names === "export,kontrola,live,nahlasit,odpoved,predat,run,sdilet,start,stav,vykres,vyrobitelnost", names);
 const st = await call("start", { kind: "model", title: "Zkusebni deska" });
 check("start: zakázka, pravidla, kapitoly, hlavička", /zakázka Z\d{8}-\w{4} začata/.test(st.text) && /PRAVIDLA MNCAD/.test(st.text) && tailOk(st.text) && !st.isError);
 check("start: značka zakázky", fs.existsSync(path.join(dir, ".mncad-zakazka.json")));

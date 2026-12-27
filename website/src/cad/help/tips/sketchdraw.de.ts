@@ -675,6 +675,24 @@ export default {
     cmd: "zeichnung schnitt abgesetzt oben punkte -50 5 0 5 0 -5 50 -5",
     note: "In der Liste lässt sich der Schnitt umkehren (Ansicht von der anderen Seite) oder löschen.",
   },
+  "drawing-ws/vt-removed": {
+    what: "Querschnitt an einer Stelle des Teils, neben der Ansicht auf der Verlängerung der Schnittlinie – nur die Schnittfläche, ohne Kanten dahinter.",
+    when: "Wellen mit Nut, Rippen, Arme und Profile: zeigt die Form an dieser Stelle.",
+    steps: ["Zwei Punkte der Linie quer über das Teil anklicken; zweiter Klick auf dieselbe Stelle = gerade quer über das Teil.", "Im Fenster die Schnittstelle einstellen; der Querschnitt lässt sich verschieben."],
+    cmd: "zeichnung schnitt herausgezogen vorne x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Querschnitt direkt in die Ansicht umgeklappt: dünner Umriss mit Schraffur und Achse an der Schnittstelle.",
+    when: "Lange Teile mit gleichbleibendem Querschnitt – Profil, Welle, Arm – wenn daneben kein Platz ist.",
+    steps: ["Zwei Punkte der Linie quer über das Teil anklicken; zweiter Klick auf dieselbe Stelle = gerade quer über das Teil.", "Durch Ziehen entlang des Teils verschieben."],
+    cmd: "zeichnung schnitt umgeklappt vorne x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Aussehen aller Maße des Blatts: Schriftgröße, Pfeile, Maßhilfslinien, Linienbreite, Nachkommastellen und Trennzeichen.",
+    when: "Firma oder Kunde hat eigene Bemaßungsregeln.",
+    steps: ["Aussehen einstellen – Vorschau und Blatt ändern sich sofort.", "Unter einem Namen als Firmenstil speichern; er kann Standard für neue Blätter sein.", "Für Kollegen in eine Datei speichern."],
+    cmd: "zeichnung maßstil schrift 5 pfeil strich stellen 2 nullen ja",
+  },
   "drawing-ws/vt-aligned": {
     what: "Gedrehter Schnitt: zwei Schenkel der Schnittlinie, der schräge Schenkel wird in die Ebene des Hauptschenkels gedreht.",
     when: "Drehteile mit Bohrungen unter einem Winkel – Flansche, Naben, Speichenräder.",

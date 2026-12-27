@@ -23,7 +23,7 @@ export const insertOp: OpHandler<"insert"> = async (op, ctx) => {
   // stavu téhož objektu dílu (prvek přidaný na místě) → falešné ⚠ asm.stale-copy „upraveno i v sestavě – geometrie“
   const copy = JSON.parse(JSON.stringify(src)) as CadDoc;
   const origin = copyOrigin(copy);
-  r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(copy, { position: op.at, rotation: op.rotation }, { ...insertExtras(r.doc, op), origin })] };
+  r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(copy, { position: op.at, rotation: op.rotation }, { ...(copy.color ? { color: copy.color } : {}), ...insertExtras(r.doc, op), origin })] }; // barva dílu jako při vložení z aplikace
   r.changed = true;
   (r.inserted ??= new Map()).set(src.name.trim().toLowerCase(), { line: op.line, origin }); // komponenta = kopie dílu (5.2 č. 19)
   // kolo 17 (asm, S17-07): prázdný díl = ⚠ asm.empty-part, ne ✓ (w25asm17/empty-part.ts)

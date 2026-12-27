@@ -8,7 +8,7 @@ import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { asmEnvelope, asmOpBegin, clearPartCache, interference, partCacheStats, setHeapProbe, setPartBudget } from "./asm-kernel";
+import { asmEnvelope, asmOpBegin, clearPartCache, interference, partCacheStats, partEntry, setHeapProbe, setPartBudget } from "./asm-kernel";
 import { clearance } from "./clearance-kernel";
 import { isFatalKernelError } from "./kernel-errors";
 import type { CadDoc } from "./types";
@@ -127,4 +127,23 @@ describe("GW-01 – mezipaměť dílů velké sestavy", () => {
     expect(String(err)).toMatch(/out of memory/);
     expect(isFatalKernelError(err)).toBe(true); // klient jádro spustí znovu s hláškou o nedostatku paměti
   }, 240_000);
+
+  it("dlouhá stavba dílů pustí makroúlohy, když halda roste (jinak se mrtvé objekty OCCT neuklidí a halda dojde ke stropu)", async () => {
+    let heap = 200 * 1048576;
+    setHeapProbe(() => (heap += 100 * 1048576));
+    let ticks = 0;
+    const iv = setInterval(() => ticks++, 0);
+    asmOpBegin();
+    await asmEnvelope(asm(12, 3000)); // jediný požadavek
+    clearInterval(iv);
+    expect(ticks).toBeGreaterThanOrEqual(6);
+  }, 60_000);
+
+  it("souběžné požadavky na stejný díl postaví díl jednou", async () => {
+    const src = asm(1, 5000).components![0].source;
+    const b0 = partCacheStats().builds;
+    const e = await Promise.all(Array.from({ length: 25 }, () => partEntry("stejny", src)));
+    expect(partCacheStats().builds - b0).toBe(1);
+    expect(new Set(e).size).toBe(1);
+  });
 });

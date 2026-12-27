@@ -9,6 +9,7 @@ import * as r from "replicad";
 import { sourceKey } from "./assembly";
 import { partEntry, shapeOfDoc } from "./asm-kernel";
 import { missingBlobs } from "./blobs";
+import { docGeometryKey } from "./drawing-key";
 import { drawingDoc, drawingSource, hasDrawnSprings, type SpringDraw } from "./drawing-doc";
 import { partGeom, type PartGeom } from "./drawing-dims-geom";
 import type { ModelView } from "./drawing";
@@ -19,7 +20,7 @@ const docShapes = new Map<string, Promise<r.Shape3D | null>>();
 const MAX_DOCS = 12;
 
 /** klíč obsahu dokumentu, který mění geometrii (stejné údaje jako mezipaměť tělesa výkresu ve workeru) */
-export const docGeometryKey = (d: CadDoc) => JSON.stringify({ f: d.features, v: d.variables, bindings: d.bindings, c: d.configs, a: d.activeConfig, b: d.bodies, k: d.kind ?? "part", comp: d.components, mates: d.mates });
+export { docGeometryKey };
 
 function docShape(doc: CadDoc, used: Set<string>, springs: SpringDraw): Promise<r.Shape3D | null> {
   const dd = drawingDoc(doc, springs);

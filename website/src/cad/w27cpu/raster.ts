@@ -13,7 +13,13 @@
  * Bez závislostí na prohlížeči i three.js.
  */
 
-export type CpuMesh = { pos: Float32Array; nrm: Float32Array | Int8Array; idx: Uint32Array };
+export type CpuMesh = {
+  pos: Float32Array;
+  nrm: Float32Array | Int8Array;
+  idx: Uint32Array;
+  /** díl s barvami ploch: barvy (lineární RGB 0–1) a pořadí barvy každého trojúhelníku; nahrazují barvu dílu */
+  paint?: { colors: [number, number, number][]; of: Uint16Array } | null;
+};
 export type CpuGeo = CpuMesh & { lines: Float32Array | null; lod: CpuMesh | null };
 export type CpuItem = {
   geo: number;
@@ -124,8 +130,8 @@ export class CpuRaster {
   private y1 = 0;
   stats: CpuStats = { parts: 0, hidden: 0, tris: 0, lines: 0 };
 
-  private rampOf(it: CpuItem, cap = false): Uint32Array {
-    const c = cap ? it.cap! : it.c!;
+  private rampOf(it: CpuItem, cap = false, own?: [number, number, number]): Uint32Array {
+    const c = cap ? it.cap! : (own ?? it.c!);
     const key = `${c.join()}|${cap ? "" : (it.em?.join() ?? "")}|${cap || it.flat ? 1 : 0}`;
     let r = this.ramps.get(key);
     if (!r) {
@@ -344,12 +350,13 @@ export class CpuRaster {
         sd[i] = c;
       }
     }
-    const rmp = this.rampOf(it);
+    const ramps = mesh.paint ? mesh.paint.colors.map((c) => this.rampOf(it, false, c)) : [this.rampOf(it)];
+    const of = mesh.paint?.of;
     // zrcadlený díl má opačný smysl trojúhelníků; v obraze jde osa y dolů, přední strana má tedy plochu zápornou
     const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]);
     const sgn = det < 0 ? 1 : -1;
     if (clip) {
-      this.clipped(it, v, mesh, o, cl, rmp, sgn);
+      this.clipped(it, v, mesh, o, cl, ramps, sgn);
       return idx.length / 3;
     }
     const [ya, yb] = [this.y0, this.y1];
@@ -367,7 +374,7 @@ export class CpuRaster {
       const area = (sx[b] - ax) * (cyy - ay) - (sx[c] - ax) * (by - ay);
       if (!two && area * sgn <= 0) continue;
       if (area === 0 || (ax < 0 && sx[b] < 0 && sx[c] < 0) || (ax > W && sx[b] > W && sx[c] > W)) continue;
-      this.tri(ax, ay, sd[a], si[a], sx[b], by, sd[b], si[b], sx[c], cyy, sd[c], si[c], area, rmp, blend);
+      this.tri(ax, ay, sd[a], si[a], sx[b], by, sd[b], si[b], sx[c], cyy, sd[c], si[c], area, ramps[of ? of[t / 3] : 0], blend);
     }
     return idx.length / 3;
   }
@@ -437,7 +444,7 @@ export class CpuRaster {
   }
 
   /** ořez přední rovinou kamery a rovinou řezu; rub ve viděném řezu dá barvu čela v rovině řezu (plný díl vypadá uříznutý, ne dutý) */
-  private clipped(it: CpuItem, v: CpuView, mesh: CpuMesh, o: Float64Array, cl: CpuView["clip"] | null, rmp: Uint32Array, sgn: number) {
+  private clipped(it: CpuItem, v: CpuView, mesh: CpuMesh, o: Float64Array, cl: CpuView["clip"] | null, ramps: Uint32Array[], sgn: number) {
     const { pos, idx } = mesh;
     const { si } = this.b;
     const { m } = it;
@@ -463,7 +470,9 @@ export class CpuRaster {
       P = N;
     };
     const blend = it.a < 1 ? it.a : 0;
+    const of = mesh.paint?.of;
     for (let t = 0; t < idx.length; t += 3) {
+      const rmp = ramps[of ? of[t / 3] : 0];
       P = [0, 1, 2].map((j) => {
         const i = idx[t + j];
         return [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], si[i]];

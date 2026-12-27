@@ -145,14 +145,19 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
     await idle();
     const n2 = (await getDoc()).name;
     ok(/✓ záložka „Příruba DN50“/.test(sel1) && /✓ záložka „Příruba DN50 \(2\)“/.test(sel) && !/^✗|otevřená 2×/m.test(sel1 + '\n' + sel) && n1 === 'Příruba DN50' && n2 === 'Příruba DN50 (2)', `REG4-3-6: záložka "Příruba DN50" / "Příruba DN50 (2)" jednoznačná (${n1} → ${n2}; ${sel.replace(/\n/g, ' ⏎ ').slice(0, 160)})`);
-    await ribbonTab(/^(Data)$/);
-    await ribbonBtn('ex').click();
-    await p.locator('[data-cad-menu]').getByText('Příruba DN50', { exact: true }).first().click();
-    await p.waitForTimeout(2500); await idle();
-    const d = await getDoc();
+    // UK27-06: příruba už v nabídce není (jen příkazem), stejné pravidlo názvu na ukázce z nabídky
+    const zNabidky = async () => {
+      await ribbonTab(/^(Data)$/);
+      await ribbonBtn('ex').click();
+      await p.locator('[data-cad-menu]').getByText('Čep M20 (závit, stavy, rovnice)', { exact: true }).first().click();
+      await p.waitForTimeout(2500); await idle();
+      return (await getDoc()).name;
+    };
+    const m1 = await zNabidky();
+    const m2 = await zNabidky();
     const tabs = await run('záložky');
     await p.screenshot({ path: S + 'ukazka-menu.png' });
-    ok(d.name === 'Příruba DN50 (3)' && /Příruba DN50 \(3\)/.test(tabs), `REG4-3-6: nabídka Ukázky – třetí příruba „${d.name}“`);
+    ok(m2 === `${m1} (2)` && tabs.includes(`${m1} (2)`), `REG4-3-6: nabídka Ukázky – druhá tatáž ukázka „${m2}“`);
   });
 
   ok(errs.length === 0, `žádné chyby stránky (${errs.slice(0, 2).join(' | ').slice(0, 200)})`);

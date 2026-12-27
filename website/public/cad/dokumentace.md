@@ -100,6 +100,17 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 6. Výkres: pás Výkres → Nový výkres. Vznikne list s pohledy a izometrií; doplňte kóty a drsnosti, pak PDF (nebo DXF/DWG).
 7. Export: Soubor → Export 3D → STEP pro jiný CAD nebo CAM; Uložit projekt (.mncad) uchová celou historii prvků. Při každém uložení a exportu se program zeptá, kam a pod jakým názvem soubor uložit (v Chrome a Edge systémovým dialogem; další Ctrl+S ukládá do téhož souboru, Uložit jako… se zeptá znovu). Tlačítko Poptat výrobu připraví STEP a e-mail naší nástrojárně.
 
+### Ukázkové modely
+
+Na úvodní obrazovce a v kartě Data → Ukázky jsou hotové modely, na kterých je vidět, co program umí. Dají se rozebrat, měřit i upravovat; složité se stáhnou až po kliknutí.
+
+- Postupový nástroj, 16 kroků – střih, dva tahy, kalibrace, lemy, tvářené závity M4, ražení, ohyby, boční střih klínem a ustřižení. Karta Sestava → Pohyb přehraje celý zdvih.
+- Převodovka se šikmými zuby – dva stupně, ložiska, dělená skříň, vazby ozubení a pohyb.
+- Svařovaný ložiskový stojan – housenky svarů jako tělesa, obrábění po svaření, výkres se značkami svarů.
+- Plechový kryt s rozvinem – ohyby, lemy, žaluzie, prolisy, průchodky a rozvin s čarami ohybů.
+- Hřídel převodovky – drážkování, drážka pro pero, zápichy, závit a výkres s tolerancemi a drsností.
+- Přechodový kus a Čep M20 – šablonování a jeden díl ve více velikostech.
+
 ![Formulář vysunutí s ukončením K ploše a rozbalenou sekcí Začátek, směr, tenká stěna](https://www.mnastrojarna.cz/cad/docs/vysunuti.webp)
 
 *Formulář prvku: hodnoty lze psát, vybírat klikem v modelu nebo zvolit pravým tlačítkem z nabídky způsobů zadání.*
@@ -931,6 +942,9 @@ Nad listem je pás výkresu s velkými ikonami: Pohledy (Promítnout, ISO pohled
 - Značky: drsnost s úběrem, bez úběru nebo libovolně, směr stop, způsob výroby a dokola; geometrické tolerance obrázkem, Ø, Ⓜ, Ⓛ a až tři základny; svar ISO 2553 s velikostí, délkou, počtem a roztečí; stav hrany ISO 13715 (− úběr, + otřep, ± ostrá). Souhrnná drsnost celého dílu je v razítku a kreslí se nad ním.
 - Vazba na model: v okně kóty Ukázat v modelu označí v 3D okně hranu, ke které kóta patří, a řekne, který rozměr ji řídí. Pravým tlačítkem na hranu nebo plochu modelu, nebo na prvek v historii, Ukázat na výkrese vybere její kóty. Po změně modelu se list přepočítá a pruh Změna modelu na listu vyjmenuje kóty s jinou hodnotou, nové a zaniklé; změněné jsou na listu oranžové, dokud nekliknete Vzít na vědomí. Na výkres se to netiskne.
 - Nic přes sebe: nový pohled, kóta i značka si samy najdou místo, kde nepřekrývají pohledy, kóty ani jiné značky. Když se list i tak zaplní, dole svítí ⚠ s druhem překryvu a tlačítko Uspořádat (také v pásu výkresu) vše rozestaví. Co se nevejde, dostane tlačítko s větším formátem nebo menším měřítkem. Tažením si pohled nebo značku postavíte jinam a program ji tam nechá. Textem výkres uspořádat.
+- Skryté a tečné hrany po pohledech: v okně pohledu zvolte skryté hrany (podle listu, čárkovaně, vypnout) a tečné hrany zaoblení (tence, plně, vypnout). Použít na všechny pohledy nastaví totéž celému listu. Textem výkres pohled přední skryté ano, výkres pohled vše tečné ne.
+- Vynesený a sklopený průřez: nástroj v pásu a dva kliky přes díl (druhý do stejného místa = rovně přes díl). Vynesený stojí vedle pohledu na čáře řezu, sklopený leží přímo v pohledu tenkou čarou. V okně změníte místo řezu i druh, tažením polohu. Textem výkres řez vynesený přední x 50, výkres řez sklopený přední x 50.
+- Vzhled kót a firemní styl: tlačítko Vzhled kót v pásu výkresu nastaví velikost písma, zakončení (šipka plná, otevřená, čárka, tečka), vynášecí čáry, tloušťku, desetinná místa a oddělovač; náhled i list se mění hned. Pod názvem ho uložíte jako firemní styl, zvolíte jako výchozí pro nové listy, nebo uložíte do souboru a u kolegy načtete. Textem výkres styl kót písmo 5 šipka čárka místa 2 nuly ano, výkres styl kót uložit "Firma" výchozí, výkres styl kót export, výkres styl kót import "firma.kotstyl.json".
 - Textem: výkres pohled přední měřítko 1:5, výkres pohled horní výřez 0 -40 50 0, výkres pohled promítnout přední vpravo, výkres pohled iso směr přední-levý-horní otočit 90 styl stínovaný měřítko 1:2, výkres pohled řez otočit, výkres detail přední v 45 10 okno 30 20 měřítko 2:1, výkres upravit a3 druh=teoretický místa=2, výkres značka svar koutový a5 pohled přední v 0 30, výkres značka hrana -0,3 pohled přední v 80 50, výkres změny, výkres ukázat a3, výkres najít "Díra 1".
 
 ### Pomocný pohled, zalomený a částečný řez, přerušený pohled, uložení ISO 286, revize
@@ -1536,6 +1550,8 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mncad-out → npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 
+Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MNCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
+
 Stejné jádro a stejné textové příkazy, které běží v prohlížeči, běží i v Node.js – bez prohlížeče, na serveru nebo v dávce. Skript pro konzoli prohlížeče (window.mncad.run) projde v příkazové řádce beze změny; příkazy, které jen mění zobrazení, se přeskočí s ℹ. Balík se publikuje spolu s webem na adrese /cad/cli/ ve složce pojmenované číslem verze (soubory mncad.mjs, replicad_single.wasm, písma, balíček .tgz pro npx a kontrolní součty SHA256SUMS); aktuální verzi a cesty uvádí /cad/cli/latest.json. Potřebuje Node.js 22 nebo novější.
 
 | Příkaz / volba | Význam |
@@ -1803,6 +1819,10 @@ Program se u velké sestavy sám zeptá v rohu okna, jestli má uložit její zo
 **Velká sestava se při otáčení seká. Co s tím?**
 
 Model se počítá a kreslí ve vašem počítači, po internetu při otáčení nic nejde. Když se sestava začne sekat, program pozná příčinu a jednou nabídne pomoc; totéž je kdykoli v Zobrazení → Odlehčit. Nestíhá-li grafika, zapněte „Při otáčení jen velké díly“: během otáčení se kreslí jen největší díly a po zastavení se ukážou všechny, obraz zůstává ostrý. Pomůže i „Skrýt normálie“ nebo „Ukázat jen vybranou podsestavu“; skrývá se jen na obrazovce, v sestavě, kusovníku i exportu díly zůstávají. Dochází-li paměť, uložte sestavu do počítače (Soubor → Rychlé znovuotevření sestavy…): příště se otevře rychleji a s menší pamětí, po načtení stránky i bez internetu. Samotné otáčení uložení nezrychlí a sestavu z pár stejných dílů v tisících kusů (třeba šroubů) také ne; na to vás program upozorní. Uložené sestavy smažete v Nastavení → Soubory. Textem: „zobraz odlehčit pohyb“, „zobraz odlehčit vyp“, „mezipaměť smazat počítač“.
+
+**MNCAD píše, že kreslí bez grafické karty. Co to znamená?**
+
+Prohlížeč se ke grafické kartě nedostal, proto velké sestavy kreslí procesor. Otáčet, vybírat i řezat jde dál, jen drobné díly mohou při rychlém otáčení na okamžik zmizet; po zastavení je obraz úplný a ostrý. S kartou je to plynulejší. Ve Windows otevřete Správce zařízení → Grafické adaptéry: zakázanou kartu povolte, u karty s vykřičníkem přeinstalujte ovladač od výrobce počítače. V Chromu a Edgi pak v Nastavení → Systém zapněte grafickou (hardwarovou) akceleraci a prohlížeč spusťte znovu. Vzdálená plocha kartu často nepoužije.
 
 **Export velké sestavy skončil „out of memory“ nebo STEP po načtení hlásí neplatné těleso. Co s tím?**
 

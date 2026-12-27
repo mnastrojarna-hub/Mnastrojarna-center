@@ -49,7 +49,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -77,6 +77,8 @@ import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
+import { ScriptLinkDialog } from "./w27mcp/script-link"; // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
@@ -139,7 +141,9 @@ import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
-import { cancelOpen } from "@/cad/w26vykon/open-progress";
+import { beginOpen, cancelOpen } from "@/cad/w26vykon/open-progress";
+import { exampleBuild, loadExampleFile } from "@/cad/w27ukazky/load";
+import { preloadSheets } from "@/cad/w27ukazky/ready";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
@@ -410,6 +414,7 @@ export function CadApp() {
   /** dokument otevřený ze sdíleného odkazu (informační pruh nad pracovní plochou) */
   const [shared, setShared] = useState<{ tabId: string; from?: string; exp: number | null; /** štítek původu a id v úložišti (vlna 25, A10) */ origin?: string; storeId?: string; /** stav předání v odkazu (vlna 25 a15b, A21) */ handover?: SharedHandover | null } | null>(null);
   /** sdílený odkaz chráněný heslem – dotaz na heslo */
+  const [scriptLink, setScriptLink] = useState<ScriptLink | null>(null);
   const [sharePass, setSharePass] = useState<{ parsed: ParsedShare; value: string; error?: string; busy?: boolean } | null>(null);
   /** dialog „Otevřít sdílený dokument“ (zadání kódu): příchod přes …/s bez kódu, překlep v kódu, nabídka Soubor */
   const [shareAsk, setShareAsk] = useState<{ value: string; error?: string } | null>(null);
@@ -1008,6 +1013,10 @@ export function CadApp() {
   const openShareEntry = (entry: ShareEntry) => {
     if (!entry) return;
     if (entry.kind === "ask") return setShareAsk({ value: entry.value, error: entry.error });
+    if (entry.kind === "script") {
+      setStartOpen(false);
+      return setScriptLink(entry.link);
+    }
     if (entry.kind === "cloud") return void openCloud(entry.link).then((err) => err && setNotice({ title: tr("Sestavu z cloudu nelze otevřít"), body: err }));
     const { parsed } = entry;
     void openParsedShare(parsed, entry.hash).then((fail) => {
@@ -1031,6 +1040,12 @@ export function CadApp() {
     }
     const cloud = parseCloudLink(text);
     if (cloud) return openCloud(cloud);
+    const script = parseScriptLink(text);
+    if (script) {
+      setShareAsk(null);
+      openShareEntryRef.current({ kind: "script", link: script });
+      return null;
+    }
     const parsed = parseShareInput(text);
     if (!parsed) return shareCodeProblem(text);
     const fail = await openParsedShare(parsed, shareInputHash(text));
@@ -1658,14 +1673,17 @@ export function CadApp() {
   // UI26-09: náhled do nedávných souborů až z hotového modelu (dřív se fotilo prázdné okno 0,6 s po otevření), nejvýš 1× za 10 s
   useEffect(() => {
     if (!loaded.current || busy || core !== "ready" || !docHasContent(doc)) return;
-    const t = setTimeout(
-      () => {
+    let t: ReturnType<typeof setTimeout>;
+    let tries = 0;
+    t = setTimeout(
+      function take() {
         // díl: v okně musí být výsledek právě tohoto dokumentu (sestava a 2D výkres se kreslí bez něj)
         const shown = resultFor.current;
         if (docTabKind(doc) === "part" && (shown?.key !== docId.current || shown.geo !== geoKey(doc))) return;
         if (persistMode() !== "encrypted" || !isUnlocked()) return;
-        const snap = vp.current?.snapshot();
-        if (!snap) return;
+        const snap = vp.current?.snapshot(true);
+        // bez grafické karty se kvůli náhledu nekreslí znovu; vezme se klidový obraz, až bude hotový
+        if (!snap) return void (tries++ < 20 && (t = setTimeout(take, 3000)));
         lastThumb.current = Date.now();
         const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
         void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch(() => undefined);
@@ -1747,6 +1765,11 @@ export function CadApp() {
     if (pend) pend.start();
     buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
+      const pre = await exampleBuild(d); // vlna 27: díl z ukázky má hotovou síť – ukáže se hned, přesné těleso počítá jádro
+      if (pre && owner === docId.current && !queued.current) {
+        resultFor.current = { key: owner, geo: "" };
+        setResult(pre);
+      }
       const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
@@ -4073,7 +4096,25 @@ export function CadApp() {
     }
   };
   // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
-  const loadExample = (make: () => CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(make()));
+  const openExampleDoc = (doc: CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(doc));
+  /** ukázka: malá hned, velká se stáhne (průběh a Zrušit v ukazateli výpočtu) */
+  const loadExample = async (ex: Example) => {
+    if (ex.make) return openExampleDoc(ex.make());
+    const net = new AbortController();
+    const run = beginOpen("example", 1, () => net.abort());
+    try {
+      const d = await loadExampleFile(ex.file!, { signal: net.signal, onBytes: (got, total) => run.step(got, undefined, total) });
+      run.end();
+      openExampleDoc(d);
+      preloadSheets(d);
+      setExplode(ex.explode ?? 0); // obsah uvnitř (soukolí, kroky nástroje) je vidět hned; Zobrazení › Složit
+    } catch (e) {
+      run.end();
+      if (net.signal.aborted) return flash(tr("Stahování ukázky zrušeno."));
+      flash((e as Error).message);
+      reportGuiError("open.example", e);
+    }
+  };
 
   // ---------- nástroje ----------
   const toggleMeasure = () => {
@@ -4796,7 +4837,7 @@ export function CadApp() {
           },
         ],
       },
-      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })) }] },
+      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })) }] },
     ],
   };
 
@@ -5240,7 +5281,7 @@ export function CadApp() {
                     { divider: true, label: tr("Sestavy") },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
-                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),
+                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => void loadExample(ex) })),
                     { divider: true },
                     { id: "library", label: tr("Knihovna normálií…"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
@@ -5980,6 +6021,7 @@ export function CadApp() {
         <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
+        {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
         {sharePass && (
           <Modal
             title={tr("Sdílený dokument je chráněný heslem")}
@@ -6044,7 +6086,7 @@ export function CadApp() {
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
               { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), art: "pdf", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
             ]}
-            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, art: `ex-${ex.id}`, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
+            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}`, run: () => { setStartOpen(false); void loadExample(ex); } }))}
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {

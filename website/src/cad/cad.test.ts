@@ -143,8 +143,10 @@ describe("modelování (OpenCascade)", () => {
 
 describe("ukázkové modely", () => {
   it("všechny ukázky se postaví bez chyb", async () => {
-    const { EXAMPLES } = await import("./defaults");
-    for (const ex of EXAMPLES) {
+    const { EXAMPLES, OLD_EXAMPLES } = await import("./defaults");
+    // velké ukázky (soubor .mnu) hlídá w27ukazky/ukazky.test.ts
+    for (const ex of [...EXAMPLES, ...OLD_EXAMPLES]) {
+      if (!ex.make) continue;
       const res = await buildDoc(ex.make());
       expect(res.status.filter((s) => !s.ok), ex.label).toEqual([]);
       expect(res.metrics!.volume, ex.label).toBeGreaterThan(0);
@@ -194,7 +196,7 @@ describe("nové prvky", () => {
     // komolý jehlan: h/3 (A1 + A2 + sqrt(A1 A2))
     expect(v).toBeCloseTo((50 / 3) * (1600 + 400 + 800), 0);
     const { EXAMPLES } = await import("./defaults");
-    const funnel = await buildDoc(EXAMPLES.find((e) => e.id === "funnel")!.make());
+    const funnel = await buildDoc(EXAMPLES.find((e) => e.id === "funnel")!.make!());
     expect(funnel.status.filter((s) => !s.ok)).toEqual([]);
   }, 30_000);
 

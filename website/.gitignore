@@ -15,6 +15,10 @@ public/cad/cli/latest.json
 public/cad/cli/README.txt
 public/cad/cli/*.tgz
 public/cad/cli/*.mcpb
+# svazek vzdáleného MCP serveru – generuje scripts/cad-mcp-remote-build.mjs (prebuild)
+public/cad/mcp/server.mjs
+public/cad/mcp/vlozit.txt
+public/cad/mcp/version.json
 
 # CAD i18n – pracovní soubory sestavení slovníků
 .i18n-missing-*.txt

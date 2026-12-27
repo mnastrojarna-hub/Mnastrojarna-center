@@ -31,7 +31,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 /** počet pixelů modelu v 3D okně (plátno je průhledné, pozadí je CSS) – zmenšeno na 200 × 130 */
 const modelPixels = (p) => p.evaluate(() => {
-  const cv = document.querySelector('main canvas');
+  // bez grafické karty kreslí velkou sestavu procesor do vlastního plátna – měří se to, které je vidět
+  const cpu = document.querySelector('main canvas[data-cpu-view]');
+  const cv = cpu && cpu.style.display !== 'none' ? cpu : document.querySelector('main canvas:not([data-cpu-view])');
   if (!cv) return -1;
   const c2 = document.createElement('canvas');
   c2.width = 200; c2.height = 130;
@@ -51,7 +53,7 @@ const watchTexts = () => {
       if (!window.__seen.some((x) => x.text === m)) window.__seen.push({ at: Date.now(), text: m });
   };
   let timer = 0;
-  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 80); }).observe(document, { subtree: true, childList: true, characterData: true });
+  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 80); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] }) /* zásobník se ukáže až na svém místě (visibility) */;
 };
 const seen = (p) => p.evaluate(() => window.__seen || []);
 const perf = (p) => p.evaluate(() => (window.mncad.perf ? window.mncad.perf() : []));

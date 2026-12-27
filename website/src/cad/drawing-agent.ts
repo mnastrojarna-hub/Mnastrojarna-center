@@ -27,6 +27,7 @@ import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
+import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
@@ -240,7 +241,7 @@ export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author
 }
 
 /** Volby nového listu: Chytré kóty + předvolby z Nastavení. */
-export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options }) as DrawingOptions;
+export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options, ...((l) => (l ? { dimLook: l } : {}))(defaultDimLook()) }) as DrawingOptions;
 
 /** Údaje razítka nového listu BEZ pojmenované šablony hlavičky: dokument + Nastavení → Výkres (i pro `výkres hlavička žádná`). */
 export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
@@ -503,7 +504,7 @@ export { dimDuplicates };
  * listu (řez mimo těleso ✗, pohledy se nevejdou ⚠ … – cad/drawing-issues.ts) a vlastní nálezy příkazu (překryv poznámky,
  * vynechané kóty, řádky „! …“) pro protokol – engine podle druhu rozhodne, kdy je zapíše (cad/engine/ops/drawing-cmd.ts).
  */
-export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
+export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; /** textové soubory příkazu (styl kót) */ files?: { name: string; text: string }[]; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
 
 const TITLE_KEY: Record<TitleField, string> = { name: "název", number: "číslo", author: "kreslil", revision: "revize", date: "datum", material: "materiál", tolerance: "nepředepsané", edges: "hrany", note: "poznámka" };
 const today = () => new Date().toLocaleDateString(cadLocale());
@@ -1566,6 +1567,17 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         log.push(tr("✓ technické podmínky na samostatném listu {0} s místem pro výsledek kontroly – zpět: výkres podmínky ano", sheetName(doc, bi)));
         return done({ changed: true, open: true });
       }
+      if (cmd.cmd.op === "look") {
+        const readFile = async (n: string) => {
+          const f = await env.input?.(n);
+          if (!f) throw new Error(tr("soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky", n));
+          return new TextDecoder().decode(f.bytes);
+        };
+        const r = await applyLook(cmd.cmd, { doc, sheet, put, readFile });
+        log.push(...r.log);
+        const res = await done({ changed: r.changed || created, open: r.open });
+        return r.file ? { ...res, files: [r.file] } : res;
+      }
       if (cmd.cmd.op === "tpl") {
         // pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts)
         const c = cmd.cmd;
@@ -1910,9 +1922,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         // R15b: osiřelá kóta se připojí k nové geometrii – id, tolerance, text, předpona, revize zůstanou (= GUI „Připojit jinam“)
         const k = resolveOne(res.views, anns, cmd.replace, o);
         const old = anns[k];
-        if (old.type !== "dim" || old.auto) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k, anns)));
+        // kóta šikmé plochy, kterou list doplnil sám (w27vykres/slant-dims.ts), se nahradit smí: stane se vlastní a znovu se nevygeneruje
+        const slant = old.type === "dim" && old.auto?.startsWith("slant:") ? old.auto : null;
+        if (old.type !== "dim" || (old.auto && !slant)) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k, anns)));
         const nb = rebindDim(old as DimAnn, { ...(ann as DimAnn), id: old.id });
-        put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)) });
+        if (slant) delete (nb as { auto?: string }).auto;
+        put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)), ...(slant ? { options: { ...o, smartOff: [...new Set([...(o.smartOff ?? []), slant])] } as unknown as Record<string, unknown> } : {}) });
         log.push(tr("✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly", shortId(k, anns), annLabel(res.views, old), annLabel(res.views, nb), where));
         return done({ changed: true, open: true });
       }

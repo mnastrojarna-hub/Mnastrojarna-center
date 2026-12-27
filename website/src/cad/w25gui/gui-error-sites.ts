@@ -94,9 +94,11 @@ export const GUI_ERROR_SITES = {
   // otevření souboru / odkazu
   "open.recent": { area: "open", file: "cad-app.tsx", line: "otevřít soubor" },
   "open.share": { area: "open", file: "cad-app.tsx", line: "otevřít odkaz" },
+  "open.script": { area: "open", file: "w27mcp/script-link.tsx", line: "otevřít skript" },
   "open.share-code": { area: "open", file: "share-code-dialog.tsx", line: "otevřít kód" },
   "open.asm-parts": { area: "open", file: "cad-app.tsx", line: "otevřít sestava" },
   "open.cloud": { area: "open", file: "cad-app.tsx", line: "mezipaměť odkaz" },
+  "open.example": { area: "open", file: "cad-app.tsx", line: "ukázka" },
   "share.cloud": { area: "share", file: "w26-cloud.tsx", line: "mezipaměť uložit" },
   "open.exact-body": { area: "open", file: "w26vykon-light.tsx", line: "otevřít sestava díl" },
   "model.perf-measure": { area: "model", file: "w26vykon-sample.tsx", line: "sestava kolize" },
@@ -126,6 +128,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "outputs-panel.tsx", snippet: "setLast((e as Error).message)", reason: "`přepočítat vše` je textový běh – hlásí běh sám" },
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
+  { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },
   // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MNCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },
   // kontrola vstupu: hláška vede uživatele k opravě zadání, není to chyba programu

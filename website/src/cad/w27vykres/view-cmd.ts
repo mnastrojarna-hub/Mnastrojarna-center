@@ -2,15 +2,18 @@
  * Vlna 27 (VM27-02 až VM27-05): textové nastavení jednoho pohledu listu – totéž, co nabízí okno pohledu ve výkresu.
  *  - `výkres pohled <přední|…|iso|řez|B> měřítko 1:5|auto` · `posun dx dy` (mm listu, y nahoru) · `výřez x1 y1 x2 y2|ne`
  *  - `výkres pohled iso směr přední-pravý-horní|dx dy dz [nahoru ux uy uz]` · `otočit 90` · `styl hrany|skryté|stínovaný`
+ *  - `výkres pohled <…|vše> skryté ano|ne|auto` · `tečné tence|ne|plně` – hrany jen v tomto pohledu / ve všech
  *  - `výkres pohled promítnout přední vpravo|vlevo|nahoru|dolů`
  *  - `výkres pohled B otočit` / `výkres pohled řez otočit` – pohled z druhé strany
  */
 import { camOf, scaleLabel, type DrawingOptions, type DrawingResult, type ViewKey } from "../drawing";
 import { agentToView, findView } from "../drawing-marks";
 import { tr } from "../i18n";
-import type { DrawingDoc, Vec3 } from "../types";
+import type { CutSectionOpt } from "../drawing-views";
+import { nextRevolvedLabel, nextViewLetter } from "../drawing-views-agent";
+import type { DrawingDoc, Vec2, Vec3 } from "../types";
 import type { ViewSetCmd } from "./view-cmd-parse";
-import { ISO_PRESETS, isoPresetOf, projectedView, rect4, type IsoOpt, type ViewOpt } from "./view-geom";
+import { ISO_PRESETS, isoPresetOf, projectedView, rect4, type IsoOpt, type TangentMode, type ViewOpt } from "./view-geom";
 
 export { parseViewSet, VIEW_SET_USAGE, type ViewSetCmd } from "./view-cmd-parse";
 
@@ -24,6 +27,21 @@ export function withViewOpt(o: Partial<DrawingOptions>, key: string, patch: { [K
   else delete all[key];
   return { viewOpts: Object.keys(all).length ? all : undefined };
 }
+/** skryté a tečné hrany jednoho pohledu; u ISO pohledu jsou skryté hrany jeho vzhled */
+export function withEdges(o: Partial<DrawingOptions>, key: string, e: { hidden?: boolean | "auto"; tangent?: TangentMode | "full" }): Partial<DrawingOptions> {
+  const iso = key === "iso" && e.hidden !== undefined ? withIso(o, { style: e.hidden === true ? "hidden" : o.isoView?.style === "hidden" ? "edges" : o.isoView?.style }) : {};
+  return { ...iso, ...withViewOpt(o, key, { ...(e.hidden !== undefined && key !== "iso" ? { hidden: e.hidden === "auto" ? null : e.hidden } : {}), ...(e.tangent !== undefined ? { tangent: e.tangent === "full" ? null : e.tangent } : {}) }) };
+}
+/** totéž ve všech pohledech; `keys` = pohledy na listu */
+export function withEdgesAll(o: Partial<DrawingOptions>, keys: readonly string[], e: Parameters<typeof withEdges>[2]): Partial<DrawingOptions> {
+  let p: Partial<DrawingOptions> = {};
+  for (const k of keys) if (!k.startsWith("detail:")) p = { ...p, ...withEdges({ ...o, ...p }, k, e) };
+  return p;
+}
+const edgesText = (e: Parameters<typeof withEdges>[2]) => [
+  ...(e.hidden === undefined ? [] : [e.hidden === "auto" ? tr("skryté hrany jako list") : e.hidden ? tr("skryté hrany čárkovaně") : tr("bez skrytých hran")]),
+  ...(e.tangent === undefined ? [] : [e.tangent === "thin" ? tr("tečné hrany tence") : e.tangent === "off" ? tr("bez tečných hran") : tr("tečné hrany jako obrys")]),
+];
 export function withIso(o: Partial<DrawingOptions>, patch: Partial<IsoOpt>): Partial<DrawingOptions> {
   const n: IsoOpt = { ...(o.isoView ?? {}), ...patch };
   if (patch.dir && !patch.up) delete n.up;
@@ -40,6 +58,34 @@ export function withFlip(o: Partial<DrawingOptions>, key: string): Partial<Drawi
   if (key.startsWith("aux:")) return ((l) => (l ? { aux: l } : null))(tog(o.aux, key.slice(4)));
   return null;
 }
+/** druh přímého řezu: celý řez / vynesený / sklopený průřez – změna označení (B ↔ S1), nastavení starého pohledu se zahodí */
+export function withCutForm(o: DrawingOptions, label: string, form: CutSectionOpt["form"] | "cut"): { patch: Partial<DrawingOptions>; key: string } | null {
+  const c = o.cuts?.find((x) => x.label === label);
+  if (!c || c.pts.length !== 2 || c.kind !== "stepped") return null;
+  const f = form === "cut" ? undefined : form;
+  const rest = { ...o, cuts: o.cuts!.filter((x) => x !== c) };
+  const to = (c.form === "revolved") === (f === "revolved") ? label : f === "revolved" ? nextRevolvedLabel(rest) : nextViewLetter(rest);
+  const { form: _f, at: _at, ...base } = c;
+  void _f;
+  const n: CutSectionOpt = { ...base, label: to, ...(f ? { form: f } : {}), ...(f === "revolved" || !_at ? {} : { at: _at }) };
+  return { patch: { cuts: o.cuts!.map((x) => (x === c ? n : x)), ...(to !== label ? dropViewOpt(o, `cut:${label}`) : {}) }, key: `cut:${to}` };
+}
+/** posun svislé / vodorovné čáry řezu tažením: jen napříč a tak, aby zůstala na dílu (v = rozsah pohledu v mm modelu) */
+export function cutShiftInside(pts: Vec2[], v: { x0: number; y0: number; w: number; h: number }, [dx, dy]: Vec2): Vec2 {
+  const keep = (at: number, lo: number, len: number, d: number) => Math.min(lo + len - 0.1, Math.max(lo + 0.1, at + d)) - at;
+  if (Math.abs(pts[0][0] - pts[1][0]) < 1e-6) return [keep(pts[0][0], v.x0, v.w, dx), 0];
+  if (Math.abs(pts[0][1] - pts[1][1]) < 1e-6) return [0, keep(pts[0][1], v.y0, v.h, dy)];
+  return [dx, dy];
+}
+/** posune čáru řezu o [dx, dy] mm modelu v rovině pohledu (y dolů jako obraz) */
+export const withCutShift = (o: Partial<DrawingOptions>, label: string, [dx, dy]: Vec2): Partial<DrawingOptions> => ({ cuts: o.cuts?.map((c) => (c.label === label ? { ...c, pts: c.pts.map((q): Vec2 => [Math.round((q[0] + dx) * 1e4) / 1e4, Math.round((q[1] + dy) * 1e4) / 1e4]) } : c)) });
+/** nastavení pohledu, který z listu mizí (jinak by ho převzal další pohled se stejným písmenem) */
+export function dropViewOpt(o: Partial<DrawingOptions>, key: string): Partial<DrawingOptions> {
+  if (!o.viewOpts?.[key]) return {};
+  const { [key]: _x, ...rest } = o.viewOpts;
+  void _x;
+  return { viewOpts: Object.keys(rest).length ? rest : undefined };
+}
 const HV: ViewKey[] = ["front", "top", "left", "right", "back", "bottom"];
 /** pohled, který vznikne promítnutím z `from` (klíč), nebo null */
 export function projectFrom(o: Partial<DrawingOptions>, cam: { d: Vec3; x: Vec3 }, to: "l" | "r" | "t" | "b"): ViewKey | null {
@@ -48,7 +94,7 @@ export function projectFrom(o: Partial<DrawingOptions>, cam: { d: Vec3; x: Vec3 
 }
 
 const NAMES: Record<string, string> = { front: "Zepředu", top: "Shora", left: "Zleva", right: "Zprava", back: "Zezadu", bottom: "Zdola", iso: "ISO", section: "Řez A–A" };
-export const viewTitle = (k: string) => (NAMES[k] ? tr(NAMES[k]) : k.startsWith("aux:") ? tr("Pohled {0}", k.slice(4)) : k.startsWith("cut:") ? tr("Řez {0}–{0}", k.slice(4)) : k);
+export const viewTitle = (k: string) => (NAMES[k] ? tr(NAMES[k]) : k.startsWith("aux:") ? tr("Pohled {0}", k.slice(4)) : /^cut:S\d/.test(k) ? tr("Sklopený průřez {0}", k.slice(4)) : k.startsWith("cut:") ? tr("Řez {0}–{0}", k.slice(4)) : k);
 
 type Ctx = { sheet: () => DrawingDoc; put: (s: DrawingDoc) => void; compute: () => Promise<DrawingResult> };
 export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: string[]; changed: boolean; open: boolean }> {
@@ -66,6 +112,14 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
     set({ views: { ...views, [k]: true } });
     const chk = await ctx.compute();
     log.push(tr("✓ promítnutý pohled {0} (z pohledu {1}, metoda {2})", viewTitle(k), viewTitle(v.key), (o().projection ?? "E") === "E" ? 1 : 3), ...chk.warnings.filter((x) => !res.warnings.includes(x)).map((x) => `⚠ ${x}`));
+    return { log, changed: true, open: true };
+  }
+  if (cmd.op === "edges") {
+    const keys = res.views.map((v) => v.key);
+    if (o().views?.iso && !keys.includes("iso")) keys.push("iso");
+    set(withEdgesAll(o(), keys, cmd));
+    const chk = await ctx.compute();
+    log.push(tr("✓ všechny pohledy: {0}", edgesText(cmd).join(" · ")), ...chk.warnings.filter((x) => !res.warnings.includes(x)).map((x) => `⚠ ${x}`));
     return { log, changed: true, open: true };
   }
   const key = cmd.view;
@@ -92,6 +146,10 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
     if (!HV.includes(key as ViewKey)) throw new Error(tr("výřez jde u pohledů zepředu, shora, zleva, zprava, zezadu a zdola"));
     set(withViewOpt(o(), key, { crop: cmd.crop ? rect4(agentToView(cmd.crop[0]), agentToView(cmd.crop[1])) : null }));
     done.push(cmd.crop ? tr("částečný pohled – výřez") : tr("celý pohled"));
+  }
+  if (cmd.hidden !== undefined || cmd.tangent !== undefined) {
+    set(withEdges(o(), key, cmd));
+    done.push(...edgesText(cmd));
   }
   if (cmd.dir || cmd.up || cmd.rot !== undefined || cmd.style) {
     set(withIso(o(), { ...(cmd.dir ? { dir: cmd.dir } : {}), ...(cmd.up ? { up: cmd.up } : {}), ...(cmd.rot !== undefined ? { rot: cmd.rot } : {}), ...(cmd.style ? { style: cmd.style } : {}) }));
@@ -120,6 +178,8 @@ export function viewSetLines(o: Partial<DrawingOptions>, n: (x: number) => strin
     if (v.scale) p.push(`${t("měřítko", "scale", "massstab")} ${scale(v.scale)}`);
     if (v.move) p.push(`${t("posun", "move", "versatz")} ${n(v.move[0])} ${n(-v.move[1])}`);
     if (v.crop) p.push(`${t("výřez", "crop", "ausschnitt")} ${n(v.crop[0])} ${n(-v.crop[3])} ${n(v.crop[2])} ${n(-v.crop[1])}`);
+    if (v.hidden !== undefined) p.push(`${t("skryté", "hidden", "verdeckt")} ${v.hidden ? t("ano", "yes", "ja") : t("ne", "no", "nein")}`);
+    if (v.tangent) p.push(`${t("tečné", "tangent", "tangenten")} ${v.tangent === "thin" ? t("tence", "thin", "dünn") : t("ne", "no", "nein")}`);
     if (p.length) add(k, p.join(" "));
   }
   const i = o.isoView;

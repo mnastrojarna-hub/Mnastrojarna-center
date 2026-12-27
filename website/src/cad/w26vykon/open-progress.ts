@@ -17,7 +17,7 @@ export function onOpenProgress(fn: (p: OpenProgress | null) => void): () => void
 }
 export type OpenRun = {
   /** hotovo `done` z `total` dílů; `name` = díl, který se právě počítá */
-  step(done: number, name?: string): void;
+  step(done: number, name?: string, total?: number): void;
   end(): void;
 };
 /** Začne průběh; `cancel` zruší celou operaci (tlačítko Zrušit). Souběžně běží nejvýš jeden – novější ho nahradí. */
@@ -29,11 +29,11 @@ export function beginOpen(op: string, total: number, cancel?: () => void, type?:
   cur = me;
   emit();
   return {
-    step(done, name) {
+    step(done, name, total) {
       if (cur !== last) return;
       // čas od posledního pokroku se počítá od dokončeného dílu, ne od každé zprávy
       const moved = done !== last.index + 1;
-      cur = last = { ...last, index: done - 1, ...(name !== undefined ? { name } : {}), featureAt: moved ? Date.now() : last.featureAt };
+      cur = last = { ...last, index: done - 1, ...(name !== undefined ? { name } : {}), ...(total !== undefined ? { total } : {}), featureAt: moved ? Date.now() : last.featureAt };
       emit();
     },
     end() {

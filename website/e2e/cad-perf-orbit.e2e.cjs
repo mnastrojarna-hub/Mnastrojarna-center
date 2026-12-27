@@ -43,7 +43,7 @@ const initProbe = () => {
       if (!window.__seen.some((x) => x.text === m)) window.__seen.push({ at: Date.now(), text: m });
   };
   let timer = 0;
-  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 100); }).observe(document, { subtree: true, childList: true, characterData: true });
+  new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 100); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] });
 };
 /** dlouhé úlohy od času `from` (performance.now) */
 const longTasks = (p, from) => p.evaluate((f) => {

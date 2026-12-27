@@ -33,8 +33,7 @@ const linkValue = async (dlg, page, notEqual) => {
   // ── odesílatel ──
   const shareBtn = p.getByRole('button', { name: 'Sdílet odkazem', exact: true });
   ok(await shareBtn.isDisabled(), 'prázdný dokument: Sdílet je neaktivní');
-  await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await p.getByRole('button', { name: /Příruba DN50/ }).click(); await p.waitForTimeout(3000);
+  await p.waitForFunction(() => !!window.mncad); await p.evaluate(() => window.mncad.run('ukázka příruba')); await p.waitForTimeout(3000);
   ok(await shareBtn.isEnabled(), 'po načtení dílu je Sdílet aktivní');
   await shareBtn.click();
   const dlg = p.locator('div.fixed.z-\\[70\\]:not([role=status])');

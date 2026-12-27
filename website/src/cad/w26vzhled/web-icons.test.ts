@@ -35,10 +35,10 @@ describe("stránka pro AI asistenty", () => {
     }
     setLang("cs");
   });
-  it("jazyky mají stejné asistenty, kroky, příkazy a stav ověření; jen Claude Code je ověřený instalací", () => {
+  it("jazyky mají stejné asistenty, kroky, příkazy a stav ověření; instalací ověřené jsou Claude Code, Codex a Gemini CLI", () => {
     const shape = (l: (typeof LOCALES)[number]) => CAD_ASSISTANTS[l].assistants.map((a) => [a.id, a.tested, a.steps.map((s) => [s.cmd, s.download])]);
     expect(shape("en")).toEqual(shape("cs"));
     expect(shape("de")).toEqual(shape("cs"));
-    expect(CAD_ASSISTANTS.cs.assistants.filter((a) => a.tested === "install").map((a) => a.id)).toEqual(["claude-code"]);
+    expect(CAD_ASSISTANTS.cs.assistants.filter((a) => a.tested === "install").map((a) => a.id)).toEqual(["claude-code", "codex", "gemini"]);
   });
 });

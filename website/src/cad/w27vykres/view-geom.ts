@@ -12,7 +12,12 @@ export type ViewOpt = {
   move?: Vec2;
   /** částečný pohled (ISO 128-3): výřez v souřadnicích pohledu x0, y0, x1, y1 (y dolů) */
   crop?: [number, number, number, number];
+  /** skryté hrany v tomto pohledu (čárkovaně / nekreslit); bez hodnoty podle nastavení listu */
+  hidden?: boolean;
+  /** tečné hrany (přechody zaoblení): tenkou čarou (ISO 128-2, 01.1) / nekreslit; bez hodnoty jako obrys */
+  tangent?: TangentMode;
 };
+export type TangentMode = "thin" | "off";
 export type IsoStyle = "edges" | "hidden" | "shaded";
 /** natočení a vzhled ISO pohledu: směr k pozorovateli (a svislice u natočení z 3D okna), otočení na listu, styl */
 export type IsoOpt = { dir?: Vec3; up?: Vec3; rot?: number; style?: IsoStyle };

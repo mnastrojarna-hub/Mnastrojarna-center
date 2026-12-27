@@ -7,7 +7,7 @@
  * studie neplatí a nikdy se nevydává za platný).
  */
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
-import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
+import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { conflictCode, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
@@ -132,7 +132,7 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     if (!accepts(kinds, hit[0].kind)) throw new Error(tr("{0}{1} komponenty „{2}“ je {3} – vazba potřebuje {4}; {5}", what, spec.raw, compName, tr(KIND_TEXT[hit[0].kind]), kindsText(kinds), offer()));
     return hit[0];
   }
-  let list = ok;
+  let list = spec?.leaf ? ok.filter((r) => leafMatch(r.part, spec.leaf!)) : ok;
   if (spec) {
     const W = faceArgWords();
     let side: Vec3 | null = null;

@@ -15,6 +15,7 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { lookLayoutTag } from "./w27vykres/dim-look";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
 import { camOf, defaultDrawingOptions, holeTableViewOf, makeDrawing, proj, viewExtent, withAnnotations, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
@@ -27,6 +28,7 @@ import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { countOf, expectedDims } from "./dim-check";
 import { visibleBoxSpan } from "./dim-visible";
 import { featureNames } from "./dim-brep";
+import { slantCorners } from "./w27vykres/slant-dims";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
@@ -131,7 +133,7 @@ export function smartGenKey(doc: CadDoc, views: Pick<PlacedView, "key" | "px" | 
   const lay = views.map((v) => `${v.key}:${v.px.toFixed(2)}:${v.py.toFixed(2)}:${v.s}`).join("|");
   // w15: kóty na tisíciny, funkční rozměry a kótování děr (jiné volby = přegenerovat)
   const w15 = `#w15r2${opts.functional?.length ? `#f${opts.functional.join(";")}` : ""}${opts.holes && opts.holes !== "auto" ? `#h${opts.holes}` : ""}`;
-  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
+  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}${lookLayoutTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
 }
 
 /** Bod skici (u; v) ve 3D (stejně jako replicad makePlane: XY → (u; v; d), XZ → (u; −d; v), YZ → (d; u; v)). */
@@ -414,7 +416,7 @@ function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
 function call(c: Ctx, req: CallReq, what: string, quiet = false): boolean {
-  const m = `C:${req.lines.join("|")}`;
+  const m = `C:${req.lines.join("|")}${req.opp ? `@${req.view}` : ""}`;
   if (c.seen.has(m)) return true;
   if (c.lay.placeCall(req)) {
     c.seen.add(m);
@@ -492,6 +494,15 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   // prvky z vysunutých skic (kapsy, výstupky, drážky): rozměry, poloha, hloubka
   if (!turned) extrudeDims(c);
   if (!turned) boxDims(c);
+  // doplňky výkresu, bod 2: kde šikmá plocha začíná – v řadě s ostatními kótami; její úhel doplní w27vykres/slant-dims.ts
+  if (!turned)
+    for (const s of slantCorners(g, doc, views)) for (const axis of [0, 1] as const) {
+      const v = views.find((x) => x.key === s.view)!;
+      const e = partExt(c, v);
+      // na stranu, kde rohy leží – vynášecí čáry pak nevedou přes celý díl
+      const far = s.pts[axis].every((q) => (axis === 0 ? q[1] < (e.y0 + e.y1) / 2 : q[0] > (e.x0 + e.x1) / 2));
+      if (s.pts[axis].length) positionDims(c, v, s.pts[axis], null, null, [axis !== 0, axis !== 1], far);
+    }
   // souřadnicové kóty poloh (desky s mnoha dírami) v první řadě u obrysu
   flushOrd(c);
   // polohy a rozměry prvků najednou – kratší blíž obrysu, delší vně (vynášecí čáry se nekříží s kótovacími)
@@ -1043,7 +1054,7 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
   return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
 }
 type HoleInst = { line: GAxis; head: number };
-type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number };
+type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[] };
 
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
   const g = c.g;
@@ -1060,9 +1071,19 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     let cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-4 && !claimed.has(x));
     const exp = featureInstances(c.doc, f);
     const lines: GAxis[] = [];
+    // vlna 27 (UK27-02): slepé díry proti sobě na společné ose (M8 z obou čel) – každá skupina si bere válec nejbližší svému
+    // bodu a jen úseky do své hloubky; dřív první skupina zabrala i protější a druhá se hlásila „díra v geometrii nenalezena“
+    const gap = (x: GCyl, p: Vec3) => {
+      const q = onAxis(x, p);
+      return q.rad < Math.max(tol, 0.01) ? Math.max(0, Math.min(x.t0, x.t1) - q.t, q.t - Math.max(x.t0, x.t1)) : Infinity;
+    };
+    const mine = new Set<GCyl>();
     for (const p of exp) {
-      const hit = cands.find((x) => onAxis(x, p).rad < Math.max(tol, 0.01));
-      if (hit && !lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      const on = cands.map((x) => ({ x, d: gap(x, p) })).filter((h) => h.d < Infinity).sort((a, b) => a.d - b.d);
+      if (!on.length) continue;
+      const hit = on[0].x;
+      if (!lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
+      for (const h of on) if (!(f.depth > 0) || h.d <= on[0].d + f.depth + 1e-3) mine.add(h.x);
     }
     // rozvinutý plech (prvek Rozvinout až za dírou): díra z příruby leží v rovině plechu jinde a jiným směrem než v zadání
     const flat = lines.length ? null : unfoldNormal(c.doc, f);
@@ -1071,7 +1092,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, flat)) - 1) < 1e-4 && !claimed.has(x));
       for (const x of cands) if (!lines.some((l) => sameAxis(l, x, tol))) lines.push({ dir: x.dir, p: x.p });
     }
-    for (const x of cands) if (lines.some((l) => sameAxis(l, x, tol))) claimed.add(x);
+    for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
       c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
@@ -1085,7 +1106,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}`;
     const e = groups.get(key);
     const inst = lines.map((l) => ({ line: l, head }));
-    if (e) e.inst.push(...inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol))));
+    if (e) {
+      const fresh = inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol)));
+      // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
+      if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
+      e.inst.push(...fresh);
+    }
     else groups.set(key, { lines: base, f, inst, dir, head });
     out.push(...lines);
   }
@@ -1198,6 +1224,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const tag = peers.length > 1 && peers.includes(grp) ? String.fromCharCode(65 + Math.min(25, peers.indexOf(grp))) : undefined;
     if (tag) callLines[0] += ` (${tag})`;
     callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag ? { tag } : {}) }, callLines[0]);
+    for (const o of grp.opp ?? []) {
+      const ov = fvs.find((v) => v.key !== fv!.key && o.inst.some((h) => visibleArc(v, P(v, h.line.p), h.head) || visibleArc(v, P(v, h.line.p), holeR(o.f))));
+      if (!ov) continue;
+      const or = o.inst.map((h) => ({ c: P(ov, h.line.p), r: Math.max(h.head, major) }));
+      callQ(c, { key: `hole:${o.f.id}`, view: ov.key, tip: or[0].c, lines: grp.lines.map((l, i) => (i === 0 && or.length > 1 ? `${or.length}× ${l}` : l)), rings: or, opp: true }, callLines[0]);
+    }
   }
 }
 
@@ -1309,7 +1341,7 @@ type Axial = { axis: 0 | 1; faces: { at: number; r: number }[] };
  * jinak od základní hrany (levá / spodní hrana obrysu) od základny nebo řetězově. `center` = střed rotačního dílu (datum
  * radiálně); `axial` = podél osy rotačního dílu se poloha kótuje od bližšího čela.
  */
-function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null, skip: readonly boolean[] = []) {
+function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null, skip: readonly boolean[] = [], /** kóty nahoře / vpravo od obrysu (body leží u horní / pravé hrany) */ far?: boolean) {
   if (!pts.length) return;
   // desky s mnoha dírami (B12): souřadnicové kóty od základny (umístí flushOrd), nebo polohy v tabulce děr
   if (!center && !axial && c.tableViews.has(v.key)) return;
@@ -1327,9 +1359,10 @@ function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Ax
     const lo = axis === 0 ? vx0 : vy1; // základní hrana: levá / spodní (y dolů → největší y)
     const mid = center ? center[axis] : axis === 0 ? (vx0 + vx1) / 2 : (vy0 + vy1) / 2;
     const vals = uniq(pts.map((p) => p[axis])).sort((a, b) => (axis === 0 ? a - b : b - a));
-    const sideList: Side[] = axis === 0 ? ["bottom", "top"] : ["left", "right"];
+    const sideList: Side[] = axis === 0 ? (far ? ["top", "bottom"] : ["bottom", "top"]) : far ? ["right", "left"] : ["left", "right"];
     const ptAt = (val: number) => pts.find((p) => Math.abs(p[axis] - val) < 1e-3)!;
-    const symmetric = vals.every((x) => vals.some((y) => Math.abs(x + y - 2 * mid) < 1e-3));
+    // roh šikmé plochy přesně v půli dílu není souměrnost – potřebuje kótu (díra v půli je na ose)
+    const symmetric = !(far !== undefined && vals.every((x) => Math.abs(x - mid) < 1e-3)) && vals.every((x) => vals.some((y) => Math.abs(x + y - 2 * mid) < 1e-3));
     const what = tr("poloha díry");
     if (center && axial?.axis === axis) {
       // od čela bližšího dírám: první od čela, další řetězově (nebo od čela); stejné rozteče jednou kótou „n× rozteč“

@@ -1,5 +1,6 @@
 "use client";
 
+import { dimLookText } from "@/cad/w27vykres/dim-look";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
@@ -322,6 +323,27 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                     <div key={t.name} className="flex items-center justify-between gap-2 text-[12px]" data-settings-title-tpl={t.name}>
                       <span className="truncate">{templateText(t)}</span>
                       <button type="button" className="rounded border border-ink-700/15 px-1.5 text-[11px] hover:bg-steel-100" onClick={() => setDraft((d) => ({ ...d, titleTemplates: (d.titleTemplates ?? []).filter((x) => x.name !== t.name), ...(d.titleTemplateDefault === t.name ? { titleTemplateDefault: undefined } : {}) }))}>
+                        {tr("Smazat")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </Field>
+              {/* uložené styly kót (vlna 27): výchozí pro nové listy, smazat */}
+              <Field label={tr("Styl kót (písmo, šipky, desetinná místa)")} hint={tr("ukládá se z okna Vzhled kót ve výkresu nebo příkazem výkres styl kót uložit")}>
+                <div className="space-y-1" data-settings-dim-looks>
+                  <select value={draft.dimLookDefault ?? ""} onChange={(e) => set("dimLookDefault", e.target.value || undefined)} className={selectCls} aria-label={tr("Výchozí styl kót nových listů")} data-settings-dim-look-default>
+                    <option value="">{tr("podle norem")}</option>
+                    {(draft.dimLooks ?? []).map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  {(draft.dimLooks ?? []).map((t) => (
+                    <div key={t.name} className="flex items-center justify-between gap-2 text-[12px]" data-settings-dim-look={t.name}>
+                      <span className="truncate" title={dimLookText(t.look)}>{t.name}</span>
+                      <button type="button" className="rounded border border-ink-700/15 px-1.5 text-[11px] hover:bg-steel-100" onClick={() => setDraft((d) => ({ ...d, dimLooks: (d.dimLooks ?? []).filter((x) => x.name !== t.name), ...(d.dimLookDefault === t.name ? { dimLookDefault: undefined } : {}) }))}>
                         {tr("Smazat")}
                       </button>
                     </div>

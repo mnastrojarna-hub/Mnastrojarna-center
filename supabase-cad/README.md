@@ -98,3 +98,7 @@ Páteční úloha vidí opakování přes `cad_agent_report_repeats_token` (čte
 přes `psql` volá `cad_agent_report_repeats` (role `cad_agent_report_reader`). Regresní zkouška: [test kvót](tests/test_cad_agent_report_quota.sql) (po všech třech
 migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s mnoha adresami dál může vyčerpat společnou mez
 5 000 – proti tomu by pomohla až captcha nebo podpis klienta (mimo tento krok).
+
+## Vzdálený MCP server (vlna 27)
+
+Funkce `functions/mncad-mcp` běží bez databáze a bez tajných klíčů. Zapnutí krok za krokem: [MCP-NASAZENI.md](MCP-NASAZENI.md).
