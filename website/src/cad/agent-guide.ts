@@ -20,6 +20,10 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
 
+> **Bez instalace: vzdálený MCP server** \`https://www.mnastrojarna.cz/mcp\` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
+> \`start\`, \`hledat\`, \`navod\`, \`kontrola_zapisu\`, \`otevrit\`, \`stav\`, \`odkaz\`, \`nahlasit\`. Model nepočítá: skript zkontroluje
+> a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka a výsledek vrátí \`stav\`. Bez něj model není hotový ani ověřený.
+>
 > **První volba pro agenty: MCP server a MNCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server \`npx -y mncad mcp\` – nástroje \`start\` (zakázka začít), \`run\` (textové příkazy), \`stav\`,
 > \`export\` a \`nahlasit\`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P

@@ -77,6 +77,8 @@ import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
+import { ScriptLinkDialog } from "./w27mcp/script-link"; // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
@@ -410,6 +412,7 @@ export function CadApp() {
   /** dokument otevřený ze sdíleného odkazu (informační pruh nad pracovní plochou) */
   const [shared, setShared] = useState<{ tabId: string; from?: string; exp: number | null; /** štítek původu a id v úložišti (vlna 25, A10) */ origin?: string; storeId?: string; /** stav předání v odkazu (vlna 25 a15b, A21) */ handover?: SharedHandover | null } | null>(null);
   /** sdílený odkaz chráněný heslem – dotaz na heslo */
+  const [scriptLink, setScriptLink] = useState<ScriptLink | null>(null);
   const [sharePass, setSharePass] = useState<{ parsed: ParsedShare; value: string; error?: string; busy?: boolean } | null>(null);
   /** dialog „Otevřít sdílený dokument“ (zadání kódu): příchod přes …/s bez kódu, překlep v kódu, nabídka Soubor */
   const [shareAsk, setShareAsk] = useState<{ value: string; error?: string } | null>(null);
@@ -1008,6 +1011,10 @@ export function CadApp() {
   const openShareEntry = (entry: ShareEntry) => {
     if (!entry) return;
     if (entry.kind === "ask") return setShareAsk({ value: entry.value, error: entry.error });
+    if (entry.kind === "script") {
+      setStartOpen(false);
+      return setScriptLink(entry.link);
+    }
     if (entry.kind === "cloud") return void openCloud(entry.link).then((err) => err && setNotice({ title: tr("Sestavu z cloudu nelze otevřít"), body: err }));
     const { parsed } = entry;
     void openParsedShare(parsed, entry.hash).then((fail) => {
@@ -1031,6 +1038,12 @@ export function CadApp() {
     }
     const cloud = parseCloudLink(text);
     if (cloud) return openCloud(cloud);
+    const script = parseScriptLink(text);
+    if (script) {
+      setShareAsk(null);
+      openShareEntryRef.current({ kind: "script", link: script });
+      return null;
+    }
     const parsed = parseShareInput(text);
     if (!parsed) return shareCodeProblem(text);
     const fail = await openParsedShare(parsed, shareInputHash(text));
@@ -5983,6 +5996,7 @@ export function CadApp() {
         <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
+        {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
         {sharePass && (
           <Modal
             title={tr("Sdílený dokument je chráněný heslem")}

@@ -11,10 +11,11 @@
  */
 import { parseShareHash, shareCodeProblem, type ParsedShare } from "./share";
 import { parseCloudLink, type CloudLink } from "./w26cloud/cloud";
+import { parseScriptLink, scriptHash, type ScriptLink } from "./w27mcp/link"; // vlna 27: odkaz asistenta „otevřít a přepočítat“
 import { SHARE_ASK_PARAM, SHARE_STASH_KEY } from "./share-code";
 
 /** open = sdílený odkaz k otevření (`hash` = část za # ve tvaru pro odložení), ask = zeptat se na kód */
-export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | { kind: "cloud"; link: CloudLink; hash: string } | null;
+export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | { kind: "cloud"; link: CloudLink; hash: string } | { kind: "script"; link: ScriptLink } | null;
 
 /** odloží sdílený odkaz (část za #) pro tuto kartu – F5 ho otevře znovu */
 export function stashShare(hash: string) {
@@ -74,6 +75,13 @@ export function readShareEntry(initial: boolean): ShareEntry {
     clean();
     return { kind: "cloud", link: cloud, hash };
   }
+  // skript AI asistenta (#m=… / #k=…, vlna 27)
+  const script = parseScriptLink(hash);
+  if (script) {
+    stashShare(scriptHash(script));
+    clean();
+    return { kind: "script", link: script };
+  }
   const parsed = hash.length > 1 ? parseShareHash(hash) : null;
   if (parsed) {
     const form = stashForm(parsed, hash);
@@ -97,6 +105,8 @@ export function readShareEntry(initial: boolean): ShareEntry {
   const kept = stashed();
   const keptCloud = parseCloudLink(kept);
   if (keptCloud) return { kind: "cloud", link: keptCloud, hash: kept };
+  const keptScript = parseScriptLink(kept);
+  if (keptScript) return { kind: "script", link: keptScript };
   const old = parseShareHash(kept);
   return old ? { kind: "open", parsed: old, hash: kept } : null;
 }

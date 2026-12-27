@@ -89,3 +89,5 @@ cad-w27-tolerance2d W27_JEN=tel-nakresleny
 cad-w27-tolerance2d W27_JEN=tel-dxf,tel-dwg
 cad-w27-oznameni ONLY=pc
 cad-w27-oznameni ONLY=tel
+cad-w27-mcp ONLY=A,B
+cad-w27-mcp ONLY=C,D

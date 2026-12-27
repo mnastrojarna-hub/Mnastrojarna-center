@@ -178,6 +178,45 @@ describe.skipIf(!PHP_OK)("nouzový režim přes store.php (php -S)", () => {
   );
 
   it(
+    "platnost: only=1 ji neprodlouží, po vypršení čtení i zápis selže a úklid smaže soubory slotu i sdílení",
+    async () => {
+      const st = new PhpStore(srv.base);
+      const tok = "ab".repeat(32);
+      const live = path.join(srv.data, "live");
+      const metas = () => fs.readdirSync(live).filter((f) => f.endsWith(".slotm"));
+      const before = new Set(metas());
+      expect(await st.put("m-platnost0001", new Uint8Array([1]), tok, 10, { only: true })).toBe(false); // slot není
+      expect(await st.put("m-platnost0001", new Uint8Array([1]), tok, 10)).toBe(true);
+      const meta = path.join(live, metas().find((f) => !before.has(f))!);
+      const bin = meta.slice(0, -1);
+      const setExp = (exp: number) => fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, "utf8")), exp }));
+      const soon = Math.floor(Date.now() / 1000) + 3600;
+      setExp(soon);
+      expect(await st.put("m-platnost0001", new Uint8Array([2]), tok, 10, { only: true })).toBe(true);
+      expect(JSON.parse(fs.readFileSync(meta, "utf8")).exp).toBe(soon);
+      setExp(1000);
+      expect(await st.put("m-platnost0001", new Uint8Array([3]), tok, 10, { only: true })).toBe(false);
+      // sdílení na 10 dní vytvořené uživatelem
+      const up = await (await fetch(`${srv.base}?days=10&total=3`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: new Uint8Array([7, 8, 9]) })).json();
+      const sm = path.join(srv.data, `${up.id}.json`);
+      const j = JSON.parse(fs.readFileSync(sm, "utf8"));
+      expect(Math.round((j.exp - Date.now() / 1000) / 86400)).toBe(10);
+      fs.writeFileSync(sm, JSON.stringify({ ...j, exp: 1000 }));
+      // přerušený zápis bez záznamu o platnosti
+      const orphan = path.join(live, `${"0".repeat(40)}.slot`);
+      fs.writeFileSync(orphan, "x");
+      fs.utimesSync(orphan, 1000, 1000);
+      const share = path.join(srv.data, `${up.id}.bin`);
+      for (const f of [bin, meta, sm, share, orphan]) expect(fs.existsSync(f), f).toBe(true);
+      fs.utimesSync(path.join(srv.data, ".gc"), 1000, 1000); // od posledního úklidu uběhlo 10 minut
+      expect((await fetch(`${srv.base}?ping`)).ok).toBe(true);
+      for (const f of [bin, meta, sm, share, orphan]) expect(fs.existsSync(f), f).toBe(false);
+      expect((await fetch(`${srv.base}?id=${up.id}`)).status).toBe(410);
+    },
+    T,
+  );
+
+  it(
     "relace jen přes PHP: zakladatel + upravující + nahlížející – změny oběma směry, nahlížející nezapíše; zakladatel zavře kartu → pozdě příchozí se připojí obálkou a snímkem ze slotu",
     async () => {
       const store = new PhpStore(srv.base);

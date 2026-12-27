@@ -8,6 +8,12 @@
       "source": "./website/public/cad/agent-kit/claude",
       "description": "Modelování, výkresy a předání dílů v MNCADu (MCP server, pravidla, háky, /mncad-start a /mncad-predat)",
       "category": "design"
+    },
+    {
+      "name": "mncad-online",
+      "source": "./website/public/cad/agent-kit/online",
+      "description": "MNCAD bez instalace: vzdálený server zkontroluje skript a vydá odkaz, model spočítá prohlížeč",
+      "category": "design"
     }
   ]
 }

@@ -17,8 +17,8 @@
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: /cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 „Jinde:“ = příklady zvlášť.
 
@@ -68,6 +68,10 @@ Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost z
 - **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.
 - **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
 
+> **Bez instalace: vzdálený MCP server** `https://www.mnastrojarna.cz/mcp` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
+> `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
+> a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka a výsledek vrátí `stav`. Bez něj model není hotový ani ověřený.
+>
 > **První volba pro agenty: MCP server a MNCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server `npx -y mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,
 > `export` a `nahlasit`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P

@@ -125,6 +125,7 @@ export function readmeMd(version) {
     "## AI agents (first choice)",
     "",
     `- **Install into an assistant** (Claude Code, Claude Desktop, Codex, Gemini CLI) – step-by-step page with commands, the current version and what has been tested: ${SITE}/en/cad/assistants (CS ${SITE}/cad/asistenti, DE ${SITE}/de/cad/assistenten).`,
+    `- **Remote MCP server, nothing to install:** \`${SITE}/mcp\` (Streamable HTTP, no sign-in) for Claude, ChatGPT, Codex and Gemini CLI. It does not compute the model: it checks the script and issues a link, MNCAD computes in the user's browser and the tool \`stav\` returns the result. Running now? ${SITE}/mcp?stav`,
     "- **MCP server:** `npx -y mncad mcp` – tools `start` (job start: binding rules + mandatory guide chapters), `run` (MNCAD text commands), `stav` (job status), `export` (STEP/PDF/DXF/.mncad), `nahlasit` (report). The rules are sent as MCP `instructions` and every tool answer ends with the state header J / P and the `MNCAD-RULES` fingerprint.",
     "- **Minimal MCP config** (Claude Desktop / Claude Code `.mcp.json`, Cursor, Codex and other MCP hosts):",
     "",

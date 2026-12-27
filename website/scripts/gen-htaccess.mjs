@@ -45,6 +45,10 @@ AddDefaultCharset utf-8
 <FilesMatch "^(robots|llms|llms-full|humans|security)\\.txt$">
   ForceType text/plain
 </FilesMatch>
+# ověření domény pro katalog ChatGPT (public/.well-known/openai-apps-challenge, soubor bez přípony)
+<Files "openai-apps-challenge">
+  ForceType text/plain
+</Files>
 <Files "opengraph-image">
   ForceType image/png
 </Files>
@@ -63,6 +67,11 @@ ErrorDocument 404 /404/index.html
 
   # Automatická aktualizace webu (PHP, out/nasazeni/index.php)
   RewriteRule ^nasazeni/ - [L]
+
+  # Vzdálený MCP server MNCADu: /mcp → předání do Supabase (PHP, out/mcp-predani/index.php). Bez přesměrování – klienti
+  # posílají POST a přesměrování by ho ztratilo.
+  RewriteRule ^mcp/?$ /mcp-predani/index.php [L]
+  RewriteRule ^mcp-predani/ - [L]
 
   # Úložiště sdílených odkazů CADu (PHP, out/cad/share/index.php) – nikdy nepřepisovat ani nepřesměrovávat
   RewriteRule ^cad/share/ - [L]
@@ -139,6 +148,24 @@ if (existsSync("out/cad/cli")) {
   );
   console.log("[htaccess] out/cad/cli/.htaccess zapsán (MIME .mjs/.tgz, bez mezipaměti latest.json a README.txt)");
 } else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mncad se nepublikuje (npm run cad:cli)");
+
+// Vzdálený MCP server MNCADu: předání (mcp-predani/index.php) a svazek funkce (cad/mcp, vkládá se odkazem do Supabase)
+if (existsSync("out/mcp-predani/index.php")) {
+  for (const f of [".htaccess", ".user.ini"]) if (!existsSync(`out/mcp-predani/${f}`)) copyFileSync(`public/mcp-predani/${f}`, `out/mcp-predani/${f}`);
+  console.log("[htaccess] out/mcp-predani/ – vzdálený MCP server; po nahrání ověřte https://www.mnastrojarna.cz/mcp?stav");
+} else console.warn("[htaccess] POZOR: out/mcp-predani chybí – adresa /mcp nebude fungovat");
+if (existsSync("out/cad/mcp")) {
+  writeFileSync(
+    "out/cad/mcp/.htaccess",
+    `# Vygenerováno scripts/gen-htaccess.mjs — svazek vzdáleného MCP serveru
+AddType application/javascript .mjs
+AddType text/plain .txt
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+</IfModule>
+`,
+  );
+}
 
 // Automatická aktualizace webu (nasazeni/index.php): kořenové certifikáty pro ověření HTTPS GitHubu – PHP na hostingu
 // může mít vlastní sadu zastaralou nebo žádnou.

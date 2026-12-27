@@ -1539,6 +1539,8 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mncad-out → npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 
+Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MNCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
+
 Stejné jádro a stejné textové příkazy, které běží v prohlížeči, běží i v Node.js – bez prohlížeče, na serveru nebo v dávce. Skript pro konzoli prohlížeče (window.mncad.run) projde v příkazové řádce beze změny; příkazy, které jen mění zobrazení, se přeskočí s ℹ. Balík se publikuje spolu s webem na adrese /cad/cli/ ve složce pojmenované číslem verze (soubory mncad.mjs, replicad_single.wasm, písma, balíček .tgz pro npx a kontrolní součty SHA256SUMS); aktuální verzi a cesty uvádí /cad/cli/latest.json. Potřebuje Node.js 22 nebo novější.
 
 | Příkaz / volba | Význam |

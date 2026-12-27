@@ -13,7 +13,7 @@ Stav k 26. 12. 2026. Hotovo = kód i test v této větvi. Majitelem schválený 
 ## Co zbývá
 
 - **PL26-02:** podpis balíku (certifikát majitele), zkouška v Claude Desktop, žádost o zařazení do adresáře.
-- **PL26-08:** zkouška přímo v Codexu, Gemini CLI a Antigravity. Stránka je do té doby označuje „V aplikaci zatím nevyzkoušeno“. Po zkoušce stačí změnit `tested` v `cad-assistants.ts` a test.
+- **PL26-08:** instalace v Codexu 0.180 a Gemini CLI 0.74 ověřena 27. 12. (`cad-plugins-smoke.mjs`). Zbývá Antigravity a celý rozhovor s přihlášeným účtem.
 - **npm:** 26. 12. byla na npm verze `0.1.0-6d361579`, která `kit install` ještě nezná. Stránka proto dává příkaz s adresou balíku nasazeného na webu, ten byl ověřen spuštěním pro všechny asistenty.
 - Tahák `tahak.md` pro agenty zůstává čistý text do 5 kB, ikony v něm nejsou.
 - Hlavička firemního webu (mimo CAD) má místy kontrast 3,6 až 4,4; do této stopy nepatří.
