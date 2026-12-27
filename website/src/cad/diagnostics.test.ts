@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { browserOf, collectDiagnostics, explainRenderFailure, probeWebGL } from "./diagnostics";
+import { browserOf, collectDiagnostics, explainRenderFailure, isSoftwareGl, probeWebGL } from "./diagnostics";
 
 type Ctx = { getExtension: (n: string) => unknown; getParameter: (p: number) => unknown; VENDOR: number; RENDERER: number };
 /** falešný dokument s plátnem: `ctx` = co vrátí getContext (null = WebGL nedostupné) */
@@ -98,5 +98,12 @@ describe("text diagnostiky", () => {
     const t = collectDiagnostics();
     expect(t).toContain("WebGL: nedostupné – mimo prohlížeč");
     expect(t).toContain("Prohlížeč: –");
+  });
+});
+
+describe("kreslí WebGL procesor?", () => {
+  it("pozná SwiftShader, Mesa llvmpipe i náhradní ovladače Windows", () => {
+    for (const n of ["Google Inc. (Google) ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)", "Mesa llvmpipe (LLVM 15.0.7, 256 bits)", "Google Inc. (Microsoft) ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)", "ANGLE (Microsoft, WARP Direct3D11)"]) expect(isSoftwareGl(n)).toBe(true);
+    for (const n of ["ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)", "Apple GPU", "Adreno (TM) 640", "ANGLE (NVIDIA, NVIDIA GeForce GTX 660 Direct3D11)", "WebKit WebGL"]) expect(isSoftwareGl(n)).toBe(false);
   });
 });

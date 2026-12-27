@@ -56,6 +56,8 @@ const sorted = (a) => [...a].sort();
   // ═══════════════════════════════ 1. 2D výkres ═══════════════════════════════
   await p.keyboard.press('Escape');
   await p.evaluate(() => window.mncad.run('2d nový W20'));
+  // skript bez modelu smí po 40 čarách dál jen s udaným účelem (draft.manual-drawing)
+  await p.evaluate(() => window.mncad.run('2d účel jiné "zkouška výběru v husté mřížce"'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(800);
   // e1..e3 kružnice, e4 dlouhá úsečka pod nimi, e5..e64 hustá mřížka svislých úseček (rozteč 1 mm)

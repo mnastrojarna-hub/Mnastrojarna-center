@@ -65,6 +65,8 @@ const brakes = () => {
     const context = async () => {
       const ctx = await b.newContext({ viewport: view, hasTouch: phone, isMobile: phone, locale: 'cs-CZ' });
       await ctx.addInitScript(brakes);
+      // karta o pomalé grafice patří ke kreslení přes WebGL; bez karty jinak kreslí vlákna (cad-w27-bez-karty) a brzda by nic nezpomalila
+      await ctx.addInitScript(() => localStorage.setItem('mncad.cpu3d', 'off'));
       return ctx;
     };
     const page = async (ctx) => {
