@@ -5160,6 +5160,7 @@ export const EN: Record<string, string> = {
  "ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0.": "ℹ MNCAD sent an error report (version, code, command line, body counts) without secrets or contacts – no files or geometry. To turn off (only outside a job): issue off · settings reporting off · CLI --no-report or MNCAD_REPORT=0.",
  "i na druhé straně stěny": "also on the other side of the wall",
  "ℹ na listu se nic nepřekrývá": "ℹ nothing overlaps on the sheet",
+ "ℹ názorný pohled přesunut na volné místo": "ℹ pictorial view moved to a free place",
  "i neměnné kanály": "constant channels too",
  "ℹ nesoulad původu ({0}) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"": "ℹ origin mismatch ({0}) – automatic reporting is off, report it by hand: mncad report \"{0}\"",
  "ℹ nesoulad původu ({0}) je nahlášen jako podezření na obejití (odesláno {1}, ve frontě {2})": "ℹ the origin mismatch ({0}) is reported as a suspected bypass (sent {1}, queued {2})",

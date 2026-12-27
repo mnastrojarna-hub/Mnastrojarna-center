@@ -443,7 +443,9 @@ describe("recenze int2, nález 2: drawing.section-legacy v přísném režimu re
 });
 
 describe("recenze B4: výkres – mezistav bloku, list v normálním běhu, kódy nezávislé na jazyce", () => {
-  const T7 = 'nový díl A\nkvádr 20 20 10\nvýkres A4\nvýkres značka text "ODMASTIT A ZABALIT" v 240 20 výška 5';
+  const T7 = 'nový díl A\nkvádr 20 20 10\nvýkres A4\nvýkres značka text "ODMASTIT A ZABALIT" v 240 20 výška 5\nvýkres upravit a4 posun="20 -48"';
+  // vlna 27: text vložený na razítko si sám najde volné místo; trvající překryv vznikne až ručním posunem zpátky na razítko
+  const T7_AUTO = T7.slice(0, T7.lastIndexOf("\n"));
   // List kvádru bez úplných kót hlásí i kontrolu kót (vlna 22, bod 18 – ⚠ drawing.dims-incomplete); tyto případy zkoumají
   // překryv, proto přísný běh výjimkou `kromě drawing.dims-incomplete` a výpis kódů bez ní (její přítomnost se ověří zvlášť).
   const overlapCodes = (r: RunReport) => coded(r).filter((c) => c.includes("drawing.") && !c.includes("drawing.dims-incomplete"));
@@ -453,13 +455,14 @@ describe("recenze B4: výkres – mezistav bloku, list v normálním běhu, kód
     expect(fixed.stopped).toBeUndefined();
     expect(overlapCodes(fixed)).toEqual([]);
     // vlna 24 R8: list agenta s neúplnými kótami = ✗ (dřív ⚠)
-    expect(coded(fixed)).toContain("L6 error drawing.dims-incomplete");
+    expect(coded(fixed)).toContain("L7 error drawing.dims-incomplete");
+    expect(overlapCodes(await runReal(`${T7_AUTO}\nválec 2 2`))).toEqual([]);
     const normal = await runReal(`${T7}\nvýkres upravit a4 posun="-200 140"\nválec 2 2`);
     expect(overlapCodes(normal)).toEqual([]);
     const kept = await runReal(`${T7}\nválec 2 2`);
-    expect(overlapCodes(kept)).toEqual(["L4 warn drawing.overlap", "L4 warn drawing.overlap"]);
+    expect(overlapCodes(kept)).toEqual(["L5 warn drawing.overlap", "L5 warn drawing.overlap"]);
     const strict = await runReal(`přísně kromě drawing.dims-incomplete\n${T7}\nválec 2 2`);
-    expect(strict.stopped).toEqual({ line: 5, code: "drawing.overlap" });
+    expect(strict.stopped).toEqual({ line: 6, code: "drawing.overlap" });
   }, 240_000);
   it("nález 6: kód překryvu je stejný v cs / en / de", async () => {
     const out: string[][] = [];
@@ -474,7 +477,7 @@ describe("recenze B4: výkres – mezistav bloku, list v normálním běhu, kód
     }
     expect(out[1]).toEqual(out[0]);
     expect(out[2]).toEqual(out[0]);
-    expect(out[0]).toEqual(["L4 warn drawing.overlap", "L4 warn drawing.overlap"]);
+    expect(out[0]).toEqual(["L5 warn drawing.overlap", "L5 warn drawing.overlap"]);
   }, 240_000);
   it("nález 4: řez mimo těleso je ✗ i v normálním běhu bez exportu; `výkres stav` varování listu kóduje", async () => {
     const r = await runReal("nový díl A\nkvádr 20 20 10\nvýkres A4 řez XZ odsazení 500\nvýkres měřítko 1:1\nválec 2 2");

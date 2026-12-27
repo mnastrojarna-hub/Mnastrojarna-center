@@ -5160,6 +5160,7 @@ export const DE: Record<string, string> = {
  "ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0.": "ℹ MNCAD hat eine Fehlermeldung gesendet (Version, Code, Befehlszeile, Körperanzahl) ohne Geheimnisse und Kontakte – keine Dateien oder Geometrie. Abschalten (nur außerhalb eines Auftrags): melden aus · Einstellung Meldungen aus · CLI --no-report oder MNCAD_REPORT=0.",
  "i na druhé straně stěny": "auch auf der anderen Wandseite",
  "ℹ na listu se nic nepřekrývá": "ℹ auf dem Blatt überlappt nichts",
+ "ℹ názorný pohled přesunut na volné místo": "ℹ Bildansicht an freien Platz verschoben",
  "i neměnné kanály": "auch konstante Kanäle",
  "ℹ nesoulad původu ({0}) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"": "ℹ Herkunftsabweichung ({0}) – automatische Meldung ist aus, bitte von Hand melden: mncad report \"{0}\"",
  "ℹ nesoulad původu ({0}) je nahlášen jako podezření na obejití (odesláno {1}, ve frontě {2})": "ℹ die Herkunftsabweichung ({0}) ist als Verdacht auf Umgehung gemeldet (gesendet {1}, in der Warteschlange {2})",

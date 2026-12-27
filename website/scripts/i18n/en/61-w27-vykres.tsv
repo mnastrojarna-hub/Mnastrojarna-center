@@ -228,6 +228,7 @@ Vytržení 1 klikem	Break-out by 1 click
 Hotovo, na listu se nic nepřekrývá (přesunuto {0}).	Done, nothing overlaps on the sheet (moved {0}).
 ℹ na listu se nic nepřekrývá	ℹ nothing overlaps on the sheet
 ℹ značky přesunuty na volné místo: {0}	ℹ marks moved to a free place: {0}
+ℹ názorný pohled přesunut na volné místo	ℹ pictorial view moved to a free place
 kóta × jiný pohled	dimension × another view
 Místo bylo obsazené – značka stojí vedle. Tažením ji posunete.	The place was occupied – the mark stands beside it. Drag to move it.
 Na listu se nic nepřekrývá.	Nothing overlaps on the sheet.

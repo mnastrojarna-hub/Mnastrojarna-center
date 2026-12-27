@@ -27,7 +27,7 @@ import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
-import { freeMark, tidyMarks } from "./w27vykres/spread";
+import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
@@ -977,6 +977,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   };
   /** vlna 27: značky, které nový pohled, formát nebo měřítko zakryly, na volné místo (ručně posunuté zůstanou) */
   const spread = async (): Promise<boolean> => {
+    // náhled, který dřív umístil `výkres auto`, uhne novému pohledu nebo řezu (místa zadaná v příkazu zůstanou)
+    const o0 = sheetOptions(sheet());
+    if (o0.isoAt && shapeClashes(await computeSheet()).some((k) => k.includes("iso"))) {
+      put({ ...sheet(), options: { ...o0, isoAt: undefined } as unknown as Record<string, unknown> });
+      log.push(tr("ℹ názorný pohled přesunut na volné místo"));
+    }
     if (!sheet().annotations.some((a) => ["note", "roughness", "gdt", "datum"].includes(a.type))) return false;
     const res = await computeSheet();
     const r = tidyMarks(res, sheet().annotations);
