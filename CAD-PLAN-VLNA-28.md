@@ -114,3 +114,25 @@ zkouška na sobě a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív
   přehled tarifů. Smí se přihlásit k existujícímu placenému účtu, vysvětlit, proč funkce není dostupná, a odkázat na informační
   stránku. Popis pluginu nesmí uvádět ceny – před podáním prověřit „free“ a „without signing in“ v `agent-kit/online/plugin.json`.
 - CLI na npm počítá u uživatele a vydané verze nejde spolehlivě stáhnout: prodává se server, úložiště a účty, ne modelování v počítači.
+
+## Celý projekt: export a sdílení s výběrem (PR28, zadání majitele 27. 12. 2026)
+Projekt = vše, co k sobě v MNCADu patří: sestava, podsestavy, díly, jejich výkresy, 2D kresby (DXF/DWG) a hotová PDF.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| PR28-01 | Soupis projektu: strom sestava → podsestava → díl → výkres, sloupce Název, Typ, Změněno, řazení a hledání, zaškrtávání po jednom, po větvi i podle typu („všechny výkresy“) | stejný soupis v okně, v příkazu i v CLI | |
+| PR28-02 | Soubor → **Exportovat celý projekt…**: výběr formátu podle typu (STEP, STL, PDF, DXF, DWG, nativní, kusovník CSV), jeden ZIP se složkami a čitelnými názvy; neaktuální výkres se před exportem přepočítá, nebo se to řekne | sestava 400+ dílů bez pádu, průběh a Zrušit; po výpadku pokračuje | |
+| PR28-03 | **Sdílet projekt…**: stejné okno, celé nebo jen zaškrtnuté; příjemce vidí jen vybrané, přepíná mezi soubory, krátký odkaz + QR, živě i pevně | nevybraný díl se v odeslaných datech nenajde ani jménem | |
+| PR28-04 | Tentýž výběr textovým příkazem a přes MCP, PC i telefon, tři jazyky, návod | klikací zkouška obou cest | |
+
+Pozor u PR28-03: vybraný výkres nebo sestava může nést údaje nevybraného dílu (kusovník, pozice, vložená geometrie).
+Uživatel to musí před odesláním vidět a potvrdit. Pořadí: hned po opravách, před dokončením účtů; „Moje práce“ (TA28-10)
+použije stejný soupis.
+
+## Uzavření kódu (LI28-01, zjištěno 27. 12. 2026)
+- Repozitář je veřejný: čitelné zdrojové kódy, testy i plány. Balíček na npm obsahuje celý výpočetní program zmenšený do
+  jednoho souboru (bez názvů a komentářů), stejně jako každá stránka v prohlížeči. Licence balíčku dovoluje používat a šířit
+  beze změny, zakazuje úpravy, zpětný překlad a prodej.
+- Před prvním prodejem: soukromý repozitář, změna licence pro nové verze a rozhodnutí, zda má plný výpočet na npm zůstat zdarma.
+  Soukromý repozitář platí minuty GitHub Actions; napřed zmenšit bránu nebo ji pouštět na vlastním stroji.
+
