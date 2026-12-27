@@ -301,6 +301,8 @@ export type CadDoc = {
   draft?: DraftModel;
   /** zdrojový model 2D výkresu a jeho revize – upozornění „list je starší než model“ (N20-10) */
   draftSource?: DraftSource;
+  /** MG27-13: počet ručních kreslicích příkazů 2D výkresu zadaných textovou cestou (w27rucne/manual-draft.ts) */
+  draftHand?: { n: number };
   /** komponenty sestavy */
   components?: AsmComponent[];
   /** barvy jednotlivých ploch výsledného tělesa (index plochy → #rrggbb) */

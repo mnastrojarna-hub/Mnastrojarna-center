@@ -1010,6 +1010,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   switch (cmd.k) {
     case "set": {
       let summary = cmd.summary;
+      if (cmd.opts.overview && doc.kind !== "assembly") throw new Error(tr("přehledový list má jen sestava – výkres dílu musí být úplný"));
       if (cmd.opts.bomLevel) {
         // V26-11: úroveň platí pro všechny listy výkresu; ruční úpravy pozic patřily jiným číslům
         if (doc.kind !== "assembly") throw new Error(tr("kusovník po podsestavách – jen výkres sestavy"));
@@ -1076,6 +1077,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     case "auto": {
       // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
       const { autoSheet } = await import("./w26vykres/auto");
+      if (cmd.overview && doc.kind !== "assembly") throw new Error(tr("přehledový list má jen sestava – výkres dílu musí být úplný"));
+      if (cmd.overview) put({ ...sheet(), options: { ...sheet().options, overview: true } });
       if (doc.kind === "assembly") {
         // N22-08: platné listy dílů rovnou u sestavy (stejně jako výkres připojit díly)
         const a = await attachParts(doc, extras);

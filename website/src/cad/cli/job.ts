@@ -53,6 +53,7 @@ import type { Workspace } from "../engine/workspace";
 import { inputRevOf, type RunStamp } from "../engine/run-queue";
 import type { Formats, OutFormat, ShareView, StrictOpt } from "./args";
 import { CliFileSink, CliFileSource } from "./file-sink";
+import { editedOutputs } from "../w27rucne/edited-outputs";
 import { outScanOf } from "../w25hook2/out-ledger";
 import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
@@ -552,12 +553,16 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
   if (req.out.kind === "dir") host.pairs = pairStoreIn(req.out.dir); // vlna 26 (N22-03): hotové dvojice kolizí přežijí ukončený běh
+  if (req.out.kind === "dir") host.outModels = new CliFileSource([req.out.dir]); // MG27-13
   if (req.agentJob) host.agentJob = req.agentJob; // kolo 18 (obejit, OB18-05)
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
   // identita běhu (vlna 22, bod 12): id + revize vstupu (klíč dokumentu a revize modelu před během – relace / --resume)
   const run: RunStamp = { id: req.runId ?? "r1", inputRev: inputRevOf(ws.docKey(), ws.present()) };
   rb.run = run;
   post({ t: "run", id, run });
+  // MG27-13: výstup předchozího běhu upravený jiným nástrojem
+  const edited = req.out.kind === "dir" ? editedOutputs(req.out.dir) : [];
+  if (edited.length) rb.code("out.edited", { args: [edited.slice(0, 5).join(", ") + (edited.length > 5 ? " …" : "")] });
   if (req.resume) rb.code("session.history");
   let sentEntries = 0;
   let sentFiles = 0;

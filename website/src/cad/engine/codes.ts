@@ -242,6 +242,8 @@ export const CODES = [
   /** odsazení řezu ve starším zápisu (souřadnice na ose) vyloženo postaru – automatický výklad vstupu (přísný režim = ✗) */
   { code: "drawing.section-legacy", level: "warn", key: "starší zápis odsazení řezu vyložen postaru: {0}" },
   /** vlna 26 (Q26-05): tisk 2D dokumentu z prostoru modelu, který má uložené rozvržení – dřív obecné msg.warn bez obsahu v hlášení */
+  { code: "draft.manual-drawing", level: "error", key: "{0}" },
+  { code: "draft.manual-purpose", level: "warn", key: "{0}" },
   { code: "draft.outdated", level: "warn", key: "2D list je starší než model: {0}" },
   { code: "draft.plot-space-mismatch", level: "warn", key: "tisk z prostoru modelu neodpovídá uloženému rozvržení: {0}" },
   { code: "drawing.overlap", level: "warn", key: "překryv na listu {0}: {1}" },
@@ -260,6 +262,7 @@ export const CODES = [
   { code: "drawing.dia-concentric", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.asm-incomplete", level: "warn", key: "list {0}: {1}" },
   // R22a (vlna 24, kolo 4 – cad/drawing-sheetcheck.ts): díl s ozubením bez tabulky ozubení na listu; list agenta ✗ a export odmítnut
+  { code: "drawing.overview", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.gear-table-missing", level: "warn", key: "list {0}: {1}" },
   // střed oblouku neurčen (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): oříznutý / koncový oblouk bez značky středu nebo bez
   // polohy středu ve dvou osách; list agenta ✗ a export odmítnut, list člověka ⚠
@@ -374,6 +377,7 @@ export const CODES = [
   { code: "handover.qr-mismatch", level: "error", key: "QR na listu neodpovídá ověřenému odkazu zakázky – předání BLOKOVÁNO: {0}" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – výstupní složka (w25hook2/handover-scan.ts)
+  { code: "out.edited", level: "warn", key: "výstup MNCADu upravený jiným nástrojem: {0} – otisk nesouhlasí, kontroly a původ pro něj neplatí" },
   { code: "bypass.suspected", level: "warn", key: "BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití) – nahlášeno" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
