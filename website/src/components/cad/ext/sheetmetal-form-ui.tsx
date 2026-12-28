@@ -19,6 +19,7 @@ import { RefField } from "../ref-field";
 import type { Ref } from "@/cad/refs";
 import { registerIcon } from "./icons";
 import { registerExtUi, type ExtFormProps } from "./registry";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 // ---------- ikony ----------
 registerIcon("sheet-louvre", <><path d="M3 18h18" /><path d="M5 18c1-5 5-8 14-8" /><path d="M19 10v3" /></>);
@@ -36,7 +37,7 @@ const fmt = (n: number) => String(r2(n)).replace(".", ",");
 
 /** Rovina vybrané plochy (pro rozvin v UI bez jádra) – uloží se k prvku jako `faceGeom`. */
 async function faceGeomOf(index: number): Promise<{ origin: Vec3; normal: Vec3; face: number } | string> {
-  const info = await cad.face(index).catch(() => null);
+  const info = await cad.face(index).catch((bug0) => quiet(bug0, "sheetmetal-form-ui.info", null));
   if (!info) return tr("Plochu {0} se nepodařilo načíst.", index + 1);
   if (!info.planar) return tr("Tvářecí nástroj i křížový zlom se umisťují na rovinnou plochu plechu (plocha {0} není rovinná).", index + 1);
   return { origin: info.origin, normal: info.normal, face: index };
@@ -233,7 +234,8 @@ function CrossBreakForm({ f, doc, onChange }: ExtFormProps) {
 const pointsOf = (f: ExtF): number[][] => {
   try {
     return formPoints(f.data?.points);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal-form-ui.pointsOf");
     return [];
   }
 };

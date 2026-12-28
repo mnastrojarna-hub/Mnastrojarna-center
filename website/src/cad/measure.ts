@@ -9,6 +9,7 @@ import { compositionOf, solidsVolume } from "./check";
 import { tr } from "./i18n";
 import { entityInfo, measureEntities, vertexPositions, type EntRef, type ShapeSrc } from "./inspect";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -167,7 +168,8 @@ function cylGeom(face: r.Face): CylGeom | null {
     const w = sub(p, origin);
     const radial = sub(w, mul(dir, dot(w, dir)));
     return { radius: cyl.Radius(), origin, dir, vMin, vMax, span: Math.min(360, deg(uMax - uMin)), inner: dot(n, radial) < 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.cylGeom");
     return null;
   } finally {
     (ad as unknown as { delete(): void }).delete();
@@ -179,7 +181,8 @@ function coneAngleOf(face: r.Face): number | undefined {
   try {
     const c = ad.Cone() as unknown as { SemiAngle(): number };
     return deg(Math.abs(c.SemiAngle()) * 2);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.coneAngleOf");
     return undefined;
   } finally {
     (ad as unknown as { delete(): void }).delete();
@@ -218,7 +221,8 @@ export function measureEnt(shape: Shape, ref: EntRef, label: string): MeasureEnt
         const ad = new (oc().BRepAdaptor_Surface)(face.wrapped, false);
         e.center = qv(pnt((ad.Sphere() as unknown as { Location(): never }).Location()));
         (ad as unknown as { delete(): void }).delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "measure.measureEnt");
         /* střed koule nelze určit */
       }
     }
@@ -229,7 +233,8 @@ export function measureEnt(shape: Shape, ref: EntRef, label: string): MeasureEnt
   try {
     e.start = qv(vt(edge.startPoint));
     e.end = qv(vt(edge.endPoint));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.measureEnt.2");
     /* bez koncových bodů */
   }
   if (info.dir) e.dir = qv(info.dir);

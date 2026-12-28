@@ -18,6 +18,7 @@ import { tr } from "../i18n";
 import { UsageError, type KitArgs } from "./args";
 import type { Io } from "./main";
 import { entryDir } from "./main";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** složka kitu: vedle svazku (npm), jinak public/cad/agent-kit nad svazkem (repozitář) */
 export function kitDir(entry: string): string | null {
@@ -53,7 +54,8 @@ function readJson(file: string): Record<string, unknown> | null {
   try {
     const v = JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
     if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit.readJson");
     /* níže */
   }
   throw new UsageError(tr("mncad kit: „{0}“ není platný objekt JSON – opravte ho, nebo ho přejmenujte a spusťte znovu", file));
@@ -112,7 +114,8 @@ function checkLines(target: KitArgs["target"], dir: string): string[] {
   const has = (f: string) => {
     try {
       return /\bmncad\b/.test(fs.readFileSync(path.join(dir, f), "utf8"));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "kit.has");
       return false;
     }
   };

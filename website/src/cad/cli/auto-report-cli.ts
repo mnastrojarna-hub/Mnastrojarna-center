@@ -17,6 +17,7 @@ import { jobReportLock } from "../w25jobfix/report-lock";
 import { withFileLock } from "../w25hlas16/file-lock";
 import { defaultLedgerFile, fileLedger } from "../w27hlaseni31/day-ledger"; // vlna 27: denní souhrn jednou za stroj
 import { mirrorQueue } from "../w25obejit18/report-vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
@@ -29,7 +30,8 @@ export function fileStore(dir: string, mirror?: { url: string | null }): AutoRep
         const st = fs.lstatSync(file);
         if (!st.isFile()) return null;
         return JSON.parse(fs.readFileSync(file, "utf8")) as AutoReportState;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "auto-report-cli.load");
         return null;
       }
     },

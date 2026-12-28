@@ -10,6 +10,7 @@ import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -194,7 +195,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
       } finally {
         chk.delete();
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "export.fail");
       /* nulový tvar – analyzátor ho nepřijme */
     }
     const parts = [
@@ -240,7 +242,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
     } finally {
       try {
         oc.FS.unlink(`/${file}`);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "export.writeStepRaw");
         /* soubor nevznikl */
       }
     }

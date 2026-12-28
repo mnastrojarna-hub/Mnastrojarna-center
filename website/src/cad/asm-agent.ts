@@ -122,6 +122,7 @@ import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** Seznam ploch jednoho dílu (souřadnice dílu) – jako seznam ploch v panelu vazby. */
 export type PartFaces = { faces: { face: number; info: PartFace; area?: number; box?: [Vec3, Vec3] }[]; truncated: boolean };
@@ -234,7 +235,7 @@ export async function faceInfo(env: AsmEnv, key: string, index: number): Promise
   const k = `${key}:${index}`;
   const hit = env.geo.get(k);
   if (hit) return hit;
-  const f = await env.mateFace(key, index).catch(() => null);
+  const f = await env.mateFace(key, index).catch((bug0) => quiet(bug0, "asm-agent.f", null));
   if (f) env.geo.set(k, f);
   return f;
 }
@@ -265,7 +266,7 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   for (let start = 0; start < n; start += 25) {
     const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
     const infos = await Promise.all(idx.map((i) => faceInfo(env, key, i)));
-    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch(() => false) : Promise.resolve(false))));
+    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
     infos.forEach((f, k) => {
       if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
     });
@@ -332,7 +333,7 @@ async function entInfo(env: AsmEnv, key: string, index: number, ent: "edge" | "v
   const k = entKey(key, { face: index, ent });
   const hit = env.geo.get(k);
   if (hit) return hit;
-  const f = env.mateEnt ? await env.mateEnt(key, index, ent).catch(() => null) : null;
+  const f = env.mateEnt ? await env.mateEnt(key, index, ent).catch((bug0) => quiet(bug0, "asm-agent.f.2", null)) : null;
   if (f) env.geo.set(k, f);
   return f;
 }

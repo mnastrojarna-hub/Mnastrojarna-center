@@ -103,7 +103,8 @@ import { annViewName } from "@/cad/drawing-marks";
 import { loadSettings } from "@/cad/settings";
 import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
-import { FieldSession, isTextField } from "@/cad/w25gui216/field-session"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
+import { FieldSession, isTextField } from "@/cad/w25gui216/field-session";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
 
 type Props = {
   doc: CadDoc;
@@ -262,7 +263,8 @@ function loadOpts(): DrawingOptions {
       // řez, otočení a další modely patří ke konkrétnímu modelu – nový výkres začíná bez nich
       return { ...defaultDrawingOptions, ...o, views: { ...defaultDrawingOptions.views, ...(o.views ?? {}) }, section: null, rotation: 0, models: [], dimensions: NEW_DRAWING_OPTIONS.dimensions, smartGen: undefined, smartOff: undefined, genEdit: undefined , ...sheetPrefs().options };
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing-workspace.loadOpts");
     /* nedostupné úložiště */
   }
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
@@ -314,7 +316,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     try {
       const v = localStorage.getItem("mn-cad-dwg-version") as DwgVersion | null;
       return v && DWG_VERSIONS.some((x) => x.id === v) ? v : "R2018";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-workspace.DrawingWorkspace");
       return "R2018";
     }
   });
@@ -700,7 +703,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   useEffect(() => {
     try {
       localStorage.setItem(OPTS_KEY, JSON.stringify(portableOptions(opts)));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-workspace.DrawingWorkspace.2");
       /* nedostupné úložiště */
     }
   }, [opts]);
@@ -941,7 +945,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const [allSheets, setAllSheets] = useState(() => {
     try {
       return localStorage.getItem("mn-cad-drawing-export-range") !== "active";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-workspace.DrawingWorkspace.3");
       return true;
     }
   });
@@ -1871,7 +1876,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                 setAllSheets(v);
                 try {
                   localStorage.setItem("mn-cad-drawing-export-range", v ? "all" : "active");
-                } catch {
+                } catch (bug0) {
+                  noteBug(bug0, "drawing-workspace.DrawingWorkspace.4");
                   /* nedostupné úložiště */
                 }
               }}
@@ -1901,7 +1907,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               setDwgVer(v);
               try {
                 localStorage.setItem("mn-cad-dwg-version", v);
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "drawing-workspace.DrawingWorkspace.5");
                 /* ignore */
               }
             }}

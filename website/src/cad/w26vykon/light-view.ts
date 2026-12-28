@@ -7,6 +7,7 @@
 import { groupKey } from "../asm-groups";
 import { isFastener } from "../w26vykres/uncut";
 import type { Leaf } from "../asm-flatten";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type LightView = { motion: boolean; ask: boolean; /** sestava, které patří skrytí */ doc: string; std: boolean; /** ponechaná komponenta nejvyšší úrovně */ focus: string | null };
 const KEY = "mn-cad-light-view-v1";
@@ -20,7 +21,8 @@ export function lightView(): LightView {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<LightView>;
     st = { ...OFF, motion: s.motion === true, ask: s.ask !== false };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "light-view.lightView");
     /* bez úložiště platí výchozí */
   }
   return st;
@@ -31,7 +33,8 @@ export function setLightView(p: Partial<LightView>): void {
   st = { ...lightView(), ...p };
   try {
     localStorage.setItem(KEY, JSON.stringify({ motion: st.motion, ask: st.ask }));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "light-view.setLightView");
     /* platí aspoň do zavření */
   }
   for (const f of subs) f();

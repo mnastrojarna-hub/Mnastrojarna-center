@@ -39,6 +39,7 @@ import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from
 import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -140,7 +141,8 @@ function looseCurves(body: Shape): r.Edge[] {
     if (!all.length) return [];
     const onFace = new Set(faces.flatMap((f) => f.edges.map((e) => e.hashCode)));
     return all.filter((e) => !onFace.has(e.hashCode));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "build.looseCurves");
     return [];
   }
 }
@@ -543,7 +545,8 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
   const inside = pts.filter((at) => {
     try {
       return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "build.inside");
       return false; // vzdálenost nejde změřit – bez upozornění, tvar díry se nemění
     }
   });
@@ -1460,7 +1463,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
                 const before = r.measureVolume(body.clone().intersect(t.tool.clone()) as Shape);
                 const after = r.measureVolume(next.clone().intersect(t.tool.clone()) as Shape);
                 if (after - before > Math.max(0.5, 0.01 * r.measureVolume(t.tool))) filled.push(ff.name);
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "build.buildShape");
                 /* průnik nešel spočítat – bez hlášky */
               }
             }
@@ -1502,7 +1506,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
               try {
                 const strict = applyMode(body, holeTools(f, ctxOf(), true), mode);
                 if (Math.abs(r.measureVolume(strict) - v0) <= 1e-9 * Math.max(1, Math.abs(v0))) next = strict; // ve směru vrtání není materiál → ⚠ „těleso nezměnil“
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "build.buildShape.2");
                 /* kontrolu nelze provést – platí výsledek s nástupem */
               }
             }
@@ -1647,7 +1652,8 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
     if (knownVolume === undefined)
       try {
         volume = r.measureVolume(b.shape);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "build.bodyInfos");
         /* otevřené těleso */
       }
     const info: BodyInfo = { name: b.name, active: i === 0, faceStart: fs, faceCount, edgeStart: es, edgeCount, volume };
@@ -1743,7 +1749,8 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     solids = comp.solids;
     free = comp.free;
     if (!big && faces.length <= FINAL_CHECK_FACES) valid = isValidShape(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "build.shapeResult");
     /* bez kontroly */
   }
   // 22c: objem (a z něj hmotnost) jen z objemových těles – otevřená plocha ani skořepina bez „Uzavřít do tělesa“ objem
@@ -1754,7 +1761,8 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   } else if (free && !big && !volumeFailed)
     try {
       volume = solidsVolume(body);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "build.shapeResult.2");
       /* zůstane objem celého tvaru */
     }
   return {

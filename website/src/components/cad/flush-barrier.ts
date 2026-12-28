@@ -18,6 +18,7 @@
  * nezapíše (ani pozdějším časovačem).
  */
 import { flushSync } from "react-dom";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /**
  * zapisovač rozepsané změny; `wrongDoc` = aktuální dokument není ten, do kterého změna patří; `discard` = změnu zahodit
@@ -65,7 +66,8 @@ export function discardPending(kind: FlushKind = "field", reason = "discard"): n
     try {
       f.flush({ wrongDoc: false, reason, discard: true });
       n++;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "flush-barrier.discardPending");
       /* zapisovač nesmí zastavit ostatní */
     }
   }
@@ -91,7 +93,8 @@ export function flushPending(reason = ""): number {
       try {
         f.flush({ wrongDoc: !!(f.owner && key && f.owner !== key), reason });
         n++;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "flush-barrier.run");
         /* jeden zapisovač nesmí zastavit ostatní */
       }
     }

@@ -23,6 +23,7 @@ import { exactCheck, solidsVolume } from "../check";
 import { splitCurve2ds } from "./step-pcurves";
 import { frameOf, sphereFrame, spherePcurve, type Curve3, type V3 } from "./step-poles";
 import { splitSurfaces } from "./step-surfaces";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Rec = { kind: string; body: string[]; refs: { o: string; to: Rec; l: string }[] };
 
@@ -146,7 +147,8 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, turn
   let text: string;
   try {
     text = o.BRepToolsWrapper.Write(shape.wrapped);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "step-seams.reseamSpheres");
     return null;
   }
   if (!/^4 /m.test(text)) return null; // bez koule nic
@@ -554,7 +556,8 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, turn
     for (const x of trash) {
       try {
         x.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-seams.reseamSpheres.2");
         /* už uvolněno */
       }
     }

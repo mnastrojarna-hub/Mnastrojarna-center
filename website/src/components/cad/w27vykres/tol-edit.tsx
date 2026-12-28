@@ -10,6 +10,7 @@ import { tr } from "@/cad/i18n";
 import { DEV_FORMS, devForm, devTol, devValue, dimTolImplausible, fmtDimTol, parseDimTol, signedDev, type DimTol, type Sign, type SignedDev } from "@/cad/w27znacky/tolerance";
 import { NumField } from "../w25gui18/num-field";
 import { Field, TextField, Tiles, type Tile } from "./fields";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Kind = "none" | "sym" | "dev" | "fit" | "limits";
 const kindOf = (t: DimTol | null): Kind => (t ? t.kind : "none");
@@ -85,7 +86,8 @@ export function TolEdit({ tol, nominal, hole, unit = "mm", kinds, onChange }: { 
   if (tol?.kind === "fit" && nominal > 0) {
     try {
       info = describeFit(nominal, tol.code);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "tol-edit.TolEdit");
       /* pole mimo tabulky: hlášku dá kontrola tolerance */
     }
   }

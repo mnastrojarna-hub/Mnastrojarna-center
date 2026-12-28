@@ -5,6 +5,7 @@
  */
 import { tr } from "./i18n";
 import type { CadDoc, Feature, Variable } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Tok = { t: "num"; v: number } | { t: "id"; v: string } | { t: "op"; v: string };
 
@@ -76,7 +77,8 @@ export function exprRefs(expr: string): string[] {
       refs.add(t.v);
     });
     return [...refs];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "params.exprRefs");
     return [];
   }
 }

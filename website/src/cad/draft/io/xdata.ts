@@ -26,6 +26,7 @@ import {
 } from "@node-projects/acad-ts";
 import { chunks, MNCAD_APP } from "./common";
 import type { XRec } from "./types";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 const hex = (u8: Uint8Array) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
 const unhex = (s: string) => Uint8Array.from((s.match(/../g) ?? []).map((x) => parseInt(x, 16)));
@@ -103,7 +104,8 @@ export function readXData(o: CadObject, skip: (app: string) => boolean = () => f
       if (strs.length > 1) {
         try {
           mncad.json = JSON.parse(strs.slice(1).join(""));
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "xdata.readXData");
           /* poškozená data – ignorovat */
         }
       }

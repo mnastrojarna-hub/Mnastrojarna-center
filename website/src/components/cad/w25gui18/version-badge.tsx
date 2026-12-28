@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { MNCAD_VERSION, npmLine, npmState, parseLatestVersion, parseNpmPackage, type NpmVersion, versionLines, versionState } from "@/cad/w25gui18/app-version";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type Deployed = { version: string | null; built?: string | null; error: string | null; done: boolean };
 let cache: Promise<Deployed> | null = null;
@@ -33,7 +34,7 @@ let npm: Promise<NpmVersion | null> | null = null;
 export function loadNpmVersion(): Promise<NpmVersion | null> {
   npm ??= fetch("https://registry.npmjs.org/mncad", { signal: AbortSignal.timeout(4000), credentials: "omit", referrerPolicy: "no-referrer" })
     .then(async (r) => (r.ok ? parseNpmPackage(await r.json()) : null))
-    .catch(() => null)
+    .catch((bug0) => quiet(bug0, "version-badge.loadNpmVersion", null))
     .then((v) => {
       if (!v) npm = null; // příště zkusit znovu
       return v;

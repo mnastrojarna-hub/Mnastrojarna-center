@@ -55,17 +55,18 @@ const clean = (s: string) => redactSecrets(s.replace(/„[^“”]*[“”]|"[^"
 const shape = (s: string) => clean(s).replace(/[-+]?\d+(?:[.,]\d+)?/g, "#");
 
 export function kernelIssue(f: KernelFail & { count?: number }, o: { source: CadIssueReport["source"]; version: string; path: string }): { key: string; report: CadIssueReport } {
-  const op = f.op.replace(/[^\w.-]/g, "").slice(0, 40);
+  const own = f.op.startsWith("js."); // chyba našeho kódu, ne odmítnutá operace jádra (quiet.ts)
+  const op = f.op.replace(/[^\w.-]/g, "").slice(0, 80);
   return {
     key: `${op}|${shape(f.text)}`,
     report: {
       kind: "friction",
       source: o.source,
       version: o.version,
-      operation: `kernel ${op} · path=${o.path}`,
-      expected: "the kernel operation succeeds, or its failure is shown to the user",
-      actual: `kernel.swallowed · ${clean(f.text).slice(0, 500) || "-"}${f.count && f.count > 1 ? ` · count=${f.count}` : ""}`,
-      code: "kernel.swallowed",
+      operation: `${own ? "code" : "kernel"} ${op} · path=${o.path}`,
+      expected: own ? "the program does not fail in its own code" : "the kernel operation succeeds, or its failure is shown to the user",
+      actual: `${own ? "code" : "kernel"}.swallowed · ${clean(f.text).slice(0, 500) || "-"}${f.count && f.count > 1 ? ` · count=${f.count}` : ""}`,
+      code: own ? "code.swallowed" : "kernel.swallowed",
     },
   };
 }

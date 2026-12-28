@@ -31,6 +31,7 @@ import { CodedError } from "./engine/codes";
 import { keyForShaft } from "./library/tables";
 import { hasQMark } from "./dim-source";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /* ───────────────────────── zadání tolerance příkazem (C8) ───────────────────────── */
 
@@ -463,7 +464,8 @@ function posFramedAnns(views: DrawingResult["views"], anns: readonly DrawingAnno
       let p: [number, number];
       try {
         p = dimAnchorDir(views, a).p;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing-tolrules.posFramedAnns");
         continue;
       }
       const d = Math.hypot(p[0] - L[0], p[1] - L[1]);

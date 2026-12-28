@@ -27,6 +27,7 @@ import { tr } from "./i18n";
 import { configureKernel, handleKernel, resetKernel, type KernelInit } from "./kernel-ops";
 import type { KernelInstance, KernelTransport, KernelTransportEvents } from "./kernel-client";
 import type { KernelMsg } from "./kernel-protocol";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** volby in-process transportu: načtení jádra (`locateFile`) a nová instance po pádu */
 export type InProcessOptions = KernelInit & {
@@ -94,7 +95,8 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
         start = Promise.allSettled([...running]).then(() => {
           try {
             resetKernel();
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-inprocess.spawn");
             /* zbytky staré instance – nová se načte i tak */
           }
         });

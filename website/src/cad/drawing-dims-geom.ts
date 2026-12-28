@@ -5,6 +5,7 @@
  */
 import * as r from "replicad";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type GAxis = { /** jednotkový směr (největší složka kladná) */ dir: Vec3; /** bod osy nejblíž počátku */ p: Vec3 };
 /** obálka bodů hran plochy (souřadnice modelu) – kde plocha leží; kontrola kót (cad/dim-brep.ts) podle ní páruje kótu s plochou */
@@ -71,7 +72,8 @@ function edgeInfo(f: r.Face): { pts: Vec3[]; circles: { c: Vec3; r: number; n: V
         const n: Vec3 = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
         if (cc) circles.push({ c: cc, r: len(sub(a, cc)), n: mul(n, 1 / (len(n) || 1)) });
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.edgeInfo");
       /* hrana bez geometrie */
     }
   }
@@ -125,7 +127,8 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     let info: { pts: Vec3[]; circles: { r: number }[] } = { pts: [], circles: [] };
     try {
       info = edgeInfo(f);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.other");
       /* hrany bez geometrie */
     }
     const box = boxOf(info.pts);
@@ -142,7 +145,8 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     let area = 0;
     try {
       area = r.measureArea(f);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.partGeomRaw");
       /* bez plochy */
     }
     let type = "";

@@ -8,6 +8,7 @@ import * as r from "replicad";
 import { tr } from "./i18n";
 import { solveDense } from "./spline-tangent";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -353,7 +354,8 @@ export function projectOnSurface(surf: OC, p: Vec3, b?: { u0: number; u1: number
     const uv = pr.LowerDistanceParameters();
     const q = xyz(pr.NearestPoint());
     return { u: uv.U, v: uv.V, d: pr.LowerDistance(), q };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-geom.projectOnSurface");
     return null;
   } finally {
     pr.delete();

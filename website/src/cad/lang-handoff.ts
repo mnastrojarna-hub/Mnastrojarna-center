@@ -1,3 +1,5 @@
+import { noteBug } from "./w28hlaseni/quiet";
+
 /**
  * QA3-B117 (vlna 24, kolo 2): přepnutí jazyka znovu načte aplikaci na jiné adrese (/en/cad/…). V režimu „Neukládat“
  * se dokumenty do úložiště prohlížeče nezapisují, takže by se po načtení ztratily. Otevřené záložky se proto těsně před
@@ -20,7 +22,8 @@ export function writeHandoff(store: Store | null, active: string, tabs: HandoffT
   } catch {
     try {
       store.removeItem(LANG_HANDOFF_KEY);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "lang-handoff.writeHandoff");
       /* nic */
     }
     return false;
@@ -34,7 +37,8 @@ export function takeHandoff(store: Store | null, now = Date.now()): LangHandoff 
   try {
     raw = store.getItem(LANG_HANDOFF_KEY);
     store.removeItem(LANG_HANDOFF_KEY);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "lang-handoff.takeHandoff");
     return null;
   }
   if (!raw) return null;
@@ -42,7 +46,8 @@ export function takeHandoff(store: Store | null, now = Date.now()): LangHandoff 
     const h = JSON.parse(raw) as LangHandoff;
     if (h?.v !== 1 || !Array.isArray(h.tabs) || !h.tabs.length || !(now - h.at < 120_000)) return null;
     return h;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "lang-handoff.takeHandoff.2");
     return null;
   }
 }

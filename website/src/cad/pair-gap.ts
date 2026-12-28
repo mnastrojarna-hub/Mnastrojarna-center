@@ -17,6 +17,7 @@ import * as r from "replicad";
 import { BIG_FACES } from "./mesh-budget";
 import { meshTolerance } from "./fastbool";
 import { buildPairMesh, meshGap, type DistHint, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type Oc = any;
@@ -200,7 +201,8 @@ function meshCopy(body: Shape, defl: number, info: Info): PairMesh | null {
     } finally {
       raw.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pair-gap.meshCopy");
     return null;
   } finally {
     copy?.delete();

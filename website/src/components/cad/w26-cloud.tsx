@@ -31,6 +31,7 @@ import { Btn, Modal } from "./ui";
 import { beginOp, isLive, ops, type OpHandle } from "@/cad/w27oznameni/ops";
 import { InfoBar } from "./w27oznameni/info-bars";
 import { StackSlot } from "./w27oznameni/slot";
+import { quiet as quietly } from "@/cad/w28hlaseni/quiet";
 
 const day = (t: number) => new Date(t).toLocaleDateString(cadLocale());
 const mb = (n: number) => (n / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -115,7 +116,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
         text = tr("Sestava je uložená v cloudu do {0} ({1} MB).", day(rec.exp), mb(rec.bytes));
         // novější podoba téže sestavy nahradí starší
         const old = cloudState().sets.find((x) => x.id === last.current.get(key)?.id && x.id !== rec!.id);
-        if (old) void removeSaved(old).catch(() => undefined);
+        if (old) void removeSaved(old).catch((bug0) => quietly(bug0, "w26-cloud.save", undefined));
         last.current.set(key, { id: rec.id, at: Date.now() });
       } catch (e) {
         last.current.set(key, { id: last.current.get(key)?.id ?? "", at: Date.now() });
@@ -156,7 +157,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
     let live = true;
     const t = setTimeout(() => {
-      void findSaved(partsOf(doc), MNCAD_VERSION).catch(() => null).then((f) => {
+      void findSaved(partsOf(doc), MNCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t", null)).then((f) => {
         if (!live || asked.current.has(docKey)) return;
         asked.current.add(docKey);
         if (!f) setCard((c) => c ?? { k: "ask", asked: true });
@@ -173,7 +174,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!big || !st.auto || !cloudConfig() || scriptOwnsBuild()) return;
     const wait = Math.max(AUTO_IDLE, AUTO_GAP - (Date.now() - (last.current.get(docKey)?.at ?? 0)));
     const t = setTimeout(() => {
-      void findSaved(partsOf(doc), MNCAD_VERSION).catch(() => null).then((f) => {
+      void findSaved(partsOf(doc), MNCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t.2", null)).then((f) => {
         if (!f && !ctl.current && cur.current.doc === doc) void save("cloud", true);
       });
     }, last.current.has(docKey) ? wait : AUTO_IDLE);
@@ -215,7 +216,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!asking || !ready) return;
     let live = true;
     const key = cur.current.docKey;
-    void diskRoom(partsOf(cur.current.doc), (k) => cur.current.resultOf(k)).then((room) => live && setDisk({ doc: key, room }), () => undefined);
+    void diskRoom(partsOf(cur.current.doc), (k) => cur.current.resultOf(k)).then((room) => live && setDisk({ doc: key, room }), (bug0) => quietly(bug0, "w26-cloud.CloudCard", undefined));
     return () => void (live = false);
   }, [asking, ready]);
 

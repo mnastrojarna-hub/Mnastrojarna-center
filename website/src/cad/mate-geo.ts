@@ -6,6 +6,7 @@ import { apply3, rotMatrix, transformPoint } from "./assembly";
 import { invPlacementMatrix, matrixToPlacement, mul4, type Leaf } from "./asm-flatten";
 import type { FaceGeo, GeoProvider, PartFace } from "./mates";
 import type { CadDoc, Mate, MateRef, Placement, Vec3 } from "./types";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** Operace jádra pro geometrii entit listového dílu (klíč = otisk dílu). */
 export type EntOps = {
@@ -34,7 +35,7 @@ export async function ensureMateRefs(mates: Mate[], leafKeyOf: (ref: MateRef) =>
       const key = leafKeyOf(ref);
       if (!key) continue;
       if (ref.face < 0 && ref.radius && ops.cylFace && !ref.ent) {
-        const idx = await ops.cylFace(key, ref.radius).catch(() => -1);
+        const idx = await ops.cylFace(key, ref.radius).catch((bug0) => quiet(bug0, "mate-geo.idx", -1));
         if (idx >= 0) ref.face = idx;
       }
       if (ref.face < 0) continue;
@@ -45,7 +46,8 @@ export async function ensureMateRefs(mates: Mate[], leafKeyOf: (ref: MateRef) =>
       try {
         const info = ref.ent ? await ops.ent?.(key, ref.face, ref.ent) : mesh && ops.ent ? await ops.ent(key, ref.face, "mesh") : await ops.face(key, ref.face);
         if (info) cache.set(k, info);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "mate-geo.ensureMateRefs");
         /* díl se ještě staví */
       }
     }

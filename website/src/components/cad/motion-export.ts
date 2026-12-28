@@ -20,6 +20,7 @@ import { checkWebm, muxWebm, readWebm, tagWebm, webpVp8, type WebmFrame } from "
 import { modelRev } from "@/cad/engine/result-key"; // revize modelu ve videu (vlna 22 kolo 7, bod 12)
 import { motionMediaDone } from "./run-host";
 import type { NeutralCam } from "./viewport";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ExportHost = {
   /** zobrazí polohu studie ve 3D okně (bez zápisu do historie) */
@@ -87,7 +88,8 @@ async function sha256Hex(data: Uint8Array): Promise<string | null> {
   try {
     const h = new Uint8Array(await crypto.subtle.digest("SHA-256", data as BufferSource));
     return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-export.sha256Hex");
     return null;
   }
 }
@@ -199,7 +201,7 @@ async function makeEncoder(kind: "webm" | "png", W: number, H: number, plan: Vid
   if (VE && VF) {
     for (const [codec, id, ek] of [["vp8", "V_VP8", "webcodecs-vp8"], ["vp09.00.10.08", "V_VP9", "webcodecs-vp9"]] as const) {
       const cfg = { codec, width: W, height: H, bitrate: Math.round(Math.min(12e6, Math.max(6e5, W * H * fps * 0.12))), framerate: fps };
-      const sup = await VE.isConfigSupported(cfg).catch(() => null);
+      const sup = await VE.isConfigSupported(cfg).catch((bug0) => quiet(bug0, "motion-export.sup", null));
       if (!sup?.supported) continue;
       const chunks: WebmFrame[] = [];
       let err: Error | null = null;

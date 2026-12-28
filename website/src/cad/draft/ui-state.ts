@@ -9,6 +9,7 @@
  */
 import type { SnapKind } from "./kinds";
 import { DEFAULT_SNAPS, SNAP_KINDS } from "./snap";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type DraftPrefs = {
   dark: boolean;
@@ -55,7 +56,8 @@ export function setDraftPrefs(p: Partial<DraftPrefs>): DraftPrefs {
   cur = n;
   try {
     if (typeof localStorage !== "undefined") localStorage.setItem(KEY, JSON.stringify(n));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ui-state.setDraftPrefs");
     /* soukromý režim – platí jen pro tuto relaci */
   }
   for (const f of subs) f();

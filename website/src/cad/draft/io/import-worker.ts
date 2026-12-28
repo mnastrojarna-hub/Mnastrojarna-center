@@ -4,9 +4,11 @@
  */
 import { setLang, type CadLang } from "../../i18n";
 import { draftFromFile } from "./files";
+import { sendBugsToPage } from "../../w28hlaseni/quiet";
 
 type Req = { name: string; bytes: Uint8Array; lang?: CadLang };
 
+sendBugsToPage();
 self.onmessage = (ev: MessageEvent<Req>) => {
   const { name, bytes, lang } = ev.data;
   if (lang) setLang(lang); // hlášky (varování, chyby) v jazyce rozhraní

@@ -12,7 +12,8 @@ import { ShareQr } from "./share-qr";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
-import { rememberQrTarget } from "@/cad/share-file-verify"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
+import { rememberQrTarget } from "@/cad/share-file-verify";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
 
@@ -38,7 +39,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   const [from, setFrom] = useState(() => {
     try {
       return localStorage.getItem(FROM_KEY) ?? "";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share-dialog.ShareDialog");
       return "";
     }
   });
@@ -155,7 +157,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
     used();
     try {
       await navigator.share({ title: tr("Mnástrojárna CAD – {0}", doc.name), text: msg });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share-dialog.native");
       /* zrušeno uživatelem */
     }
   };
@@ -243,7 +246,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
                   setFrom(e.target.value);
                   try {
                     localStorage.setItem(FROM_KEY, e.target.value);
-                  } catch {
+                  } catch (bug0) {
+                    noteBug(bug0, "share-dialog.ShareDialog.2");
                     /* ignore */
                   }
                 }}

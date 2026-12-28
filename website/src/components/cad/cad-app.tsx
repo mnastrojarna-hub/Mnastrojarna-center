@@ -256,7 +256,8 @@ import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
 import { componentFor, fitWhenShown, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
-import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
+import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -856,7 +857,8 @@ export function CadApp() {
       if (shared && id === shared.tabId) setShared(null);
       try {
         sessionStorage.removeItem("mn-cad-share");
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "cad-app.closeTab");
         /* ignore */
       }
     }
@@ -1394,7 +1396,7 @@ export function CadApp() {
 
   // ---------- načtení / autosave ----------
   useEffect(() => {
-    void cad.setLang(getLang()).catch(() => undefined); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
+    void cad.setLang(getLang()).catch((bug0) => quiet(bug0, "cad-app.CadApp", undefined)); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
     // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
     // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
     let offline = false;
@@ -1429,7 +1431,7 @@ export function CadApp() {
       const d = raw ? internBlobs(JSON.parse(raw) as CadDoc) : null;
       const present = d?.app === "mnastrojarna-cad" && Array.isArray(d.features) ? d : emptyDoc();
       // data importů (STEP, STL…) jsou v úložišti zvlášť (vault-blobs.ts) – doplnit je dřív, než se dokument postaví
-      const lost = new Set(await loadDocBlobs(present).catch(() => []));
+      const lost = new Set(await loadDocBlobs(present).catch((bug0) => quiet(bug0, "cad-app.lost", [])));
       setHist({ past: [], present, future: [] });
       // obnova záložek z minulé návštěvy (dokumenty jsou uložené v nedávných souborech)
       try {
@@ -1445,7 +1447,7 @@ export function CadApp() {
               const json = await readRecentDoc(t.docId);
               // prázdné záložky se neukládají – obnoví se jako prázdný díl / sestava se stejným názvem
               const pd = json ? internBlobs(JSON.parse(json) as CadDoc) : t.kind === "assembly" ? emptyAssembly(t.title) : t.kind === "draft" ? emptyDraftDoc(t.title) : emptyDoc(t.title);
-              for (const n of await loadDocBlobs(pd).catch(() => [])) lost.add(n);
+              for (const n of await loadDocBlobs(pd).catch((bug0) => quiet(bug0, "cad-app.restore.2", []))) lost.add(n);
               list.push({ ...t, hist: { past: [], present: pd, future: [] } });
             }
             void isActive;
@@ -1459,11 +1461,12 @@ export function CadApp() {
             if (act.kind === "drawing") setDrawingOpen(true);
           }
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "cad-app.restore");
         /* bez obnovy záložek */
       }
       if (lost.size) setNotice({ title: tr("Data importovaných souborů chybí"), body: lostImportsText([...lost]) });
-      setTimeout(() => void gcVaultBlobs().catch(() => 0), 8000); // úklid dat, na která už nic neodkazuje
+      setTimeout(() => void gcVaultBlobs().catch((bug0) => quiet(bug0, "cad-app.restore.3", 0)), 8000); // úklid dat, na která už nic neodkazuje
     };
     // sdílený odkaz (#KÓD / #q=… / #s=… / #r=…): část za # odložil skript stránky do sessionStorage a z adresy ji odstranil
     // (app/(cs)/cad/page.tsx) – dokument pod NDA nesmí zůstat v historii prohlížeče ani jít do měření návštěvnosti;
@@ -1489,7 +1492,8 @@ export function CadApp() {
       // (sdílený odkaz otevírá rovnou dokument – úvodní obrazovka by zakryla hlášení „Otevírám sdílený dokument…“ i dialog pro kód)
       if (loadSettings().startScreen && !sessionStorage.getItem("mn-cad-started") && !shareEntry) setStartOpen(true);
       sessionStorage.setItem("mn-cad-started", "1");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "cad-app.CadApp.2");
       /* ignore */
     }
     track("cad_open");
@@ -1533,7 +1537,7 @@ export function CadApp() {
         const env = asmEnvRef.current();
         const { res, run } = await trackedMotion(d, () => k.motionRun(d, env));
         // časový plán videa s uloženými volbami studie (vlna 22, bod 13 – cad/motion-video.ts)
-        const video = await import("@/cad/motion-video").then((m) => m.videoApi(res, d.motion)).catch(() => null);
+        const video = await import("@/cad/motion-video").then((m) => m.videoApi(res, d.motion)).catch((bug0) => quiet(bug0, "cad-app.video", null));
         // první SKUTEČNÁ kolize (šroub v závitu, dotyk ani pracovní kontakt ne) s popisem instance a místem; kroky s třídami dvojic
         const cr = await import("@/cad/clash-report");
         const steps = k.motionTable(d, res).map((row, i) => (res.steps[i]?.clashes ? { ...row, clashList: cr.apiStepClashes(d, res.steps[i]) } : row));
@@ -1559,7 +1563,8 @@ export function CadApp() {
           const hit = resolveTab(asmEnvRef.current().tabs!.list(), t);
           if (!hit.active) void asmEnvRef.current().tabs!.activate(hit.id);
           return true;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "cad-app.activateTab");
           return false;
         }
       },
@@ -1570,7 +1575,8 @@ export function CadApp() {
           if (!hit) return false;
           void asmEnvRef.current().tabs!.close(hit.id);
           return true;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "cad-app.closeTab.2");
           return false;
         }
       },
@@ -1672,7 +1678,8 @@ export function CadApp() {
           const limit = recentLimitOf(loadSettings().recentLimit);
           void pushRecent(entry, limit); // náhled doplní efekt níže, až se model postaví a vykreslí
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "cad-app.t");
         /* příliš velké / soukromý režim */
       }
     }, 600);
@@ -1694,7 +1701,7 @@ export function CadApp() {
         if (!snap) return void (tries++ < 20 && (t = setTimeout(take, 3000)));
         lastThumb.current = Date.now();
         const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
-        void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch(() => undefined);
+        void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch((bug0) => quiet(bug0, "cad-app.CadApp.3", undefined));
       },
       Math.max(1500, 10_000 - (Date.now() - lastThumb.current)),
     );
@@ -2431,7 +2438,7 @@ export function CadApp() {
     if (!mate || index < 0 || !isKinMode(mate.mode)) return;
     const leaf = leaves.find((l) => l.id === leafId);
     if (!leaf) return;
-    const info = await cad.mateEnt(leaf.key, index, ent).catch(() => null);
+    const info = await cad.mateEnt(leaf.key, index, ent).catch((bug0) => quiet(bug0, "cad-app.info", null));
     if (!info) return (reportGuiError("model.mate-edge"), flash(ent === "edge" ? tr("Hranu se nepodařilo načíst.") : tr("Vrchol se nepodařilo načíst.")));
     const r = kinPickFromModel(mate, leaf.topId, { compId: leaf.topId, leaf: leaf.id !== leaf.topId ? leaf.id : undefined, face: index, ent }, info);
     if (r.error) return flash(r.error);
@@ -2503,7 +2510,7 @@ export function CadApp() {
     // Q-U08 (vlna 24): stupňovitá díra – šroub podle průvrtu (ne podle kliknutého zahloubení), hlava v zahloubení, kontrola hlavy;
     // návrh (velikost, délka, zahloubení, problémy) se ukáže a vloží až po potvrzení
     const { leafHoleCyls } = await import("@/cad/asm-agent");
-    const cyls = await leafHoleCyls(d0, leaf.key, asmEnvRef.current()).catch(() => []);
+    const cyls = await leafHoleCyls(d0, leaf.key, asmEnvRef.current()).catch((bug0) => quiet(bug0, "cad-app.cyls", []));
     const plan = holePlan({ face, radius: info.radius, origin: info.origin, normal: info.normal, extent: info.extent }, cyls, point ? toLocal(poseOf(wp), point) : null, opts);
     const head = transformPoint(wp, plan.head);
     const bottom = transformPoint(wp, plan.bottom);
@@ -2938,7 +2945,7 @@ export function CadApp() {
     const leaf = leaves.find((l) => l.id === it.compId);
     if (!leaf) return;
     if (t.comp && leaf.topId !== t.comp) return flash(tr("Vyberte prvek komponenty „{0}“.", doc.components?.find((c) => c.id === t.comp)?.name ?? t.comp));
-    const info = await (it.kind === "face" ? cad.mateFace(leaf.key, it.index) : cad.mateEnt(leaf.key, it.index, it.kind)).catch(() => null);
+    const info = await (it.kind === "face" ? cad.mateFace(leaf.key, it.index) : cad.mateEnt(leaf.key, it.index, it.kind)).catch((bug0) => quiet(bug0, "cad-app.info.2", null));
     if (!info) return (reportGuiError("model.asm-pick"), flash(tr("Geometrii vybrané entity se nepodařilo načíst.")));
     const g = pickGeo(info, matrixToPlacement(leaf.matrix), { compId: leaf.topId, leaf: leaf.id, ent: it.kind, index: it.index, click: it.point, at: it.kind === "edge" ? it.at : undefined });
     const bad = pickProblem(t.want, g);
@@ -2972,7 +2979,8 @@ export function CadApp() {
         const rb = await cad.refRebase(docBefore(doc, active), base, it.kind === "face" ? it.point : undefined);
         if ("error" in rb) return flash(rb.error);
         ref = rb.ref;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "cad-app.deliverRef");
         /* bez převodu – jako dřív */
       }
     }
@@ -2980,7 +2988,8 @@ export function CadApp() {
       const info = await cad.refInfo(rollback ? buildDocView : doc, base);
       if (info.sig && !("sig" in ref && ref.sig) && (base.kind === "vertex" || base.kind === "edge" || base.kind === "face")) ref = { ...base, sig: info.sig };
       if (info.geo?.point) setLastPoint(info.geo.point);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "cad-app.deliverRef.2");
       /* bez otisku */
     }
     if (owner && (ref.kind === "face" || ref.kind === "edge")) ref = { ...ref, index: ref.index - owner.start, body: owner.name };
@@ -3403,7 +3412,7 @@ export function CadApp() {
             const p = datumFromSelection(type, sel);
             if (p) updateFeature(f.id, p as Partial<Feature>, false);
           })
-          .catch(() => {
+          .catch((bug0) => { noteBug(bug0, "cad-app.addFeature");
             /* bez předvolby – výchozí prvek */
           });
     }
@@ -3416,7 +3425,7 @@ export function CadApp() {
           const p = type === "hole" ? holeFromFace(info.geo) : threadFromFace(info.geo);
           if (p) updateFeature(f.id, p as Partial<Feature>, false);
         })
-        .catch(() => {
+        .catch((bug0) => { noteBug(bug0, "cad-app.addFeature.2");
           /* bez předvolby – jako dřív */
         });
     }
@@ -4324,7 +4333,7 @@ export function CadApp() {
       return;
     }
     let dead = false;
-    cad.datumGfx(doc).then((list) => !dead && setDatumGfx(list.map((x) => x.gfx)), () => undefined);
+    cad.datumGfx(doc).then((list) => !dead && setDatumGfx(list.map((x) => x.gfx)), (bug0) => quiet(bug0, "cad-app.CadApp.4", undefined));
     return () => {
       dead = true;
     };
@@ -6107,7 +6116,7 @@ export function CadApp() {
                 if (!json) return flash(tr("Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mncad."));
                 try {
                   const d = internBlobs(JSON.parse(json) as CadDoc);
-                  const lost = await loadDocBlobs(d).catch(() => []); // data importů z úložiště (vault-blobs.ts)
+                  const lost = await loadDocBlobs(d).catch((bug0) => quiet(bug0, "cad-app.lost.2", [])); // data importů z úložiště (vault-blobs.ts)
                   setStartOpen(false);
                   openDocInTab(d, { docId: r.id });
                   if (lost.length) setNotice({ title: tr("Data importovaných souborů chybí"), body: lostImportsText(lost) });

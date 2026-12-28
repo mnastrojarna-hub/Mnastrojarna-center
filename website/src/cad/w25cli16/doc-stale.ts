@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { staleName, type Manifest } from "../cli/out-revisions";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type StaleDocRename = { name: string; to: string; rev: string; newRev: string; doc: string; format: string };
 
@@ -29,7 +30,8 @@ export function supersedeOlderDocOutputs(root: string, man: Manifest, written: r
       try {
         if (!fs.lstatSync(path.join(root, name)).isFile()) continue;
         fs.renameSync(path.join(root, name), path.join(root, to));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "doc-stale.supersedeOlderDocOutputs");
         continue;
       }
       delete man[name];

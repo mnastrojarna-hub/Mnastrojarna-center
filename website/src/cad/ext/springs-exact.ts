@@ -21,6 +21,7 @@ import * as r from "replicad";
 import { exactCheck } from "../check";
 import { refinePcurves } from "../formats/step-pcurves";
 import type { Shape } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** odchylka, kterou čtečka STEP (nejméně 1e-7 mm z 23 bodů) pokryje i mezi body */
 export const SPRING_EDGE_DEV = 8e-8;
@@ -123,7 +124,8 @@ export function exactSpringEdges(solid: Shape): { shape: Shape; dev: number } {
       if (exactCheck(ref.shape).valid) return { shape: ref.shape as Shape, dev: maxEdgeDeviation(ref.shape) };
       ref.shape.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "springs-exact.exactSpringEdges");
     /* zpřesnění se nepovedlo – původní tvar s jeho odchylkou */
   }
   return { shape: solid, dev: maxEdgeDeviation(solid) };

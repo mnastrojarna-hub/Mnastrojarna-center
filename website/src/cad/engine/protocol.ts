@@ -45,6 +45,7 @@ import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
 import { groupAssumed } from "../w25hlaseni19/group-assumed";
 import { shortWithHeader } from "../w25cli16/header-budget";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
@@ -183,7 +184,8 @@ function dataKey(d: unknown): string | null {
   try {
     const s = JSON.stringify(d);
     return s === undefined ? null : `j${s}`;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "protocol.dataKey");
     return null;
   }
 }

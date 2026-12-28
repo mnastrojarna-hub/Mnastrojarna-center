@@ -1261,7 +1261,8 @@ function drawingPaths(d: Projected): string[] {
   if (Array.isArray(d)) return d;
   try {
     return (d.toSVGPaths() as unknown as (string | string[])[]).flat();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.drawingPaths");
     return [];
   }
 }
@@ -1277,7 +1278,8 @@ function pathsToGeometry(paths: string[], hidden: boolean): { lines: Vec2[][]; a
     }
     try {
       ents.push(...pathToEntities(path, hidden));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing.pathsToGeometry");
       /* rozpoznání hran nesmí výkres shodit – v pohledu jen nepůjde vybrat hranu / kružnici */
     }
   }
@@ -1306,7 +1308,8 @@ export function viewClip(shape: r.Shape3D, cam: Cam): ClipBox | null {
     // výstup projekce je zaokrouhlen na 5 desetinných míst; víc přesahovat nesmí (kóty celkových rozměrů se berou z obrazu)
     const tol = 1e-4 + 1e-5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
     return { x0: b.x0 - tol, y0: b.y0 - tol, x1: b.x1 + tol, y1: b.y1 + tol };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.viewClip");
     return null;
   }
 }
@@ -1599,7 +1602,8 @@ function cylConcave(f: r.Face, c: Vec3, a: Vec3): boolean | null {
     const n = V(f.normalAt(mid));
     const w = sub(mid, c);
     return dot(sub(w, mul(a, dot(w, a))), n) < 0;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.cylConcave");
     return null;
   }
 }
@@ -1619,12 +1623,14 @@ function circlesOfRaw(shape: r.Shape3D): Circle[] {
           onCyl.add(circleKey(c));
           if (concave === undefined) concave = cylConcave(f, c.c, c.a);
           if (concave) onHole.add(circleKey(c));
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "drawing.circlesOfRaw.2");
           /* bez geometrie */
         }
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.circlesOfRaw");
     /* plochy nedostupné */
   }
   let edges: r.Edge[] = [];
@@ -1637,7 +1643,8 @@ function circlesOfRaw(shape: r.Shape3D): Circle[] {
     try {
       const c = circleOf(e);
       if (c) out.push({ ...c, cyl: onCyl.has(circleKey(c)), hole: onHole.has(circleKey(c)) });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing.circlesOfRaw.3");
       /* hrana bez geometrie */
     }
   }
@@ -1676,7 +1683,8 @@ function fullCylindersRaw(shape: r.Shape3D): Cylinder[] {
   let faces: r.Face[] = [];
   try {
     faces = shape.faces;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.fullCylindersRaw");
     return [];
   }
   for (const f of faces) {
@@ -1703,7 +1711,8 @@ function fullCylindersRaw(shape: r.Shape3D): Cylinder[] {
       const list = groups.get(key) ?? [];
       list.push({ a, base, r: rad, tmin: Math.min(t0, t1), tmax: Math.max(t0, t1), ang: du, inner: cylConcave(f, c0, a) === true });
       groups.set(key, list);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing.fullCylindersRaw.2");
       /* plocha bez geometrie */
     }
   }
@@ -1790,7 +1799,8 @@ function shadeIso(shape: r.Shape3D, p: Placed): Poly | null {
     const m = shape.mesh({ tolerance: size / 800, angularTolerance: 0.2 });
     const box = { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s };
     return { layer: "thin", pts: [[box.x, box.y], [box.x + box.w, box.y + box.h]], img: { ...box, src: shadedPng(m, p.cam, p), shade: true } };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.shadeIso");
     return null;
   }
 }
@@ -1822,7 +1832,8 @@ function threadsOn(shape: r.Shape3D, circles: Circle[], marks: ThreadMark[], asm
     for (const f of s.faces) {
       try {
         if (f.geomType === "CONE" || f.geomType === "PLANE") l.push(f.boundingBox.bounds as [Vec3, Vec3]);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing.faceBoxes");
         /* plocha bez geometrie */
       }
     }
@@ -1968,7 +1979,8 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
   const solidBoxes: ([Vec3, Vec3] | null)[] = cutOcc ? cutOcc.map((o) => o.box) : (solids.length > 1 ? solids : [cut]).map((sd) => {
     try {
       return sd.boundingBox.bounds as [Vec3, Vec3];
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing.solidBoxes");
       return null;
     }
   });
@@ -1993,7 +2005,8 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
         loops.push(face.map((pts) => pts.map((q) => proj(cam, q))));
         loopSolid.push(solidK);
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing.makeSectionRaw");
       /* plocha bez geometrie */
     }
   }
@@ -3392,7 +3405,8 @@ function pmiFace(shape: r.Shape3D, m: PmiMark): { f: r.Face; n?: Vec3; c: Vec3 }
     const onAxis = (q: Vec3) => len(cross(sub(q, g.c), a));
     if (Math.abs(dot(N, a)) > 1e-3 || Math.min(onAxis(sub(P, mul(N, g.r))), onAxis(add(P, mul(N, g.r)))) > 0.05) return null;
     return { f, c };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.pmiFace");
     return null;
   }
 }
@@ -3649,7 +3663,8 @@ function faceDir(shape: r.Shape3D, face: number): Vec3 | null {
   try {
     const f = shape.faces[face - 1];
     return f && f.geomType === "PLANE" ? unit(V(f.normalAt(f.center))) : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing.faceDir");
     return null;
   }
 }
@@ -5466,7 +5481,8 @@ import { calloutGeometry, calloutLines, symbolsAsGeometry, textWidth } from "./d
 import { ordinateGeom } from "./drawing-ordinate";
 import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
 import { sheetDate } from "./w25drwm16/sheet-locale"; // kolo 16 (drwm, GUI16-04)
-import { allElementOverlaps } from "./w25pravda18/overlap-all"; // Q26-02: úchylka mimo vlastní vynášecí čáru
+import { allElementOverlaps } from "./w25pravda18/overlap-all";
+import { noteBug } from "./w28hlaseni/quiet"; // Q26-02: úchylka mimo vlastní vynášecí čáru
 
 /** první řádek popisu s tolerancí (popisek do Tabulky uložení) */
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";

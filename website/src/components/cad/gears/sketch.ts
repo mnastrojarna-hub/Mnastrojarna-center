@@ -7,6 +7,7 @@
 import { apply3, rotMatrix } from "@/cad/assembly";
 import { KINDS, gearCompute, gearProfile, profilePolyline, type GearData, type GearKind, type PairKind, type PairResult, type Profile2D, type Vec2 } from "@/cad/gears";
 import type { Vec3 } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type ShapeRole = "body" | "section";
 /** uzavřený obrys tělesa s otvory (vyplňuje se pravidlem sudá–lichá) */
@@ -175,7 +176,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       const c = (() => {
         try {
           return gearCompute(w.ext, { ...KINDS.rack.defaults(), ...w.data });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "sketch.c");
           return {} as Record<string, number>;
         }
       })();
@@ -206,7 +208,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       shapes.push({ outer: [...sec.map(([r, z]) => pt(r, z)), ...[...sec].reverse().map(([r, z]) => pt(-r, z))], holes: [], role: "section", wheel });
       const zs = sec.map((q) => q[1]);
       lines.push({ a: pt(0, Math.min(...zs) - 3), b: pt(0, Math.max(...zs) + 3), role: "axis" });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch.pairSketch");
       /* neplatné kolo – v náhledu chybí, chybu ukáže tabulka */
     }
   });
@@ -222,7 +225,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       const rw1 = (a * z1) / (z1 + z2);
       const aw = Math.acos(Math.min(1, num(c1.rb) / rw1));
       if (Number.isFinite(aw) && a > 0) lines.push({ a: [num(c1.rb) * Math.cos(aw), num(c1.rb) * Math.sin(aw)], b: [a - num(c2.rb) * Math.cos(aw), -num(c2.rb) * Math.sin(aw)], role: "action" });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch.pairSketch.2");
       /* bez přímky záběru */
     }
   }
@@ -253,7 +257,8 @@ export function toothFocus(kind: GearKind, d: GearData): [Vec2, Vec2] | null {
     const pitch = (2 * Math.PI * r) / Math.max(1, p.count);
     const span = 1.6 * pitch;
     return [[r - span * 0.75, -span], [r + span * 0.75, span]];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sketch.toothFocus");
     return null;
   }
 }

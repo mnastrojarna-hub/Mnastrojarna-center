@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { DayLedger } from "../auto-report";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const KEEP = 40;
 type Row = { fp: string; id: string };
@@ -19,7 +20,8 @@ export function fileLedger(file: string): DayLedger {
     try {
       const j: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
       return Array.isArray(j) ? j.filter((x): x is Row => !!x && typeof x.fp === "string" && typeof x.id === "string") : [];
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "day-ledger.read");
       return [];
     }
   };
@@ -31,7 +33,8 @@ export function fileLedger(file: string): DayLedger {
         const tmp = `${file}.${process.pid}.tmp`;
         fs.writeFileSync(tmp, JSON.stringify([...read().filter((x) => x.fp !== fp), { fp, id }].slice(-KEEP)) + "\n", { mode: 0o600 });
         fs.renameSync(tmp, file);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "day-ledger.set");
         // jen pro čtení nebo plný disk: souhrn se příště pošle znovu
       }
     },

@@ -39,6 +39,7 @@ import { MESH_ANGULAR, baseFuzzy, booleanOnce, meshComplete, meshShape, meshTole
 import { sizeOf, subShapes } from "./fastbox";
 import { getLang, tr } from "./i18n";
 import type { Feature, FeatureStatus, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 /** rozhraní jádra (embind) nemá úplné typy */
@@ -86,7 +87,8 @@ function fatVertices(shape: r.AnyShape): FatVertex[] {
         out.push({ at: [p.X(), p.Y(), p.Z()], tolerance });
         p.delete();
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "shape-health.fatVertices");
       /* bez vrcholů */
     } finally {
       for (const v of vs) v.delete();
@@ -160,7 +162,8 @@ export function microEdges(shape: r.AnyShape, max = 8, minTol = FAT_VERTEX): Mic
   const en = oc.TopAbs_ShapeEnum;
   try {
     if (!(oc.BRep_Tool.MaxTolerance(shape.wrapped, en.TopAbs_VERTEX) > minTol)) return [];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.microEdges");
     return [];
   }
   // 1. průchod: jen hrany s vrcholem nad `minTol` (každá hrana tělesa se navštíví za každou svou plochu)
@@ -186,7 +189,8 @@ export function microEdges(shape: r.AnyShape, max = 8, minTol = FAT_VERTEX): Mic
         } finally {
           edge.delete();
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "shape-health.microEdges.2");
         /* hrana bez křivky – nehodnotí se */
       } finally {
         if (!keep) cur.delete();
@@ -273,7 +277,8 @@ export function manifoldEdges(shape: r.AnyShape): boolean {
         }
       }
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.manifoldEdges");
     return true; // bez průchodu se neposuzuje
   } finally {
     ex.delete();
@@ -321,7 +326,8 @@ function meshCovers(shape: Shape): boolean {
       if (!(perimeter > 0) || (2 * exact) / perimeter > deflection) return false;
     }
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.meshCovers");
     return true; // bez sítě se neposuzuje
   } finally {
     raw?.delete();
@@ -468,7 +474,8 @@ setBooleanGuard((out, given) => {
         boolStats.repaired++;
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health");
     /* kontrola je navíc – platí přesný výsledek */
   }
   last = res ? Object.assign(op, { out: res }) : null;
@@ -593,7 +600,8 @@ export function emptyResultCause(result: Shape): "covered" | "disjoint" | null {
     const vc = overlapVolume(op);
     if (!(va > 0) || !Number.isFinite(vc)) return null;
     return vc >= va * (1 - 1e-6) - 1e-9 ? "covered" : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.emptyResultCause");
     return null;
   }
 }
@@ -610,7 +618,8 @@ export function meshForCheck(shape: Shape) {
     if (!(maxVertexTolerance(shape) > FAT_VERTEX)) return;
     meshShape(shape);
     if (!meshComplete(shape)) remeshShape(shape);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.meshForCheck");
     /* bez sítě se zkontroluje jen přesná geometrie */
   }
 }
@@ -639,14 +648,16 @@ export function badParts(shape: Shape, max = 4): string[] {
       subs.forEach((s, i) => {
         try {
           if (bad.length <= max && !an!.IsValid(s)) bad.push(i + 1);
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "shape-health.badParts.2");
           /* podtvar bez výsledku kontroly */
         }
         s.delete();
       });
       if (bad.length) out.push(`${kind === "FACE" ? tr("plochy") : tr("hrany")} ${bad.slice(0, max).map((i) => `${label}${i}`).join(", ")}${bad.length > max ? "…" : ""}`);
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.badParts");
     /* bez podrobností */
   } finally {
     an?.delete();
@@ -660,7 +671,8 @@ export function invalidMessage(f: Pick<Feature, "name" | "type">, shape: Shape):
   let micro: MicroEdge[] = [];
   try {
     micro = microEdges(shape, 3);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.invalidMessage");
     /* bez podrobností */
   }
   if (micro.length) {
@@ -714,7 +726,8 @@ function apart(op: BoolOp): boolean {
       const [b0, b1] = t.boundingBox.bounds;
       return [0, 1, 2].some((i) => Math.min(a1[i], b1[i]) - Math.max(a0[i], b0[i]) <= 1e-6);
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.apart");
     return false;
   }
 }
@@ -775,7 +788,8 @@ export function verifyResult(input: Shape, f: Pick<Feature, "name" | "type">, vo
     try {
       meshShape(shape);
       complete = meshComplete(shape);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "shape-health.verifyResult");
       /* bez sítě se zkontroluje jen přesná geometrie */
     }
     if (!complete) {
@@ -787,7 +801,8 @@ export function verifyResult(input: Shape, f: Pick<Feature, "name" | "type">, vo
       } else {
         try {
           remeshShape(shape);
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "shape-health.verifyResult.2");
           /* druhý průchod selhal – platí stav po prvním */
         }
       }
@@ -877,7 +892,8 @@ export function verifyEffectOnly(input: Shape, volumes?: [before: number, after:
   try {
     const v = verifyEffect(op, input, { valid: true, solids: 1, shells: 1, faces: 0 }, volumes);
     return { ...(v.warning ? { warning: v.warning } : {}), ...(v.noEffect ? { noEffect: true } : {}), ...(v.expected !== undefined ? { expected: v.expected } : {}) };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shape-health.verifyEffectOnly");
     return {}; // kontrola je navíc – platí výsledek operace
   } finally {
     detectOnly = false;

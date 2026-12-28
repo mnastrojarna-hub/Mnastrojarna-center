@@ -19,6 +19,7 @@ import { tr } from "./i18n";
 import { getExt } from "./ext/registry";
 import { CROSS_BREAK_EXT, FORM_EXT, formPoints, formSummary, formToolLabel, formToolOf, type FormTool } from "./ext/sheetmetal-form-geom";
 import { emptyDoc, uid, type Feature } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** Operace kompatibilní s `AgentOp` (agent.ts). */
 export type SheetOp =
@@ -339,7 +340,8 @@ export function sheetSummary(f: Feature): string {
     let pts: number[][] = [];
     try {
       pts = formPoints(d.points);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "agent-sheet.sheetSummary");
       /* neplatné body – ukáže chyba stavby */
     }
     parts.push(tr("{0} b.: {1}", pts.length, pts.map((p) => `[${p.map(fmt).join("; ")}]`).join(" ")));

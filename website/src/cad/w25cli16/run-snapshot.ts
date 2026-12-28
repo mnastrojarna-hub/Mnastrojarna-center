@@ -15,6 +15,7 @@ import { attachAgentState } from "../engine/agent-state";
 import type { AgentOp } from "../agent";
 import type { CadDoc } from "../types";
 import type { Entry, RunReport } from "../engine/protocol-types";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** nejkratší odstup snímků (ms) – snímek je JSON relace, u velkého dílu desítky ms */
 export const SNAP_MS = 1000;
@@ -47,7 +48,7 @@ export function snapshotter(ws: MemoryWorkspace, script: string, entries: () => 
     busy = true;
     last = now();
     void snapshotSession(ws, cur, done, entries(), script, startedAt)
-      .then(post, () => undefined)
+      .then(post, (bug0) => quiet(bug0, "run-snapshot.snapshotter", undefined))
       .finally(() => {
         busy = false;
       });

@@ -22,6 +22,7 @@ import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type Entry = { body: Shape | null; result: BuildResult; used: number; bytes: number };
@@ -103,7 +104,8 @@ function wasmHeap(): number {
   try {
     const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
     return oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.wasmHeap");
     return 0;
   }
 }
@@ -504,7 +506,8 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
     } finally {
       box.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pieceGeometry");
     /* obálka je jen údaj o místě */
   }
   try {
@@ -534,7 +537,8 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
       exp.delete();
     }
     if (n) out.d = d;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pieceGeometry.2");
     /* bez tloušťky = nikdy dotyk */
   }
   return out;
@@ -580,7 +584,8 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pairCommon");
     return null;
   } finally {
     // Clear() uvolní data průniku (PaveFiller, DS, historie): samotné delete() z vazby WASM je neuvolní – bez Clear() roste halda
@@ -1005,7 +1010,8 @@ export function mateEdgeInfoOf(body: Shape, index: number): MateFaceInfo | null 
       const out: MateFaceInfo = { kind: "circle", origin: P3(ax.Location()), normal: P3(ax.Direction()), radius: c.Radius(), pts, length };
       (ad as unknown as { delete(): void }).delete();
       return out;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "asm-kernel.mateEdgeInfoOf");
       /* jako obecná křivka */
     }
   }

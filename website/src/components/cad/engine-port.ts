@@ -28,6 +28,7 @@ import type { KernelApi } from "@/cad/engine/kernel";
 import type { MateStatus, PartFace } from "@/cad/mates";
 import type { BuildResult, CadDoc } from "@/cad/types";
 import type { Settings } from "@/cad/settings";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 /** přepnutí záložky se do ~5 s nepromítlo do stavu aplikace – dřív tiše pokračovalo nad jiným dokumentem (5.2 č. 22) */
 const settled = (ok: boolean | void) => {
@@ -111,14 +112,16 @@ const loadRunTabs = (): [string, RunOrigin][] => {
     const v: unknown = JSON.parse(globalThis.sessionStorage?.getItem(RUN_TABS_KEY) ?? "[]");
     if (!Array.isArray(v)) return [];
     return v.flatMap((x): [string, RunOrigin][] => (typeof x === "string" ? [[x, "new"]] : Array.isArray(x) && typeof x[0] === "string" && (x[1] === "new" || x[1] === "open") ? [[x[0], x[1]]] : []));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "engine-port.loadRunTabs");
     return [];
   }
 };
 const saveRunTabs = (m: Map<string, RunOrigin>) => {
   try {
     globalThis.sessionStorage?.setItem(RUN_TABS_KEY, JSON.stringify([...m].slice(-500)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "engine-port.saveRunTabs");
     /* soukromé okno / plné úložiště – platí do obnovení stránky */
   }
 };
@@ -311,7 +314,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
       await get().download(name, f.data, f.mime);
       // SHA-256 jako CLI (JSON `files[].sha256` protokolu prohlížeče – engine/run-protocol.ts); stránka bez šifrování
       // (http mimo localhost nemá `crypto.subtle`) soubor stáhne dál, jen bez otisku
-      const sha256 = await sha256Hex(f.data).catch(() => "");
+      const sha256 = await sha256Hex(f.data).catch((bug0) => quiet(bug0, "engine-port.sha256", ""));
       return { name, format: f.format, bytes: f.data.length, sha256, doc: f.doc };
     },
   };

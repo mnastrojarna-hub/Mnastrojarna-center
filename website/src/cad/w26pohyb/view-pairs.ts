@@ -13,6 +13,7 @@ import type { RefCompare, RefView } from "../reference/types";
 import { sectionAt, sectionCoord } from "../drawing-section";
 import type { SectionOpt } from "../drawing";
 import type { CadDoc, PlaneName } from "../types";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** cíl ručního přiřazení: pohled modelu, řez (rovina a souřadnice; bez souřadnice se hledá), detail pohledu / řezu, nebo nic */
 export type PairTarget = { view?: ModelViewKey; section?: { plane?: PlaneName; coord?: number }; detail?: boolean; scale?: number; none?: boolean };
@@ -89,7 +90,7 @@ export class ViewPairer {
     if (!this.sections.has(key)) {
       const sec = sectionAt(plane, coord);
       const vs = { front: false, top: false, left: false, right: false, back: false, bottom: false, iso: false, [PARENT[plane]]: true };
-      const r = await this.draw(this.doc, { name: this.doc.name, material: this.doc.materialName ?? this.doc.material }, { views: vs, hidden: false, dimensions: "none", section: sec, centerLines: false, balloons: false, holeTable: false, scale: 1, sheet: "auto" }).catch(() => null);
+      const r = await this.draw(this.doc, { name: this.doc.name, material: this.doc.materialName ?? this.doc.material }, { views: vs, hidden: false, dimensions: "none", section: sec, centerLines: false, balloons: false, holeTable: false, scale: 1, sheet: "auto" }).catch((bug0) => quiet(bug0, "view-pairs.r", null));
       const ents = r?.views.find((v) => v.key === "section")?.ents;
       this.sections.set(key, ents?.length ? { sec, geo: modelGeo(ents, { hidden: false, tol: this.tol }) } : null);
     }

@@ -41,6 +41,7 @@ import {
   type Placement3,
 } from "./mesh-distance";
 import type { KernelImportFormat, MeshData, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type OC = any;
@@ -182,7 +183,8 @@ const boundsOf = (s: Shape): [Vec3, Vec3] => {
 const del = (o: unknown) => {
   try {
     (o as { delete?: () => void } | null)?.delete?.();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "compare.del");
     /* už uvolněno */
   }
 };
@@ -283,7 +285,8 @@ function cylsOf(faces: Shape["faces"]): Cyl[] {
       const [p, d] = [ax.Location(), ax.Direction()];
       out.push({ r: g.Radius(), p: [p.X(), p.Y(), p.Z()], d: [d.X(), d.Y(), d.Z()] });
       [p, d, ax, g].forEach(del);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "compare.cylsOf");
       /* plocha bez určené osy se neporovnává */
     } finally {
       del(ad);
@@ -356,7 +359,8 @@ function meshOfSolid(solid: Shape, tolerance: number): TriMeshData | undefined {
   try {
     const m = meshArrays(solid, tolerance, MESH_ANGULAR);
     return m.triangles.length ? { vertices: m.vertices, normals: m.normals, triangles: m.triangles } : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "compare.meshOfSolid");
     return undefined;
   }
 }
@@ -372,7 +376,8 @@ function sideOf(diff: Shape, side: DiffRegion["side"], o: SideOpts, t0: number):
     try {
       volume = Math.abs(r.measureVolume(s));
       area = r.measureArea(s);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "compare.items");
       /* neměřitelné těleso → šum */
     }
     return { s, volume, area };
@@ -519,7 +524,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   try {
     mVol = r.measureVolume(model);
     mArea = r.measureArea(model);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "compare.compareShapes");
     /* otevřené těleso */
   }
   if (!(Math.abs(mVol) > 1e-9)) throw new Error(tr("Model není objemové těleso – porovnání objemů nelze provést."));
@@ -564,7 +570,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       refInfo.volume = r.measureVolume(ref);
       refInfo.area = r.measureArea(ref);
       refInfo.bbox = boundsOf(ref);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "compare.compareShapes.2");
       /* otevřené těleso – zůstanou hodnoty ze sítě */
     }
     if (refInfo.valid === undefined && refInfo.faces <= 2000)
@@ -572,7 +579,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
         const chk = checkShape(ref);
         refInfo.valid = chk.valid;
         refInfo.solids = chk.solids;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "compare.compareShapes.3");
         /* bez kontroly */
       }
     const ghost: TriMeshData | null = opts.ghost === false ? null : { vertices: rr.mesh.vertices, normals: rr.mesh.normals, triangles: rr.mesh.triangles };

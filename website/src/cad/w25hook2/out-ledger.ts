@@ -15,7 +15,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { signOutput, trustedOutputs, vaultRecordOutput } from "../w25obejit18/out-trust"; // kolo 18 (obejit, OB18-02)
+import { signOutput, trustedOutputs, vaultRecordOutput } from "../w25obejit18/out-trust";
+import { noteBug } from "../w28hlaseni/quiet"; // kolo 18 (obejit, OB18-02)
 
 export const LEDGER_FILE = ".mncad-vystupy.json";
 
@@ -64,7 +65,8 @@ function readLedger(dir: string): Ledger {
   try {
     const v = JSON.parse(fs.readFileSync(path.join(dir, LEDGER_FILE), "utf8")) as Ledger;
     if (v && v.v === 1 && v.files && typeof v.files === "object") return v;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-ledger.readLedger");
     /* žádný nebo poškozený záznam = prázdný */
   }
   return { v: 1, files: {} };
@@ -85,7 +87,8 @@ export function recordOutput(dir: string, name: string, sha: string): void {
     const tmp = path.join(dir, `.${LEDGER_FILE}.${process.pid}.${Date.now().toString(36)}.tmp`);
     fs.writeFileSync(tmp, JSON.stringify(l) + "\n", { mode: 0o644 });
     fs.renameSync(tmp, f);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-ledger.recordOutput");
     /* viz výše */
   }
 }
@@ -117,7 +120,8 @@ export function scanForeign(dir: string): ForeignScan {
     let list: fs.Dirent[];
     try {
       list = fs.readdirSync(d, { withFileTypes: true });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "out-ledger.walk");
       return;
     }
     for (const e of list) {

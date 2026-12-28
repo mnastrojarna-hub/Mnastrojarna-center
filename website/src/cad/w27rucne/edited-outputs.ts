@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LEDGER_FILE, sha256 } from "../w25hook2/out-ledger";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const WATCH = /\.(step|stp|iges|igs|brep|stl|3mf|obj|dxf|dwg|pdf|svg)$/i;
 const stem = (n: string) => n.replace(/\.[^.]+$/, "");
@@ -15,7 +16,8 @@ export function editedOutputs(dir: string): string[] {
   let files: Record<string, string>;
   try {
     files = (JSON.parse(fs.readFileSync(path.join(dir, LEDGER_FILE), "utf8")) as { files?: Record<string, string> }).files ?? {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "edited-outputs.editedOutputs");
     return []; // složka bez záznamu výstupů
   }
   const names = new Set(Object.values(files));

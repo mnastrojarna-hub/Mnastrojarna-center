@@ -6,6 +6,7 @@
  * i Stop `mncad-stop.mjs`; chybějící hák Stop = důvod `stop-hook-missing` (varování a hlášení `kit.hook-missing`).
  */
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type HookEntry = { hooks?: { type?: unknown; command?: unknown }[] };
 
@@ -17,7 +18,8 @@ export function stopHookPaths(texts: readonly (string | null)[], proj: string): 
     let v: { hooks?: { Stop?: unknown } } | null = null;
     try {
       v = JSON.parse(t) as { hooks?: { Stop?: unknown } };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "stop-hook-state.stopHookPaths");
       continue;
     }
     const list = Array.isArray(v?.hooks?.Stop) ? (v!.hooks!.Stop as HookEntry[]) : [];

@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
 import { changedLine, changedText, continuedText, prefixOf, type RunPoint } from "./continue-run";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const CONTINUE_FILE = ".mncad-pokracovani.json";
 type Stored = { v: 1; line: number; next: number; errorLine: number | null; prefix: string[]; session: string };
@@ -19,7 +20,8 @@ export function savePoint(dir: string, text: string, p: RunPoint<Uint8Array>, er
   try {
     fs.writeFileSync(`${fileIn(dir)}.tmp`, JSON.stringify({ ...s, h: seal(s) }), { mode: 0o600 });
     fs.renameSync(`${fileIn(dir)}.tmp`, fileIn(dir));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "continue-store.savePoint");
     /* bez bodu se příště počítá od začátku */
   }
 }
@@ -29,7 +31,8 @@ function read(dir: string): Stored | null {
   try {
     const { h, ...s } = JSON.parse(fs.readFileSync(fileIn(dir), "utf8")) as Stored & { h: string };
     return s.v === 1 && h === seal(s) ? s : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "continue-store.read");
     return null;
   }
 }

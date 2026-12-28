@@ -21,6 +21,7 @@ import { cutCodePoints } from "../w25hlas16/redact";
 import { HANDOVER_FILE } from "../w25h/handover-message";
 import { checkAnswer } from "../w25h/answer-core.mjs";
 import { HANDOVER_LEDGER, latestHandover, sha256, type LatestVerdict } from "./handover-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const HANDOVER_FORGED = "kit.handover-forged";
 export const ANSWER_MISMATCH = "kit.answer-mismatch";
@@ -56,7 +57,8 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
   if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", o.code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-gate.queueGateIssue");
     /* níže selže uložení */
   }
   const st = rep.snapshot();
@@ -88,7 +90,8 @@ async function readBefore(a: GateArgs, cwd: string): Promise<string> {
   if (a.before === undefined) return "";
   try {
     return fs.readFileSync(path.resolve(cwd, a.before), "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-gate.readBefore");
     return "";
   }
 }

@@ -13,13 +13,15 @@ import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 import { useRootFlag } from "./root-flag";
 import { AlertMark, useAlerts } from "./alerts";
 import { SheetTabs, useSheet } from "./sheet-tabs";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const KEY = "mncad.w27.panels";
 type Pos = { x: number; y: number };
 const readAll = (): Record<string, Pos> => {
   try {
     return (JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Pos>) ?? {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "win.readAll");
     return {};
   }
 };
@@ -29,7 +31,8 @@ function keep(id: string, p: Pos | null) {
     if (p) a[id] = { x: Math.round(p.x), y: Math.round(p.y) };
     else delete a[id];
     localStorage.setItem(KEY, JSON.stringify(a));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "win.keep");
     /* bez úložiště se místo jen nezapamatuje */
   }
 }

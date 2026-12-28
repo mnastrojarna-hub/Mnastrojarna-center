@@ -13,6 +13,7 @@
  * Vše prochází `mask` (tajemství a kontakty); žádný nevyplněný zástupce.
  */
 import { codeArgs, codeText, type Code } from "../engine/codes";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** nejdelší jeden argument / celý vlastní text v hlášení (pole `actual` má 2000 znaků a nese i stav modelu) */
 const ARG_MAX = 300;
@@ -25,7 +26,8 @@ export function filledTemplate(key: string, code: string, text: string, mask: (s
     let same = text.trim() === key || text.trim() === code; // místo chyby v GUI nese jako text jen kód (w25gui/gui-error-sites.ts)
     try {
       same ||= text.trim() === codeText(code as Code);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "report-template.filledTemplate");
       /* kód mimo registr – šablona se jen porovná s textem */
     }
     return same || !whole ? key : `${key} · ${whole}`;

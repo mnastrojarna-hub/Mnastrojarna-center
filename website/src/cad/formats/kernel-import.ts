@@ -5,6 +5,7 @@ import { b64ToBytes, dataBytes, MissingBlob } from "../blobs";
 import { perfMark } from "../perf-log";
 import { stepIsComplete, truncatedStepText } from "./step-check";
 import type { Feature } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type ImportFeature = Extract<Feature, { type: "import" }>;
 
@@ -23,7 +24,8 @@ const statusName = (oc: OcAny, st: unknown): string => {
 export const wasmMB = (): number => {
   try {
     return Math.round(((r.getOC() as OcAny).wasmMemory?.buffer?.byteLength ?? 0) / 1048576);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-import.wasmMB");
     return 0;
   }
 };
@@ -60,7 +62,8 @@ export function importSTEPBody(bytes: Uint8Array, fileName = ""): r.Shape3D {
     if (!/RetDone/.test(st)) throw new Error(tr("Soubor {0} se nepodařilo přečíst jako STEP (stav čtení: {1}) – soubor je poškozený nebo není ve formátu STEP AP203/AP214/AP242.", fileName || "STEP", st.replace(/^IFSelect_Ret/, "")));
     try {
       oc.FS.unlink(file);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "kernel-import.importSTEPBody");
       /* už smazáno */
     }
     if (!(reader.NbRootsForTransfer() > 0)) throw new Error(tr("Soubor {0} neobsahuje žádný výrobek s geometrií (STEP bez tvaru).", fileName || "STEP"));
@@ -79,7 +82,8 @@ export function importSTEPBody(bytes: Uint8Array, fileName = ""): r.Shape3D {
   } finally {
     try {
       oc.FS.unlink(file);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "kernel-import.importSTEPBody.2");
       /* už smazáno */
     }
     reader.delete();
@@ -135,7 +139,8 @@ export function importSTLBody(bytes: Uint8Array): r.Shape3D {
   } finally {
     try {
       oc.FS.unlink(file);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "kernel-import.importSTLBody");
       /* už smazáno */
     }
     for (const o of trash) o.delete();

@@ -15,6 +15,7 @@ import { massAssumed } from "@/cad/w26vykres/asm-mass";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import type { Leaf } from "./asm-flatten";
 import { Modal, Row } from "./ui";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type MassLeafIn = MassLeaf & { assumed: boolean;  source: AsmComponent["source"] };
 const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -51,7 +52,7 @@ export function AsmMassDialog({ name, leaves: all, onClose, measure = measurePar
       const out = new Map<string, PartMass | null>();
       let n = 0;
       for (const [key, src] of sources) {
-        out.set(key, await measure(key, src).catch(() => null));
+        out.set(key, await measure(key, src).catch((bug0) => quiet(bug0, "asm-mass-dialog.AsmMassDialog", null)));
         if (!live) return;
         setDone(++n);
       }

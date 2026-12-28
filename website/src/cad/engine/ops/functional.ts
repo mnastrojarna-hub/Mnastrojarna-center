@@ -23,6 +23,7 @@ import { makeAsmEnv } from "../asm-env";
 import { partFaces } from "../../asm-agent";
 import { sourceKey } from "../../assembly";
 import { facePrint, matchFace, type FaceCand, type RefPrint } from "../../mate-remap";
+import { quiet } from "../../w28hlaseni/quiet";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
@@ -125,7 +126,7 @@ async function faceCands(ctx: OpCtx, d: CadDoc): Promise<FaceCand[]> {
 }
 /** otisk plochy `index` dílu pro pozdější dohledání (null = plocha není v seznamu – volné plochy, nad 400 ploch) */
 async function printOf(ctx: OpCtx, d: CadDoc, index: number): Promise<RefPrint | null> {
-  const row = (await faceCands(ctx, d).catch(() => [])).find((f) => f.face === index);
+  const row = (await faceCands(ctx, d).catch((bug0) => quiet(bug0, "functional.row", []))).find((f) => f.face === index);
   return row ? facePrint(row.info, row.area, row.box) : null;
 }
 
@@ -172,7 +173,7 @@ export async function refindMarks(ctx: OpCtx, d: CadDoc): Promise<{ doc: CadDoc;
       coded(ctx, "functional.lost", { args: [what, `F${m.face!.index + 1}`, !faces ? tr("seznam ploch dílu se nepodařilo načíst") : !print ? tr("bez otisku plochy") : hit?.state === "lost" && hit.why === "ambiguous" ? tr("víc ploch na téže rovině / ose") : tr("na původní rovině / ose plocha není – posunula se nebo zmizela")] });
       continue;
     }
-    const geom = await faceGeom(ctx, d, hit.face).catch(() => undefined);
+    const geom = await faceGeom(ctx, d, hit.face).catch((bug0) => quiet(bug0, "functional.geom", undefined));
     if (!geom || (m.kind === "datum" && geom.t !== "plane")) {
       lost++;
       next.push(m);

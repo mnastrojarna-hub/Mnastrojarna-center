@@ -7,6 +7,7 @@ import type { DraftExportFormat } from "@/cad/draft/io";
 import { pickSaveTarget, type SavedFile } from "@/lib/save-file";
 import type { DraftUiApi } from "../draft/ui-ext";
 import { saveOp } from "./save-op";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type Waiting = { target: SavedFile; give: (data: Promise<BlobPart>) => void };
 let waiting: Waiting | null = null;
@@ -35,5 +36,5 @@ export async function exportDraft(api: DraftUiApi, line: string, fmt: DraftExpor
     } finally {
       waiting = null;
     }
-  }, () => undefined).catch(() => undefined); // chyba zůstává ve svém řádku
+  }, () => undefined).catch((bug0) => quiet(bug0, "draft-save.exportDraft", undefined)); // chyba zůstává ve svém řádku
 }

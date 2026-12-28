@@ -31,6 +31,7 @@ import { geometrySig, mateStatusState, notedResults, setMateStatus } from "./res
 import type { Workspace } from "./workspace";
 import { hasSubs, type BomLevel, type LevelSet } from "../w26podsestavy/bom-level";
 import { subLookup } from "../w26podsestavy/sub-sheets";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /**
  * volby stavu sestavy: háčky prostředí sestavy + klíč dokumentu (`Workspace.docKey`, výchozí aktivní záložka); `quick` = bez
@@ -137,7 +138,8 @@ export async function mateConflictsOf(ws: Workspace, kernel: KernelApi, doc: Cad
   try {
     const { storedMateConflicts } = await import("../asm-agent");
     return await storedMateConflicts(doc, makeAsmEnv(ws, kernel, o), status);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-status.mateConflictsOf");
     return [];
   }
 }
@@ -203,9 +205,9 @@ export function staleNotes(ws: Workspace, doc: CadDoc, key: string): StaleNote[]
  */
 export async function presentStatusText(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = {}): Promise<string> {
   const d = ws.present();
-  const res = d.kind === "draft" ? null : await kernel.build(d).catch(() => null);
+  const res = d.kind === "draft" ? null : await kernel.build(d).catch((bug0) => quiet(bug0, "asm-status.res", null));
   // obálka sestavy přesně – stejně jako příkaz `stav` (asmStatus → engine/asm-box.ts)
-  const asm = await asmStatus(ws, kernel, d, { ...o, key: ws.docKey() }).catch(() => undefined);
+  const asm = await asmStatus(ws, kernel, d, { ...o, key: ws.docKey() }).catch((bug0) => quiet(bug0, "asm-status.asm", undefined));
   return docStatusText(d, res, asm, staleNotes(ws, d, ws.docKey()));
 }
 
@@ -236,7 +238,7 @@ export const bomItemOf = (r: import("../assembly").BomRow): NonNullable<DrawingE
 export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, o: AsmEnvOptions & { flat?: boolean } = {}): Promise<DrawingExtras> {
   if (doc.kind === "draft") return {};
   if (doc.kind !== "assembly") {
-    const r = cachedPartBuild(ws, kernel, doc, o.onRestart) ?? await kernel.build(doc).catch(() => null);
+    const r = cachedPartBuild(ws, kernel, doc, o.onRestart) ?? await kernel.build(doc).catch((bug0) => quiet(bug0, "asm-status.r", null));
     const kg = pieceMass(doc, r?.metrics?.volume);
     // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
     const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);

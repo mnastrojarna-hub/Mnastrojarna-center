@@ -5,12 +5,14 @@
  */
 import { otherFolderJob } from "../w27rucne/other-folder-job";
 import { findJobMarker } from "../w25hook/kit-hook-check";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export function agentJobReq(cwd: string, out: string | null = null): { agentJob?: string } {
   try {
     const m = findJobMarker(cwd)?.marker ?? otherFolderJob(cwd, out); // MG27-15: i z jiné pracovní složky téže výstupní složky
     return m?.job ? { agentJob: m.job } : {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent-job.agentJobReq");
     return {};
   }
 }

@@ -6,6 +6,7 @@ import { openSet, saveSet, type SaveProgress } from "./cloud";
 import { asmFind, sha256, type CloudPart } from "./format";
 import { CloudError } from "./net";
 import { addRecord, cloudState, dropRecord, type CloudRecord } from "./state";
+import { quiet } from "../w28hlaseni/quiet";
 
 type Part = { key: string; source: ComponentSource };
 export type Result = { key: string; result: BuildResult };
@@ -59,7 +60,7 @@ export type Opener = typeof openSet;
  */
 export async function getSaved(parts: Part[], app: string, onChunk: (r: Result[]) => void, o: { signal?: AbortSignal; more?: () => boolean; open?: Opener } = {}): Promise<Set<string>> {
   const hits = new Set<string>();
-  const f = await findSaved(parts, app).catch(() => null);
+  const f = await findSaved(parts, app).catch((bug0) => quiet(bug0, "asm.f", null));
   if (!f) return hits;
   try {
     const bySha = new Map<string, string[]>();

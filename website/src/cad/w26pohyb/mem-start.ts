@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** paměť, se kterou běžný díl nebo malá sestava doběhne (MB) */
 export const LOW_FREE_MB = 1500;
@@ -14,7 +15,8 @@ export const LOW_FREE_MB = 1500;
 export function freeMemoryMB(read: () => string | null = () => {
   try {
     return fs.readFileSync("/proc/meminfo", "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mem-start.freeMemoryMB");
     return null;
   }
 }): number {

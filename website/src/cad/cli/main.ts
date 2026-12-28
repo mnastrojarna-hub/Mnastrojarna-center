@@ -24,7 +24,8 @@ import { withHeader } from "../engine/agent-header";
 import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
 import { cloudInit } from "../w26cloud/cli";
 import { detectDevCopy } from "../w25hlaseni19/dev-copy";
-import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
+import { guardedShareStore } from "./share-guard";
+import { noteBug, quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
 const PART_TAG = "mncad-part";
@@ -51,7 +52,8 @@ export function cliVersion(entry: string): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(entryDir(entry), "package.json"), "utf8")) as { name?: string; version?: string };
     if (pkg.name === "mncad" && pkg.version) return pkg.version;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "main.cliVersion");
     /* mimo distribuci */
   }
   return "0.0.0-dev";
@@ -71,7 +73,8 @@ const HASHED_WASM = /^replicad_single\.[\w-]+\.wasm$/;
 const isFile = (p: string) => {
   try {
     return fs.statSync(p).isFile();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "main.isFile");
     return false;
   }
 };
@@ -93,7 +96,8 @@ export function wasmFile(entry: string, env: Record<string, string | undefined>,
   let names: string[] = [];
   try {
     names = fs.readdirSync(dir).filter((f) => HASHED_WASM.test(f));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "main.wasmFile");
     /* složku svazku nejde číst – hledá emscripten */
   }
   const mtime = (p: string) => fs.statSync(p).mtimeMs;
@@ -361,7 +365,7 @@ async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
     return k ? INTERRUPTION_EXIT[k] : 4;
   } finally {
     off?.();
-    await thread.close().catch(() => undefined);
+    await thread.close().catch((bug0) => quiet(bug0, "main.cmdSelftest", undefined));
   }
 }
 

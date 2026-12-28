@@ -11,6 +11,7 @@ import { parseAgentText, type AgentOp } from "../agent";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { Entry } from "../engine/protocol-types";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** rozpracovaný dokument po operaci; `hold` = rozdělaný stav, který dokument nenese (aktivní těleso, díl upravovaný v sestavě) */
 export type RunCursor = { doc: CadDoc; tab: string | null; hold?: boolean };
@@ -87,7 +88,7 @@ export class RunPoints<S> {
     const t = this.now();
     if (this.spent > FREE_MS && this.spent > SHARE * (t - this.t0)) return;
     const state = this.take(cur, [...this.done]);
-    this.points.push({ line, next, state: state instanceof Promise ? state.catch(() => null) : state });
+    this.points.push({ line, next, state: state instanceof Promise ? state.catch((bug0) => quiet(bug0, "continue-run.state", null)) : state });
     if (this.points.length > MAX_POINTS) this.points = this.points.filter((_, i, a) => i % 2 === 0 || i > a.length - 10);
     this.spent += this.now() - t;
   }

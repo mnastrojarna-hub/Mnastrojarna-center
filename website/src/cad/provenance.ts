@@ -25,6 +25,7 @@ import { tr } from "./i18n";
 import { jobOf, type CadJob, type JobLogEntry } from "./job";
 import { lineReplayClass } from "./w25replay/replay-class";
 import type { CadDoc, Feature } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type OriginKind = "native" | "imported" | "undetermined";
 
@@ -94,7 +95,8 @@ export type ReplayRun = { at: string; lines: string[] };
 function lineOps(line: string): AgentOp[] {
   try {
     return parseAgentText(line).ops;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "provenance.lineOps");
     return [];
   }
 }

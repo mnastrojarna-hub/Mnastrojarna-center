@@ -12,6 +12,7 @@ import { tr } from "../i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import { fpKey } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const ORIGIN_MISMATCH = "origin.mismatch";
 
@@ -43,13 +44,15 @@ export async function reportVerify(o: { cwd: string; env: Record<string, string 
     let sha = "-";
     try {
       sha = crypto.createHash("sha256").update(fs.readFileSync(path.resolve(o.cwd, o.output))).digest("hex").slice(0, 16);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "verify-report.reportVerify.2");
       /* soubor zmizel – otisk podle kódu */
     }
     rep.note(fingerprint("bypass.suspected", code, o.version, fpKey(`${found?.job ?? "-"}>${ext}>${sha}`)), mismatchIssue(ext, found?.job ?? null, o.version, code));
     const sent = await rep.flush(5);
     return tr("ℹ nesoulad původu ({0}) je nahlášen jako podezření na obejití (odesláno {1}, ve frontě {2})", code, sent, rep.pending);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "verify-report.reportVerify");
     return null;
   }
 }

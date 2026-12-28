@@ -21,6 +21,7 @@ import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
 import type { ClrDist, ClrHull, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
 import { meshHull, pairGap } from "./pair-gap";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type Oc = any;
@@ -179,7 +180,8 @@ function extrema(s1: unknown, s2: unknown): LocalDist | null {
     a.delete();
     b.delete();
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.extrema");
     return null;
   } finally {
     tool.delete();
@@ -214,14 +216,16 @@ function retracted(moved: unknown, box: Box, m: number[], ret: number): unknown 
     try {
       tr.SetScale(pc, 1 - ret / rho);
       return new oc.BRepBuilderAPI_Transform(moved, tr, true);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "clearance-kernel.mk");
       return null;
     }
   })();
   try {
     if (!mk || !mk.IsDone()) return null;
     return mk.Shape();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.retracted");
     return null;
   } finally {
     mk?.delete();
@@ -251,7 +255,8 @@ function prismCompound(shape: unknown, v: Vec3): { comp: { delete(): void }; par
           builder.Add(comp, s);
           parts.push(s);
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "clearance-kernel.prismCompound");
         /* plocha bez hranolu (degenerovaná) – stačí ostatní */
       } finally {
         mk.delete();
@@ -282,7 +287,8 @@ function probePoint(body: Shape, box: Box): Vec3 {
       (v as { delete(): void }).delete();
       return out;
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.probePoint");
     /* záložní střed obálky */
   } finally {
     exp.delete();
@@ -362,7 +368,8 @@ function leafSweep(a: Leaf, b: Leaf, m: number[], v: Vec3, touching: boolean): L
       const seg = extrema(e, moved);
       e.delete();
       if (seg && seg.d < 1e-7) return { d: 0, inside: true, p1: p, p2: p, pen: Infinity };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "clearance-kernel.leafSweep");
       /* bez úsečky – výsledek hranolů */
     } finally {
       mkE.delete();
@@ -471,7 +478,8 @@ function hollow(oc: Oc, ad: any, face: any): boolean {
     const m: Vec3 = [(p1[0] + p2[0]) / 2 - p.X(), (p1[1] + p2[1]) / 2 - p.Y(), (p1[2] + p2[2]) / 2 - p.Z()];
     const s = sign * (n[0] * m[0] + n[1] * m[1] + n[2] * m[2]);
     return s > 1e-9 * Math.hypot(n[0], n[1], n[2]) * Math.hypot(m[0], m[1], m[2]);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.hollow");
     return false;
   } finally {
     p.delete();

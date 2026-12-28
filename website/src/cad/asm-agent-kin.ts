@@ -48,6 +48,7 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./m
 import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
 export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
@@ -91,7 +92,7 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
         const k = entKey(l.key, { face: i, ent: "edge" });
         let info = env.geo.get(k) ?? null;
         if (!info) {
-          info = await env.mateEnt(l.key, i, "edge").catch(() => null);
+          info = await env.mateEnt(l.key, i, "edge").catch((bug0) => quiet(bug0, "asm-agent-kin.compEntRows", null));
           if (info) env.geo.set(k, info);
         }
         if (info) rows.push({ ...base, index: i, ent: "edge", kind: entKindOf(info), g: { ...worldGeo(l.placement, info), pts: info.pts?.map((p) => transformPoint(l.placement, p)) }, size: (info as { length?: number }).length ?? 0 });

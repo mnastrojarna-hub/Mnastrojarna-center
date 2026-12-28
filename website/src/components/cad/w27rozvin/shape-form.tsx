@@ -19,6 +19,7 @@ import { Btn } from "../ui";
 import { BendView } from "./bend-view";
 import { PatternView } from "./pattern-view";
 import { ShapePic } from "./shape-pic";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Got = { dv: Development; err?: undefined } | { dv?: undefined; err: string };
 /** chyba zadání = srozumitelný text; pád programu (jiný druh výjimky) se navíc hlásí */
@@ -172,7 +173,8 @@ function Profile({ f, doc, onChange }: Pick<ExtFormProps, "f" | "doc" | "onChang
   const rows = useMemo(() => {
     try {
       return parsePoints(d.points ?? defaults("vaza").points);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "shape-form.rows");
       return [] as [number, number][];
     }
   }, [d.points]);

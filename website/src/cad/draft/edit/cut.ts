@@ -11,6 +11,7 @@ import { normDeg } from "../units";
 import { paramAtLen } from "./nurbs";
 import { closestOn, type EC } from "./param";
 import { tolAt } from "./tol";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 /** shoda bodů řezu (absolutní tolerance + zaokrouhlení double, viz tol.ts) */
 const scaleTol = (p: Vec2) => tolAt(p);
@@ -27,7 +28,8 @@ export function cutParams(e: DraftEntity, ec: EC, edges: readonly DraftEntity[],
         let pts: Vec2[];
         try {
           pts = extendEdges ? cIntersect(tc, bc, true) : cIntersect(tc, bc, false);
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "cut.cutParams");
           continue;
         }
         for (const p of pts) {

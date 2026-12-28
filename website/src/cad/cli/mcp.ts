@@ -38,7 +38,8 @@ import { mcpJobInit } from "../w25mcpx/mcp-init"; // kolo 12 (mcpx): pojistka ú
 import { JobThread } from "./watchdog";
 import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
 import { callExtra, MCP_EXTRA, mcpAnswer, mcpExtraDefs, mcpLive, runStructured, type McpLiveArgs } from "../w26gui/mcp-extra"; // vlna 26 (PL26-05, M26-01)
-import { effectiveMaxMem } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
+import { effectiveMaxMem } from "../w25vykres19/mem-budget";
+import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -223,7 +224,7 @@ export class McpServer {
         if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
         let r: ToolResult;
         try {
-          const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch(() => [])) ?? []);
+          const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch((bug0) => quiet(bug0, "mcp.kit", []))) ?? []);
           r = await this.call(name, args);
           if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
@@ -264,7 +265,7 @@ export class NodeMcpEngine implements McpEngine {
 
   private spawn(): JobThread {
     const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true }); // kolo 19 (N19-04)
-    void t.ready.catch(() => undefined);
+    void t.ready.catch((bug0) => quiet(bug0, "mcp.spawn", undefined));
     return t;
   }
 
@@ -278,7 +279,7 @@ export class NodeMcpEngine implements McpEngine {
     const mc = await import("../w25mcpd17/mcp-continue");
     const cont = mc.mcpContinueJob(this.io.cwd, this.outDir);
     if (cont) {
-      await this.thread?.close().catch(() => undefined);
+      await this.thread?.close().catch((bug0) => quiet(bug0, "mcp.start", undefined));
       this.thread = null;
       this.saved = null;
       this.pendingOpen = null;
@@ -301,7 +302,7 @@ export class NodeMcpEngine implements McpEngine {
     // vlna 25 kolo 3 (hook): hák kitu aktivní? jinak varování v odpovědi + hlášení kit.hook-missing
     const kit = await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, markerFile: marker });
     // nová zakázka = čistá relace s dokumentem zakázky
-    await this.thread?.close().catch(() => undefined);
+    await this.thread?.close().catch((bug0) => quiet(bug0, "mcp.start.2", undefined));
     this.thread = null;
     this.saved = null;
     this.pendingOpen = file;
@@ -320,7 +321,7 @@ export class NodeMcpEngine implements McpEngine {
       fresh = true;
     }
     const open = this.pendingOpen ? [this.pendingOpen] : [];
-    const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch(() => null); // vlna 26 (M26-01)
+    const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch((bug0) => quiet(bug0, "mcp.liveBox", null)); // vlna 26 (M26-01)
     const req: JobRequest = {
       script,
       ...(liveBox ? { liveBox } : {}),
@@ -353,7 +354,8 @@ export class NodeMcpEngine implements McpEngine {
         try {
           fs.writeFileSync(path.join(this.outDir, SESSION_FILE), outcome.session);
           (await import("../w25hook2/out-ledger")).recordOutput(this.outDir, SESSION_FILE, (await import("../w25hook2/out-ledger")).sha256(outcome.session)); // vlna 25 kolo 4 (hook2)
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "mcp.exec");
           /* relace zůstane v paměti */
         }
       }
@@ -384,7 +386,8 @@ export class NodeMcpEngine implements McpEngine {
       if (r.session) this.saved = r.session;
       if (r.open) this.pendingOpen = r.open;
       return r.line;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "mcp.bindJob");
       return null;
     }
   }
@@ -415,7 +418,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   async close(): Promise<void> {
-    await this.thread?.close().catch(() => undefined);
+    await this.thread?.close().catch((bug0) => quiet(bug0, "mcp.close", undefined));
     this.thread = null;
   }
 }

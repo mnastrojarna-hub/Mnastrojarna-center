@@ -8,6 +8,7 @@ import { placementOf } from "../placements";
 import type { Feature, Vec3 } from "../types";
 import { PRISM, PYRAMID, TORUS, WEDGE, circumR, isPrimExt, primPreview, type Data, type SizeBy, type Tri } from "./solids";
 import { primAsNative } from "./script";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type Place = { at: Vec3; dir: Vec3 };
 /** `gain` = o kolik se změní rozměr na 1 mm tahu; `key` = cesta k poli (vazba na proměnnou, zápis) */
@@ -168,7 +169,8 @@ export function previewOf(f: Feature, place: Place | null): Tri | null {
       t = { positions: P, indices: I };
     } else if (f.type === "ext" && isPrimExt(f.ext)) t = primPreview(f.ext, f.data ?? {});
     else return null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "handles.previewOf");
     return null;
   }
   const w = frameOf(place);

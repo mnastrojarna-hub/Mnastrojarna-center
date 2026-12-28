@@ -9,6 +9,7 @@
 import { tr } from "./i18n";
 import type { LogoTrace, TitleLogo } from "./title-block";
 import { rasterShapes, sanitizeSvg, svgShapes } from "./title-logo-svg";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** největší rozměr loga v px (větší se zmenší – logo se ukládá do dokumentu i do sdíleného odkazu) */
 export const LOGO_MAX_W = 600;
@@ -63,7 +64,7 @@ export function sniffImage(b: Uint8Array): "png" | "jpeg" | "gif" | "webp" | "sv
 
 async function pipe(data: Uint8Array, stream: { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> }): Promise<Uint8Array> {
   const w = stream.writable.getWriter();
-  void w.write(data as Uint8Array<ArrayBuffer>).then(() => w.close()).catch(() => undefined);
+  void w.write(data as Uint8Array<ArrayBuffer>).then(() => w.close()).catch((bug0) => quiet(bug0, "title-logo.pipe", undefined));
   const chunks: Uint8Array[] = [];
   const r = stream.readable.getReader();
   for (;;) {
@@ -512,7 +513,7 @@ async function prepareSvgLogo(bytes: Uint8Array, nm: { name?: string }, warnings
   const W = Math.max(1, Math.round(doc.w * k));
   const H = Math.max(1, Math.round(doc.h * k));
   let r: Raster | null = null;
-  if (hasCanvas()) r = await rasterInBrowser(svg, W, H, { w: W, h: H }).catch(() => null); // stejný rozměr jako `rasterShapes` (CLI)
+  if (hasCanvas()) r = await rasterInBrowser(svg, W, H, { w: W, h: H }).catch((bug0) => quiet(bug0, "title-logo.prepareSvgLogo", null)); // stejný rozměr jako `rasterShapes` (CLI)
   if (!r && doc.shapes.length) r = rasterShapes(doc, W, H);
   if (doc.skipped.length && !hasCanvas()) warnings.push(tr("logo SVG: {0} se bez prohlížeče do náhledu a obrysu DXF/DWG nepřenese (vektor v SVG a PDF zůstává)", doc.skipped.join(", ")));
   if (!r) {

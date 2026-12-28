@@ -30,6 +30,7 @@ import { angLabel, angNominal, type AngReq } from "./dim-angles";
 import { cutHole, type LeftFace } from "./w26pohyb/hole-groups";
 import { ringOrbits, ringReqs, type Ring } from "./dim-pattern";
 import type { CadDoc, Vec2, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** odkaz položky kontroly na plochy výsledného tělesa (F = index + 1, jako `funkční F7`) */
 export type BrepRef = {
@@ -1040,7 +1041,8 @@ export function featureNames(doc: { features: readonly { type: string; name: str
       try {
         const c = gearProfile(f.ext, (f.data ?? {}) as GearData).circles;
         if (c.tip > 0 && c.root > 0) teeth.push({ tip: c.tip / 2, root: c.root / 2, name: f.name });
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "dim-brep.featureNames");
         /* není ozubení nebo neplatné zadání */
       }
     }

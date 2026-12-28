@@ -91,6 +91,7 @@ import { parseXformLine } from "./agent-xform";
 import { splitCutFeature } from "./w25a18/split-cut";
 import { textOddWords } from "./w25a18/text-words";
 import { loftSweepLine, curvePatternLine } from "./agent-loft";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export const AGENT_API_VERSION = 1;
 
@@ -1615,7 +1616,8 @@ function isJson(text: string): boolean {
   try {
     JSON.parse(text);
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent.isJson");
     return false;
   }
 }
@@ -1629,7 +1631,8 @@ export function cmdJsonLine(line: string): string | null {
   try {
     const v = JSON.parse(line) as Record<string, unknown>;
     return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v.cmd === "string" ? v.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent.cmdJsonLine");
     return null;
   }
 }

@@ -12,12 +12,14 @@ import { tr } from "../i18n";
 import { jobForReport } from "../w25jobfix/report-lock";
 import { JOB_MARKER, cliPath, writeJobMarker } from "../cli/job-marker";
 import { reportSnapshot } from "../w25f/job-report-lock";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** zakázka složky před během (id nebo null) */
 export const jobBeforeRun = (cwd: string, outDir: string): string | null => {
   try {
     return jobForReport(cwd, outDir).job?.job ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-job-marker.jobBeforeRun");
     return null;
   }
 };
@@ -27,7 +29,8 @@ function docWithJob(dir: string, job: string): string | null {
   let names: string[];
   try {
     names = fs.readdirSync(dir).filter((n) => /\.mncad$/i.test(n)).sort();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-job-marker.docWithJob");
     return null;
   }
   for (const n of names.slice(0, 40)) {
@@ -35,7 +38,8 @@ function docWithJob(dir: string, job: string): string | null {
       const raw = JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")) as { tabs?: { job?: { id?: string; ended?: string } }[]; job?: { id?: string; ended?: string } };
       const tabs = Array.isArray(raw.tabs) ? raw.tabs : [raw];
       if (tabs.some((t) => t?.job?.id === job && !t.job.ended)) return path.join(dir, n);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "run-job-marker.docWithJob.2");
       continue;
     }
   }
@@ -67,7 +71,8 @@ export function markRunStartedJob(io: RunJobMarkerIo, outDir: string, pre: strin
     })();
     const m = writeJobMarker(io.cwd, { job: now.job.job, kind, out: path.resolve(outDir), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString(), report });
     return tr("ℹ zakázka {0} začatá v tomto běhu – značka {1} zapsána jako po mncad start (hlášení a hák platí); zakázku ukončí jen člověk příkazem mncad end", now.job.job, path.relative(io.cwd, m) || JOB_MARKER);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-job-marker.markRunStartedJob");
     return null;
   }
 }

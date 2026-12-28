@@ -10,6 +10,7 @@ import { featureAnchors, withAnchors } from "../drawing-anchors";
 import { deflate, inflate } from "../w26vykon/lite-codec";
 import type { CadDoc } from "../types";
 import { short, tapeMissed, tapeShape, type TapeData } from "./tape";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const MAGIC = "MNV1";
 export type SheetFile = { print: string; tapes: Record<string, TapeData> };
@@ -45,7 +46,8 @@ export function replaySheet(f: SheetFile, doc: CadDoc, meta: DrawingMeta, opts: 
     const out = makeDrawing(body, drawingMeta(doc, drawingDoc(doc, "simple"), { ...meta, ...marks }, opts), opts, extra);
     if ([body, ...Object.values(extra)].some((s) => tapeMissed(s).length)) return null;
     return { ...out, views: withAnchors(out.views, featureAnchors(doc)) };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheets.replaySheet");
     return null;
   }
 }

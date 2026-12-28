@@ -32,6 +32,7 @@ import { tr } from "./i18n";
 import { rangesText } from "./drawing-balloons";
 import { applyTemplate, defaultTemplateName, sameName, TEMPLATE_FIELDS } from "./title-templates";
 import type { CadDoc, DrawingDoc, Vec2 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** výstup převodníku, do kterého se zapisuje (doc-script.ts Ctx) */
 export type SheetOut = {
@@ -194,7 +195,8 @@ export function drawingCmdOf(line: string): Rec | null {
     const pr = parseAgentText(line);
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     return !pr.errors.length && pr.ops.length === 1 && op?.k === "drawingCmd" && op.cmd ? op.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script-sheet.drawingCmdOf");
     return null;
   }
 }

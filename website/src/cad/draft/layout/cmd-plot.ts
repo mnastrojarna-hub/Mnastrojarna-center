@@ -94,7 +94,8 @@ export function plotPages(m: DraftModel, req: PlotRequest): PlotPage[] {
 }
 function pagesOf(m: DraftModel, req: PlotRequest): PlotPage[] {
   const one = (id: string): PlotPage => {
-    const l = findLayout(m, id)!;
+    const l = findLayout(m, id);
+    if (!l) throw new Error(tr("vytištěné rozvržení už v dokumentu není"));
     const o: PlotOpts = { ...req, style: req.style ?? (isCtb(m, l.plot?.styleTable) ? "ctb" : styleFromTable(l.plot?.styleTable)), lineweights: req.lineweights ?? l.plot?.lineweights !== false };
     if (o.ratio === undefined && typeof l.plot?.scale === "number" && l.plot.scale !== 1) o.ratio = l.plot.scale;
     return plotLayoutObj(m, l, o);

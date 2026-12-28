@@ -22,7 +22,8 @@ import { encodeSel3d, sel3dKey, type Sel3d, type Sel3dItem } from "@/cad/live/se
 import { detectOpenPanel } from "./live-focus";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "../gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co relace potřebuje od aplikace (cad-app.tsx) */
 export type LiveHost = {
@@ -71,14 +72,16 @@ export const LIVE_COLORS = ["#e03930", "#1f6fd1", "#1f9d55", "#8e44ad", "#f08c00
 const readName = (): string => {
   try {
     return localStorage.getItem(LIVE_NAME_KEY) || localStorage.getItem("mn-cad-share-from") || "";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "use-live.readName");
     return "";
   }
 };
 const saveName = (n: string) => {
   try {
     localStorage.setItem(LIVE_NAME_KEY, n);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "use-live.saveName");
     /* ignore */
   }
 };
@@ -156,7 +159,8 @@ export function useLive(host: LiveHost) {
       let skew = 0;
       try {
         skew = Number(localStorage.getItem("mncad-live-fp-skew") || 0); // zkoušky (e2e OTISK): podvržený výsledek
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "use-live.setFingerprint");
         /* ignore */
       }
       const next = fp && skew ? { ...fp, v: Number((fp.v * (1 + skew)).toPrecision(7)) } : fp;
@@ -173,14 +177,16 @@ export function useLive(host: LiveHost) {
     if (!s?.isOwner) return;
     try {
       sessionStorage.setItem(LIVE_HOST_KEY, JSON.stringify(s.saveHost()));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "use-live.saveHost");
       /* bez úložiště – po F5 relace skončí */
     }
   }, []);
   const clearHost = () => {
     try {
       sessionStorage.removeItem(LIVE_HOST_KEY);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "use-live.clearHost");
       /* ignore */
     }
   };

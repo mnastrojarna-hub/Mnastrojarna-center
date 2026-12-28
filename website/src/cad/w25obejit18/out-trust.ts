@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { sealKey } from "../w25jobfix/job-seal";
 import { jobForOut, readVault, updateVault } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const canon = (sha: string, name: string) => `mncad-out/1\u0000${sha}\u0000${path.basename(name)}`;
 
@@ -53,7 +54,8 @@ export function signedLedgerEntries(dir: string, ledgerFile: string): Record<str
   try {
     const l = JSON.parse(fs.readFileSync(path.join(dir, ledgerFile), "utf8")) as { files?: Record<string, string>; sig?: Record<string, string> };
     for (const [sha, name] of Object.entries(l.files ?? {})) if (outputSigOk(sha, name, l.sig?.[sha])) out[sha] = name;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-trust.signedLedgerEntries");
     /* žádný záznam */
   }
   return out;

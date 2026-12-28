@@ -5,6 +5,7 @@
  * je v `lent` a s koncem příkazu (OK, Esc, zavření) zmizí. Zámek „držet trvale“ to vypne: volba platí i po příkazu a pamatuje se.
  */
 import type { SelFilter } from "@/components/cad/selection";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type FilterState = { own: SelFilter; lent: { by: string; f: SelFilter } | null; locked: boolean };
 
@@ -34,7 +35,8 @@ export function loadFilter(st: Store | null): SelFilter | null {
   try {
     const f = st?.getItem(KEY) as SelFilter | null;
     return f && KEYS.includes(f) ? f : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "filter-state.loadFilter");
     return null;
   }
 }
@@ -42,7 +44,8 @@ export function saveFilter(st: Store | null, s: FilterState) {
   try {
     if (s.locked) st?.setItem(KEY, s.own);
     else st?.removeItem(KEY);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "filter-state.saveFilter");
     /* soukromé okno bez úložiště */
   }
 }

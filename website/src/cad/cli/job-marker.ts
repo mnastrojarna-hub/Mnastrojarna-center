@@ -16,6 +16,7 @@ import { removeMarkerBackup, writeMarkerBackup } from "../w25jobfix/job-evidence
 import { sealReport } from "../w25jobfix/job-seal";
 import { markerPaths } from "../w25msg4/marker-home";
 import { startVault } from "../w25obejit18/start-vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const JOB_MARKER = ".mncad-zakazka.json";
 
@@ -76,7 +77,8 @@ function cliPkgVersion(cli: string): string | undefined {
   try {
     const pj = JSON.parse(fs.readFileSync(path.join(path.dirname(cli), "package.json"), "utf8")) as { name?: string; version?: string };
     return pj.name === "mncad" && typeof pj.version === "string" ? pj.version : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-marker.cliPkgVersion");
     return undefined;
   }
 }
@@ -86,7 +88,8 @@ export function readJobMarker(cwd: string): JobMarker | null {
   try {
     const m = JSON.parse(fs.readFileSync(path.join(cwd, JOB_MARKER), "utf8")) as JobMarker;
     return m && m.v === 1 && typeof m.job === "string" ? markerPaths(cwd, m) : null; // kolo 13 (msg4): váže se na složku
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-marker.readJobMarker");
     return null;
   }
 }

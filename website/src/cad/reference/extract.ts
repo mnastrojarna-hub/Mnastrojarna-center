@@ -25,6 +25,7 @@ import { bomRows, findTable, tableFromTexts, type TText } from "./bom";
 import { flatten, insertXf, isConstruction, mtextToPlain, type GeomItem, type TextItem } from "./geom";
 import { findSheets, parseScale, sheetAt, titleOf } from "./sheets";
 import type { RefBalloon, RefBom, RefBox, RefContradiction, RefDim, RefExtract, RefFormat, RefHole, RefHoleKind, RefNote, RefSheet, RefSymbol, RefTitle, RefView } from "./types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const r3 = (x: number) => Math.round(x * 1e3) / 1e3;
@@ -90,7 +91,8 @@ function rawMeasure(e: DDimension, model: DraftModel): number | undefined {
   try {
     const m = dimensionGeometry(e, model).measurement;
     return Number.isFinite(m) ? m : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "extract.rawMeasure");
     return undefined;
   }
 }

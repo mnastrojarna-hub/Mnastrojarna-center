@@ -18,6 +18,7 @@ import { CLASH_RULE, axisAngle, decideBand, lineDist, matchTapHoles, tapFeatureO
 import { subShapes } from "./fastbox";
 import { measureCylinders } from "./measure";
 import type { CadDoc, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,7 +76,8 @@ function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clash-detail.boolOp");
     return null;
   } finally {
     op.Clear();

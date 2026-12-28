@@ -25,6 +25,7 @@ import { modelRev } from "./result-key";
 import { asmSumDiff, asmTreeDiff, embeddedDocs, matchOwn } from "./asm-proof";
 import { alignedKernel } from "../w25step19/replay-reuse";
 import type { Workspace } from "./workspace";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** nejvíc řádků deníku, které se přehrají automaticky před exportem (větší deník = jen příkazem `zakázka ověřit`) */
 export const AUTO_REPLAY_MAX_LINES = 400;
@@ -95,7 +96,7 @@ async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jo
     let e = matchOwn(own, embedded);
     if (!e) {
       const { readDocument } = await import("./open-file");
-      e = await readDocument(host, own.file).then((r) => r.doc).catch(() => null);
+      e = await readDocument(host, own.file).then((r) => r.doc).catch((bug0) => quiet(bug0, "provenance-replay.supplyOwn", null));
     }
     if (!e) {
       out.reasons.push(tr("soubor „{0}“ z deníku není v sestavě ani po ruce – jeho původ nejde doložit", own.file));
@@ -203,7 +204,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, tra
   const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`]);
   reasons.push(...own.reasons);
   const geo = await geoOf(host.kernel, doc);
-  const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch(() => null);
+  const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch((bug0) => quiet(bug0, "provenance-replay.dims", null));
   let replayGeo: GeoPrint | null = null;
   let replayDims: { fp: string } | null = null;
   // nedoložený vložený dokument nebo cizí soubor: výsledek je jasný, přehrání velké sestavy se neplýtvá
@@ -233,7 +234,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, tra
     if (doc.kind === "draft") {
       if (modelRev(doc) !== modelRev(rp.doc)) reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
     } else if (hasSheets(doc) || hasSheets(rp.doc)) {
-      replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch(() => null);
+      replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch((bug0) => quiet(bug0, "provenance-replay.proveDoc", null));
       if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
     }
   }
@@ -402,7 +403,8 @@ async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | nu
         const st = parseSheetStamp(t.s);
         if (st) return st;
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "provenance-replay.stampOf");
       /* nečitelný soubor – rozhodne zpětné čtení níže */
     }
   }

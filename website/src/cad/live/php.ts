@@ -10,6 +10,7 @@
  * Server nic nečte: zprávy, presence i sloty jsou šifrované v prohlížeči klíčem, který je jen v odkazu.
  */
 import type { LiveConnState, LiveRoom, LiveTransport, PresenceState, WireMsg } from "./transport";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 const defFetch: FetchFn = (i, init) => fetch(i, init);
@@ -181,7 +182,7 @@ class PhpRoomImpl {
   /** první dotaz: kurzor konce logu (bez historie) – při chybě odmítne */
   async first() {
     const res = await this.t.request(this.topic, this.key, { c: null, v: this.via });
-    const j = (await res.json().catch(() => null)) as { ok?: boolean; c?: string; p?: Record<string, { m: Record<string, unknown> | null; v: string }> } | null;
+    const j = (await res.json().catch((bug0) => quiet(bug0, "php.j", null))) as { ok?: boolean; c?: string; p?: Record<string, { m: Record<string, unknown> | null; v: string }> } | null;
     if (!res.ok || !j?.ok || typeof j.c !== "string") throw new Error(`live php: ${res.status} ${(j as { error?: string } | null)?.error ?? ""}`.trim());
     this.cursor = j.c;
     // kdo je v relaci jen přes PHP, je známo hned po vstupu (AutoTransport přepne souběh dřív, než odejde první zpráva)
@@ -232,7 +233,7 @@ class PhpRoomImpl {
     let more = false;
     try {
       const res = await this.t.request(this.topic, this.key, body);
-      const j = (await res.json().catch(() => null)) as { ok?: boolean; c?: string; m?: WireMsg[]; p?: Record<string, { m: Record<string, unknown> | null; v: string }>; more?: boolean } | null;
+      const j = (await res.json().catch((bug0) => quiet(bug0, "php.j.2", null))) as { ok?: boolean; c?: string; m?: WireMsg[]; p?: Record<string, { m: Record<string, unknown> | null; v: string }>; more?: boolean } | null;
       if (!res.ok || !j?.ok || typeof j.c !== "string") throw new Error(`HTTP ${res.status}`);
       this.cursor = j.c;
       this.okAt = Date.now();
@@ -278,7 +279,8 @@ class PhpRoomImpl {
     if (this.queue.length) body.s = this.queue.splice(0);
     try {
       await this.t.request(this.topic, this.key, body, JSON.stringify(body).length < 60_000);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "php.leave");
       /* odchod bez sítě – presence zmizí sama po 12 s */
     }
     this.setState("offline");
@@ -305,7 +307,8 @@ export class PhpStore implements LiveStore {
       const res = await this.f(`${this.base}?live=slot&t=${encodeURIComponent(topic)}`, { cache: "no-store" });
       if (!res.ok) return null;
       return new Uint8Array(await res.arrayBuffer());
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "php.get");
       return null;
     }
   }
@@ -319,7 +322,8 @@ export class PhpStore implements LiveStore {
         ...(opts.keepalive && data.length < 60_000 ? { keepalive: true } : {}),
       });
       return res.ok;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "php.put");
       return false;
     }
   }
@@ -327,7 +331,8 @@ export class PhpStore implements LiveStore {
     try {
       const res = await this.f(`${this.base}?live=slot&t=${encodeURIComponent(topic)}&del=1`, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Live-Token": token }, body: new Uint8Array(0) as BodyInit, cache: "no-store" });
       return res.ok;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "php.del");
       return false;
     }
   }

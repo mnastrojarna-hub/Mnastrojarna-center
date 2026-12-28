@@ -4,6 +4,7 @@
  * Názvy sestav ani souborů tu nejsou.
  */
 import { CLOUD_DAYS, CLOUD_DAYS_MAX } from "./config";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type CloudRecord = {
   id: string;
@@ -53,7 +54,8 @@ export function cloudState(now = Date.now()): CloudState {
   let v: Partial<CloudState> = {};
   try {
     v = (JSON.parse(store.read() ?? "{}") as Partial<CloudState>) ?? {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "state.cloudState");
     /* nečitelné = výchozí */
   }
   return { ask: v.ask !== false, auto: v.auto === true, days: clampDays(v.days), sets: (Array.isArray(v.sets) ? v.sets : []).filter((r) => okRecord(r) && r.exp > now) };
@@ -63,7 +65,8 @@ export function updateCloudState(fn: (s: CloudState) => CloudState | void): Clou
   const next = fn(cur) ?? cur;
   try {
     store.write(next.ask && !next.auto && next.days === CLOUD_DAYS && !next.sets.length ? null : JSON.stringify(next));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "state.updateCloudState");
     /* úložiště prohlížeče je vypnuté – volba platí jen teď */
   }
   for (const f of listeners) f();

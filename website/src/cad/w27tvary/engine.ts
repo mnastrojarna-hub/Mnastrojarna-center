@@ -5,6 +5,7 @@ import type { TopologyResult } from "../kernel-protocol";
 import type { Ref, Sig } from "../refs";
 import type { CadDoc, Feature } from "../types";
 import type { PlaceData } from "./place";
+import { quiet } from "../w28hlaseni/quiet";
 
 const PLACE = "body.place";
 const DROP = "body.delete";
@@ -39,7 +40,7 @@ export async function anchorPlaceRefs(f: Feature, d: CadDoc, k: { topology: (d: 
     if (!b) throw new Error(tr("{0} v dílu není – čísla ploch a hran vypíše „výpis“", `${r.kind === "face" ? "F" : "E"}${r.index + 1}`));
     const local = { kind: r.kind, index: r.index - b[s] } as Ref;
     // jádro drží složený tvar z `topology` výše – číslo přes všechna tělesa
-    const sig = (await k.refInfo?.(d, { kind: r.kind, index: r.index } as Ref).catch(() => null))?.sig ?? undefined;
+    const sig = (await k.refInfo?.(d, { kind: r.kind, index: r.index } as Ref).catch((bug0) => quiet(bug0, "engine.sig", null)))?.sig ?? undefined;
     return { ...local, body: b.name, ...(sig ? { sig } : {}) } as Ref;
   };
   const pairs = [];

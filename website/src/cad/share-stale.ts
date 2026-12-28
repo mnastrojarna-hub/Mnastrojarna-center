@@ -12,6 +12,7 @@ import { modelRev } from "./engine/result-key";
 import { pruneUnderlays } from "./sketch-underlay";
 import { tr } from "./i18n";
 import type { CadDoc } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /**
  * snímek dokumentu v odkazu: revize modelu, otisk výkresů, otisk celého obsahu a otisk údajů dokumentu mimo geometrii
@@ -110,7 +111,8 @@ function readAll(): Record<string, Saved> {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Saved>;
     return v && typeof v === "object" ? v : {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-stale.readAll");
     return {};
   }
 }
@@ -124,7 +126,8 @@ export function rememberSentLink(doc: CadDoc, url: string): void {
     const keys = Object.keys(all);
     for (const k of keys.slice(0, Math.max(0, keys.length - 30))) delete all[k];
     localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-stale.rememberSentLink");
     /* bez úložiště prohlížeče se nic nepamatuje */
   }
 }

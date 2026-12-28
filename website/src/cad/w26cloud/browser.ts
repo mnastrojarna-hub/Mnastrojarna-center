@@ -9,6 +9,7 @@ import { exampleParts } from "../w27ukazky/load";
 import { viewDoc, viewRef } from "./format";
 import { CloudError } from "./net";
 import { cloudState, updateCloudState, type CloudRecord } from "./state";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** `openSet` ve workeru; nejde-li spustit, běží v hlavním vlákně */
 export const openInWorker: Opener = async (id, key, o = {}) => {
@@ -138,6 +139,6 @@ export async function removeSaved(r: CloudRecord): Promise<void> {
 /** „Vymazat vše uložené v prohlížeči“: data v cloudu smazat hned; co nejde (bez připojení), zmizí po vypršení */
 export async function wipeCloud(): Promise<void> {
   const sets = cloudState().sets;
-  await Promise.all(sets.map((r) => deleteSet(r).catch(() => false)));
+  await Promise.all(sets.map((r) => deleteSet(r).catch((bug0) => quiet(bug0, "browser.wipeCloud", false))));
   updateCloudState((s) => ({ ...s, auto: false, sets: [] }));
 }

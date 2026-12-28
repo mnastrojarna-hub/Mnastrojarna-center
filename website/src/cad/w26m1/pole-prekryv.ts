@@ -6,6 +6,7 @@
  */
 import * as r from "replicad";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 /** nástroje s víc plochami se na překryv neměří (dvě booleovské operace navíc by u lopatek trvaly sekundy) */
@@ -19,7 +20,8 @@ export function overlapShare(tool: Shape, next: (s: Shape) => Shape): number {
     const whole = r.measureVolume(tool);
     if (!(whole > 1e-6)) return 0;
     return Math.max(0, r.measureVolume(tool.clone().intersect(next(tool.clone())) as Shape)) / whole;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pole-prekryv.overlapShare");
     return 0; // průnik nešel spočítat – bez hlášky
   }
 }

@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { reportGuiError } from "../gui-error-report";
 import { Btn, Modal } from "../ui";
 import { resultOf, runLinkedScript, type ScriptOutcome } from "./script-run";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ScriptLinkDeps = {
   kernel: KernelApi;
@@ -54,11 +55,11 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
     started.current = true;
     const send = async (r: JobResult) => {
       const s = store();
-      return "code" in link && s ? putResult(s, link.code, r).catch(() => false) : false;
+      return "code" in link && s ? putResult(s, link.code, r).catch((bug0) => quiet(bug0, "script-link.send", false)) : false;
     };
     void (async () => {
       const s = store();
-      const j = await loadScriptJob(s ?? new PhpStore("/cad/share/"), link).catch(() => null);
+      const j = await loadScriptJob(s ?? new PhpStore("/cad/share/"), link).catch((bug0) => quiet(bug0, "script-link.j", null));
       if (!j) return setPhase("lost");
       setJob(j);
       setPhase("run");

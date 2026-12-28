@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const JOURNAL_FILE = ".mncad-prubeh.jsonl";
 /** po kolika ms se nasbírané výsledky zapíší */
@@ -67,7 +68,8 @@ export function journalIn(dir: string, stamp: string, now: () => number = Date.n
       fresh = false;
       // po zabití uprostřed zápisu může poslední řádek končit bez konce řádku – nový blok vždy začne na vlastním
       fs.appendFileSync(file, `\n${text}`);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "journal.flush");
       /* jen urychlení příštího běhu */
     }
   };

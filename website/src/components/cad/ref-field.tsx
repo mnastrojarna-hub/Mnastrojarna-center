@@ -41,6 +41,7 @@ import { cn } from "@/lib/cn";
 import { PickList } from "./pick-list";
 import { ContextMenu, type RMenuEntry } from "./ribbon";
 import { ExtentTiles } from "./w27okna/parts";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type Want = "point" | "vertex" | "edge" | "face" | "plane" | "axis" | "any";
 
@@ -125,7 +126,7 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
           else if (r.geo?.point) setInfo(`${r.geo.kindLabel ?? ""} ${r.geo.point.map((v) => String(Math.round(v * 100) / 100).replace(".", ",")).join("; ")}`.trim());
           else setInfo(null);
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "ref-field.t", undefined),
       );
     }, 180);
     return () => {

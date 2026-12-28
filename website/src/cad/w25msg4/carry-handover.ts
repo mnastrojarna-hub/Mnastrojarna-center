@@ -12,6 +12,7 @@ import type { RunReport } from "../engine/protocol-types";
 import { tr } from "../i18n";
 import { jFields, latestHandover } from "../w25r24m/handover-seal";
 import { alignJobStatusWithJ, syncJobStatusValues } from "../w25drw6/status-value-sync";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const field = (j: string, k: string): string | null => new RegExp(`(?:^|\\s)${k}=(\\S+)`).exec(j)?.[1] ?? null;
 const put = (j: string, k: string, v: string): string => j.replace(new RegExp(`((?:^|\\s)${k}=)\\S+`), `$1${v}`);
@@ -35,7 +36,8 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
   let last: ReturnType<typeof latestHandover>;
   try {
     last = latestHandover(outDir);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "carry-handover.carryHandoverVerdicts");
     return false;
   }
   if (!last.ok || last.stale) return false;

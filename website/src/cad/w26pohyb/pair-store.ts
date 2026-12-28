@@ -10,6 +10,7 @@ import type { PairStore } from "../engine/host";
 import type { Journal } from "../w27hlaseni31/journal";
 import { KERNEL_ID } from "../w25step19/exact-cache";
 import type { PairRecord } from "./clash-opts";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const PAIR_FILE = ".mncad-kolize.json";
 const MAX = 300_000;
@@ -53,7 +54,8 @@ export function pairStoreIn(dir: string, journal?: Journal, version = ""): PairS
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(`${file}.tmp`, JSON.stringify({ v: stamp, h: seal(cur), pairs: cur }));
         fs.renameSync(`${file}.tmp`, file);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "pair-store.save");
         /* jen urychlení příštího běhu */
       }
     },

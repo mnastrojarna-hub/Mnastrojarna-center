@@ -21,6 +21,7 @@
  * původní tvar. Díly bez této vady (kvádr, díry, zaoblení, plech…) mají tolerance hran 1e-7 → nic se nedělá.
  */
 import * as r from "replicad";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /**
  * hrany s tolerancí do této meze se nezkoumají – jen výchozí tolerance 1e-7 (čtečka dá nejméně 1e-7, p-křivka v ní projde
@@ -202,7 +203,8 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
   const isId = (x: any): boolean => {
     try {
       return x.Location().IsIdentity() as boolean;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "step-pcurves.isId");
       return false;
     }
   };
@@ -921,7 +923,8 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     for (const x of trash) {
       try {
         x.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-pcurves.refinePcurves");
         /* už uvolněno */
       }
     }

@@ -19,6 +19,7 @@ import { paintStep } from "./w27barvy/step-paint";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /**
  * Míry tvaru pro kontrolu exportu: `volume` jen z objemových těles (22c – pseudoobjem skořepin a ploch se nepočítá),
@@ -81,7 +82,8 @@ export { EXPORT_VALID_FACES } from "./validity";
 const free = (s: unknown) => {
   try {
     (s as { delete?: () => void } | null)?.delete?.();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "export-verify.free");
     /* už uvolněno */
   }
 };
@@ -195,7 +197,8 @@ export function edgeDeviation(s: r.AnyShape, n: number, badOnly?: { IsValid(s: u
         }
         max = Math.max(max, d);
         if (bad && d > o.BRep_Tool.Tolerance(e)) over++;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "export-verify.edgeDeviation");
         /* hrana bez p-křivky / bez 3D křivky – neměří se */
       } finally {
         c3?.delete();
@@ -239,7 +242,8 @@ function retolExact(s: r.AnyShape): { valid: boolean; badFaces: number; maxTol: 
     } finally {
       a.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "export-verify.retolExact");
     return null;
   }
 }
@@ -303,7 +307,8 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
   const modelStats = shapeStats(body, true, full, exactMax);
   try {
     modelStats.maxTol = maxTolerance(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "export-verify.exportStats");
     /* bez meze tolerancí hláška příčinu netvrdí */
   }
   free(body);
@@ -326,7 +331,8 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
           body = await shapeOfDoc(doc);
           if (body) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "export-verify.exportStats.2");
         /* bez měr modelu hláška příčinu netvrdí */
       }
     } else delete modelStats.maxTol;

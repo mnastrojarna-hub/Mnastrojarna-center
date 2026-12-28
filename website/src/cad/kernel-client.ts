@@ -25,6 +25,7 @@ import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
 import { noteKernelFail } from "./w28hlaseni/kernel-fails";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
+import { quiet } from "./w28hlaseni/quiet";
 
 export type { TopologyResult } from "./kernel-protocol";
 
@@ -126,7 +127,7 @@ export function makeKernelClient(t: KernelTransport) {
         const set = new Set(have);
         if (set.size) setLight(new Set([...light].filter((k) => !set.has(k))));
       })
-      .catch(() => undefined)
+      .catch((bug0) => quiet(bug0, "kernel-client.refreshLight", undefined))
       .finally(() => void (lightJob = false));
   }
   /** pořadí instance jádra (po pádu / zrušení se spouští nové) */
@@ -157,6 +158,7 @@ export function makeKernelClient(t: KernelTransport) {
 
   function onMessage(m: KernelMsg) {
     if (m.perf) return perfPush(m.perf);
+    if (m.note) return noteKernelFail(m.note.op, m.note.text);
     if (m.fatal) return crashed(m.error || "");
     const p = m.id !== undefined ? pending.get(m.id) : undefined;
     if (!p) return;

@@ -1,3 +1,5 @@
+import { quiet } from "../w28hlaseni/quiet";
+
 /**
  * Průběhy a oznámení programu (vlna 27, OK27-07): jedna operace = jeden řádek společného zásobníku. Stav leží mimo React strom
  * aplikace; změny průběhu se hlásí nejvýš 4× za sekundu, změna stavu (hotovo, chyba, zrušeno) hned.
@@ -141,7 +143,7 @@ export function queueOp<T>(lane: string, spec: Omit<Op, "id" | "at" | "state" | 
   const p = (lanes.get(lane) ?? Promise.resolve()).then(run, run);
   lanes.set(
     lane,
-    p.catch(() => undefined),
+    p.catch((bug0) => quiet(bug0, "ops.queueOp", undefined)),
   );
   return p;
 }

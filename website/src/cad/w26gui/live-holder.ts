@@ -13,6 +13,7 @@ import type { LiveTransport } from "../live/transport";
 import { isWorkspace, rebaseDoc, type LiveWorkspace, type WsTab } from "../live/workspace";
 import { emptyDoc, uid, type CadDoc } from "../types";
 import type { BoxMsg, HoldState, LiveState, WorkspaceFile } from "./live-dir";
+import { quiet } from "../w28hlaseni/quiet";
 
 export type HolderIo = {
   transport: () => LiveTransport;
@@ -48,7 +49,7 @@ export class LiveHolder {
   private async dropSession(how: (s: LiveSession) => Promise<void>) {
     const s = this.s;
     this.s = null;
-    if (s) await how(s).catch(() => undefined);
+    if (s) await how(s).catch((bug0) => quiet(bug0, "live-holder.dropSession", undefined));
     this.tr?.close();
     this.tr = null;
   }
@@ -186,7 +187,7 @@ export class LiveHolder {
     return changed;
   }
   async flush() {
-    await this.s?.flush().catch(() => undefined);
+    await this.s?.flush().catch((bug0) => quiet(bug0, "live-holder.flush", undefined));
     this.publishWorkspace();
     this.save();
   }

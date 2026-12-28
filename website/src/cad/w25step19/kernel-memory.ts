@@ -12,6 +12,7 @@
  */
 import * as r from "replicad";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** strop haldy 32bitové WebAssembly (MB) */
 export const WASM_MAX_MB = 4096;
@@ -30,7 +31,8 @@ export function kernelHeapMB(): number {
   try {
     const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
     return (oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0) / 1048576;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-memory.kernelHeapMB");
     return 0;
   }
 }

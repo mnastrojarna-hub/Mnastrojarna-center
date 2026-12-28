@@ -15,6 +15,7 @@ import { JOB_MARKER, readJobMarker, removeJobMarker } from "../cli/job-marker";
 import type { Io } from "../cli/main";
 import { recordOutput, scanForeign, sha256 } from "./out-ledger";
 import { BYPASS_SUSPECTED, outForeignIssue, queueIssue } from "./report-queue";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
@@ -41,7 +42,8 @@ export function endJobInDocs(o: { out: string; file?: string; job: string; at: s
   const files = new Set<string>();
   try {
     for (const n of fs.readdirSync(o.out)) if (/\.(mncad|json)$/i.test(n) || n === "session.mncad-ws") files.add(path.join(o.out, n));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "end-job.endJobInDocs");
     /* složka chybí */
   }
   if (o.file) files.add(path.resolve(o.file));
@@ -49,7 +51,8 @@ export function endJobInDocs(o: { out: string; file?: string; job: string; at: s
     let raw: unknown;
     try {
       raw = JSON.parse(fs.readFileSync(f, "utf8"));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "end-job.endJobInDocs.2");
       continue;
     }
     const inOut = path.dirname(f) === path.resolve(o.out);

@@ -15,6 +15,7 @@ import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
 import type { Ref } from "../refs";
 import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
 import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flangeRelief, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -113,7 +114,8 @@ async function materialOn(body: Shape, p: Vec3, n: Vec3, t: number): Promise<boo
   const probe = r.makeBox([c[0] - s, c[1] - s, c[2] - s], [c[0] + s, c[1] + s, c[2] + s]) as Shape;
   try {
     return r.measureVolume(body.clone().intersect(probe)) > 1e-9;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal.materialOn");
     return false;
   }
 }
@@ -376,7 +378,8 @@ registerExt({
     const vol = (s: Shape) => {
       try {
         return r.measureVolume(s);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sheetmetal.vol");
         return 0;
       }
     };
@@ -516,7 +519,8 @@ registerExt({
         const e = Math.max(0.005, p.t * 0.01);
         try {
           return r.measureVolume(ctx.body!.clone().intersect(r.makeBox([c[0] - e, c[1] - e, c[2] - e], [c[0] + e, c[1] + e, c[2] + e]) as Shape)) > 1e-12;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "sheetmetal.solidAt");
           return false;
         }
       };
@@ -536,7 +540,8 @@ registerExt({
       const bottom = new r.Plane(toWorld(sk.plane, [0, 0]) as Vec3, pb.x as Vec3, pb.n as Vec3);
       const f = base.fillet(Math.min(wdt / 2.2, hgt * 0.9), (e) => e.not((x) => x.inPlane(bottom))) as Shape;
       if (r.measureVolume(f) > 0) rib = f;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sheetmetal.build");
       /* bez zaoblení */
     }
     const vol0 = r.measureVolume(ctx.body);
@@ -565,7 +570,8 @@ registerExt({
     const resolvePoint = (ref: unknown) => {
       try {
         return ctx.resolvePoint ? ctx.resolvePoint(ref as Ref) : null;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sheetmetal.resolvePoint");
         return null;
       }
     };

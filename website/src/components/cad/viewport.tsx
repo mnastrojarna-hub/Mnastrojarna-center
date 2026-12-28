@@ -40,6 +40,7 @@ import { enableBvhRaycast } from "./ray-bvh";
 import { sideOf } from "@/cad/w27okna/cube";
 import { cubeCam, setCamUp } from "./w27okna/cube-cam";
 import { ViewCube, type ViewCubeHandle } from "./w27okna/view-cube";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
 function refMeshPoint(h: THREE.Intersection): Vec3 {
@@ -1022,7 +1023,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     resize();
     // když velké sestavy kreslí procesor, není na co WebGL zahřívat
-    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
+    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch((bug0) => quiet(bug0, "viewport.warm", undefined)), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)

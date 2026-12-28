@@ -12,6 +12,7 @@ import { entityById, type DraftEntity, type DraftModel, type Vec2 } from "./mode
 import type { DraftSession } from "./session";
 import type { SpatialIndex } from "./spatial";
 import { parseColor } from "./colors";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** Nejbližší viditelná entita v okruhu `tol` od bodu (u stejné vzdálenosti později nakreslená – je nahoře). */
 export function pickEntity(model: DraftModel, idx: SpatialIndex, p: Vec2, tol: number, filter?: (e: DraftEntity) => boolean): DraftEntity | null {
@@ -189,7 +190,8 @@ function pointOr(c: SelParseCtx, t: string | undefined): Vec2 | null {
   if (!t) return null;
   try {
     return c.parsePoint(t);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "select.pointOr");
     return null;
   }
 }

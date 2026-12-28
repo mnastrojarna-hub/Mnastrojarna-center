@@ -10,6 +10,7 @@
 import { flattenLeaves } from "../asm-flatten";
 import type { BuildResult, CadDoc, Vec3 } from "../types";
 import type { KernelApi } from "./kernel";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** jednotková matice listu (po sloupcích) – měření dílu komponenty v jeho lokálních souřadnicích */
 export const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -26,7 +27,7 @@ export async function asmWorldBox(k: Partial<Pick<KernelApi, "asmEnvelope" | "li
     const m = meshWorldBox(doc, cache, light);
     if (m) return m;
   }
-  const env = await k.asmEnvelope(doc).catch(() => null);
+  const env = await k.asmEnvelope(doc).catch((bug0) => quiet(bug0, "asm-box.env", null));
   return env?.bbox && env.bbox.every((v) => v.every(Number.isFinite)) ? { bbox: env.bbox, approx: env.approx } : null;
 }
 

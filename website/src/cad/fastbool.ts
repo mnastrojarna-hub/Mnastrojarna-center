@@ -10,6 +10,7 @@
  */
 import * as r from "replicad";
 import { setSizeHint, sizeOf } from "./fastbox";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type ExactBoolOpts = { nonDestructive?: boolean; useOBB?: boolean };
@@ -57,7 +58,8 @@ export function meshComplete(shape: Shape): boolean {
   const oc: OC = r.getOC();
   try {
     return !!oc.BRepTools.Triangulation(shape.wrapped, 1e9, false);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fastbool.meshComplete");
     return true;
   }
 }
@@ -74,7 +76,8 @@ export function premesh(shape: Shape) {
   try {
     if (!atLeastFaces(oc, shape.wrapped, PREMESH_MIN_FACES)) return;
     meshShape(shape);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fastbool.premesh");
     /* síť je jen urychlení – operace proběhne i bez ní */
   }
 }
@@ -215,7 +218,8 @@ function bsplineEdgesOff(s: Shape): boolean {
               q.delete();
               if (d > tol * 1.5 + 1e-9) return true;
             }
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "fastbool.bsplineEdgesOff");
             /* hrana bez křivky na ploše – nehodnotí se */
           } finally {
             c3.delete();

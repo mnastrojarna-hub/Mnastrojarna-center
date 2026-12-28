@@ -42,6 +42,7 @@ import { isLimitMate, limitGap, type MateDev } from "./motion-quasi";
 import { JUMP_EPS, motorAt as modelMotorAt, motorIsAbsolute, motorKeys, motorStartTime, profileAt } from "./motor-model";
 import { envelopeWatch, unsupportedBodies, type LeftBody, type LooseBody } from "./w27hlaseni31/unsupported";
 import type { AsmComponent, CadDoc, Mate, MateRef, MotionDynamic, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** gravitační zrychlení [mm/s²] */
 export const G_ACC = 9810;
@@ -243,7 +244,8 @@ export async function runDynamic(
           if (d > START0_EPS || deg > START0_EPS) start0.push({ comp: id, d, deg, cause: "motor" });
           poses.set(id, poseOf(pl));
         }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-dynamic.runDynamic");
       // rovnováhu nejde spočítat (motor mimo vazby …) – start z polohy dokumentu jako dřív; výpočet níže řekne své
     }
   }

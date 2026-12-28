@@ -6,6 +6,7 @@ import { getLang } from "../i18n";
 import type { DrawingMeta, DrawingOptions, DrawingResult } from "../drawing";
 import type { CadDoc } from "../types";
 import type { ReadyAsk } from "./ready.worker";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const sheetsUrl = (file: string) => `/cad/ukazky/${file}.mnv`;
 /** ukázky s hotovými pohledy výkresu: název dokumentu → název souboru; pohledy se použijí, jen když sedí otisk celého modelu */
@@ -50,7 +51,8 @@ function open(file: string): Promise<Worker | null> {
       w.postMessage({ bytes } satisfies ReadyAsk);
       [worker, current] = [w, file];
       return w;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "ready.open");
       return null; // bez sítě: spočítá jádro, příště se zkusí znovu
     } finally {
       if (openingFile === file) opening = null;

@@ -22,6 +22,7 @@
  */
 import * as r from "replicad";
 import type { Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type OC = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const oc = (): OC => r.getOC() as OC;
@@ -160,7 +161,8 @@ export function edgePiece(edge: r.Edge, nrm?: Piece["nrm"]): Piece | null {
     const b = eu(pc.at(1));
     if (len(sub(a, P0)) > 1e-9 * (1 + len(P0)) || len(sub(b, P1)) > 1e-9 * (1 + len(P1))) return null;
     return pc;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "coons.edgePiece");
     return null;
   } finally {
     ad.delete();

@@ -21,6 +21,7 @@ import * as r from "replicad";
 import { pairHasFree, pairMeshes } from "./pair-gap";
 import type { PairMesh, RelM, Vec3 } from "./pair-mesh";
 import { buildPairMesh } from "./pair-mesh";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** nejvýš tolik paprsků mřížky v ose Z */
 const MAX_RAYS = 160 * 160;
@@ -251,7 +252,8 @@ export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: numbe
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pair-overlap.cutSuspect");
     return true;
   } finally {
     op.Clear();

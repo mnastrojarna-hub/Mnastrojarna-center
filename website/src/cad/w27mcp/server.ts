@@ -14,6 +14,7 @@ import { SITE } from "./link";
 import { RemoteReporter, shapeOfMessage } from "./report";
 import { callRemoteTool, headLines, LOCAL_ONLY, REMOTE_TOOLS, remoteToolDefs, langOf, type Json, type RemoteTool, type ToolOut } from "./tools";
 import { TX, type RLang } from "./texts";
+import { quiet } from "../w28hlaseni/quiet";
 
 export type ServerOptions = {
   version: string;
@@ -59,14 +60,14 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
     now,
     uuid: () => crypto.randomUUID(),
     submit: endpoint === null ? async (r) => ({ id: r.p_request_id }) : (r) => submitCadIssue(r, { ...(endpoint ? { endpoint } : {}), ...(o.fetch ? { fetch: o.fetch } : {}), timeoutMs: 6_000 }),
-    later: (p) => (o.waitUntil ? o.waitUntil(p.catch(() => undefined)) : void p.catch(() => undefined)),
+    later: (p) => (o.waitUntil ? o.waitUntil(p.catch((bug0) => quiet(bug0, "server.later", undefined))) : void p.catch((bug0) => quiet(bug0, "server.later.2", undefined))),
   });
   const limiter = new Limiter();
   // jazyk textů enginu a relace 2D výkresu jsou globální stav modulů → volání nástrojů běží po jednom
   let chain: Promise<unknown> = Promise.resolve();
   const single = <R>(f: () => Promise<R>): Promise<R> => {
     const p = chain.then(f, f);
-    chain = p.catch(() => undefined);
+    chain = p.catch((bug0) => quiet(bug0, "server.single", undefined));
     return p;
   };
   const toResult = (r: ToolOut, lang: RLang): Json => ({

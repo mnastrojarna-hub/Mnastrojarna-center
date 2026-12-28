@@ -9,6 +9,7 @@ import { isViewDoc } from "../../w26cloud/format";
 import { cloudHost } from "../../w26cloud/host";
 import { cloudState, dropRecord } from "../../w26cloud/state";
 import { coded, sayKv, type OpHandler } from "./util";
+import { quiet } from "../../w28hlaseni/quiet";
 
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const mb = (n: number) => (n / 1048576).toFixed(2);
@@ -20,7 +21,7 @@ export const cloudOp: OpHandler<"cloud"> = async (op, ctx) => {
   const fail = (why: string) => coded(ctx, "cloud.failed", { args: [why] });
   if (c.op === "status") {
     const s = cloudState();
-    const room = host?.localOn?.() ? await host.localRoom?.().catch(() => null) : null;
+    const room = host?.localOn?.() ? await host.localRoom?.().catch((bug0) => quiet(bug0, "cloud.room", null)) : null;
     return sayKv(
       ctx,
       `cloud=${!cloudConfig() ? "unavailable" : host?.allowed() ? "on" : "off"} local=${host?.localOn?.() ? "on" : "off"} days=${host?.days() ?? s.days} saved=${s.sets.length}${room ? ` local_mb=${mb(room.bytes)}` : ""}`,

@@ -12,6 +12,7 @@
  */
 import { itemColors, paintOfItems, solidItems } from "../w27barvy/step-items";
 import { arraySource, heldSource, PagedBytes, type ByteSource } from "../w26vykon/byte-source";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type StepIndex = {
   src: PagedBytes;
@@ -271,7 +272,8 @@ export function decodeStepString(s: string): string {
   if (/[\x80-\xff]/.test(s))
     try {
       s = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(s, (c) => c.charCodeAt(0) & 255));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "step-tree.decodeStepString");
       /* zůstává latin1 */
     }
   let out = s.replace(/''/g, "'");

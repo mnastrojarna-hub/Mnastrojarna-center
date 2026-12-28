@@ -12,6 +12,7 @@
  */
 import { b64u, deflate, inflate, probeSelfStore, selfStoreBase, storeDownText, timeoutSignal, unb64u, uploadTimeoutMs, type SelfStoreInfo } from "./share";
 import { tr } from "./i18n";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** cesta stránky, která soubor z odkazu dešifruje a nabídne ke stažení (vedle /cad/share/) */
 export const FILE_PAGE_PATH = "/cad/soubor/index.html";
@@ -67,7 +68,8 @@ async function upload(info: SelfStoreInfo, blob: Uint8Array, days: number): Prom
     let j: { error?: string } = {};
     try {
       j = (await res.json()) as typeof j;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share-file.fail");
       /* bez JSON */
     }
     throw new FileStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}).", `${res.status}${j.error ? " " + j.error : ""}`), false);

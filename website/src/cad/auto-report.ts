@@ -34,7 +34,8 @@ import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlasen
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
 import { SUMMARY_CODES, splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
-import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
+import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state";
+import { noteBug, quiet } from "./w28hlaseni/quiet"; // kolo 16 (hlas): fronta bez ztráty
 
 export type AutoSource = "cli" | "browser" | "http";
 /** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
@@ -311,7 +312,7 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   }
   for (const f of run.kernelFails ?? []) {
     const { key, report } = kernelIssue(f, info);
-    out.push({ fp: fingerprint("kernel.swallowed", f.op, info.version, key), report, trigger: "friction" });
+    out.push({ fp: fingerprint(report.code ?? "kernel.swallowed", f.op, info.version, key), report, trigger: "friction" });
   }
   // kolo 18 (obejit, AG1-17): opakované ⚠ téhož kódu v jednom běhu = jedno hlášení s počtem a všemi odlišnými popisy
   return groupRepeatedWarnings(out, (code, steps) => fingerprint(code, "run-group", info.version, `${code} ${steps}`));
@@ -440,7 +441,8 @@ export class AutoReporter {
       Object.assign(this.state, merged);
       this.base = JSON.parse(JSON.stringify(merged)) as AutoReportState;
       return true;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report.save");
       /* úložiště nedostupné – práce pokračuje, stav zůstane v paměti */
       return false;
     }
@@ -490,7 +492,7 @@ export class AutoReporter {
   /** pokus odeslat frontu (nejvýš `limit` položek); vrací počet potvrzených. Souběžná volání se řadí za sebe (vlna 25 kolo 3:
    *  dvě hlášení GUI krátce po sobě poslala tutéž položku fronty dvakrát). */
   async flush(limit = 10): Promise<number> {
-    while (this.flushing) await this.flushing.catch(() => 0);
+    while (this.flushing) await this.flushing.catch((bug0) => quiet(bug0, "auto-report.flush", 0));
     this.flushing = this.flushInner(limit);
     try {
       return await this.flushing;
@@ -692,7 +694,8 @@ export function isLoopbackUrl(u: string): boolean {
   try {
     const x = new URL(u);
     return (x.protocol === "http:" || x.protocol === "https:") && ["127.0.0.1", "localhost", "[::1]", "::1"].includes(x.hostname);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "auto-report.isLoopbackUrl");
     return false;
   }
 }
@@ -716,10 +719,10 @@ export function nodeReportTarget(env: Record<string, string | undefined>, o: { n
   return { url: o.defaultUrl };
 }
 
-/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč; jinak místní náhrada nebo fronta */
-export function browserReportTarget(loc: { hostname: string }, nav: { webdriver?: boolean } | undefined, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
+/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz, i když stránku ovládá asistent (GPT v prohlížeči – HL28-04);
+ *  zkoušky mají vždy náhradu a ven nejdou; jinak místní náhrada nebo fronta */
+export function browserReportTarget(loc: { hostname: string }, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
   if (override) return isLoopbackUrl(override) ? { url: override } : { url: null, reason: "override is not a loopback address" };
-  if (nav?.webdriver) return { url: null, reason: "automated browser" };
   if (!/(^|\.)mnastrojarna\.cz$/i.test(loc.hostname)) return { url: null, reason: "local page" };
   return { url: defaultUrl };
 }

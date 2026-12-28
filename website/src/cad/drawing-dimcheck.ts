@@ -27,6 +27,7 @@ import { lengthSuggestions } from "./w27vykres/angle-or-length";
 import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
 export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
@@ -781,7 +782,8 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const manual = (sug: DimSuggestion, off: number): DrawingAnnotation | null => {
         try {
           return makeManualDim(res, o, sug as Parameters<typeof makeManualDim>[2], off).ann;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "drawing-dimcheck.manual");
           return null;
         }
       };

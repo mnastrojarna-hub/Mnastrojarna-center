@@ -18,12 +18,14 @@ import type { PolicyLang } from "../agent-strict-policy";
 import { mcpBoundJob } from "../w25jobfix/mcp-job";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import type { JobMarker } from "../cli/job-marker";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** běžící zakázka, ve které MCP `start` pokračuje (značka v `cwd` se shodnou výstupní složkou), jinak null */
 export function mcpContinueJob(cwd: string, outDir: string): JobMarker | null {
   try {
     return mcpBoundJob(cwd, outDir);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mcp-continue.mcpContinueJob");
     return null;
   }
 }
@@ -32,7 +34,8 @@ function jobOfFile(file: string): CadJob | null {
   try {
     const j = (JSON.parse(fs.readFileSync(file, "utf8")) as { job?: CadJob }).job;
     return j && typeof j.id === "string" ? j : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mcp-continue.jobOfFile");
     return null;
   }
 }

@@ -30,6 +30,7 @@ import { retryMemoryHint } from "../w25vykres19/mem-budget";
 import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
 import { stallDetail } from "../w25pravda19/timeout-detail";
 import { nextDeadline } from "../w27limity/auto-limits";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
@@ -225,7 +226,7 @@ export class JobThread {
       this.readyResolve = res;
       this.readyReject = rej;
     });
-    this.ready.catch(() => undefined);
+    this.ready.catch((bug0) => quiet(bug0, "watchdog", undefined));
     const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
     this.worker = new Worker(o.entry instanceof URL ? o.entry : new URL(o.entry), {
       workerData: init,
@@ -410,7 +411,7 @@ export class JobThread {
     // čekající selftest se dozví důvod zásahu (ne „exit code 1“ z terminate)
     for (const w of this.selftestWait.values()) w(new Error(`${INTERRUPTION_CODE[kind]}: ${detail}`));
     this.selftestWait.clear();
-    await this.worker.terminate().catch(() => undefined);
+    await this.worker.terminate().catch((bug0) => quiet(bug0, "watchdog.kill", undefined));
   }
 
   private die(kind: Interruption, detail: string) {
@@ -452,7 +453,7 @@ export class JobThread {
           const msg: ToJob = { t: "run", id: c.id, req };
           this.worker.postMessage(msg);
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "watchdog.run", undefined),
       );
     });
   }
@@ -492,7 +493,8 @@ export class JobThread {
     try {
       const msg: ToJob = { t: "close" };
       this.worker.postMessage(msg);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "watchdog.close");
       /* vlákno už neběží */
     }
     const t = setTimeout(() => void this.worker.terminate(), 2000);

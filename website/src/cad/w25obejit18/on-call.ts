@@ -11,6 +11,7 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import { jobForReport } from "../w25jobfix/report-lock";
 import { reportKilledRuns } from "./run-record";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Io = { cwd: string; env: Record<string, string | undefined> };
 
@@ -28,7 +29,8 @@ export async function killedOnCall(io: Io, args: { out?: unknown }, version: str
   try {
     const outs = watchdog && typeof args.out === "string" ? [args.out] : outsFor(io, typeof args.out === "string" ? args.out : undefined);
     return await reportKilledRuns({ env: io.env, version, cwd: io.cwd, outs, watchdog });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "on-call.killedOnCall");
     return [];
   }
 }
@@ -72,7 +74,8 @@ export async function usageOnCall(io: Io, argv: string[], version: string, out?:
     const fresh = rep.note(fingerprint(CLI_USAGE, argv[0] ?? "-", version, maskArgv(argv)), usageIssue(argv, job, version));
     const sent = fresh ? await rep.flush(5) : 0;
     return [fresh ? tr("ℹ chyba použití během zakázky {0} je nahlášena ({1}; odesláno {2})", job, CLI_USAGE, sent) : tr("ℹ chyba použití během zakázky {0} už je ve frontě hlášení – jen započteno", job)];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "on-call.usageOnCall");
     return [];
   }
 }

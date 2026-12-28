@@ -9,6 +9,7 @@ import { setLang, type CadLang } from "../i18n";
 import { makeKernelClient, type KernelClient, type KernelTransport } from "../kernel-client";
 import type { KernelEnvelope } from "../kernel-protocol";
 import type { AsmWorkers } from "../w26vykon/asm-jobs";
+import { onKernelFail } from "../w28hlaseni/kernel-fails";
 
 export const PART_TAG = "mncad-part";
 /** co pomocné vlákno potřebuje z `workerData` vlákna běhu */
@@ -58,5 +59,6 @@ export async function partMain(): Promise<void> {
   const [{ installNodeShims }, { installHostAssets, wasmLocator }, { configureKernel, handleKernel }] = await Promise.all([import("./node-shims"), import("./job"), import("../kernel-ops")]);
   installHostAssets(installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version }));
   if (init.wasm) configureKernel({ locateFile: wasmLocator(init.wasm) });
+  onKernelFail((f) => parentPort!.postMessage({ note: f }));
   parentPort!.on("message", (m: KernelEnvelope) => void handleKernel(m, (r, t) => parentPort!.postMessage(r, (t ?? []) as never)));
 }

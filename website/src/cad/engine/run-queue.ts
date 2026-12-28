@@ -20,6 +20,7 @@
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import { modelRev } from "./result-key";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const RUN_STATES = ["queued", "running", "done", "cancelled", "error", "superseded"] as const;
 export type RunState = (typeof RUN_STATES)[number];
@@ -188,7 +189,8 @@ export class RunTracker {
     for (const f of [...this.listeners]) {
       try {
         f();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "run-queue.changed");
         /* posluchač nesmí shodit frontu */
       }
     }
@@ -360,7 +362,8 @@ export class RunTracker {
     item.ctrl.abort();
     try {
       item.spec.onCancel?.();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "run-queue.cancel");
       /* zrušení výpočtu v jádře je jen pokus */
     }
     return true;

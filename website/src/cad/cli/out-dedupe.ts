@@ -8,6 +8,7 @@ import type { CadDoc } from "../types";
 import type { FileSink, OutWrite } from "../engine/host";
 import type { OutFile } from "../engine/protocol-types";
 import { modelRev } from "../engine/result-key";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const SAME_REV_FORMATS = new Set(["step"]);
 
@@ -52,7 +53,8 @@ export async function proveForOutputs(host: import("../engine/host").EngineHost,
   try {
     const { ensureProof } = await import("../engine/provenance-replay");
     await ensureProof(host, ws, doc);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-dedupe.proveForOutputs");
     /* štítek zůstane podle dokumentu (NEOVĚŘENO) */
   }
 }

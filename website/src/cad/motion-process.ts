@@ -24,6 +24,7 @@ import { COND_MATE_TOL, condText } from "./motion-phases";
 import { PROC_MAX_SUB, type ProcReq, type ProcRes, type ProcStep } from "./process-types";
 import { motorKeys, motorStartTime, profileAt, type MotorProfile } from "./motor-model";
 import type { CadDoc, MotionCond, MotionStudy, Placement, ProcessOp, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /* ───────────────────────── výsledek ───────────────────────── */
 
@@ -221,7 +222,8 @@ function motorTrack(study: StartStudy, res: Pick<MotionResult, "steps" | "phases
   try {
     p0 = motorKeys(mo, D, mo.phase ? 0 : motorStartTime(mo));
     p1 = tPh !== null ? motorKeys(mo, D, tPh) : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-process.motorTrack");
     return null;
   }
   const at = (t: number) => profileAt(p1 && t >= tPh! - 1e-12 ? p1 : p0, t, { k: (t / D) * n, n });
@@ -481,7 +483,8 @@ export function processRequestWith(doc: CadDoc, res: Pick<MotionResult, "steps">
     try {
       const q = processRequest(doc, res, x, startOf(x), undefined, sub);
       others.push({ tool: q.tool, kind: q.kind, ...(q.depth !== undefined ? { depth: q.depth } : {}), rels: q.rels });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-process.processRequestWith");
       /* operace s chybou požadavku (podsestava…) – hlásí ji vlastní řádek; do kombinace nepatří */
     }
   }
@@ -551,13 +554,15 @@ async function planSub(doc: CadDoc, res: MotionResult, ops: readonly ProcessOp[]
     let req: ProcReq;
     try {
       req = processRequest(doc, res, op, planStart, undefined, pre);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-process.planSub");
       continue; // chybu požadavku ohlásí výpočet operace
     }
     let plan: ProcRes;
     try {
       plan = await env.process({ ...req, plan: true });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-process.planSub.2");
       continue;
     }
     const pos = procPositions(res, pre);

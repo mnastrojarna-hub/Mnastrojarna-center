@@ -12,6 +12,7 @@ import { useRootFlag } from "./root-flag";
 import { useAlerts } from "./alerts";
 import { SheetTabs, useSheet } from "./sheet-tabs";
 import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Pos = { x: number; y: number };
 const KEY = "mncad.w27.window";
@@ -22,7 +23,8 @@ function load(): Pos | null {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? "null") as Pos | null;
     return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "command-window.load");
     return null;
   }
 }
@@ -30,7 +32,8 @@ function save(p: Pos | null) {
   try {
     if (p) localStorage.setItem(KEY, JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) }));
     else localStorage.removeItem(KEY);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "command-window.save");
     /* bez úložiště se místo jen nezapamatuje */
   }
 }

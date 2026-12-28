@@ -9,6 +9,7 @@
 import { tr } from "./i18n";
 import * as r from "replicad";
 import { exactSpan, validByFaces } from "./w26pohyb/exact-progress";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type Shape = r.Shape3D;
 type OC = {
@@ -91,7 +92,8 @@ export function solidComposition(shape: r.AnyShape): SolidComposition {
   const closed = (s: unknown) => {
     try {
       return o.BRep_Tool.IsClosed(s);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.closed");
       return false; // bez informace o uzavřenosti
     }
   };
@@ -146,7 +148,8 @@ export function isValidShape(shape: r.AnyShape, exact = false): boolean {
   try {
     a = exact ? new o.BRepCheck_Analyzer(shape.wrapped, true, false, true) : new o.BRepCheck_Analyzer(shape.wrapped, true);
     return a.IsValid();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "check.isValidShape");
     return false;
   } finally {
     a?.delete();
@@ -206,7 +209,8 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
     try {
       const sh = shape as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
       ids = { badFaceIds: badIds(a, sh.faces), badEdgeIds: badIds(a, sh.edges) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.exactCheck");
       /* bez čísel – počet stačí */
     }
     return { valid, faces, badFaces: Math.max(1, badFaces), ms: Date.now() - t0, ...ids };
@@ -285,7 +289,8 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
     let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
     try {
       if (anyBad) ids = { badFaceIds: globalIds(sh.faces, badF), badEdgeIds: globalIds(sh.edges, badE) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.exactCheckBySolid");
       /* bez čísel */
     }
     return { valid: anyBad ? false : skipped ? null : true, faces, badFaces, ms: Date.now() - t0, checked, skipped, skippedFaces, ...ids };
@@ -319,7 +324,8 @@ export function tryFixShape(shape: Shape): Shape | null {
     const out = fixed.length === 1 ? fixed[0] : r.makeCompound(fixed);
     if (!r.isShape3D(out) || !isValidShape(out)) return null;
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "check.tryFixShape");
     return null;
   }
 }

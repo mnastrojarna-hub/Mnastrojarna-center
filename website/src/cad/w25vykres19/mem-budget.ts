@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** podíl fyzické meze, kterou smí běh použít (zbytek: Node, vlákna, systém) */
 export const BUDGET_SHARE = 0.85;
@@ -18,7 +19,8 @@ export type MemProbe = { totalMB: number; cgroupMB: number | null };
 export function cgroupLimitMB(read: (f: string) => string | null = (f) => {
   try {
     return fs.readFileSync(f, "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mem-budget.cgroupLimitMB");
     return null;
   }
 }): number | null {

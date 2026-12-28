@@ -18,6 +18,7 @@ import { flush, runOf } from "../run-doc";
 import { freeRunDocName, startRunDoc } from "../runs";
 import { docTabKind } from "../../draft/doc";
 import { coded, say, sayKv, type OpCtx } from "./util";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 const DEFAULT_SITE = "https://www.mnastrojarna.cz";
 
@@ -27,7 +28,8 @@ export function siteOrigin(base?: string): string {
   for (const u of [hostAssets().share?.linkPage, hostAssets().share?.page, base]) {
     try {
       if (u) return new URL(u).origin;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "app.siteOrigin");
       /* neplatná adresa – další zdroj */
     }
   }

@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { sealKey } from "../w25jobfix/job-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const HANDOVER_LEDGER = ".mncad-predani.json";
 /** nejvýš tolik záznamů deníku (starší se zahodí – podpis každého záznamu je samostatný) */
@@ -67,13 +68,15 @@ export function readLedger(dir: string): Ledger | null | "bad" {
   let t: string;
   try {
     t = fs.readFileSync(ledgerFile(dir), "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "handover-seal.readLedger");
     return null;
   }
   try {
     const v = JSON.parse(t) as Ledger;
     if (v && v.v === 1 && Array.isArray(v.entries)) return v;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "handover-seal.readLedger.2");
     /* níže */
   }
   return "bad";

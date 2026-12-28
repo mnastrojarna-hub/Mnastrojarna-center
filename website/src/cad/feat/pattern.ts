@@ -24,6 +24,7 @@ import { countSub } from "../check";
 import { noteFeatureInfo, noteFeatureWarning } from "../feature-notes";
 import { registerPatternTool } from "./pattern-tool";
 import { WHOLE_BODY } from "../pattern-sources";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -406,7 +407,8 @@ function noteSpots(f: PatternF, ctx: FeatCtx, tools: Tool[], inst: Inst[]) {
     const c = bboxCenter(tools.map((t) => t.tool));
     const spots = [{ i: 0, p: c }, ...all.map(({ i, xf }) => ({ i, p: (xf(r.makeVertex(c) as unknown as Shape) as unknown as r.Vertex).asTuple() as Vec3 }))];
     noteFeatureInfo("", { spots });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pattern.noteSpots");
     /* značky jsou jen pomůcka – pole se postaví i bez nich */
   }
 }

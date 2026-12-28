@@ -15,6 +15,7 @@ import { fnv8 } from "./agent-strict-policy";
 import { activeJob, appendJournal, type CadJob, type JobLogEntry } from "./job";
 import { replayScript } from "./provenance";
 import type { CadDoc } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** řádky skriptu dokumentu bez komentářů a prázdných řádků (stejné volby PŘED i PO akci) */
 function scriptLines(doc: CadDoc): string[] | null {
@@ -23,7 +24,8 @@ function scriptLines(doc: CadDoc): string[] | null {
       .text.split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-gui.scriptLines");
     return null;
   }
 }

@@ -14,6 +14,7 @@ import type { BuildResult, ComponentSource } from "../types";
 import { MNCAD_VERSION } from "../w25gui18/app-version";
 import { packPart, unpackPart } from "./lite";
 import { deflate, inflate } from "./lite-codec";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** úložiště bloků: IndexedDB (web), složka (CLI), paměť (testy) */
 export type LiteBackend = {
@@ -88,7 +89,8 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
   const open = async (secret: string, sealed: Uint8Array) => {
     try {
       return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.subarray(0, 12) as BufferSource }, await keyOf(secret, "decrypt"), sealed.subarray(12) as BufferSource));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "lite-cache.open");
       return null; // poškozený záznam = není v mezipaměti
     }
   };
@@ -174,7 +176,8 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
         if (m.v !== 2) return null;
         for (const [id, s] of m.shas) contentSha.set(id, s);
         return m.split;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "lite-cache.getAssembly");
         return null;
       }
     },

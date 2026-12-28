@@ -11,6 +11,7 @@ import { exactSpringEdges, SPRING_EDGE_DEV } from "./springs-exact";
 import { coilDeriv, coilPoint, discSection, TRANSITION, type CoilSpec, type PathPiece, type SpringPieces } from "../springs";
 import type { Vec3 } from "../types";
 import type { Shape } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const unit = (v: Vec3): Vec3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -134,7 +135,8 @@ export function compressionSolid(s: CoilSpec): Shape {
   try {
     const again = exactSpringEdges(groundSolid(s, pieces, 1e-7));
     if (again.dev < first.dev) return again.shape;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "springs-kernel.compressionSolid");
     /* přesnější tažení se nepovedlo – první stavba */
   }
   return first.shape;
@@ -158,7 +160,8 @@ function groundSolid(s: CoilSpec, pieces: ReturnType<typeof compressionPieces>, 
       const faces = [...e1.faces.filter((f) => !cap(f, j1)), ...mid.faces.filter((f) => !cap(f, j1) && !cap(f, j2)), ...e2.faces.filter((f) => !cap(f, j2))];
       const solid = r.makeSolid(faces) as unknown as Shape;
       if (isValidShape(solid) && r.measureVolume(solid) > 0) return solid;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "springs-kernel.groundSolid");
       /* sešití se nepovedlo – průnik celé pružiny */
     }
   }

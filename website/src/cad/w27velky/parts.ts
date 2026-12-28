@@ -7,6 +7,7 @@ import * as r from "replicad";
 import { fastBounds } from "../fastbox";
 import type { Vec3 } from "../types";
 import { BIG_SOLIDS } from "./progress";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type Topo = { Location: () => Loc; Located: (l: Loc, raise: boolean) => Topo; IsPartner: (o: Topo) => boolean; delete?: () => void };
@@ -40,7 +41,8 @@ export function occsOf(shape: Shape, kin?: readonly Occ[]): Occ[] | null {
   let solids: Shape[] = [];
   try {
     solids = ((shape as unknown as { solids?: Shape[] }).solids ?? []) as Shape[];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "parts.occsOf");
     /* tvar bez těles */
   }
   if (!kin && solids.length < limit) {

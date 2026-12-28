@@ -5,6 +5,7 @@
 import { fmt } from "./common";
 import { kindOfExt } from "./registry";
 import type { GearData, Lang, PairResult, PairWheel } from "./types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const q = (s: string) => `"${s.replace(/"/g, "'")}"`;
 const n6 = (v: number) => fmt(v, 6);
@@ -117,7 +118,8 @@ function widthOf(w: PairWheel): number {
   if (b > 0 || !def) return b;
   try {
     return Number((def.read(all) as { body?: { b?: number } }).body?.b) || 0;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pair-script.widthOf");
     return 0;
   }
 }

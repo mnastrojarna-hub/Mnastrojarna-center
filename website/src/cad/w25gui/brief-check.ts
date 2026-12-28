@@ -28,6 +28,7 @@ import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
 import { inSet, roleSet } from "../w25a21/brief-derive";
 import { parseAmendLine } from "../w25a21j/brief-amend";
 import type { GeomFinding } from "../w25a21/brief-geom";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type BriefCmd = { op: "brief"; text: string; /** kolo 13 (a21j): `zadání doplnit "…"` – doplněk zadání (w25a21j/brief-amend.ts) */ amend?: true };
 
@@ -51,7 +52,8 @@ export function parseBriefLine(line: string): BriefCmd | null {
 export function briefOfLine(line: string): string | null {
   try {
     return parseBriefLine(line)?.text ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "brief-check.briefOfLine");
     return null;
   }
 }
@@ -97,7 +99,8 @@ export async function journalDims(lines: readonly string[], o: { /** díry kontr
     let ops: ReturnType<typeof parseAgentText>["ops"];
     try {
       ops = parseAgentText(line).ops;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "brief-check.journalDims");
       continue;
     }
     if (!ops.some((op) => MODEL_KINDS.has(op.k))) continue;

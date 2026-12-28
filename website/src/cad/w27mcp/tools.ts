@@ -18,6 +18,7 @@ import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
 import { getResult, inlineLink, jobLink, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
 import { TX, RLANGS, type RLang } from "./texts";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export type Json = Record<string, unknown>;
 export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
@@ -194,7 +195,8 @@ export function linkKind(text: string): { url: string; kind: "script" | "share" 
   let u: URL;
   try {
     u = new URL(text.trim());
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "tools.linkKind");
     return null;
   }
   if (u.protocol !== "https:" || !/^(www\.)?mnastrojarna\.cz$/.test(u.hostname) || u.port || u.username || u.password) return null;
@@ -274,7 +276,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       const script = auto ? `${START[lang]("model", title || "MNCAD")}\n${s("script")}` : s("script");
       const job: ScriptJob = { v: 1, script, title, lang, at: d.now() };
       const code = newJobCode();
-      const stored = await putJob(d.store, code, job).catch(() => false);
+      const stored = await putJob(d.store, code, job).catch((bug0) => quiet(bug0, "tools.stored", false));
       const site = lang === "cs" ? d.site : `${d.site}/${lang}`;
       const url = stored ? jobLink(code, site) : await inlineLink(job, site);
       if (!url) return fail(t.openTooBig, lang, t.next.open);
@@ -283,7 +285,8 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       let png: Uint8Array | undefined;
       try {
         png = await qrPng(encodeQr(url, stored ? "M" : "L"), stored ? 8 : 4);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "tools.callRemoteTool");
         /* dlouhý vložený odkaz se do QR nevejde – odkaz stačí */
       }
       const next = t.next.opened;
@@ -294,7 +297,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
       if (!l) return fail(t.stBad, lang);
       if (!("code" in l)) return { text: t.stInline, structured: { ok: true, verified: false, next: t.next.waiting, state: "unknown" }, head: { cmd: "ok", open: 1, link: true, next: t.next.waiting } };
-      const r = await getResult(d.store, l.code).catch(() => null);
+      const r = await getResult(d.store, l.code).catch((bug0) => quiet(bug0, "tools.r", null));
       if (!r) return { ...fail(t.stNone, lang, t.next.open), structured: { ok: false, verified: false, next: t.next.open, state: "unknown" } };
       return statusOut(r, lang);
     }
@@ -304,7 +307,8 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       let png: Uint8Array | undefined;
       try {
         png = await qrPng(encodeQr(l.url), 8);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "tools.callRemoteTool.2");
         /* moc dlouhý odkaz */
       }
       return { text: `✓ ${l.url}\n${t.linkKind[l.kind]}`, structured: { ok: true, verified: false, next: t.next.link, url: l.url, kind: l.kind }, ...(png ? { png } : {}), head: { cmd: "ok", open: 0, link: true, next: t.next.link } };

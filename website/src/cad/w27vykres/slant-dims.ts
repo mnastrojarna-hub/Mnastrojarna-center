@@ -11,6 +11,7 @@ import type { PartGeom } from "../drawing-dims-geom";
 import type { DimReq } from "../dim-complete";
 import { fillDims } from "../drawing-dimcheck";
 import type { CadDoc, DrawingAnnotation, Vec2, Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** nejvýš tolik šikmých ploch se kótuje samo – odlitky a volné tvary by list zaplnily úhly */
 const MAX_PLANES = 8;
@@ -48,7 +49,8 @@ export function slantCorners(g: PartGeom, doc: CadDoc, views: readonly { key: st
         out.set(c.v.key, e);
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "slant-dims.slantCorners");
     return [];
   }
   return [...out].map(([view, pts]) => ({ view, pts }));

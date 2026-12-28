@@ -9,13 +9,15 @@
  */
 import { useEffect, useState } from "react";
 import { DARK_BASE_CSS, darkRuleFor, resolveTheme, type CadTheme } from "./dark-theme";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const STYLE_ID = "mncad-dark-theme";
 
 function systemDark(): boolean {
   try {
     return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "use-cad-theme.systemDark");
     return false;
   }
 }

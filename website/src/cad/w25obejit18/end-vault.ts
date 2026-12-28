@@ -13,6 +13,7 @@ import { fileStore } from "../cli/auto-report-cli";
 import { bypassSummaryIssue, BYPASS_SUMMARY } from "./bypass-count";
 import { auditQueue, codesOf, deliverVault, QUEUE_TAMPERED, queueTamperedIssue, vaultNote } from "./report-vault";
 import { closeVault, readVault } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type EndVaultResult = { lines: string[]; rc: number };
 
@@ -46,7 +47,8 @@ export async function endVault(o: { env: Record<string, string | undefined>; ver
           cur.queue = cur.queue.filter((q) => !done.has(q.request.p_request_id));
           return cur;
         });
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "end-vault.endVault");
         /* fronta složky je jen kopie */
       }
   }

@@ -13,7 +13,8 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { redactSentence } from "../w25hlas16/redact";
 import { fpKey, jobForOut, readVault, updateVault, type VaultRun } from "./vault";
 import { pidSpace, runAlive } from "../w26pohyb/run-alive";
-import { killedMemoryHint } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
+import { killedMemoryHint } from "../w25vykres19/mem-budget";
+import { noteBug } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 
 export const RUN_KILLED = "run.killed";
 export const RUN_FILE = ".mncad-beh.json";
@@ -32,7 +33,8 @@ function readLocal(out: string): Record<string, VaultRun> {
   try {
     const v = JSON.parse(fs.readFileSync(path.join(out, RUN_FILE), "utf8")) as Record<string, VaultRun>;
     return v && typeof v === "object" ? v : {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-record.readLocal");
     return {};
   }
 }
@@ -43,7 +45,8 @@ function writeLocal(out: string, runs: Record<string, VaultRun>): void {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(runs) + "\n");
     fs.renameSync(tmp, f);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-record.writeLocal");
     /* záznam běhu je pojistka */
   }
 }

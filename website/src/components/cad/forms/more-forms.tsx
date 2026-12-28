@@ -16,6 +16,7 @@ import { AXES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, Vec, s
 import { CustomThreadField, ThreadClassField } from "./thread-gui";
 import { DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type Set = (patch: Record<string, unknown>) => void;
 const fmtMm = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
@@ -201,7 +202,7 @@ function DatumInfo({ doc, ref }: { doc: CadDoc; ref: Ref }) {
           }
           setText(`${g.kindLabel ?? ""}: bod ${fmtVec(g.point)}${g.dir ? ` · směr ${fmtVec(g.dir)}` : ""}`.trim());
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "more-forms.t", undefined),
       );
     }, 180);
     return () => {

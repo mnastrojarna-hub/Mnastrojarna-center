@@ -11,6 +11,7 @@ import { entityBox, kindOf } from "../kinds";
 import { dependentBlocks, insertedBlocks } from "../layout/blocks";
 import type { DraftEntity, DraftModel, NewEntity, Vec2 } from "../model";
 import { setSelection } from "../session";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 /** obsah schránky: malý výkres jen s vybranými prvky a tím, co potřebují; `base` = levý dolní roh */
 export type DraftClip = { model: DraftModel; base: Vec2; n: number };
@@ -21,7 +22,8 @@ export const clipOf = (): DraftClip | null => {
   try {
     const s = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
     if (s) clip = JSON.parse(s) as DraftClip;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "cmd-clip.clipOf");
     /* nečitelná schránka = prázdná */
   }
   return clip;
@@ -54,7 +56,8 @@ function store(c: CmdCtx, ids: string[]): boolean {
       const s = JSON.stringify(k);
       if (s.length < 3e6) localStorage.setItem(KEY, s);
       else localStorage.removeItem(KEY);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "cmd-clip.store");
       /* plné úložiště: schránka funguje jen v tomhle okně */
     }
   return true;
@@ -108,7 +111,8 @@ registerCommand({
         try {
           const n = kindOf(e)?.transform(e, xfMove(q[0] - k.base[0], q[1] - k.base[1]), ctx);
           return n ? [n as NewEntity] : [];
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "cmd-clip.preview");
           return [];
         }
       }),

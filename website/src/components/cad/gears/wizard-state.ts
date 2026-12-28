@@ -10,6 +10,7 @@ import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { GEAR_KINDS, KINDS, PAIR_ROWS, gearDataRows, gearKeyValues, gearValidate, pairDefaults, pairScript, solvePair, type GearData, type GearDataRow, type GearKind, type GearRow, type Issue, type PairKind, type PairResult } from "@/cad/gears";
 import { tr } from "@/cad/i18n";
 import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type View = "gallery" | "table" | "pair";
 export type OutMode = "wheel" | "blank" | "teeth";
@@ -337,14 +338,16 @@ export function loadLast(kind: GearKind): GearData | undefined {
     if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
     const keys = new Set(Object.keys(defaultsOf(kind)));
     return Object.fromEntries(Object.entries(v as GearData).filter(([k]) => keys.has(k) && !(PLACE_KEYS as readonly string[]).includes(k)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "wizard-state.loadLast");
     return undefined;
   }
 }
 export function saveLast(kind: GearKind, d: GearData) {
   try {
     globalThis.localStorage?.setItem(STORE(kind), JSON.stringify(storable(kind, d)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "wizard-state.saveLast");
     /* úložiště prohlížeče nedostupné – nic se neděje */
   }
 }

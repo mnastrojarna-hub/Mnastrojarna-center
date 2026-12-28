@@ -23,6 +23,7 @@ import { chunks, geomKey, H_ALIGN, MNCAD_APP, V_ALIGN } from "./common";
 import { dimensionGeometry, leaderGeometry, mtextAsText, toleranceGeometry } from "./dimgeom";
 import { dstyleRecords } from "./to-cad";
 import { hatchPatternSegments, solidTriangles } from "./hatch-explode";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 function aci(c: DraftColor | undefined): number | null {
   if (c === undefined || c === "ByLayer") return null;
@@ -429,7 +430,8 @@ function extBox(ctx: Ctx, e: DraftEntity, memo: Map<string, Box | null>, depth: 
         return parts ? sub(parts) : null;
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "r12.extBox");
     return null;
   }
 }
@@ -505,7 +507,8 @@ function writeParts(ctx: Ctx, w: W, e: DraftEntity, parts: NewEntity[]) {
 const explodeOf = (ctx: Ctx, e: DraftEntity): NewEntity[] | null => {
   try {
     return kindOf(e)?.explode?.(e, ctx.kctx) ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "r12.explodeOf");
     return null;
   }
 };

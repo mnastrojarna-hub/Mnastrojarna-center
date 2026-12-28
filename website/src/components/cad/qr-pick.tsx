@@ -8,6 +8,7 @@ import { decodeQrImage } from "@/cad/w26gui/qr-image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export async function qrTextOf(f: Blob): Promise<string | null> {
   const bmp = await createImageBitmap(f);
@@ -37,7 +38,7 @@ export function QrPick({ onText, onError, paste, className }: { onText: (text: s
   const take = async (f: Blob | null | undefined) => {
     if (!f) return;
     setBusy(true);
-    const t = await qrTextOf(f).catch(() => null);
+    const t = await qrTextOf(f).catch((bug0) => quiet(bug0, "qr-pick.t", null));
     setBusy(false);
     if (t) onText(t);
     else onError(tr("V obrázku není čitelný QR kód – vyfoťte ho zblízka, rovně a celý i s bílým okrajem, nebo vložte odkaz."));

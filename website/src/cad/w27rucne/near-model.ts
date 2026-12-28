@@ -2,6 +2,7 @@
 import type { EngineHost, FileSource } from "../engine/host";
 import type { CadDoc } from "../types";
 import type { NearModel } from "./manual-draft";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const MAX_READ = 12;
 
@@ -16,7 +17,8 @@ async function firstModel(src: FileSource): Promise<NearModel | null> {
       if (d.kind === "draft") continue;
       if (d.kind === "assembly" && d.components?.length) return { name: d.name, assembly: true, file: n };
       if (d.features?.length) part ??= { name: d.name, file: n };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "near-model.firstModel");
       /* nečitelný soubor není model */
     }
   }

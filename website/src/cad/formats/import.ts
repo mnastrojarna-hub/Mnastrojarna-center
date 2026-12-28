@@ -8,6 +8,7 @@ import { backParts } from "../w26vykon/read-slices";
 import type { ProductSlices } from "./step-tree";
 import { perfMark } from "../perf-log";
 import { prepareImportWith, type ImportResult, type StepFileSplitter, type StepSplitter } from "./import-core";
+import { quiet } from "../w28hlaseni/quiet";
 
 export * from "./import-core";
 
@@ -29,7 +30,7 @@ const splitterFor = (file: File): StepSplitter => async (bytes, fileName) => {
   }
   type Split = NonNullable<Awaited<ReturnType<typeof cad.stepSplit>>>;
   const fileSha = await lite.fileSha(bytes);
-  const known = await lite.getAssembly<Split>(fileSha).catch(() => null);
+  const known = await lite.getAssembly<Split>(fileSha).catch((bug0) => quiet(bug0, "import.known", null));
   if (known) {
     const ids = known.parts.map((p) => p.id);
     onBlobsLater(ids, async () => {
@@ -46,7 +47,7 @@ const splitterFor = (file: File): StepSplitter => async (bytes, fileName) => {
   }
   const split = await cad.stepSplit(bytes, fileName);
   if (split) {
-    void lite.putAssembly(fileSha, slimSplit(split), split.parts.map((p) => p.id)).catch(() => undefined);
+    void lite.putAssembly(fileSha, slimSplit(split), split.parts.map((p) => p.id)).catch((bug0) => quiet(bug0, "import.splitterFor", undefined));
   }
   return split;
 };
@@ -83,7 +84,7 @@ const bigSplitter: StepFileSplitter = async (file, fileName) => {
   } finally {
     run.end();
   }
-  const known = await lite.getAssembly<Saved>(fileSha).catch(() => null);
+  const known = await lite.getAssembly<Saved>(fileSha).catch((bug0) => quiet(bug0, "import.known.2", null));
   if (known) {
     perfMark("ui.lite.assembly", 0, { parts: known.parts.length });
     return backParts(file, { ...known, parts: known.parts.map(({ s, ...p }) => ({ ...p, slices: openSlices(s), bytes: new Uint8Array(0) })) });

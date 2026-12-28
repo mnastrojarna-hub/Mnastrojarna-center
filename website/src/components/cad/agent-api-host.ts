@@ -78,6 +78,7 @@ import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CompareView } from "./compare-dialog";
 import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
 
@@ -216,7 +217,7 @@ async function runAction(host: ApiHost, id: string, d?: CadDoc, arg?: string): P
   }
   const ui = getExtUi(a.id);
   if (!ui?.action) throw new Error(tr("akce „{0}“ nemá v této verzi provedení", a.label));
-  const result = isPartDoc(doc) ? (d ? await cad.build(doc).catch(() => null) : (host.result() ?? (await cad.build(doc).catch(() => null)))) : null;
+  const result = isPartDoc(doc) ? (d ? await cad.build(doc).catch((bug0) => quiet(bug0, "agent-api-host.result", null)) : (host.result() ?? (await cad.build(doc).catch((bug0) => quiet(bug0, "agent-api-host.result.2", null))))) : null;
   let notices = 0;
   const cap = captureActionApi<Omit<ExtActionApi, "flash" | "notice" | "download">>({ doc, result, selection: host.selection(), commit: host.commit, exportModel: host.exportModel, arg });
   const notice = cap.api.notice;
@@ -315,7 +316,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     }
     case "select": {
       // výběr textem (jako klik): indexy se ověří proti dokumentu tohoto běhu (díl se mohl právě změnit)
-      const res = isPartDoc(d) ? await cad.build(d).catch(() => null) : null;
+      const res = isPartDoc(d) ? await cad.build(d).catch((bug0) => quiet(bug0, "agent-api-host.res", null)) : null;
       select(host, cmd.ids, { additive: cmd.additive }, res);
       const list = selectionOf(host);
       const ids = list.map((x) => x.id);

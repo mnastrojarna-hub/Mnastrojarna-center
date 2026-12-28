@@ -12,11 +12,13 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const sha = (f: string): string | null => {
   try {
     return crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-integrity.sha");
     return null;
   }
 };
@@ -26,7 +28,8 @@ export function bundledKitDir(from: string = import.meta.url): string | null {
   let d: string;
   try {
     d = path.dirname(from.startsWith("file:") ? fileURLToPath(from) : from);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-integrity.bundledKitDir");
     return null;
   }
   const ok = (k: string) => fs.existsSync(path.join(k, "claude", "hooks", "mncad-guard.mjs"));
@@ -56,7 +59,8 @@ export function codexProject(proj: string, env: Record<string, string | undefine
   if (fs.existsSync(path.join(proj, "mncad-codex.toml"))) return true;
   try {
     return fs.readFileSync(path.join(proj, "AGENTS.md"), "utf8").includes("<!-- MNCAD-KIT:BEGIN");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-integrity.codexProject");
     return false;
   }
 }

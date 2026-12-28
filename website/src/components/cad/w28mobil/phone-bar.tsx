@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { tr } from "@/cad/i18n";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /** nízký dotykový displej – telefon otočený na šířku (stejná podmínka je v w27okna/okna.css) */
 export const LOW_Q = "(pointer: coarse) and (min-width: 640px) and (max-height: 520px)";
@@ -62,7 +63,8 @@ export function usePhoneBar(narrow: boolean, low: boolean, form: boolean, at: st
     try {
       const n = Number(localStorage.getItem(key) ?? NaN);
       if (Number.isInteger(n)) setKept((k) => ({ ...k, [key]: clamp(n) }));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "phone-bar.usePhoneBar");
       /* bez úložiště platí výchozí stupeň */
     }
   }, [key]);
@@ -77,7 +79,8 @@ export function usePhoneBar(narrow: boolean, low: boolean, form: boolean, at: st
       setKept((k) => ({ ...k, [key]: l }));
       try {
         localStorage.setItem(key, String(l));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "phone-bar.set");
         /* volba platí jen do zavření */
       }
     },

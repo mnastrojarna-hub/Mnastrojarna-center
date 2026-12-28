@@ -42,7 +42,8 @@ import { staleCopyText } from "../../asm-refresh";
 import { staleIn } from "../../w25asm17/stale-guard";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
-import { refusedSheetPoints } from "../../w26menu/refused-sheet"; // AU26-03
+import { refusedSheetPoints } from "../../w26menu/refused-sheet";
+import { noteBug } from "../../w28hlaseni/quiet"; // AU26-03
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -541,7 +542,8 @@ async function exportedSheetIds(d: CadDoc, scope: number | string | "all" | "doc
   try {
     const { exportSheets } = await import("../../drawing-export");
     return exportSheets(d, scope).map((i) => list[i]?.id).filter((x): x is string => !!x);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out.exportedSheetIds");
     return [];
   }
 }

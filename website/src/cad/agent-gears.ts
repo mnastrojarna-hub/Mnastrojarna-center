@@ -28,6 +28,7 @@ import { splineWords } from "./gears/spline";
 import type { GearData, GearPhrase, GearRow, Lang, PairKind } from "./gears/types";
 import { getLang, tr } from "./i18n";
 import { uid, type Feature } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /* ───────────────────────── slova ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/\s+/g, " ").trim();
@@ -626,7 +627,8 @@ export function gearAutoName(f: Feature): string | null {
   if (!def) return null;
   try {
     return def.name(def.read({ ...def.defaults(), ...(f.data ?? {}) }));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent-gears.gearAutoName");
     return null;
   }
 }

@@ -3,6 +3,7 @@
  * agent přiloží k běhu, nebo zapíše v base64 za název. Obsah se drží jen v paměti pod názvem souboru.
  */
 import { tr } from "../../i18n";
+import { quiet } from "../../w28hlaseni/quiet";
 
 const stash = new Map<string, Uint8Array>();
 const base = (s: string) => s.split(/[\\/]/).pop()!.trim();
@@ -34,7 +35,7 @@ export async function fileBytes(name: string, b64?: string): Promise<Uint8Array>
     }
   }
   const k = base(name).toLowerCase();
-  const got = stash.get(k) ?? (await source?.(name).catch(() => null));
+  const got = stash.get(k) ?? (await source?.(name).catch((bug0) => quiet(bug0, "attach-files.got", null)));
   if (!got) throw new Error(tr("soubor „{0}“ tu není – přiložte ho, nebo za název napište obsah v base64", name));
   return got;
 }

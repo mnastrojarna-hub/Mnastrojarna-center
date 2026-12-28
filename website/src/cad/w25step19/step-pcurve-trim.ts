@@ -18,6 +18,7 @@
 import * as r from "replicad";
 import { exactCheck, solidsVolume } from "../check";
 import { edRecords, splitCurve2ds } from "../formats/step-pcurves";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** p-křivka přesahující rozsah hrany o víc (relativně) se ořízne */
 const TRIM_EPS = 1e-9;
@@ -64,7 +65,8 @@ export function segmentCurve2d(text: string, f: number, l: number): string | nul
     const bs = keep(rat ? new o.Geom2d_BSplineCurve(pa, wa, ka, ma, deg, !!per) : new o.Geom2d_BSplineCurve(pa, ka, ma, deg, !!per));
     bs.Segment(f, l, 1e-12);
     return (o.GeomToolsWrapper.Write(bs) as string).trim();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "step-pcurve-trim.segmentCurve2d");
     return null;
   } finally {
     for (const x of trash) x.delete();

@@ -8,6 +8,7 @@ import path from "node:path";
 import type { JobMarker } from "../cli/job-marker";
 import { tr } from "../i18n";
 import { jobEvidence } from "../w25jobfix/job-evidence";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export function otherFolderJob(cwd: string | undefined, dir: string | null): JobMarker | null {
   if (!cwd || !dir) return null;
@@ -16,7 +17,8 @@ export function otherFolderJob(cwd: string | undefined, dir: string | null): Job
   try {
     const m = JSON.parse(fs.readFileSync(path.join(b.home, ".mncad-zakazka.json"), "utf8")) as JobMarker;
     return m.v === 1 && m.job === b.job && path.resolve(b.home, m.out) === path.resolve(dir) ? m : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "other-folder-job.otherFolderJob");
     return null;
   }
 }

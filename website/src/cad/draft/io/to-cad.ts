@@ -114,6 +114,7 @@ import { hatchLines } from "../annot/patterns";
 import { patternLines } from "./hatchpat";
 import type { HatchEdge, PatLine } from "./types";
 import { writeXData, type XDataCtx } from "./xdata";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export const ACAD: Record<DwgVersion, ACadVersion> = {
   R2000: ACadVersion.AC1015,
@@ -241,7 +242,8 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
   try {
     // PSLTSCALE (balík layout): 1 = vzor čar ve výřezech v mm papíru, 0 = v jednotkách modelu
     (h as unknown as { paperSpaceLineTypeScaling: number }).paperSpaceLineTypeScaling = v.psltscale === 0 ? 0 : 1;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.draftToCad");
     /* starší knihovna */
   }
   // ostatní hlavička ze zdroje (jen jednoduché hodnoty, které knihovna zná)
@@ -249,7 +251,8 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     try {
       const cur = (h as unknown as Record<string, unknown>)[k];
       if (cur !== undefined && typeof cur === typeof val) (h as unknown as Record<string, unknown>)[k] = val;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "to-cad.draftToCad.2");
       /* jen ke čtení */
     }
   }
@@ -302,7 +305,8 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
   if (Object.keys(docJson).length && doc.modelSpace) writeXData(doc.modelSpace, ctx.xctx, undefined, { json: docJson });
   try {
     h.currentLayerName = v.clayer;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.draftToCad.3");
     /* hladina chybí – výchozí 0 */
   }
   // aktuální typ čáry ($CELTYPE, B85) – ByLayer / ByBlock / typ z tabulky
@@ -310,14 +314,16 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     const ct = (v.celtype ?? "ByLayer").trim();
     const name = /^bylayer$/i.test(ct) ? "ByLayer" : /^byblock$/i.test(ct) ? "ByBlock" : (ctx.lts.get(ct.toLowerCase())?.name ?? null);
     if (name && doc.lineTypes!.tryGetValue(name)) h.currentLineTypeName = name;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.draftToCad.4");
     /* typ čáry chybí – ByLayer */
   }
   try {
     if (v.textstyle && ctx.styles.has(v.textstyle.toLowerCase())) h.currentTextStyleName = ctx.styles.get(v.textstyle.toLowerCase())!.name;
     const ds = v.dimstyle && ctx.dimStyles.get(v.dimstyle.toLowerCase());
     if (ds) h.currentDimensionStyleName = ds.name;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.draftToCad.5");
     /* starší knihovna */
   }
   for (const x of model.views ?? []) {
@@ -552,7 +558,8 @@ function applyDimStyle(ctx: Ctx, D: DimensionStyle, s: Partial<DraftDimStyle>) {
     if (a1) D.dimArrow1 = a1;
     if (a2) D.dimArrow2 = a2;
     D.separateArrowBlocks = !!(a1 || a2);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.applyDimStyle");
     /* starší knihovna */
   }
 }
@@ -566,7 +573,8 @@ function arrowRec(ctx: Ctx, name: string | undefined): BlockRecord | null {
   const rec = new BlockRecord(n);
   try {
     ctx.doc.blockRecords!.add(rec);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "to-cad.arrowRec");
     return null;
   }
   const parts: NewEntity[] = [];
@@ -681,7 +689,8 @@ function writeLayouts(ctx: Ctx) {
       L.updatePaperViewport();
       L.paperWidth = tmpW;
       L.paperHeight = tmpH;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "to-cad.writeLayouts");
       /* bez papírového výřezu */
     }
     map.set(l.id, rec);

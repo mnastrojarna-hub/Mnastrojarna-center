@@ -10,6 +10,7 @@ import { polylineArea, polylineCurves, splineFromFit } from "../kinds-core";
 import type { DPolyline, DraftEntity, NewEntity, Vec2 } from "../model";
 import { editCurve } from "./param";
 import { tolAt } from "./tol";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 const tolOf = (p: Vec2) => tolAt(p, 1e-9);
 
@@ -75,7 +76,8 @@ export function offsetDistTo(e: DraftEntity, P: Vec2, ctx: KindCtx): number {
         if (Number.isFinite(gc.hi)) v = Math.min(gc.hi, v);
         return dist(P, gc.at(v)) <= tol * 10;
       });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "offset.passes");
       return false;
     }
   };
@@ -522,7 +524,8 @@ export function offsetEntity(e: DraftEntity, d: number, P: Vec2, ctx: KindCtx): 
 export function offsetPreview(e: DraftEntity, d: number, P: Vec2, ctx: KindCtx): NewEntity[] {
   try {
     return offsetEntity(e, d, P, ctx);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "offset.offsetPreview");
     return [];
   }
 }

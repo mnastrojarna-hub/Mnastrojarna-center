@@ -78,7 +78,8 @@ import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
 import { installCloud, withCloud, type CloudInit } from "../w26cloud/cli";
 import { fsLiteCache, fsSource, withLiteCache } from "../w26vykon/lite-fs";
-import { memRelief, type MemRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
+import { memRelief, type MemRelief } from "../w25gui18/mem-relief";
+import { quiet } from "../w28hlaseni/quiet"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
 // souhrny dokumentů (řádky D) jsou od vlny E v enginu – sdílí je prohlížeč (engine/run-summary.ts)
@@ -497,7 +498,7 @@ function hostFonts(): Pick<EngineHost, "fonts" | "textFont"> {
   const font = hostAssets().font;
   if (!font) return {};
   return {
-    fonts: async (): Promise<PdfFonts> => ({ regular: await font("Roboto-Regular.ttf"), bold: await font("Roboto-Bold.ttf").catch(() => undefined) }),
+    fonts: async (): Promise<PdfFonts> => ({ regular: await font("Roboto-Regular.ttf"), bold: await font("Roboto-Bold.ttf").catch((bug0) => quiet(bug0, "job.bold", undefined)) }),
     textFont: () => font("Roboto-Bold.ttf"),
   };
 }
@@ -701,7 +702,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   } finally {
     journal?.flush();
     st.journal.now = null;
-    if (live) await live.finish().catch(() => undefined);
+    if (live) await live.finish().catch((bug0) => quiet(bug0, "job.handleRun", undefined));
     closeDrawingMemo();
     closeSheets();
     stopProgress();

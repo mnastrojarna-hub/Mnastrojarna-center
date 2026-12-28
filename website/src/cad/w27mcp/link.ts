@@ -14,6 +14,7 @@
 import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, unseal, utf8 } from "../live/crypto";
 import type { LiveStore } from "../live/php";
 import { SHARE_CODE_CLASS } from "../share-code";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export const JOB_CODE_LEN = 22;
 /** nejdelší skript, který server i prohlížeč přijmou [znaky / řádky] */
@@ -67,7 +68,8 @@ async function openObj<T>(k: JobKeys, b: Uint8Array | null, aad: string): Promis
   if (!p) return null;
   try {
     return JSON.parse(fromUtf8(await unpackMax(p))) as T;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link.openObj");
     return null;
   }
 }
@@ -83,7 +85,7 @@ async function unpackMax(b: Uint8Array): Promise<Uint8Array> {
     if (done) return concatBytes(...parts);
     n += value.length;
     if (n > UNPACK_MAX) {
-      void rd.cancel().catch(() => undefined);
+      void rd.cancel().catch((bug0) => quiet(bug0, "link.unpackMax", undefined));
       throw new Error("too big");
     }
     parts.push(value);
@@ -152,7 +154,8 @@ export async function readInline(data: string): Promise<ScriptJob | null> {
     const p = b.subarray(6);
     if (p.length < 2 || p.length > 64_000 || b64u(await sum(p)) !== b64u(b.subarray(0, 6))) return null;
     return checkJob(JSON.parse(fromUtf8(await unpackMax(p))));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link.readInline");
     return null;
   }
 }

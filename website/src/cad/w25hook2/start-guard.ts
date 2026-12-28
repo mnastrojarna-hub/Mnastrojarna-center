@@ -9,13 +9,15 @@ import { tr } from "../i18n";
 import { UsageError } from "../cli/args";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import { markerOverwriteIssue, MARKER_OVERWRITE, queueIssue } from "./report-queue";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** id zakázky dokumentu `file` (jen běžící – ukončená zakázka se znovu otevře = nová značka) */
 function runningJobOf(file: string): string | null {
   try {
     const j = (JSON.parse(fs.readFileSync(file, "utf8")) as { job?: { id?: unknown; ended?: unknown } }).job;
     return j && typeof j.id === "string" && !j.ended ? j.id : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "start-guard.runningJobOf");
     return null;
   }
 }

@@ -357,7 +357,8 @@ describe("hranice klienta jádra", () => {
   it("kernel-client.ts a kernel-protocol.ts nenačítají jádro (replicad, OCCT, kernel-ops) – hlavní vlákno prohlížeče zůstane lehké", () => {
     expect(valueImports("kernel-protocol.ts")).toEqual([]);
     const kc = valueImports("kernel-client.ts");
-    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails"]);
+    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails", "./w28hlaseni/quiet"]);
+    expect(valueImports("w28hlaseni/quiet.ts")).toEqual(["./kernel-fails"]);
     expect(valueImports("w28hlaseni/kernel-fails.ts")).toEqual(["../w25mask17/redact-secrets"]);
     expect(valueImports("w25mask17/redact-secrets.ts")).toEqual([]);
   });
@@ -365,8 +366,8 @@ describe("hranice klienta jádra", () => {
     expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client"]);
     const cw = fs.readFileSync(path.resolve(__dirname, "cad.worker.ts"), "utf8");
     expect(cw).toMatch(/new Worker|handleKernel/);
-    expect(valueImports("cad.worker.ts").sort()).toEqual(["./kernel-ops", "./perf-log"]);
-    expect(cw.split("\n").length).toBeLessThanOrEqual(12);
+    expect(valueImports("cad.worker.ts").sort()).toEqual(["./kernel-ops", "./perf-log", "./w28hlaseni/kernel-fails"]);
+    expect(cw.split("\n").length).toBeLessThanOrEqual(15);
     expect(fs.readFileSync(path.resolve(__dirname, "client.ts"), "utf8")).toContain('new Worker(new URL("./cad.worker.ts", import.meta.url), { type: "module" })');
   });
 });

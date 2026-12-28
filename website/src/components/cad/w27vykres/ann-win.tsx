@@ -20,6 +20,7 @@ import { withDimTol } from "../drawing-views-panel";
 import { NumField } from "../w25gui18/num-field";
 import { Act, Field, SelWin, TextField, Tiles } from "./fields";
 import { TolEdit } from "./tol-edit";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /** pořadí nabídky charakteristik (ISO 1101): tvar, směr, poloha, házení */
 export const GDT_TILES: { v: GdtSymbol; icon: CadIconName; l: string }[] = [
@@ -116,7 +117,8 @@ export function AnnWin({ a, id, narrow, res, onChange, onDelete, onClose, onValu
               onCommit={(t) => {
                 try {
                   patch({ value: edgeOf(t) });
-                } catch {
+                } catch (bug0) {
+                  noteBug(bug0, "ann-win.AnnWin");
                   /* neplatný zápis: pole se vrátí na platnou hodnotu */
                 }
               }}

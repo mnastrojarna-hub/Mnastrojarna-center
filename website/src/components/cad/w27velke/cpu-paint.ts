@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { balance, CPU_LEVELS, CpuTuner, F_FLAT, F_OPEN, ROW, type CpuAsk, type CpuDone } from "@/cad/w27cpu/protocol";
 import { cpuMoved, setCpuDrawing } from "@/cad/w27cpu/cpu-use";
 import type { CpuExtra, CpuGeo, CpuMesh, CpuStats, CpuView } from "@/cad/w27cpu/raster";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type CpuPart = { mesh: THREE.Mesh; edges: THREE.LineSegments };
 /** vypínač pro porovnání a hledání chyb (konzole / zkoušky) */
@@ -69,12 +70,14 @@ export class CpuPaint {
   static create(el: HTMLElement, gl: HTMLCanvasElement, software: boolean): CpuPaint | null {
     try {
       if (!software || typeof Worker === "undefined" || localStorage.getItem(OFF_KEY) === "off") return null;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "cpu-paint.create");
       /* úložiště zakázané – kreslit se dá i tak */
     }
     try {
       return new CpuPaint(el, gl);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "cpu-paint.create.2");
       return null;
     }
   }

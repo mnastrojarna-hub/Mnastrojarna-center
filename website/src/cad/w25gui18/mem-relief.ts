@@ -1,3 +1,5 @@
+import { noteBug } from "../w28hlaseni/quiet";
+
 /**
  * Vlna 25 kolo 18 (gui, bod 4 – CI cad-acceptance padala na paměti: špička 1671 MB > 80 % z 2048).
  *
@@ -69,7 +71,8 @@ export function memRelief(o: { stepMB?: number; requestStepMB?: number; jsStepMB
   const collect = (heapMB: number): boolean => {
     try {
       gc!();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "mem-relief.collect");
       return false;
     }
     base = heapMB;

@@ -1,4 +1,5 @@
 import { tr } from "./i18n";
+import { noteBug } from "./w28hlaseni/quiet";
 /**
  * Úložiště rozpracované práce v prohlížeči – ochrana dokumentace (NDA).
  *
@@ -56,7 +57,8 @@ export function wipeStoredDocuments() {
       indexedDB.deleteDatabase(BLOB_DB);
       indexedDB.deleteDatabase("mn-cad-files-v1"); // odkazy na soubory dílů (w26rodina/file-links.ts)
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.wipeStoredDocuments");
     /* IndexedDB nedostupné */
   }
   const l = ls();
@@ -93,7 +95,8 @@ async function decryptText(k: CryptoKey, payload: string): Promise<string> {
 async function rememberSession(k: CryptoKey) {
   try {
     ss()?.setItem(SESSION_KEY, b64(await crypto.subtle.exportKey("raw", k)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.rememberSession");
     /* bez session – po obnovení stránky se zeptáme na heslo */
   }
 }
@@ -125,7 +128,8 @@ export async function unlock(pass: string): Promise<boolean> {
     key = k;
     await rememberSession(k);
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.unlock");
     return false;
   }
 }
@@ -141,7 +145,8 @@ export async function restoreSession(): Promise<boolean> {
     if ((await decryptText(k, check)) !== "mnastrojarna-cad") return false;
     key = k;
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.restoreSession");
     return false;
   }
 }
@@ -166,7 +171,8 @@ export async function vaultSet(k: string, text: string): Promise<void> {
   if (persistMode() !== "encrypted" || !key) return;
   try {
     ls()?.setItem(k, await encryptText(key, text));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.vaultSet");
     /* plné úložiště */
   }
 }
@@ -176,7 +182,8 @@ export async function vaultGet(k: string): Promise<string | null> {
   if (!v) return null;
   try {
     return await decryptText(key, v);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.vaultGet");
     return null;
   }
 }
@@ -195,7 +202,8 @@ export async function vaultUnseal(sealed: Uint8Array): Promise<Uint8Array | null
   if (persistMode() !== "encrypted" || !key || sealed.length < 13) return null;
   try {
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.subarray(0, 12) as BufferSource }, key, sealed.subarray(12) as BufferSource));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.vaultUnseal");
     return null;
   }
 }

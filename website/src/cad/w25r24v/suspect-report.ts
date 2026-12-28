@@ -18,6 +18,7 @@ import { cutCodePoints, redactSentence } from "../w25hlas16/redact"; // kolo 16 
 import { jobNames, reproTail } from "../w25hlas16/repro-context";
 import { jobForReport } from "../w25jobfix/report-lock";
 import { readLedger } from "../w25r24m/handover-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const R24_SUSPECT = "r24.suspect";
 /** nejvýš tolik vět z jednoho tahu (zbytek jen počtem) */
@@ -36,7 +37,8 @@ export function jobOf(dir: string, cwd?: string): string {
   if (l && l !== "bad" && l.entries.length) return l.entries[l.entries.length - 1].job || "-";
   try {
     return jobForReport(cwd, dir).job?.job ?? "-";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "suspect-report.jobOf");
     return "-";
   }
 }
@@ -71,7 +73,8 @@ export async function queueSuspects(o: { env: Record<string, string | undefined>
   if (!rep) return null;
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "suspect-report.queueSuspects");
     /* uložení níže selže */
   }
   const job = jobOf(o.dir);

@@ -9,6 +9,7 @@ import type { PlotRequest } from "../draft/layout/cmd-plot";
 import type { PlotItem, PlotPage } from "../draft/layout/plot";
 import type { RbPage } from "../drawing-readback";
 import type { Vec2 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type DraftPrint = { name: string; data: Uint8Array; req: PlotRequest };
 const KEEP = 6;
@@ -155,7 +156,8 @@ export async function verifyDraftPrint(model: DraftModel, src: { name: string; d
     let pages: PlotPage[];
     try {
       pages = plotPages(model, req);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "draft-outcheck.verifyDraftPrint");
       continue; // rozvržení vytištěné dřív už v dokumentu není
     }
     const r = await checkDraftPdf(src.name, src.data, pages);

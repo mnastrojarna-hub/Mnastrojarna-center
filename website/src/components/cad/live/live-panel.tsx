@@ -19,6 +19,7 @@ import type { PeerSel } from "../viewport";
 import { Btn, Modal } from "../ui";
 import { QrPick } from "../qr-pick";
 import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const POS_KEY = "mn-cad-live-panel";
 // vh = výška okna při uložení polohy: po zmenšení/zvětšení okna drží panel v dolní polovině stejný odstup od spodku (OPP-13)
@@ -27,14 +28,16 @@ const readPos = (): PanelPos | null => {
   try {
     const v = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as PanelPos | null;
     return v && typeof v.x === "number" && typeof v.y === "number" ? v : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "live-panel.readPos");
     return null;
   }
 };
 const savePos = (p: PanelPos) => {
   try {
     localStorage.setItem(POS_KEY, JSON.stringify({ ...p, vh: typeof window === "undefined" ? p.vh : window.innerHeight }));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "live-panel.savePos");
     /* ignore */
   }
 };

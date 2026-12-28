@@ -27,7 +27,8 @@ import { saveFile } from "@/lib/save-file";
 import { CadIcon } from "./cad-icons";
 import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import type { Ghost, ViewportHandle } from "./viewport";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co má viewport ukázat: síť modelu pro mapu + barvy vrcholů (obojí null = běžný model) a průhledná tělesa */
 export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void };
@@ -289,9 +290,9 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
   const meta = () => ({ model: doc.name, tolerance: tol, date: resAt });
   const live = (r: CompareResult): CompareResult => (r.map && stats ? { ...r, map: { ...r.map, stats } } : r);
   const base = () => (doc.name || "model").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
-  const exportCsv = () => res && void saveFile(`${base()}-porovnani.csv`, compareReportCsv(live(res), meta()), "text/csv").catch(() => undefined);
-  const exportTxt = () => res && void saveFile(`${base()}-porovnani.txt`, compareReportText(live(res), meta()), "text/plain").catch(() => undefined);
-  const copyTxt = () => res && void navigator.clipboard?.writeText(compareReportText(live(res), meta())).catch(() => undefined);
+  const exportCsv = () => res && void saveFile(`${base()}-porovnani.csv`, compareReportCsv(live(res), meta()), "text/csv").catch((bug0) => quiet(bug0, "compare-dialog.exportCsv", undefined));
+  const exportTxt = () => res && void saveFile(`${base()}-porovnani.txt`, compareReportText(live(res), meta()), "text/plain").catch((bug0) => quiet(bug0, "compare-dialog.exportTxt", undefined));
+  const copyTxt = () => res && void navigator.clipboard?.writeText(compareReportText(live(res), meta())).catch((bug0) => quiet(bug0, "compare-dialog.copyTxt", undefined));
 
   const noise = res ? (res.extra?.noise.count ?? 0) + (res.missing?.noise.count ?? 0) : 0;
   const noiseVol = res ? (res.extra?.noise.volume ?? 0) + (res.missing?.noise.volume ?? 0) : 0;

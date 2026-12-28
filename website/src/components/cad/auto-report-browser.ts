@@ -3,7 +3,7 @@
  * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví hlášení bez tajemství a kontaktů a odešle ho.
  *
  * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, vypnutí a oznámení v localStorage.
- * * Skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč (navigator.webdriver); místní stránka a e2e
+ * * Skutečný příjem jen na mnastrojarna.cz (i v prohlížeči ovládaném asistentem); místní stránka a e2e
  *   bez náhrady jen ukládají do fronty. Náhrada příjmu (e2e) = localStorage `mncad.report.url`, jen 127.0.0.1 / localhost.
  * * Odeslání čeká nejvýš `WAIT_MS` – běh se nikdy nezdrží déle a chyba sítě ho nezastaví (fronta, příště).
  */
@@ -13,6 +13,7 @@ import type { RunReport } from "@/cad/engine/protocol-types";
 import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "@/cad/issue-report";
 import { isCancelled } from "@/cad/kernel-client";
 import { getLang } from "@/cad/i18n";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 const KEY = "mncad.auto-report.v1";
 export const REPORT_URL_KEY = "mncad.report.url";
@@ -21,7 +22,8 @@ const WAIT_MS = 5_000;
 function ls(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "auto-report-browser.ls");
     return null;
   }
 }
@@ -34,14 +36,16 @@ const browserStore: AutoReportStore = {
       if (!raw) return null;
       const p = JSON.parse(raw) as Partial<AutoReportState>;
       return { v: 1, seen: {}, failures: [], bypassed: [], runs: 0, queue: Array.isArray(p.queue) ? p.queue : [], ...(p.disabled ? { disabled: true } : {}), ...(p.noticeShown ? { noticeShown: true } : {}) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report-browser.load");
       return null;
     }
   },
   save(s) {
     try {
       ls()?.setItem(KEY, JSON.stringify({ v: 1, queue: s.queue, ...(s.disabled ? { disabled: true } : {}), ...(s.noticeShown ? { noticeShown: true } : {}) }));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report-browser.save");
       /* úložiště plné nebo zakázané – stav zůstane v paměti stránky */
     }
   },
@@ -61,7 +65,7 @@ export function setBrowserJobLock(job: string | null): void {
 export function browserReporter(): AutoReporter {
   if (reporter) return reporter;
   const override = ls()?.getItem(REPORT_URL_KEY) ?? null;
-  const target = typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, typeof navigator === "undefined" ? undefined : navigator, override, CAD_ISSUE_ENDPOINT);
+  const target = typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, override, CAD_ISSUE_ENDPOINT);
   const url = target.url;
   reporter = new AutoReporter({
     source: "browser",
@@ -116,5 +120,5 @@ export function browserCrashReport(e: unknown, script: string, path: AutoPath): 
   };
   void browserReporter()
     .observe(report, { script, path })
-    .catch(() => undefined);
+    .catch((bug0) => quiet(bug0, "auto-report-browser.browserCrashReport", undefined));
 }

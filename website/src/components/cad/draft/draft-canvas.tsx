@@ -27,6 +27,7 @@ import { boxLabel, drawBoxSelect } from "../box-select-2d-ui";
 
 /** přepínače stavového řádku (jeden stav pro tlačítka, klávesy F i text `2d režimy` – cad/draft/ui-state.ts) */
 import type { DraftPrefs } from "@/cad/draft/ui-state";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 export type { DraftPrefs };
 
 export type DraftCanvasHandle = {
@@ -315,7 +316,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     if (pt && p.prompt && "preview" in p.prompt && p.prompt.preview) {
       try {
         drawPreview(g, p.model, p.prompt.preview(pt), v, p.prefs.dark);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "draft-canvas.drawOver");
         /* neplatný náhled (nulová délka…) */
       }
     }

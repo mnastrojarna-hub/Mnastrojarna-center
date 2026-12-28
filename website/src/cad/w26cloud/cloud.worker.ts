@@ -5,11 +5,13 @@ import { setCloudConfig, type CloudConfig } from "./config";
 import type { Manifest } from "./format";
 import type { BuildResult } from "../types";
 import { CloudError, type CloudReason } from "./net";
+import { sendBugsToPage } from "../w28hlaseni/quiet";
 
 export type CloudAsk = { cfg: CloudConfig | null; id: string; key: string };
 export type CloudMsg = { head?: { manifest: Manifest; exp: number; bytes: number }; parts?: { i: number; result: BuildResult }[]; bytes?: number; done?: true; fail?: CloudReason };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
+sendBugsToPage();
 ctx.onmessage = async (e: MessageEvent<CloudAsk>) => {
   const send = (m: CloudMsg, t: Transferable[] = []) => ctx.postMessage(m, t);
   setCloudConfig(e.data.cfg);

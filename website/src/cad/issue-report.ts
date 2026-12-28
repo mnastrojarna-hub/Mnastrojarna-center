@@ -1,6 +1,7 @@
 /** Public intake for sanitized MNCAD issues. This module contains no queue or admin credential. */
 import { LIVE_DEFAULT_KEY, LIVE_DEFAULT_URL } from "./live/config";
 import { devCopyBlock, DEV_COPY_REASON } from "./w25hlaseni19/dev-copy-state";
+import { quiet } from "./w28hlaseni/quiet";
 
 export const CAD_ISSUE_PROJECT = LIVE_DEFAULT_URL;
 export const CAD_ISSUE_PUBLISHABLE_KEY = LIVE_DEFAULT_KEY;
@@ -96,7 +97,7 @@ export function parseCadIssue(input: unknown): CadIssueRequest {
 /** cíl a `fetch` odeslání: výchozí je veřejný příjem; automatické hlášení (auto-report.ts) předá místní náhradu v testech */
 export type CadIssueTransport = { endpoint?: string; fetch?: typeof fetch; timeoutMs?: number };
 
-const refusedByIntake = (r: Response): Promise<boolean> => r.clone().json().then((j: unknown) => (j as { error?: unknown } | null)?.error === "intake", () => false);
+const refusedByIntake = (r: Response): Promise<boolean> => r.clone().json().then((j: unknown) => (j as { error?: unknown } | null)?.error === "intake", (bug0) => quiet(bug0, "issue-report.refusedByIntake", false));
 
 export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransport = {}): Promise<{ id: string }> {
   const request = parseCadIssue(input);

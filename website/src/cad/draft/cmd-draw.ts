@@ -11,6 +11,7 @@ import type { DArc, NewEntity, TextHAlign, TextVAlign, Vec2 } from "./model";
 import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Kw } from "./commands";
 import { normDeg } from "./units";
 import { addInner, innerNote } from "./w27vykres2d/inner-layer";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const K = {
   undo: kw("undo", "Zpět", "Undo", "Zurück"),
@@ -747,7 +748,8 @@ registerCommand({
         if (P.length < 2) return null;
         if (splineMethod === "fit") return { type: "spline", ...splineFromFit(P, cl && P.length >= 3) };
         return { type: "spline", ...splineFromCv(P, splineDegree, cl && P.length >= 3) };
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "cmd-draw.make");
         return null;
       }
     };

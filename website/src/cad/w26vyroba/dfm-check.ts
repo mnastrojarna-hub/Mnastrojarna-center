@@ -14,6 +14,7 @@ import { holeDrillD } from "../hole-spec";
 import { threadsOfFeatures } from "../thread-spec";
 import type { CadDoc, Vec3 } from "../types";
 import { CHECKS_OF, type DfmCheckId, type DfmCheckResult, type DfmFacts, type DfmFinding, type DfmLimits, type DfmReport, type DfmTech, type DfmWhy } from "./dfm-types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -527,7 +528,8 @@ const up = (x: number) => Math.ceil(x * 2 - 1e-6) / 2;
 const safe = <T,>(f: () => T): T | null => {
   try {
     return f();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dfm-check.safe");
     return null;
   }
 };

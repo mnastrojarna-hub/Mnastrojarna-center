@@ -19,6 +19,7 @@ import { readJobMarker, type JobMarker } from "../cli/job-marker";
 import { readManifest } from "../cli/out-revisions";
 import { readMarkerBackup } from "./job-evidence";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** formáty závěru běhu nástroje MCP `run`: v aktivní zakázce s obsahem jako CLI (`auto`), jinak beze změny */
 export function jobRunFormats(doc: CadDoc | null | undefined, f: Formats): Formats {
@@ -36,7 +37,8 @@ export function mcpResume(m: JobMarker, outDir: string, sessionFile: string): { 
   const ses = path.join(outDir, sessionFile);
   try {
     if (fs.lstatSync(ses).isFile()) return { session: new Uint8Array(fs.readFileSync(ses)), open: null, line: tr("ℹ MCP: navázáno na zakázku {0} (relace {1} z výstupní složky)", m.job, sessionFile) };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mcp-job.mcpResume");
     /* relace není */
   }
   if (m.file && fs.existsSync(m.file)) return { session: null, open: m.file, line: tr("ℹ MCP: navázáno na zakázku {0} (dokument {1})", m.job, path.basename(m.file)) };
@@ -51,7 +53,8 @@ export function priorOutputs(outDir: string): { name: string; doc: string; forma
     if (!row || row.superseded || row.start || !row.doc || !row.format) continue;
     try {
       if (!fs.lstatSync(path.join(outDir, name)).isFile()) continue;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "mcp-job.priorOutputs");
       continue;
     }
     out.push({ name, doc: row.doc, format: row.format });

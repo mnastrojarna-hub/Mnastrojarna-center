@@ -11,6 +11,7 @@ import { findLayer } from "../layers";
 import { entityById, spaceEntities, withSpaceEntities, type DraftEntity, type NewEntity } from "../model";
 import { setSelection, type DraftSession } from "../session";
 import { relink, unlinkIfAlone } from "../../w26pohyb/hatch-links";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 /** klíčová slova voleb upravovacích příkazů */
 export const EK = {
@@ -293,7 +294,8 @@ export function xfEntity(c: CmdCtx, e: DraftEntity, m: Affine): DraftEntity | nu
   if (!k) return null;
   try {
     return k.transform(e, m, kc(c));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "shared.xfEntity");
     return null;
   }
 }

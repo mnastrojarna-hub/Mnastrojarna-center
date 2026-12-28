@@ -16,6 +16,7 @@ import type { DrawingAnnotation, Vec2 } from "../types";
 import { dimTextSize } from "./dim-look";
 import { dimRow } from "./rows-outside";
 import { clash, cuts, shapeName, viewHull } from "./spread";
+import { quiet } from "../w28hlaseni/quiet";
 
 type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | "vertical"; a: Vec2; b: Vec2; offset: number; jog?: number; snap?: ("v" | "e" | "")[]; edge?: boolean; geo?: boolean };
 const isLin = (a: DrawingAnnotation): a is Lin => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && !a.ord;
@@ -164,7 +165,7 @@ export async function roomForRows(compute: (o: Partial<DrawingOptions>) => Promi
     !(!r || r.sheet.w !== res.sheet.w || r.sheet.h !== res.sheet.h || Math.abs(r.scaleValue - res.scaleValue) > 1e-9 || r.warnings.length > res.warnings.length || res.views.some((v) => !r.views.some((w) => w.key === v.key && Math.abs(w.s - v.s) < 1e-9)));
   const same = (a: Pads, b: Pads) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
   let pads: Pads = {};
-  let r: DrawingResult | null = opts.rowPads ? await compute({ ...opts, rowPads: undefined }).catch(() => null) : res;
+  let r: DrawingResult | null = opts.rowPads ? await compute({ ...opts, rowPads: undefined }).catch((bug0) => quiet(bug0, "neat.r", null)) : res;
   for (let i = 0; i < 4; i++) {
     if (!fits(r)) break;
     // místo musí mít i ostatní řady, které ho dosud měly
@@ -176,7 +177,7 @@ export async function roomForRows(compute: (o: Partial<DrawingOptions>) => Promi
     const n: Pads = { ...pads };
     for (const h of hits) n[h.a.view] = { ...n[h.a.view], [h.side]: r2(Math.max(n[h.a.view]?.[h.side] ?? 0, h.need) + (i ? 8 : 0)) };
     pads = n;
-    r = await compute({ ...opts, rowPads: pads }).catch(() => null);
+    r = await compute({ ...opts, rowPads: pads }).catch((bug0) => quiet(bug0, "neat.roomForRows", null));
   }
   return { next: null, blocked, made: [] };
 }
