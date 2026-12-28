@@ -1,213 +1,118 @@
-0 = bez zkoušky, nejvýš 90	0 = ohne Test, höchstens 90
-8 číslic, nepovinné	8 Ziffern, freiwillig
-bez ceny se nedá prodat	ohne Preis nicht verkäuflich
+aspoň {0} znaků	mindestens {0} Zeichen
 Bez firmy	Keine Firma
-bez správného symbolu, částka sedí na firmu {0}	kein passendes Symbol, der Betrag passt zu {0}
-Bude jí zase platit to, co má zaplacené.	Sie bekommt alles Bezahlte wieder zurück.
-cena aspoň jednoho tarifu	der Preis mindestens eines Tarifs
-Cena tarifu {0} v Kč	Preis des Tarifs {0} in CZK
-Ceny a zapnutí	Preise und Einschalten
-Ceny tarifů za měsíc bez DPH	Tarifpreise pro Monat ohne MwSt.
-Co je zdarma dnes, zůstává zdarma i bez přihlášení. Tarif přidává věci, které běží na našem serveru.	Was heute kostenlos ist, bleibt kostenlos, auch ohne Anmeldung. Ein Tarif bringt Dinge dazu, die auf unserem Server laufen.
-Částka	Betrag
-částka nesedí s výzvou	der Betrag passt nicht zur Zahlungsaufforderung
-Částka nesedí. Přesto přiřadit?	Der Betrag passt nicht. Trotzdem zuordnen?
-Částka: {0}	Betrag: {0}
-čeká {0}	offen {0}
-číslo účtu	Kontonummer
-Číslo účtu	Kontonummer
-Číslo účtu nesedí. Zkontrolujte ho; zapisuje se i s kódem banky za lomítkem.	Die Kontonummer stimmt nicht. Bitte prüfen; mit Bankcode nach dem Schrägstrich eingeben.
-Číslo účtu pro platby	Kontonummer für Zahlungen
-Číslo účtu zatím chybí.	Die Kontonummer fehlt noch.
-Číslo účtu: {0}	Kontonummer: {0}
-Dát zkušební dobu	Testzeit geben
-Dejte mu vědět: stačí, když se tady přihlásí tímto e-mailem. Pozvánku program sám neposílá.	Sagen Sie Bescheid: Es genügt, sich hier mit dieser E-Mail anzumelden. Das Programm verschickt keine Einladung.
-dluží {0}	schuldet {0}
-DPH %	MwSt. %
-důvod: {0}	Grund: {0}
+Co je zdarma dnes, zůstává zdarma i bez přihlášení. Licence přidává věci, které běží na našem serveru.	Was heute kostenlos ist, bleibt auch ohne Anmeldung kostenlos. Eine Lizenz fügt Dinge hinzu, die auf unserem Server laufen.
+Dnes už bylo moc pokusů. Zkuste to zítra.	Heute gab es zu viele Versuche. Versuchen Sie es morgen wieder.
+Dosavadní heslo	Bisheriges Passwort
+dostanete od své firmy; jde zadat i později	bekommen Sie von Ihrer Firma; geht auch später
 E-mail	E-Mail
-E-mail kolegy	E-Mail des Kollegen
-E-mail správce firmy	E-Mail des Firmenverwalters
-Firma ji přestane vidět. Když na ni přesto zaplatí, platba se nespáruje sama.	Die Firma sieht sie nicht mehr. Zahlt sie trotzdem, wird die Zahlung nicht automatisch zugeordnet.
-Firma s tímto IČO nebo člověk s tímto e-mailem už v evidenci je.	Eine Firma mit dieser ID oder eine Person mit dieser E-Mail gibt es schon.
-Firmu založíme my. Správce firmy se přihlásí svým e-mailem, uvidí výzvu k platbě a přidá kolegy.	Die Firma legen wir an. Der Firmenverwalter meldet sich mit seiner E-Mail an, sieht die Zahlungsaufforderung und fügt Kollegen hinzu.
-Firmy	Firmen
-Heslo nepotřebujete. Na e-mail vám přijde číselný kód. Modelovat jde dál i bez přihlášení.	Sie brauchen kein Passwort. Per E-Mail kommt ein Zahlencode. Modellieren geht auch ohne Anmeldung.
-Hotovo. Spárováno {0}, k ručnímu přiřazení {1}, nahráno už dřív {2}.	Fertig. Zugeordnet {0}, von Hand zuzuordnen {1}, schon früher geladen {2}.
-Chcete tarif pro firmu, nebo k ní patříte? O pozvání požádejte správce své firmy.	Möchten Sie einen Firmentarif oder gehören Sie schon zu einer Firma? Bitten Sie Ihren Firmenverwalter um die Aufnahme.
-Chybí {0}.	Es fehlen {0}.
-IČO	Firmen-ID (IČO)
+E-mail je potvrzený. Teď se přihlaste.	Ihre E-Mail ist bestätigt. Melden Sie sich jetzt an.
+E-mail nebo heslo nesedí.	E-Mail oder Passwort stimmt nicht.
+Firemní klíč	Firmenschlüssel
+Firma nemá zaplaceno, obraťte se na {0}.	Die Firma hat nicht bezahlt, wenden Sie sich an {0}.
+Firma nemá zaplaceno.	Die Firma hat nicht bezahlt.
+Firmu založíme my a dáme jí klíč. Každý si založí účet a klíč jednou zadá, potom se jen přihlašuje. Platí vždy jedna firma.	Wir legen die Firma an und geben ihr einen Schlüssel. Jeder legt ein Konto an und gibt den Schlüssel einmal ein, danach meldet er sich nur noch an. Es zahlt immer eine Firma.
+Heslo	Passwort
+Heslo je moc jednoduché. Zvolte delší, aspoň 10 znaků.	Das Passwort ist zu einfach. Wählen Sie ein längeres mit mindestens 10 Zeichen.
+Heslo je změněné	Passwort geändert
+Heslo je změněné. Přihlaste se s ním.	Das Passwort ist geändert. Melden Sie sich damit an.
+Heslo musí mít aspoň {0} znaků.	Das Passwort muss mindestens {0} Zeichen haben.
 Jak to funguje	So funktioniert es
-Ještě chybí: {0}.	Es fehlt noch: {0}.
-Jiný e-mail	Andere E-Mail
 jmeno@firma.cz	name@firma.de
-Jste správce tarifů: firmy, platby a ceny.	Sie verwalten die Tarife: Firmen, Zahlungen und Preise.
-Jste správce tarifů. Tarify jsou zatím vypnuté a nikdo jiný je nevidí.	Sie verwalten die Tarife. Sie sind noch ausgeschaltet und niemand sonst sieht sie.
 K úhradě	Zu zahlen
-K úhradě {0} včetně DPH	Zu zahlen {0} inkl. MwSt.
-Každou změnu potvrdíte. Vypnout jde kdykoli, nic se nesmaže.	Jede Änderung wird bestätigt. Ausschalten geht jederzeit, nichts wird gelöscht.
 Když období skončí, vše ještě chvíli běží a program na platbu upozorní. Potom se vypnou jen placené věci, o data nepřijdete.	Nach Ende des Zeitraums läuft alles noch eine Weile weiter und das Programm erinnert an die Zahlung. Dann werden nur die bezahlten Dinge abgeschaltet, Ihre Daten bleiben.
-Kód jsme poslali na {0}. Přijde do několika minut, podívejte se i do nevyžádané pošty.	Der Code ging an {0}. Er kommt in wenigen Minuten, sehen Sie auch im Spam-Ordner nach.
-Kód nesedí nebo už neplatí. Zkontrolujte ho, nebo si nechte poslat nový.	Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie ihn oder fordern Sie einen neuen an.
-Kód z e-mailu	Code aus der E-Mail
-Kopírovat pro e-mail	Für E-Mail kopieren
-Lidé ve firmě	Personen in der Firma
-Lidé ve firmě ({0} z {1})	Personen in der Firma ({0} von {1})
-lidí: {0}	Personen: {0}
-Měsíců	Monate
-měsíců: {0}	Monate: {0}
+Modelovat jde dál i bez přihlášení, zdarma.	Modellieren geht auch ohne Anmeldung weiter, kostenlos.
 Modelování, výkresy i výstupy fungují jako dosud, bez placení.	Modellieren, Zeichnungen und Ausgaben funktionieren wie bisher, kostenlos.
-Na tento e-mail se kód nepodařilo poslat. Zkontrolujte adresu.	Der Code konnte nicht an diese E-Mail gesendet werden. Prüfen Sie die Adresse.
+Moment…	Einen Moment…
+Můj účet	Mein Konto
+Na e-mail vám přijde odkaz, kterým si nastavíte nové heslo.	Sie erhalten per E-Mail einen Link, mit dem Sie ein neues Passwort festlegen.
+Na ostatních počítačích a telefonech se s ním přihlaste znovu.	Melden Sie sich damit auf Ihren anderen Computern und Telefonen neu an.
+Na {0} jsme poslali odkaz. Klepněte na něj a pak se tady přihlaste. Firemní klíč zadáte po přihlášení.	Wir haben einen Link an {0} gesendet. Klicken Sie darauf und melden Sie sich dann hier an. Den Firmenschlüssel geben Sie nach der Anmeldung ein.
 Napište celý e-mail, třeba jmeno@firma.cz.	Geben Sie die ganze E-Mail ein, zum Beispiel name@firma.de.
-Napište důvod.	Geben Sie den Grund an.
+Napište heslo.	Geben Sie das Passwort ein.
 Napište nám	Schreiben Sie uns
 Naskenujte kód v bankovní aplikaci, nebo údaje opište. Bez variabilního symbolu platbu nepoznáme. Tarif se zapne, jakmile platbu zpracujeme.	Scannen Sie den Code in einer tschechischen Banking-App oder übernehmen Sie die Angaben. Ohne variables Symbol erkennen wir die Zahlung nicht. Der Tarif startet, sobald wir die Zahlung verarbeitet haben.
-Název firmy	Firmenname
-nejspíš k tarifům nepatří	gehört wahrscheinlich nicht zu den Tarifen
-Nepatří sem	Gehört nicht hierher
-nepřečtených řádků {0}, zkontrolujte je ve výpisu	nicht lesbare Zeilen {0}, bitte im Auszug prüfen
-Nespárované platby	Nicht zugeordnete Zahlungen
+Nejdřív potvrďte svůj e-mail: klepněte na odkaz ve zprávě, kterou jsme vám poslali.	Bestätigen Sie zuerst Ihre E-Mail: Klicken Sie auf den Link in der Nachricht, die wir Ihnen gesendet haben.
+Nemám účet	Ich habe kein Konto
+Nemáte ještě firemní licenci?	Noch keine Firmenlizenz?
 Nezaplaceno	Nicht bezahlt
-nezaplaceno od {0}	nicht bezahlt seit {0}
-Nikdo neuvidí tarify ani platby a placené věci se zastaví i firmám, které mají zaplaceno. Všechny údaje zůstanou uložené.	Niemand sieht Tarife oder Zahlungen und die bezahlten Dinge stoppen auch für Firmen, die bezahlt haben. Alle Angaben bleiben gespeichert.
-Nová firma	Neue Firma
-období skončilo {0}, ještě běží	Zeitraum endete {0}, läuft noch
+Nové heslo je stejné jako dosavadní.	Das neue Passwort ist dasselbe wie das bisherige.
+Nový účet	Neues Konto
 Objednaný: {0}.	Bestellt: {0}.
-Od dneška; platí pro tarif vybraný výše	Ab heute; für den oben gewählten Tarif
-Odblokovat	Entsperren
-Odblokovat firmu {0}?	Firma {0} entsperren?
-Odebrat {0} z firmy?	{0} aus der Firma entfernen?
-Odeslat platby ({0})	Zahlungen senden ({0})
+Odebrat se z firmy	Firma verlassen
+Odebrat se z firmy {0}?	Firma {0} verlassen?
 Odhlásit se	Abmelden
-Opište celý číselný kód z e-mailu.	Geben Sie den ganzen Zahlencode aus der E-Mail ein.
+Odhlásit všude	Überall abmelden
+Odhlásit všude?	Überall abmelden?
+Odhlásíte se tady i na všech ostatních počítačích a telefonech.	Sie werden hier und auf allen anderen Computern und Telefonen abgemeldet.
+Odkaz z e-mailu už neplatí. Nechte si poslat nový.	Der Link aus der E-Mail gilt nicht mehr. Lassen Sie sich einen neuen senden.
 placené věci jsou vypnuté	bezahlte Dinge sind abgeschaltet
 Placené věci jsou vypnuté. Důvod: {0}. Vaše data zůstávají.	Die bezahlten Dinge sind abgeschaltet. Grund: {0}. Ihre Daten bleiben.
 Placené věci jsou vypnuté. Vaše data zůstávají.	Die bezahlten Dinge sind abgeschaltet. Ihre Daten bleiben.
-Placené věci se jí hned vypnou, data zůstanou. Důvod firma uvidí.	Die bezahlten Dinge werden sofort abgeschaltet, die Daten bleiben. Die Firma sieht den Grund.
-Platba {0} k tarifům nepatří?	Zahlung {0} gehört nicht zu den Tarifen?
-Platby	Zahlungen
-Platby ({0})	Zahlungen ({0})
+Platí bez časového omezení.	Gilt ohne zeitliche Begrenzung.
+Platí do {0}.	Gültig bis {0}.
 Platí se převodem. Jakmile platbu zpracujeme, tarif se zapne; vy už nic nezadáváte.	Bezahlt wird per Überweisung. Sobald wir die Zahlung verarbeitet haben, startet der Tarif; Sie müssen nichts weiter eingeben.
 Platí tarif {0}.	Aktueller Tarif: {0}.
 Po splatnosti	Überfällig
-Po splatnosti celkem {0}.	Insgesamt überfällig {0}.
-Po splatnosti není nic.	Nichts ist überfällig.
-Posílám…	Wird gesendet…
-Poslat kód	Code senden
-Poslat nový kód	Neuen Code senden
-Poslat nový kód (za {0} s)	Neuen Code senden (in {0} s)
-pozván, ještě se nepřihlásil	eingeladen, noch nicht angemeldet
-Přebývá {0}.	{0} zu viel.
-Přesto přiřadit	Trotzdem zuordnen
+Pokud u nás účet {0} je, přijde na něj odkaz pro nové heslo. Podívejte se i do nevyžádané pošty.	Wenn das Konto {0} existiert, erhält es einen Link für ein neues Passwort. Sehen Sie auch im Spam-Ordner nach.
+Poslat odkaz	Link senden
+Přestane vám platit firemní licence. Účet i práce vám zůstanou. Zpátky se připojíte firemním klíčem.	Die Firmenlizenz gilt für Sie nicht mehr. Ihr Konto und Ihre Arbeit bleiben. Mit dem Firmenschlüssel können Sie wieder beitreten.
 Přihlásit se	Anmelden
-přihlášen	angemeldet
+Přihlásit se…	Anmelden…
 Přihlášen: {0}	Angemeldet: {0}
-Přihlášené firmy uvidí svůj tarif a platby. Program zdarma se pro ostatní nezmění.	Angemeldete Firmen sehen ihren Tarif und ihre Zahlungen. Für alle anderen bleibt das kostenlose Programm unverändert.
-Přihlášení firmy	Firmenanmeldung
+Přihlášení	Anmeldung
 Přihlášení skončilo. Přihlaste se znovu.	Die Anmeldung ist abgelaufen. Melden Sie sich erneut an.
+Přihlášení teď není dostupné.	Die Anmeldung ist gerade nicht verfügbar.
 Přihlášení zůstane v tomto prohlížeči, dokud se neodhlásíte. Na cizím počítači se odhlaste.	Sie bleiben in diesem Browser angemeldet, bis Sie sich abmelden. Melden Sie sich an fremden Computern ab.
-Přihlašuji…	Anmeldung läuft…
-příchozích plateb {0}, odchozích a v cizí měně {1}	eingehende Zahlungen {0}, ausgehende oder in Fremdwährung {1}
-Přijde o firemní tarif. Jeho soubory mu zůstanou.	Der Firmentarif gilt nicht mehr. Die eigenen Dateien bleiben erhalten.
+Připojit se k firmě	Der Firma beitreten
 Příliš mnoho pokusů za sebou. Počkejte minutu a zkuste to znovu.	Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.
-Přišlo {0}, výzva je na {1}.	Eingegangen sind {0}, gefordert sind {1}.
-QR kód k platbě najdete po přihlášení: {0}	Den QR-Code zur Zahlung finden Sie nach der Anmeldung: {0}
 QR kód pro platbu	QR-Code zur Zahlung
 Server neodpovídá. Zkontrolujte připojení a zkuste to znovu.	Der Server antwortet nicht. Prüfen Sie die Verbindung und versuchen Sie es erneut.
 Server požadavek nezpracoval. Zkuste to znovu.	Der Server hat die Anfrage nicht verarbeitet. Versuchen Sie es erneut.
-Skrýt ostatní platby	Andere Zahlungen ausblenden
-Soubor nejde přečíst.	Die Datei ist nicht lesbar.
-splatnost {0}	fällig {0}
 splatnost byla {0}	war fällig {0}
-Splatnost: {0}	Fällig: {0}
+splatnost {0}	fällig {0}
 Spotřeba minut	Verbrauchte Minuten
-Správa tarifů	Tarifverwaltung
-Správa tarifů…	Tarifverwaltung…
-správce firmy	Firmenverwalter
-Stáhněte z banky pohyby na účtu (CSV nebo GPC) a vyberte soubor. Čte se jen ve vašem počítači; na server jdou jen platby, které níže zaškrtnete: číslo pohybu, den, částka a symbol. Jména ani čísla účtů plátců ne.	Laden Sie die Kontobewegungen von der Bank herunter (CSV oder GPC) und wählen Sie die Datei. Sie wird nur auf Ihrem Computer gelesen; an den Server gehen nur die unten angekreuzten Zahlungen: Umsatznummer, Tag, Betrag und Symbol. Namen und Kontonummern der Zahler nicht.
-symbol {0}	Symbol {0}
-symbol patří firmě {0}, ale částka má být {1}	das Symbol gehört zu {0}, der Betrag müsste aber {1} sein
-Tarif	Tarif
-tarif {0}, měsíců: {1}	Tarif {0}, Monate: {1}
-Tarif dovoluje nejvýš {0} lidí	Der Tarif erlaubt höchstens {0} Personen
-Tarif ještě nemá cenu. Zadejte ji v části Ceny a zapnutí.	Der Tarif hat noch keinen Preis. Geben Sie ihn unter Preise und Einschalten ein.
+Stáhnout moje data	Meine Daten herunterladen
 Tarif se zapne po zaplacení. Do té doby platí tarif Zdarma.	Der Tarif startet nach der Zahlung. Bis dahin gilt der Tarif Kostenlos.
 Tarif si zkoušíte zdarma do {0}. Potom se bez zaplacení vrátí tarif Zdarma.	Sie testen den Tarif kostenlos bis {0}. Ohne Zahlung gilt danach wieder der Tarif Kostenlos.
-Tarify jsou vypnuté	Tarife sind ausgeschaltet
-Tarify jsou vypnuté. Firmy, výzvy i ceny si tu můžete v klidu připravit, nikdo jiný je nevidí. Zapnou se v části Ceny a zapnutí.	Tarife sind ausgeschaltet. Firmen, Zahlungsaufforderungen und Preise können Sie hier in Ruhe vorbereiten, niemand sonst sieht sie. Eingeschaltet werden sie unter Preise und Einschalten.
-Tarify jsou zapnuté	Tarife sind eingeschaltet
-Tarify na serveru ještě nejsou připravené.	Die Tarife sind auf dem Server noch nicht bereit.
-Tarify zatím neběží. Program používejte jako dosud, zdarma.	Die Tarife laufen noch nicht. Nutzen Sie das Programm wie bisher kostenlos.
-Text s platebními údaji, vložte ho do e-mailu firmě	Text mit den Zahlungsangaben; fügen Sie ihn in eine E-Mail an die Firma ein
-tímto se přihlásí	damit wird angemeldet
-Ukázat i ostatní platby ({0})	Auch andere Zahlungen zeigen ({0})
+tarif {0}, měsíců: {1}	Tarif {0}, Monate: {1}
+Tento e-mail server nepřijal. Zkontrolujte adresu.	Der Server hat diese E-Mail nicht angenommen. Prüfen Sie die Adresse.
+Tento firemní klíč neplatí. Zkontrolujte ho, nebo si ve firmě řekněte o nový.	Dieser Firmenschlüssel ist ungültig. Prüfen Sie ihn oder bitten Sie Ihre Firma um einen neuen.
+Ukázat	Anzeigen
+Uložit heslo	Passwort speichern
 Uložit QR kód	QR-Code speichern
-Uvidí ho jen firma, která má nezaplacenou výzvu.	Nur eine Firma mit offener Zahlungsaufforderung sieht sie.
-V souboru jsem nenašel platby. Stáhněte si z banky výpis nebo pohyby jako CSV nebo GPC (ABO).	In der Datei wurden keine Zahlungen gefunden. Laden Sie den Auszug oder die Umsätze bei der Bank als CSV oder GPC (ABO) herunter.
 V telefonu ho pak otevřete v bankovní aplikaci z obrázků	Auf dem Handy öffnen Sie ihn in der Banking-App aus den Bildern
 Variabilní symbol	Variables Symbol
-Variabilní symbol: {0}	Variables Symbol: {0}
-Víc lidí tarif, který teď platí, nedovoluje.	Der aktuelle Tarif erlaubt nicht mehr Personen.
-vše běží do {0}	alles läuft bis {0}
-Vyberte výzvu…	Zahlungsaufforderung wählen…
-Vybrat výpis…	Auszug wählen…
-Vypnout tarify?	Tarife ausschalten?
 Výpočet na serveru tento měsíc: {0} minut, bez omezení	Serverberechnung in diesem Monat: {0} Minuten, unbegrenzt
 Výpočet na serveru tento měsíc: {0} z {1} minut	Serverberechnung in diesem Monat: {0} von {1} Minuten
-Vystavit výzvu	Aufforderung ausstellen
-Výzva {0}	Aufforderung {0}
-výzva byla zrušená	die Aufforderung wurde storniert
-Výzva k platbě	Zahlungsaufforderung
 Výzva k platbě není daňový doklad. Fakturu dostanete zvlášť.	Eine Zahlungsaufforderung ist keine Rechnung. Die Rechnung erhalten Sie separat.
-Výzva k platbě za MNCAD, tarif {0}, měsíců: {1}	Zahlungsaufforderung für MNCAD, Tarif {0}, Monate: {1}
-výzva s tímto symbolem není	es gibt keine Aufforderung mit diesem Symbol
-výzva s tímto symbolem už není otevřená	die Aufforderung mit diesem Symbol ist nicht mehr offen
-Výzva se i tak označí za celou zaplacenou a zpět to nejde.	Die Aufforderung gilt trotzdem als voll bezahlt, das lässt sich nicht rückgängig machen.
-výzva už byla zaplacená	die Aufforderung wurde schon bezahlt
-Výzva, kterou platba zaplatila	Aufforderung, die diese Zahlung begleicht
+Výzvu k platbě a QR kód vidí jen člověk, kterého firma určila pro platby.	Die Zahlungsaufforderung und den QR-Code sieht nur die Person, die die Firma für Zahlungen benannt hat.
+vše běží do {0}	alles läuft bis {0}
+Všechna místa v licenci firmy jsou obsazená.	Alle Plätze der Firmenlizenz sind belegt.
 Zablokováno	Gesperrt
-Zablokovat firmu {0}? Napište důvod:	Firma {0} sperren? Geben Sie den Grund an:
-Zablokovat…	Sperren…
-Založit firmu	Firma anlegen
+Zadat jiný klíč	Anderen Schlüssel eingeben
+zadáte ho jen jednou	nur einmal einzugeben
+Založit účet	Konto anlegen
+Zaplaceno	Bezahlt
 Zaplacené období skončilo {0}. Placené věci jsou vypnuté, vaše data zůstávají. Po zaplacení se vše samo zapne.	Der bezahlte Zeitraum endete {0}. Die bezahlten Dinge sind abgeschaltet, Ihre Daten bleiben. Nach der Zahlung wird alles wieder eingeschaltet.
 Zaplacené období skončilo {0}. Vše běží dál do {1}, potom se placené věci vypnou.	Der bezahlte Zeitraum endete {0}. Alles läuft weiter bis {1}, dann werden die bezahlten Dinge abgeschaltet.
-Zaplaceno	Bezahlt
-zaplaceno do {0}	bezahlt bis {0}
-Zaplaceno do {0}.	Bezahlt bis {0}.
-zaplatí výzvu firmy {0}	begleicht die Aufforderung von {0}
 Zaplatit {0}	{0} zahlen
-Zapnout tarify?	Tarife einschalten?
-zatím nezaplatila	noch nicht bezahlt
-Zatím tu není žádná firma.	Noch keine Firmen.
-Zavřít novou firmu	Neue Firma schließen
+Zapomenuté heslo	Passwort vergessen
 Zdarma	Kostenlos
-Zkontrolujte vyplněné údaje: název, e-mail a IČO (8 číslic).	Prüfen Sie die Angaben: Name, E-Mail und Firmen-ID (8 Ziffern).
-zkouší do {0}	testet bis {0}
-Zkouška, dní	Test, Tage
 Zkušební doba	Testzeit
-Zkušební doba (dní)	Testzeit (Tage)
-Změna platí pro nové výzvy. Vystavené výzvy se nemění.	Änderungen gelten für neue Aufforderungen. Ausgestellte bleiben gleich.
-Zmizí ze seznamu a příště se už nenabídne.	Sie verschwindet aus der Liste und wird nicht mehr angeboten.
-Zrušit výzvu	Aufforderung stornieren
-Zrušit výzvu {0} na {1}?	Aufforderung {0} über {1} stornieren?
-Žádná platba nečeká na přiřazení.	Keine Zahlung wartet auf Zuordnung.
-Žádná výzva není otevřená	Keine Aufforderung ist offen
-Žádná z plateb nevypadá jako platba tarifu.	Keine der Zahlungen sieht nach einer Tarifzahlung aus.
+Změnit heslo	Passwort ändern
+Zpět na přihlášení	Zurück zur Anmeldung
+Zrušit účet	Konto löschen
+Zrušit účet natrvalo	Konto endgültig löschen
+Účet	Konto
+Účet patří k firmě {0}. Klíč už znovu nezadáváte.	Das Konto gehört zur Firma {0}. Den Schlüssel geben Sie nicht mehr ein.
+Účet s tímto e-mailem už existuje. Přihlaste se.	Ein Konto mit dieser E-Mail gibt es schon. Melden Sie sich an.
+Účet zrušíme hned a nejde to vrátit. Soubory v tomto počítači zůstanou.	Das Konto wird sofort gelöscht, das lässt sich nicht rückgängig machen. Dateien auf diesem Computer bleiben.
+Částka	Betrag
+Číslo účtu	Kontonummer
+Číslo účtu zatím chybí.	Die Kontonummer fehlt noch.
 #!dynamic
+Zdarma	Kostenlos
 Firma	Firma
 Firma Výkon	Firma Leistung
-Lidi ve firmě spravuje její správce	Personen verwaltet der Firmenverwalter
-Sebe odebrat nejde	Sie können sich nicht selbst entfernen
-Tento e-mail už někam patří	Diese E-Mail gehört schon zu einer Firma
-Jen pro správce tarifů	Nur für den Tarifverwalter
-Takový placený tarif není	Diesen bezahlten Tarif gibt es nicht
-Firma není	Die Firma gibt es nicht
-Neplatná sazba DPH	Ungültiger MwSt.-Satz
-Tarif nemá určenou cenu	Der Tarif hat keinen Preis
-Výzva není, je zaplacená, nebo už zrušená	Die Aufforderung gibt es nicht, sie ist bezahlt oder schon storniert
-Výzva není, je zaplacená, nebo zrušená	Die Aufforderung gibt es nicht, sie ist bezahlt oder storniert
-Čekám nejvýš 5000 pohybů	Höchstens 5000 Zahlungen auf einmal
-Nespárovaná platba není	Diese nicht zugeordnete Zahlung gibt es nicht
-Zkušební doba je 1 až 90 dní placeného tarifu	Die Testzeit ist 1 bis 90 Tage eines bezahlten Tarifs
-Firma má zaplaceno, zkušební dobu nepotřebuje	Die Firma hat bezahlt und braucht keine Testzeit
-Číslo účtu nesedí, zkontrolujte ho	Die Kontonummer stimmt nicht, bitte prüfen
+Bez omezení	Unbegrenzt
+Nejdřív se přihlaste	Melden Sie sich zuerst an

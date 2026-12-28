@@ -2,7 +2,6 @@
 import { cadLocale, tr } from "../i18n";
 import type { BillingMe, BillingState } from "./api";
 
-export const STATES: BillingState[] = ["unpaid", "grace", "blocked", "trial", "active", "free"];
 export function stateLabel(s: BillingState): string {
   switch (s) {
     case "active":
@@ -31,7 +30,7 @@ export const moneyText = (h: number): string => new Intl.NumberFormat(cadLocale(
 export function stateText(me: BillingMe): string {
   switch (me.state) {
     case "active":
-      return tr("Zaplaceno do {0}.", dayText(me.until));
+      return me.until ? tr("Platí do {0}.", dayText(me.until)) : tr("Platí bez časového omezení.");
     case "trial":
       return tr("Tarif si zkoušíte zdarma do {0}. Potom se bez zaplacení vrátí tarif Zdarma.", dayText(me.until));
     case "grace":

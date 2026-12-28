@@ -25,7 +25,7 @@ update cad_billing_private.settings set enabled = true;
 insert into cad_billing_private.firms (name, email, plan, key_hash) values ('Souběh', 'x@example.test', 'firma', cad_billing_private.key_hash('SOUBEH'));
 insert into cad_billing_private.members select ('00000000-0000-4000-9000-00000000000' || i)::uuid, id from cad_billing_private.firms, generate_series(1, 4) i;
 S
-join() { q -c "begin" -c "set local request.jwt.claim.sub = '00000000-0000-4000-9000-00000000000$1'" -c "set local role authenticated" -c "select public.cad_billing_join('soubeh')" -c "select pg_sleep($2)" -c "commit" | head -1; }
+join() { q -c "begin" -c "set local request.jwt.claim.sub = '00000000-0000-4000-9000-00000000000$1'" -c "set local role authenticated" -c "select public.cad_billing_join('soubeh')" -c "select pg_sleep($2)" -c "commit" | sed -n 1p; }
 join 5 2 > "$D/a" & sleep 0.7; join 6 0 > "$D/b"; wait %1
 [ "$(cat "$D/a")$(cat "$D/b")" = '{"ok": true}{"ok": false, "reason": "full"}' ] || { echo "souběh: $(cat "$D/a" "$D/b")"; exit 1; }
 [ "$(q -c "select count(*) from cad_billing_private.members")" = 5 ]

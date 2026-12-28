@@ -1,16 +1,16 @@
 "use client";
-/** Nastavení → Tarif (vlna 28, TA28-02 a 03): účet s heslem, připojení k firmě klíčem, stav firmy, platba s QR kódem a lidé ve firmě. */
+/** Nastavení → Můj účet (vlna 28, TA28-02 a 03): účet s heslem, licence firmy, firemní klíč a platba s QR kódem. Správa je jen v CRM. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, getLang, tr } from "@/cad/i18n";
 import { encodeQr, qrDrawCanvas } from "@/cad/qr";
-import { badKey, changePassword, forgot, join, loadMe, resetPassword, rpc, signIn, signOut, signUp, takeMailLink, type BillingMe, type MailLink, type Member, type PayRequest } from "@/cad/w28tarify/api";
+import { badKey, changePassword, deleteAccount, forgot, join, loadMe, resetPassword, rpc, signIn, signOut, signUp, takeMailLink, type BillingMe, type MailLink, type PayRequest } from "@/cad/w28tarify/api";
 import { accountText, spayd } from "@/cad/w28tarify/spayd";
 import { dayText, moneyText, stateText } from "@/cad/w28tarify/state";
 import { cn } from "@/lib/cn";
 import { askConfirm, askNotice } from "../ask-dialog";
 import { CadIcon } from "../cad-icons";
 import { Btn, Field } from "../ui";
-import { CopyRow, Err, NewKey, poleCls, StateBadge, useAct, useBilling } from "./parts";
+import { CopyRow, Err, payText, poleCls, StateBadge, useAct, useBilling } from "./parts";
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="mb-2 mt-5 text-[13px] font-semibold">{children}</h3>;
 const CONTACT = { cs: "/kontakt", en: "/en/contact", de: "/de/kontakt" };
@@ -20,41 +20,35 @@ const Contact = () => (
   </a>
 );
 
-export function BillingTab({ onAdmin }: { onAdmin: () => void }) {
-  const b = useBilling();
-  const me = b.me;
-  const [pass, setPass] = useState(false);
+export function BillingTab() {
+  const { me, email, error } = useBilling();
   return (
     <div data-billing-tab className="text-[13px] leading-relaxed text-[#1f2933]">
-      {b.error && !me ? (
-        <div className="mb-4 space-y-2">
-          <BillingFail />
-        </div>
-      ) : null}
-      {!b.email ? (
+      {!email ? (
         <Login />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 break-words" data-billing-who>
-              {tr("Přihlášen: {0}", b.email)}
+              {tr("Přihlášen: {0}", email)}
             </p>
-            <Btn onClick={() => setPass(!pass)}>{tr("Změnit heslo")}</Btn>
             <Btn onClick={() => void signOut()}>{tr("Odhlásit se")}</Btn>
           </div>
-          {pass && <ChangePassword onDone={() => setPass(false)} />}
-          {me?.admin && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#d5dbe2] bg-[#f7f9fb] p-3" data-billing-owner>
-              <p className="min-w-[12rem] flex-1">{me.enabled ? tr("Jste správce tarifů: firmy, platby a ceny.") : tr("Jste správce tarifů. Tarify jsou zatím vypnuté a nikdo jiný je nevidí.")}</p>
-              <Btn primary onClick={onAdmin}>
-                {tr("Správa tarifů…")}
-              </Btn>
+          {error && !me && (
+            <div className="mt-3 space-y-2">
+              <BillingFail />
             </div>
           )}
-          {me && (me.enabled ? <Status me={me} /> : !me.admin && <p className="mt-3">{tr("Tarify zatím neběží. Program používejte jako dosud, zdarma.")}</p>)}
+          {me && (
+            <>
+              <Status me={me} />
+              <FirmKey firm={me.firm ?? null} />
+            </>
+          )}
+          <Account />
         </>
       )}
-      {(me?.enabled || !b.email) && <How />}
+      <How />
     </div>
   );
 }
@@ -186,7 +180,97 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   );
 }
 
-function KeyForm() {
+/** Firemní klíč: zadat, vyměnit za jiný, odebrat se z firmy. Práce u účtu zůstává. */
+function FirmKey({ firm }: { firm: string | null }) {
+  const [edit, setEdit] = useState(false);
+  const { busy, err, act } = useAct();
+  const leave = async () => {
+    if (await askConfirm(tr("Odebrat se z firmy {0}?", firm!), { body: tr("Přestane vám platit firemní licence. Účet i práce vám zůstanou. Zpátky se připojíte firemním klíčem."), ok: tr("Odebrat se z firmy"), danger: true })) await act(async () => void (await rpc("cad_billing_leave"), await loadMe()));
+  };
+  return (
+    <section data-billing-firmkey>
+      <H>{tr("Firemní klíč")}</H>
+      {firm && !edit ? (
+        <>
+          <p>{tr("Účet patří k firmě {0}. Klíč už znovu nezadáváte.", firm)}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Btn onClick={() => setEdit(true)}>{tr("Zadat jiný klíč")}</Btn>
+            <Btn disabled={busy} onClick={() => void leave()}>
+              {tr("Odebrat se z firmy")}
+            </Btn>
+          </div>
+          <div className="mt-2">
+            <Err>{err}</Err>
+          </div>
+        </>
+      ) : (
+        <KeyForm onDone={() => setEdit(false)} back={firm !== null} />
+      )}
+    </section>
+  );
+}
+
+function Account() {
+  const [open, setOpen] = useState<"pass" | "delete" | null>(null);
+  const { busy, err, act } = useAct();
+  const data = () =>
+    act(async () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc("cad_billing_my_data"), null, 2)], { type: "application/json" }));
+      a.download = "mncad-moje-data.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    });
+  const everywhere = async () => {
+    if (await askConfirm(tr("Odhlásit všude?"), { body: tr("Odhlásíte se tady i na všech ostatních počítačích a telefonech."), ok: tr("Odhlásit všude") })) await act(() => signOut(true));
+  };
+  return (
+    <section data-billing-account>
+      <H>{tr("Účet")}</H>
+      <div className="flex flex-wrap gap-2">
+        <Btn onClick={() => setOpen(open === "pass" ? null : "pass")}>{tr("Změnit heslo")}</Btn>
+        <Btn disabled={busy} onClick={() => void everywhere()}>
+          {tr("Odhlásit všude")}
+        </Btn>
+        <Btn disabled={busy} onClick={() => void data()}>
+          {tr("Stáhnout moje data")}
+        </Btn>
+        <Btn danger onClick={() => setOpen(open === "delete" ? null : "delete")}>
+          {tr("Zrušit účet")}
+        </Btn>
+      </div>
+      <div className="mt-2">
+        <Err>{err}</Err>
+      </div>
+      {open === "pass" && <ChangePassword onDone={() => setOpen(null)} />}
+      {open === "delete" && <DeleteAccount />}
+    </section>
+  );
+}
+
+function DeleteAccount() {
+  const [pass, setPass] = useState("");
+  const { busy, err, act } = useAct();
+  return (
+    <form
+      data-billing-delete
+      className="mt-3 max-w-md space-y-2 rounded-lg border border-brand/40 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy && pass) void act(() => deleteAccount(pass));
+      }}
+    >
+      <p>{tr("Účet zrušíme hned a nejde to vrátit. Soubory v tomto počítači zůstanou.")}</p>
+      <Password label={tr("Heslo")} value={pass} onChange={setPass} auto="current-password" />
+      <Err>{err}</Err>
+      <Btn danger submit disabled={busy || !pass}>
+        {tr("Zrušit účet natrvalo")}
+      </Btn>
+    </form>
+  );
+}
+
+function KeyForm({ onDone, back }: { onDone: () => void; back: boolean }) {
   const [start] = useState(badKey);
   const [key, setKey] = useState(start?.key ?? "");
   const { busy, err, act } = useAct();
@@ -194,19 +278,22 @@ function KeyForm() {
   return (
     <form
       data-billing-join
-      className="mt-3 space-y-2 rounded-lg border border-[#d5dbe2] bg-[#f7f9fb] p-3"
+      className="space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && key.trim()) void act(() => join(key));
+        if (!busy && key.trim()) void act(() => join(key)).then((ok) => ok && onDone());
       }}
     >
       <Field label={tr("Firemní klíč")} hint={tr("zadáte ho jen jednou")}>
         <input value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="MN-…" className={cn(poleCls, "font-mono")} data-billing-key-input />
       </Field>
       <Err>{err}</Err>
-      <Btn primary submit disabled={busy || !key.trim()}>
-        {tr("Připojit se k firmě")}
-      </Btn>
+      <div className="flex flex-wrap gap-2">
+        <Btn primary submit disabled={busy || !key.trim()}>
+          {tr("Připojit se k firmě")}
+        </Btn>
+        {back && <Btn onClick={onDone}>{tr("Storno")}</Btn>}
+      </div>
     </form>
   );
 }
@@ -223,6 +310,11 @@ function Status({ me }: { me: BillingMe }) {
           <StateBadge s={me.state!} />
         </div>
         <p className="mt-1.5">{stateText(me)}</p>
+        {payText(me) && (
+          <p className="mt-1 font-semibold" data-billing-ask>
+            {payText(me)}
+          </p>
+        )}
         {me.firm ? (
           <p className="mt-1 text-[#4a5664]">
             {tr("Platí tarif {0}.", tr(me.plan!.name))}
@@ -230,10 +322,10 @@ function Status({ me }: { me: BillingMe }) {
           </p>
         ) : (
           <p className="mt-1 text-[#4a5664]">
-            {tr("Nemáte ještě firemní tarif?")} <Contact />
+            {tr("Nemáte ještě firemní licenci?")} <Contact />
           </p>
         )}
-        {(me.state === "blocked" || (me.state === "unpaid" && !me.to_pay?.length)) && (
+        {(me.state === "blocked" || (me.payer && me.state === "unpaid" && !me.to_pay?.length)) && (
           <p className="mt-1">
             <Contact />
           </p>
@@ -249,7 +341,6 @@ function Status({ me }: { me: BillingMe }) {
           </div>
         )}
       </section>
-      {!me.firm && <KeyForm />}
       {!!me.to_pay?.length && (
         <>
           <H>{tr("K úhradě")}</H>
@@ -260,7 +351,6 @@ function Status({ me }: { me: BillingMe }) {
           </div>
         </>
       )}
-      {me.firm_admin && <People firm={me.firm!} />}
     </>
   );
 }
@@ -310,53 +400,6 @@ function Pay({ r, account }: { r: PayRequest; account: string | null }) {
   );
 }
 
-function People({ firm }: { firm: string }) {
-  const [list, setList] = useState<Member[] | null>(null);
-  const [key, setKey] = useState("");
-  const { busy, err, act } = useAct();
-  const me = useBilling().email;
-  useEffect(() => void act(async () => setList(await rpc<Member[]>("cad_billing_members"))), [act]);
-  const remove = async (m: Member) => {
-    if (await askConfirm(tr("Odebrat {0} z firmy?", m.email), { body: tr("Přijde o firemní tarif, jeho účet a práce mu zůstanou. Zná-li firemní klíč, vydejte potom nový."), ok: tr("Odebrat"), danger: true })) await act(async () => setList(await rpc<Member[]>("cad_billing_members", { p_remove: m.id })));
-  };
-  const renew = async () => {
-    if (await askConfirm(tr("Vydat nový firemní klíč?"), { body: tr("Dosavadní klíč hned přestane platit. Kdo už je připojený, zůstává."), ok: tr("Vydat klíč") })) await act(async () => setKey(await rpc<string>("cad_billing_new_key")));
-  };
-  return (
-    <section data-billing-people>
-      <H>{tr("Lidé ve firmě: {0}", list?.length ?? "…")}</H>
-      <ul className="divide-y divide-[#e3e8ee] rounded-lg border border-[#d5dbe2]">
-        {list?.map((m) => (
-          <li key={m.id} data-billing-member={m.email} className="flex min-h-[44px] items-center gap-2 px-3 py-1">
-            <span className="min-w-0 flex-1 break-all">
-              {m.email}
-              <span className="block text-[11.5px] text-[#6b7785]">{m.role === "admin" ? tr("správce firmy") : tr("připojen {0}", dayText(m.added_at))}</span>
-            </span>
-            {m.email !== me && (
-              <Btn disabled={busy} onClick={() => void remove(m)}>
-                {tr("Odebrat")}
-              </Btn>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-2 space-y-2">
-        {key ? (
-          <NewKey firm={firm} k={key} onClose={() => setKey("")} />
-        ) : (
-          <>
-            <p className="text-[#4a5664]">{tr("Kolega se připojí sám: založí si účet a zadá firemní klíč. Když klíč nemáte, vydejte nový.")}</p>
-            <Btn disabled={busy} onClick={() => void renew()}>
-              {tr("Vydat nový klíč…")}
-            </Btn>
-          </>
-        )}
-        <Err>{err}</Err>
-      </div>
-    </section>
-  );
-}
-
 const How = () => (
   <details className="group mt-5 rounded-lg border border-[#e3e8ee] px-3 py-1" data-billing-how>
     <summary className="flex min-h-[36px] cursor-pointer items-center justify-between font-semibold max-sm:min-h-[44px]">
@@ -364,9 +407,9 @@ const How = () => (
       <CadIcon name="chevronDown" className="h-4 w-4 transition group-open:rotate-180" />
     </summary>
     <ul className="mb-2 list-disc space-y-1 pl-5">
-      <li>{tr("Co je zdarma dnes, zůstává zdarma i bez přihlášení. Tarif přidává věci, které běží na našem serveru.")}</li>
+      <li>{tr("Co je zdarma dnes, zůstává zdarma i bez přihlášení. Licence přidává věci, které běží na našem serveru.")}</li>
       <li>{tr("Firmu založíme my a dáme jí klíč. Každý si založí účet a klíč jednou zadá, potom se jen přihlašuje. Platí vždy jedna firma.")}</li>
-      <li>{tr("Kdo klíč zadá první, je správcem firmy: vidí výzvy k platbě, může odebrat kolegy a vydat nový klíč.")}</li>
+      <li>{tr("Výzvu k platbě a QR kód vidí jen člověk, kterého firma určila pro platby.")}</li>
       <li>{tr("Platí se převodem. Jakmile platbu zpracujeme, tarif se zapne; vy už nic nezadáváte.")}</li>
       <li>{tr("Když období skončí, vše ještě chvíli běží a program na platbu upozorní. Potom se vypnou jen placené věci, o data nepřijdete.")}</li>
     </ul>

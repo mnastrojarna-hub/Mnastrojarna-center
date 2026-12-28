@@ -1,6 +1,7 @@
-/** Spojení s tarify (vlna 28): účet s heslem (Supabase Auth), připojení k firmě klíčem a funkce databáze. Bez knihovny, jen fetch. */
+/** Účty a licence firem (vlna 28): hlavní vypínač, účet s heslem (Supabase Auth), připojení k firmě klíčem a funkce databáze. Bez knihovny, jen fetch. */
 import { tr } from "../i18n";
 import { AUTH_STASH_KEY } from "../share-code";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 import { billingConfig, SESSION_KEY } from "./config";
 
 export type BillingState = "free" | "trial" | "active" | "grace" | "unpaid" | "blocked";
@@ -9,29 +10,23 @@ export type PayRequest = { symbol: number; plan: string; months: number; total: 
 export type Plan = { code: string; name: string; members: number | null; compute_minutes: number | null; storage_mb: number | null; share_days: number | null; file_mb: number | null; own_sheet: boolean };
 export type BillingMe = {
   enabled: boolean;
-  /** správce tarifů (majitel), ne správce firmy */
-  admin?: boolean;
   state?: BillingState;
   firm?: string | null;
-  firm_admin?: boolean;
   ordered?: string | null;
+  /** null u stavu active = bez konce */
   until?: string | null;
   paid_until?: string | null;
   blocked_reason?: string | null;
   plan?: Plan;
   compute_used?: number;
+  /** kontakt pro platby: jen on dostane `to_pay` a `account` */
+  payer?: boolean;
+  pay_contact?: string | null;
   to_pay?: PayRequest[];
   account?: string | null;
 };
-export type Member = { id: string; email: string; role: "admin" | "member"; added_at: string };
-export type Firm = {
-  id: string; name: string; ico: string | null; email: string; plan: string; state: BillingState; paid_until: string | null; trial_until: string | null;
-  blocked_reason: string | null; key_at: string | null; people: Member[]; overdue: number; to_pay: PayRequest[];
-};
-export type Payment = { ref: string; received_on: string; amount: number; symbol: number | null; problem: "symbol" | "castka" | "zaplaceno" | "zruseno" };
-export type Overview = { enabled: boolean; account: string | null; plans: (Plan & { month_price: number | null })[]; firms: Firm[]; unmatched: Payment[] };
 
-type Kind = "network" | "missing" | "auth" | "often" | "login" | "unconfirmed" | "exists" | "weak" | "same" | "link" | "email" | "key" | "full" | "tries" | "member" | "db" | "server";
+type Kind = "network" | "missing" | "auth" | "often" | "login" | "unconfirmed" | "exists" | "weak" | "same" | "link" | "email" | "key" | "full" | "tries" | "off" | "db" | "server";
 export class BillingError extends Error {
   constructor(readonly kind: Kind, readonly sql = "", message: string = kind) {
     super(message);
@@ -43,7 +38,7 @@ export function billingText(e: unknown): string {
     case "network":
       return tr("Server neodpovídá. Zkontrolujte připojení a zkuste to znovu.");
     case "missing":
-      return tr("Tarify na serveru ještě nejsou připravené.");
+      return tr("Přihlášení teď není dostupné.");
     case "auth":
       return tr("Přihlášení skončilo. Přihlaste se znovu.");
     case "often":
@@ -63,30 +58,27 @@ export function billingText(e: unknown): string {
     case "email":
       return tr("Tento e-mail server nepřijal. Zkontrolujte adresu.");
     case "key":
-      return tr("Tento firemní klíč neplatí. Zkontrolujte ho, nebo si řekněte správci firmy o nový.");
+      return tr("Tento firemní klíč neplatí. Zkontrolujte ho, nebo si ve firmě řekněte o nový.");
     case "full":
-      return tr("Firma už má obsazená všechna místa ve svém tarifu. Domluvte se se správcem firmy.");
+      return tr("Všechna místa v licenci firmy jsou obsazená.");
     case "tries":
       return tr("Dnes už bylo moc pokusů. Zkuste to zítra.");
-    case "member":
-      return tr("Tento účet už ve firmě je.");
-    case "db": {
-      if (e.sql === "23505" && /^duplicate/.test(e.message)) return tr("Firma s tímto IČO už v evidenci je.");
-      return e.sql === "23514" ? tr("Zkontrolujte vyplněné údaje: název, e-mail a IČO (8 číslic).") : tr(e.message); // vlastní hlášky databáze jsou česky
-    }
+    case "db":
+      return tr(e.message); // vlastní hlášky databáze jsou česky
     default:
       return tr("Server požadavek nezpracoval. Zkuste to znovu.");
   }
 }
-/** vlastní odpovědi databáze (raise) a porušené meze údajů; ostatní kódy jsou závada */
-const OURS = new Set(["22023", "42501", "53400", "23505", "23514"]);
+/** vlastní odpovědi databáze (raise); ostatní kódy jsou závada */
+const OURS = new Set(["22023", "42501"]);
 
 type Session = { access: string; refresh: string; exp: number; email: string };
 const read = (): Session | null => {
   try {
     const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null") as Session | null;
     return s && typeof s.access === "string" && typeof s.refresh === "string" ? s : null;
-  } catch {
+  } catch (e) {
+    noteBug(e, "w28tarify.read");
     return null;
   }
 };
@@ -94,8 +86,8 @@ const write = (s: Session | null) => {
   try {
     if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
     else localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* bez úložiště přihlášení nevydrží */
+  } catch (e) {
+    noteBug(e, "w28tarify.write"); // bez úložiště přihlášení nevydrží
   }
 };
 
@@ -160,8 +152,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
 }
 
 /* ───────── stav pro stránku ───────── */
-export type BillingSnap = { email: string | null; me: BillingMe | null; error: BillingError | null };
-const EMPTY: BillingSnap = { email: null, me: null, error: null };
+/** `on` = hlavní vypínač; vypnuto = nikde se nic neukazuje a nikam nic dalšího neposílá */
+export type BillingSnap = { on: boolean; email: string | null; me: BillingMe | null; error: BillingError | null };
+const EMPTY: BillingSnap = { on: false, email: null, me: null, error: null };
 let snap: BillingSnap = EMPTY;
 const listeners = new Set<() => void>();
 const emit = (s: BillingSnap) => {
@@ -176,22 +169,68 @@ export function onBilling(fn: () => void): () => void {
 }
 function signedOut() {
   write(null);
-  emit({ email: null, me: snap.me?.enabled ? { enabled: true, state: "free" } : null, error: null });
+  emit({ ...EMPTY, on: snap.on });
 }
 
-/** Načte, co smí přihlášený. Chyba se nikde nehlásí; ukáže ji jen otevřená karta Tarif. */
+/** Načte, co smí přihlášený. Chyba se nikde nehlásí; ukáže ji jen otevřená karta účtu. */
 export async function loadMe(): Promise<void> {
   const email = read()?.email ?? null;
   try {
     const me = await rpc<BillingMe>("cad_billing_me");
-    emit({ email: read()?.email ?? null, me, error: null });
+    if (!me.enabled) return setOn(false); // vypnuto mezi dvěma dotazy na vypínač
+    emit({ on: snap.on, email: read()?.email ?? null, me, error: null });
   } catch (e) {
     const error = e instanceof BillingError ? e : new BillingError("server");
-    emit({ email: read()?.email ?? null, me: email && error.kind === "network" ? snap.me : null, error });
+    emit({ on: snap.on, email: read()?.email ?? null, me: email && error.kind === "network" ? snap.me : null, error });
   }
 }
-/** Po otevření aplikace: ptá se jen za přihlášeného. */
-export const startBilling = (): void => void (billingConfig() && read() && loadMe());
+
+function setOn(on: boolean) {
+  if (on === snap.on) return;
+  // přihlášení v prohlížeči zůstává i při vypnutí, po zapnutí se pokračuje
+  emit({ ...EMPTY, on, email: on ? (read()?.email ?? null) : null });
+  if (on && snap.email) void loadMe();
+}
+/** Jak často se otevřená a viditelná stránka ptá na vypínač: změna v CRM se má projevit do minuty. */
+const ASK = 45_000;
+/** Bez odpovědi platí poslední stav jen tak dlouho, dokud nemůže být starší než minuta; potom vypnuto. */
+const TRUST = 60_000;
+/** Dokud v projektu není migrace (404), není co zapínat. */
+const ASK_MISSING = 600_000;
+export function startBilling(): () => void {
+  if (!billingConfig()) return () => undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let last = 0;
+  let next = 0;
+  let live = true;
+  const ask = async () => {
+    clearTimeout(timer);
+    if (!live || document.hidden) return; // po návratu na stránku se zeptá visibilitychange
+    let wait = ASK;
+    try {
+      const r = await post("/rest/v1/rpc/cad_billing_on", {});
+      if (r.status === 404) wait = ASK_MISSING;
+      if (r.status < 300 || r.status === 404) {
+        last = Date.now();
+        setOn((r.data as unknown) === true);
+      } else throw new BillingError("server");
+    } catch (e) {
+      noteBug(e, "w28tarify.ask");
+      if (Date.now() - last >= TRUST - 10_000) setOn(false);
+      else wait = 10_000;
+    }
+    next = Date.now() + wait;
+    if (live) timer = setTimeout(() => void ask(), wait);
+  };
+  const back = () => void (!document.hidden && Date.now() >= next && ask());
+  document.addEventListener("visibilitychange", back);
+  void ask();
+  return () => {
+    live = false;
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", back);
+  };
+}
 
 /* ───────── účet ───────── */
 const AUTH: Record<string, Kind> = {
@@ -204,10 +243,10 @@ async function auth(path: string, body: unknown, bearer?: string, method?: strin
   return r.data;
 }
 const clean = (email: string) => email.trim().toLowerCase();
-const back = () => `redirect_to=${encodeURIComponent(`${location.origin}${location.pathname}?tarif=1`)}`;
+const back = () => `redirect_to=${encodeURIComponent(`${location.origin}${location.pathname}?ucet=1`)}`;
 
-const JOIN: Kind[] = ["key", "full", "tries", "member"];
-/** připojí přihlášený účet k firmě; stačí jednou */
+const JOIN: Kind[] = ["key", "full", "tries", "off"];
+/** připojí přihlášený účet k firmě; kdo už v nějaké je, přejde do nové */
 export async function join(key: string): Promise<void> {
   const r = await rpc<{ ok: boolean; reason?: Kind }>("cad_billing_join", { p_key: key });
   if (!r.ok) throw new BillingError(r.reason && JOIN.includes(r.reason) ? r.reason : "server");
@@ -236,7 +275,7 @@ export async function changePassword(old: string, password: string): Promise<voi
   const email = read()?.email ?? "";
   const t = keep(await auth("token?grant_type=password", { email, password: old }), email);
   await auth("user", { password }, t, "PUT");
-  await auth("logout?scope=others", {}, t).catch(() => undefined);
+  await auth("logout?scope=others", {}, t).catch((e) => quiet(e, "w28tarify.others", null));
 }
 
 /**
@@ -253,17 +292,27 @@ export function takeMailLink(): MailLink | null {
     const token = p.get("access_token");
     if (!token) return { kind: "expired" };
     return p.get("type") === "recovery" ? { kind: "reset", token } : { kind: "confirmed" };
-  } catch {
+  } catch (e) {
+    noteBug(e, "w28tarify.mailLink");
     return null;
   }
 }
 export async function resetPassword(token: string, password: string): Promise<void> {
   await auth("user", { password }, token, "PUT");
-  await auth("logout?scope=global", {}, token).catch(() => undefined);
+  await auth("logout?scope=global", {}, token).catch((e) => quiet(e, "w28tarify.global", null));
 }
-export async function signOut(): Promise<void> {
-  const s = read();
+export async function deleteAccount(password: string): Promise<void> {
+  const email = read()?.email ?? "";
+  keep(await auth("token?grant_type=password", { email, password }), email); // zruší jen ten, kdo zná heslo
+  await rpc("cad_billing_delete_me");
   signedOut();
+}
+/** `everywhere` = i na ostatních počítačích a telefonech */
+export async function signOut(everywhere = false): Promise<void> {
+  const s = read();
+  if (everywhere && s) await auth("logout?scope=global", {}, (await token()) ?? undefined);
+  signedOut();
+  if (everywhere) return;
   // odhlášení platí i bez spojení; server jen zneplatní obnovovací klíč
-  if (s) await post("/auth/v1/logout?scope=local", {}, s.access).catch(() => undefined);
+  if (s) await post("/auth/v1/logout?scope=local", {}, s.access).catch((e) => quiet(e, "w28tarify.signOut", null));
 }

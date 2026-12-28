@@ -23,8 +23,7 @@ import { askConfirm, askNotice } from "./ask-dialog";
 import { AutoReportToggle } from "./auto-report-toggle";
 import dynamic from "next/dynamic";
 import { loadMe } from "@/cad/w28tarify/api";
-import { billingConfig } from "@/cad/w28tarify/config";
-import { hasBillingTab, useBilling } from "./w28tarify/parts";
+import { useBilling } from "./w28tarify/parts";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const BillingTab = dynamic(() => import("./w28tarify/billing-tab").then((m) => m.BillingTab), { ssr: false });
@@ -40,11 +39,12 @@ const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title:
     ? { title: tr("Skica"), hint: tr("Platí při otevřené skice – stejnou klávesu lze použít zároveň ve 3D.") }
     : { title: tr("3D model"), hint: tr("Platí v prostoru dílu a sestavy.") };
 
-export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff, start = "general", onBillingAdmin }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean; start?: Tab; onBillingAdmin: () => void }) {
-  const [tab, setTab] = useState<Tab>(start);
+export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff, start = "general" }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean; start?: Tab }) {
+  const [picked, setTab] = useState<Tab>(start);
   const billing = useBilling();
-  // vlna 28: na tarif se nepřihlášeného ptáme až tady, ne při každém otevření aplikace
-  useEffect(() => void (billingConfig() && loadMe()), []);
+  const tab = picked === "billing" && !billing.on ? "general" : picked; // účty mohl majitel vypnout při otevřeném okně
+  const signedIn = billing.on && !!billing.email;
+  useEffect(() => void (signedIn && loadMe()), [signedIn]); // čerstvý stav licence
   // QA3-U55: šablony hlavičky ukládá panel Razítko rovnou do úložiště Nastavení – stav aplikace o nich neví; bez
   // načtení by je panel neukazoval a OK by je přepsal starším stavem
   const [draft, setDraft] = useState<Settings>(() => withStoredTemplates(settings));
@@ -71,7 +71,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   };
   const tabs: [Tab, string, CadIconName][] = [
     ["general", tr("Obecné"), "settings"],
-    ...(hasBillingTab(billing) ? [["billing", tr("Tarif"), "configs"] as [Tab, string, CadIconName]] : []),
+    ...(billing.on ? [["billing", tr("Můj účet"), "configs"] as [Tab, string, CadIconName]] : []),
     ["display", tr("Zobrazení"), "shaded"],
     ["mouse", tr("Myš a ovládání"), "mouse"],
     ["sketch", tr("Skica"), "sketch"],
@@ -183,7 +183,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
             </>
           )}
 
-          {tab === "billing" && <BillingTab onAdmin={onBillingAdmin} />}
+          {tab === "billing" && <BillingTab />}
 
           {tab === "display" && (
             <>

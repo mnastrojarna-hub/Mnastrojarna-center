@@ -130,7 +130,7 @@ import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
 import { setPerfHost } from "./w26vykon-sample";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
-import { billingInvited } from "@/cad/w28tarify/config";
+import { accountAsked } from "@/cad/w28tarify/config";
 import { BillingBar, BillingChip, billingMenuLabel } from "./w28tarify/notice"; // vlna 28: tarify firem
 import { useBillingStart } from "./w28tarify/parts";
 import { AgentConsole } from "./agent-console";
@@ -263,7 +263,6 @@ import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
-const BillingAdmin = dynamic(() => import("./w28tarify/admin").then((m) => m.BillingAdmin), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
 const STORE = "mn-cad-doc-v1";
@@ -474,9 +473,9 @@ export function CadApp() {
   const [asmStack, setAsmStack] = useState<{ asm: CadDoc; key: string }[]>([]);
   // nastavení, paleta, úvodní obrazovka, formařské nástroje
   const [settingsOpen, setSettingsOpen] = useState<boolean | "billing">(false);
-  const [billingAdmin, setBillingAdmin] = useState(false);
-  const billingLabel = billingMenuLabel(useBillingStart());
-  useEffect(() => void (billingInvited() && setSettingsOpen("billing")), []);
+  const billing = useBillingStart();
+  const billingLabel = billingMenuLabel(billing);
+  useEffect(() => void (billing.on && accountAsked() && setSettingsOpen("billing")), [billing.on]);
   const [libraryOpen, setLibraryOpen] = useState<null | { query?: string; asBody?: boolean }>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState(""); // `program paleta <hledat>` (vlna 24, kolo 4 – DA-030)
@@ -6046,8 +6045,7 @@ export function CadApp() {
         )}
         <TaskStack onCancel={cancelCompute} />
         <AskHost />
-        {billingAdmin && <BillingAdmin onClose={() => setBillingAdmin(false)} />}
-        {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} onBillingAdmin={() => { setSettingsOpen(false); setBillingAdmin(true); }} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
+        {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
