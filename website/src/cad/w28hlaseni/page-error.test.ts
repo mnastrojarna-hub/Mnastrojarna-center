@@ -21,7 +21,15 @@ describe("HL28-03: neočekávaná chyba stránky", () => {
   });
   it("i výjimka bez zásobníku a odmítnutí bez důvodu se hlásí", () => {
     expect(pageError("promise", undefined, V)).toMatchObject({ name: "none" });
-    expect(pageError("promise", "text", V)).toMatchObject({ name: "string", text: "" });
+    // bez místa v kódu: otisk textu a odkud zásobník přišel, text sám nikdy
+    const p = pageError("promise", "soubor Tajny-dil.step nejde", V)!;
+    expect(p).toMatchObject({ name: "string", at: "no-stack" });
+    expect(p.text).toMatch(/^msg#[0-9a-f]{8}\/27$/);
+    expect(pageError("promise", "soubor Tajny-dil.step nejde", V)!.text).toBe(p.text);
+    expect(pageError("error", err("Error", "x", "at https://www.mnastrojarna.cz/cad/:12:34"), V)!.at).toBe("inline:12:34");
+    const i = pageIssue(p);
+    expect(i.report.actual).toContain("no-stack");
+    expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: i.report })).not.toThrow();
   });
   it("zrušení uživatelem, cizí rozšíření a neškodná hláška prohlížeče se nehlásí", () => {
     expect(pageError("promise", err("AbortError", "", OWN), V)).toBeNull();
