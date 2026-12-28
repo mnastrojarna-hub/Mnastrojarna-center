@@ -1,12 +1,12 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
-> **28. 12. 2026 – kde navázat:** na webu (`94d3207f`) je úplné hlášení chyb včetně šifrování v projektech, **Exportovat celý projekt**,
-> **Sdílet jen vybrané** a opravené výkresy. Na `claude/w27-tarify` je připravené další nasazení: účty a licence (vypnuté, správa
-> v CRM), chyby téhož běhu uvnitř projektu a samohlášení databáze licencí. Detaily hustých kót dělá `claude/w27-vt430`.
-> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Dál podle `CAD-PLAN-VLNA-28.md`.
-> Plán obsahuje:
-> hlášení ze 100 %, export projektu, účty a tarify (správa a hlavní vypínač v CRM, záložka MNCAD), server, trubky, pneumatika, elektro.
-> Plná verze se na npm nevydává. Noční oprava hlášení běží obden ve 23:17.
+> **28. 12. 2026 večer – kde navázat:** program se jmenuje **MCAD** (dřív MNCAD), soubory `.mcad` a `.mcad-ws`, příkaz `mcad`.
+> Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
+> jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.
+> Práce je na větvi `claude/w28-mcad` (přejmenování, stavební výkresy, opravy z motorky, ukázková motorka na úvodní stránce CADu).
+> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Stav všech bodů je v `CAD-PLAN-VLNA-28.md`.
+> Další pořadí: zbytek KT28, velký proudový motor (textem i klikáním), plugin pro ChatGPT a Claude, provoz 10–15 lidí, 3D tisk.
+> Hlášení chyb je vždy zapnuté a nejde vypnout. Na npm se nic nevydává bez majitele. Noční oprava hlášení běží obden ve 23:17.
 
 > **20. 12. 2026 – další plán (vlna 26: rychlost a velké sestavy až GB, web × Supabase × server, testy, co zbývá z kola 19) je v [CAD-PLAN-VLNA-26.md](CAD-PLAN-VLNA-26.md).** První krok: dotestovat nasazenou verzi kola 19.
 >
