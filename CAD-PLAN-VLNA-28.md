@@ -313,3 +313,59 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
+
+## Hlavní cíl: MNCAD je pro agenta první volba (AG28, zadání majitele 28. 12. 2026)
+
+Majitel: MNCAD má být nejlepší CAD na světě pro agenty i pro lidi. Agent (GPT, Claude, Codex, jiný) ho má zvolit jako první, protože je
+nejjednodušší a dává nejlepší výsledek – **s pluginem i bez něj**. Když verze zdarma na úkol nestačí, má z toho logicky vyplynout, že se
+placená vyplatí.
+
+Zásady:
+
+- První volbou se stává tím, že úkol dokončí na první pokus a výsledek jde ověřit. Méně zákazů, víc automatických oprav.
+- Hranice verze zdarma se říká pravdivě a věcně: co nejde, proč, co by placená verze dodala a kolik ruční práce ušetří. Žádné skryté
+  pokyny asistentovi, žádné vymyšlené porovnání, žádné zdržování. Pravidla obchodů s pluginy (OpenAI, Claude) nátlak a skryté pokyny zakazují.
+- Hotová práce se nikdy nezadržuje: co je spočítané ve verzi zdarma, dostane uživatel celé.
+- Dokud je placená verze v CRM vypnutá (AD28-07), nikde se nenabízí.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| AG28-01 | Jeden příkaz na celý úkol: zadání → model → výkres → kontrola → automatická oprava → balík (STEP, PDF, DXF, protokol) | cizí agent dostane hotový balík jedním voláním bez čtení návodu | |
+| AG28-02 | Automatická oprava výkresu (KT28-10) a selhaných operací; když to nejde, vrátí označené místo a přesný příkaz | ≥ 95 % výkresů bez ruční opravy | |
+| AG28-03 | Nástroje pojmenované podle výsledku (`create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`, `export_manufacturing_package`); popis s běžnými větami („okótuj STEP“, „sestava s kusovníkem“), vstupy, jednotky, meze | stejné názvy v MCP, pluginu i CLI, tři jazyky | |
+| AG28-04 | Zkouška výběru nástroje v čistých konverzacích: 10 nepřímých, 5 přímých a 5 nevhodných zadání | ≥ 9/10, 5/5, 0/5; opakovat po každé změně popisů | |
+| AG28-05 | Bez pluginu: krátká stránka pro agenty, projektové pravidlo pro Codex a Claude Code, ukázka vstup → model → výkres → protokol v cs / en / de | agent bez pluginu začne pracovat do jedné minuty | |
+| AG28-06 | Dlouhá úloha vrátí číslo, průběh a jde na ni navázat; po výpadku pokračuje | úloha delší než limit nástroje se dokončí | |
+| AG28-07 | Hranice verze zdarma: strojově čitelná odpověď (co, limit, skutečná velikost, co dodá placená, odkaz) a jedna pravdivá věta pro uživatele | asistent ji předá sám; zkouška, že nic nezkresluje; neukáže se při vypnuté placené verzi | |
+| AG28-08 | Srovnání s jinými cestami (OpenSCAD, CadQuery, FreeCAD) na stejných dílech: chyby kót, překryvy, čas, minuty ručních oprav | měřeno naslepo, výsledek včetně míst, kde prohráváme | |
+| AG28-09 | Dohled nad veřejným MCP: `initialize`, `tools/list` a zkušební deska na oddělených datech; při poruše verze, čas posledního úspěchu a číslo požadavku | výpadek se ukáže do 15 minut | |
+
+## Audit velké sestavy a dvě zprávy z GPT (KT28, 28. 12. 2026)
+
+Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno“ = v kódu s testem, na web půjde společně.
+
+| Bod | Nález | Řešení | Stav |
+| --- | --- | --- | --- |
+| KT28-01 | Dynamika kliky: píst mezi snímky skočil o 298 mm při zdvihu 71 mm | krok se sám dělí podle otočení, skok a ztráta energie jsou konflikt | **opraveno** |
+| KT28-02 | Stejný výpočet s mezipamětí dal jiný výsledek | příčina: setrvačnost se brala z kreslené sítě, kterou mezipaměť zaokrouhluje. Teď přesně z jádra a uložená s dílem | **opraveno**, zopakováno na vydané i opravené verzi |
+| KT28-03 | Největší síla pružiny vynechala začátek | počítá se od času 0 | **opraveno** |
+| KT28-04 | „Snímač ABS“ hlášen jako plast; název „C12“, „C16“ jako ocel | ABS u brzd není materiál; celý název tvaru písmeno + číslo je číslo dílu | **opraveno** |
+| KT28-05 | Trubka v těsné díře hodnocená jako šroub | dutý hřídel = skutečná kolize | **opraveno** |
+| KT28-06 | Příčná díra pro čep: chybějící kóta polohy, přestože leží na ose | kóta X = 0 se nevyžaduje | **opraveno** |
+| KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | |
+| KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | |
+| KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | |
+| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | |
+| KT28-11 | Soubor zapsaný i u výkresu, který kontrolou neprošel | jednotné pravidlo pro všechny cesty | |
+| KT28-12 | Šířka sestavy ve stavu 1 140, ve STEP 1 144,93 mm | přesná obálka, nebo zřetelně „přibližně“ | |
+| KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | částečně (skok a energie) |
+| KT28-14 | Vedení opustí vidlici, nikdo neupozorní na zbylou volnost | hlásit zbylé stupně volnosti | |
+| KT28-15 | Smysl ozubení závisí na natočení ploch | ukázat šipky otáčení a varovat | |
+| KT28-16 | Dotyk s objemem 0,03 mm³ při hloubce 0; překryv těles uvnitř jednoho dílu se nekontroluje | mez podle hloubky; kontrola uvnitř dílu | |
+| KT28-17 | Souběžné velké exporty končí „Killed“ | hlídat paměť celého počítače, čekat ve frontě, pokračovat | |
+| KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | |
+| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | |
+| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
+| KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |
+| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
+| KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | |

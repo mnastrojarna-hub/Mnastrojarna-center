@@ -1459,7 +1459,7 @@ hýbou silami – pružiny (F = c·(L0 − L) jen při dosednutí, + tlumič `tl
 rovinami, natočení na Závěsu; i několik nezávislých). Motory na jiných vazbách pohánějí jako v kinematice (předepsaný pohyb).
 Meze vazeb (Mez vzdálenosti min/max, Mez úhlu, konce Drážky) a délka pružiny na doraz Ln jsou **dorazy**: díl se zastaví,
 rychlost do dorazu se nahradí odrazem −e·v (`odraz e`, 0 = zůstane ležet). Tělesa = tuhé skupiny ze zámků; hmotnost = objem dílů ×
-hustota materiálu, těžiště a setrvačnost ze sítě (`pohyb hmotnost "X" 2,4` přepíše, `auto` vrátí). Integrace: rychlostní Verlet
+hustota materiálu, těžiště a setrvačnost přesně z jádra (`pohyb hmotnost "X" 2,4` přepíše, `auto` vrátí). Integrace: rychlostní Verlet
 s projekcí na vazby (RATTLE), pevný krok `krok dt` [s]; záznam ≤ 400 snímků (`snímky N`). S `kolize` se kolize kontrolují
 jen v `kroky` rovnoměrně rozložených snímcích (+ poslední; výchozí 36 jako kinematika, `pohyb kroky N` zhustí) – souhrn
 `Kolize v pohybu: kroků s kolizí K z N` (jen kroky se skutečnou kolizí) a ` kolize kontrolovány v N snímcích z 334 (každý 10. a poslední)`, `clash.steps=K/N`;

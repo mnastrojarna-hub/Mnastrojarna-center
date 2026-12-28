@@ -32,7 +32,7 @@ export async function compInertias(doc: CadDoc, env: AsmEnv, masses: Record<stri
     const rel = composePlacement(invertPlacement(top.placement), l.placement);
     if (r.metrics.bbox) boxes.set(top.id, joinBox(boxes.get(top.id) ?? null, placedBox(r.metrics.bbox, rel)));
     // vlastní hustota / hmotnost kusu před třídou; otisk vstupu studie nese totéž (motion-mass.ts massMaterialId)
-    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
+    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, inertia: r.metrics.inertia, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
     if (!mp) {
       unknown.add(top.id); // podsestava s dílem neznámé hmotnosti: raději „neznámá“ než část vydávaná za celek
       continue;

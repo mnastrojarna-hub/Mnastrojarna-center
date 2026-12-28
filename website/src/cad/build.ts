@@ -2,6 +2,8 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { kernelInertia, meshInertia } from "./w28motor/inertia";
+import type { UnitInertia } from "./types";
 import { grownTool, missText } from "./w27tvary/combine-tool";
 import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
@@ -1724,6 +1726,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let volume = 0;
   let area = 0;
   let volumeFailed = false;
+  let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
@@ -1732,7 +1735,9 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     bb = mm.bbox;
   } else {
     try {
-      volume = r.measureVolume(body);
+      const vp = r.measureShapeVolumeProperties(body);
+      volume = vp.volume;
+      inertia = kernelInertia(vp.wrapped);
       area = r.measureArea(body);
     } catch {
       volumeFailed = true; // otevřené těleso – objem 0 se v protokolu ohlásí (⚠ geom.volume-failed)
@@ -1765,13 +1770,15 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
       noteBug(bug0, "build.shapeResult.2");
       /* zůstane objem celého tvaru */
     }
+  if (!solids) inertia = undefined;
+  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups, ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

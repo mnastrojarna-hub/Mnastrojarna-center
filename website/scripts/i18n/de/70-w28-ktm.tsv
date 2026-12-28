@@ -1,3 +1,4 @@
+#!dynamic texty kódů a rady (codes.ts, code-advice.ts)
 ⚠ výsledek dynamiky NEPLATÍ – krok výpočtu je na tuto rychlost příliš hrubý (motion.step-coarse)	⚠ Dynamikergebnis ist UNGÜLTIG – der Rechenschritt ist für diese Geschwindigkeit zu grob (motion.step-coarse)
  krok se u rychlého pohybu sám dělil: až na {0} dílů, v {1} krocích	 der Schritt wurde bei schneller Bewegung selbst geteilt: bis in {0} Teile, in {1} Schritten
 výpočet dynamiky je od t = {1} s nespolehlivý: mechanismus se pohybuje na zvolený krok příliš rychle a těleso mohlo přeskočit do jiné polohy (kroků {0}) – výsledek nepoužívejte; zmenšete krok (pohyb dynamika krok {2}), sílu nebo dobu studie	die Dynamikrechnung ist ab t = {1} s unzuverlässig: der Mechanismus bewegt sich für den gewählten Schritt zu schnell und ein Körper kann in eine andere Lage gesprungen sein (Schritte: {0}) – Ergebnis nicht verwenden; Schritt (bewegung dynamik schritt {2}), Kraft oder Studiendauer verringern

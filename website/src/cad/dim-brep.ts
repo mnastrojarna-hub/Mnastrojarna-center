@@ -1123,8 +1123,9 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
     }
     // a2) vlna 24, kolo 6 (vd1 – REG4-2-3): díra se středem na osové čáře obalového Ø (příruba Ø165, díra v X 62,5 / Y 0 –
     // souřadnice Y je souřadnice středu Ø): poloha daná souměrností; kóta od kraje kulatého obrysu (82,5) by byla R Ø165
-    // podruhé (drawing-dimdup.ts – duplicita). Totéž kružnice skici vysunutá místo prvku díra (`round`, vlna 27)
-    if ((q.hole || q.round) && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
+    // podruhé (drawing-dimdup.ts – duplicita). Totéž kružnice skici vysunutá místo prvku díra (`round`, vlna 27) a otvor
+    // odebraným válcem (KT28: díra pro pístní čep napříč pístem – kóta polohy od osy by byla týž rozměr jako Ø pístu)
+    if ((q.hole || q.round || q.id.startsWith("cylpos:")) && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
       q.status = "ok";
       delete q.why;
       continue;

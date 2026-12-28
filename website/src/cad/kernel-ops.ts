@@ -4,6 +4,7 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
@@ -528,6 +529,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
+        if (m.format === "glb" && m.doc.kind === "assembly") {
+          const glb = (await assemblyGLB(m.doc)).buffer as ArrayBuffer;
+          reply(post, m, glb, [glb]);
+          break;
+        }
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export

@@ -103,8 +103,8 @@ function holesOf(key: string, body: Shape, feats: readonly TapFeature[]): GeoHol
 }
 
 /** válcové plochy kusu průniku: osa (bod, směr) a poloměr */
-function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
-  const out: { o: Vec3; d: Vec3; r: number }[] = [];
+function cylindersOf(s: Shape, /** zjistit i dutinu (normála míří k ose) */ sides = false): { o: Vec3; d: Vec3; r: number; bore?: boolean }[] {
+  const out: { o: Vec3; d: Vec3; r: number; bore?: boolean }[] = [];
   const oc = r.getOC() as Oc;
   s.faces.forEach((f) => {
     if (f.geomType !== "CYLINDRE") return;
@@ -114,7 +114,14 @@ function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
       const ax = cy.Axis();
       const l = ax.Location();
       const d = ax.Direction();
-      out.push({ o: [l.X(), l.Y(), l.Z()], d: [d.X(), d.Y(), d.Z()], r: cy.Radius() });
+      const c = { o: [l.X(), l.Y(), l.Z()] as Vec3, d: [d.X(), d.Y(), d.Z()] as Vec3, r: cy.Radius() };
+      if (!sides) return void out.push(c);
+      const at = f.pointOnSurface(0.5, 0.5);
+      const n = f.normalAt(at);
+      const v = sub(at.toTuple() as Vec3, c.o);
+      out.push({ ...c, bore: dot(sub(v, mul(unit(c.d), dot(v, unit(c.d)))), n.toTuple() as Vec3) < 0 });
+      at.delete();
+      n.delete();
     } finally {
       ad.delete();
     }
@@ -209,6 +216,12 @@ const rank = (c: ClashClass) => ({ thread: 0, underhead: 1, touch: 2, work: 2, u
 /** (díl A, díl B, vzájemná poloha) → zařazení dvojice bez závitového prvku (šroub v hladké jádrové díře?) */
 const plainCache = new Map<string, PlainSide | null>();
 type PlainSide = { band: number; rest: number; r: number; R: number; length: number; bandCls: "thread" | "underhead" | "real" };
+/** těleso má plášť poloměru R a souose v něm dutinu přes polovinu průměru */
+function hollowShaft(s: Shape, R: number): boolean {
+  const cyls = cylindersOf(s, true);
+  return cyls.some((o) => !o.bore && Math.abs(o.r - R) < 1e-3 && cyls.some((i) => i.bore && i.r < R - 1e-3 && i.r > HOLLOW * R && axisAngle(i.d, o.d) <= CLASH_RULE.maxAngle && lineDist(i.o, o.o, unit(o.d)) <= CLASH_RULE.maxAxisDist));
+}
+const HOLLOW = 0.5;
 /** poměr poloměru jádrové díry a jmenovitého poloměru šroubu (M3 2,5/3 … M10×1 9/10): uvnitř = jádrová díra pro závit */
 const CORE_RATIO: [number, number] = [0.74, 0.95];
 
@@ -263,6 +276,8 @@ function plainScrewSide(ka: string, ba: Shape, kb: string, bb: Shape, rel: { key
           }
           found = found ?? { r: rMin, R: rMax, length: lengthAlong(p, ax.o, d) };
         }
+        // dutý „dřík“ (trubka rámu, pouzdro) není šroub – skutečná kolize, ne rada „zadejte díru se závitem“ (KT28)
+        if (found && (hollowShaft(ba, found.R) || hollowShaft(bb, found.R))) found = null;
         if (found && band > 1e-3) {
           const dcd = decideBand({ volume: band + rest, band, rest, restDepth: 0, D: 2 * found.R });
           out = { band, rest, ...found, bandCls: dcd.cls };

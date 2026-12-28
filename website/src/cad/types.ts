@@ -486,6 +486,9 @@ export type MeshData = {
   lod?: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
 };
 
+/** těžiště [mm] a tenzor setrvačnosti k němu na jednotku hmotnosti [mm²] (po řádcích) */
+export type UnitInertia = { com: Vec3; I: [number, number, number, number, number, number, number, number, number] };
+
 export type BuildResult = {
   status: FeatureStatus[];
   /** chyby proměnných / vazeb parametrů (z resolveDoc) */
@@ -511,6 +514,8 @@ export type BuildResult = {
     volumeFailed?: boolean;
     /** A5 (w24r4): trojúhelníky referenčních sítí v dílu (zobrazené a měřené bez převodu na těleso) */
     refMesh?: number;
+    /** KT28: rozložení hmoty z jádra – stejné s mezipamětí i bez ní (w28motor/inertia.ts) */
+    inertia?: UnitInertia;
   } | null;
   /** polohy topologických vrcholů tělesa (x,y,z po trojicích) – pro výběr bodů */
   vertices?: Float32Array;

@@ -1,3 +1,4 @@
+#!dynamic texty kódů a rady (codes.ts, code-advice.ts)
 ⚠ výsledek dynamiky NEPLATÍ – krok výpočtu je na tuto rychlost příliš hrubý (motion.step-coarse)	⚠ dynamics result is INVALID – the calculation step is too coarse for this speed (motion.step-coarse)
  krok se u rychlého pohybu sám dělil: až na {0} dílů, v {1} krocích	 the step was split automatically for fast motion: up to {0} parts, in {1} steps
 výpočet dynamiky je od t = {1} s nespolehlivý: mechanismus se pohybuje na zvolený krok příliš rychle a těleso mohlo přeskočit do jiné polohy (kroků {0}) – výsledek nepoužívejte; zmenšete krok (pohyb dynamika krok {2}), sílu nebo dobu studie	the dynamics calculation is unreliable from t = {1} s: the mechanism moves too fast for the chosen step and a body may have jumped to another position (steps: {0}) – do not use the result; reduce the step (motion dynamics step {2}), the force or the study duration

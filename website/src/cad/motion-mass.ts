@@ -8,7 +8,7 @@
  * tenzoru). Jednotky: mm, kg, kg·mm². Čisté funkce bez jádra.
  */
 import { densityClass, massSig, massSource } from "./mass-model";
-import type { AsmComponent, Vec3 } from "./types";
+import type { AsmComponent, UnitInertia, Vec3 } from "./types";
 
 /**
  * Materiál, z jehož hustoty dynamika počítá hmotnost listového dílu (`asm-agent-dyn.ts compInertias`): u dílu materiál dílu,
@@ -79,11 +79,12 @@ export function boxMassProps(mass: number, bbox: [Vec3, Vec3]): MassProps {
   return { mass, com, I: [k * (d[1] ** 2 + d[2] ** 2), 0, 0, 0, k * (d[0] ** 2 + d[2] ** 2), 0, 0, 0, k * (d[0] ** 2 + d[1] ** 2)] };
 }
 
-/** Hmotnostní vlastnosti dílu: přesný objem jádra × hustota [g/cm³], rozložení ze sítě (jinak obálka). */
-export function partMassProps(o: { volume: number; density: number | null; bbox?: [Vec3, Vec3]; vertices?: ArrayLike<number>; triangles?: ArrayLike<number> }): MassProps | null {
+/** Hmotnostní vlastnosti dílu: přesný objem jádra × hustota [g/cm³], rozložení z jádra (jinak ze sítě, z obálky). */
+export function partMassProps(o: { volume: number; density: number | null; bbox?: [Vec3, Vec3]; inertia?: UnitInertia; vertices?: ArrayLike<number>; triangles?: ArrayLike<number> }): MassProps | null {
   if (o.density === null) return null; // neznámá hustota (vlna 27) – hmotnost zadá člověk
   const mass = (Math.max(0, o.volume) / 1e6) * o.density;
   if (!(mass > 0)) return null;
+  if (o.inertia) return { mass, com: o.inertia.com, I: o.inertia.I.map((v) => v * mass) as M3 };
   const mp = o.vertices && o.triangles ? meshMassProps(o.vertices, o.triangles) : null;
   if (mp) {
     const k = mass / mp.volume;

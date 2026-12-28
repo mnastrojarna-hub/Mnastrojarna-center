@@ -1,0 +1,47 @@
+/** KT28-09: strom sestavy pro GLB z dílů postavených v jádře (skryté komponenty se vynechají jako ve STEP) */
+import { componentPaint } from "../asm-color";
+import { springEffective } from "../asm-spring-geom";
+import { partEntry } from "../asm-kernel";
+import { placementMatrix, sourceKey } from "../assembly";
+import { meshOf } from "../formats/export";
+import { tr } from "../i18n";
+import type { CadDoc } from "../types";
+import { colorRuns, writeGLBTree, type GlbNode, type GlbPart } from "./glb-tree";
+
+const MAX_DEPTH = 8;
+
+export async function assemblyGLB(doc: CadDoc): Promise<Uint8Array> {
+  const parts = new Map<string, GlbPart>();
+  const walk = async (d: CadDoc, depth: number): Promise<GlbNode[]> => {
+    if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
+    const out: GlbNode[] = [];
+    for (const c0 of d.components ?? []) {
+      if (c0.hidden) continue;
+      const c = springEffective(c0);
+      const extras = { ...(c.number ? { number: c.number } : {}), ...(c.alias ? { alias: c.alias } : {}) };
+      const node: GlbNode = { name: c.name?.trim() || c.id, matrix: placementMatrix(c.placement), extras };
+      if (c.source.kind === "asm") {
+        const children = await walk(c.source.doc, depth + 1);
+        if (children.length) out.push({ ...node, children });
+        continue;
+      }
+      const e = await partEntry(sourceKey(c.source), c.source, depth);
+      if (!e.body) continue;
+      const paint = componentPaint(c, e.result.bodies);
+      // týž díl v jiné barvě = vlastní síť s jiným materiálem
+      const key = `${sourceKey(c.source)}|${paint.color ?? ""}|${paint.faces ? JSON.stringify(paint.faces) : ""}`;
+      if (!parts.has(key)) {
+        const m = e.result.mesh;
+        if (paint.faces && m) {
+          const { indices, runs } = colorRuns(m.triangles, m.faceGroups, paint.faces);
+          parts.set(key, { mesh: { positions: m.vertices, normals: m.normals, indices }, color: paint.color, runs });
+        } else parts.set(key, { mesh: meshOf(e.body), color: paint.color });
+      }
+      out.push({ ...node, part: key });
+    }
+    return out;
+  };
+  const children = await walk(doc, 0);
+  if (!children.length) throw new Error(tr("Model je prázdný."));
+  return writeGLBTree({ name: doc.name?.trim() || "MNCAD", children }, parts);
+}
