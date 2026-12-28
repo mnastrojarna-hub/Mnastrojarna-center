@@ -19,6 +19,7 @@ import { defaultLedgerFile, fileLedger } from "../w27hlaseni31/day-ledger"; // v
 import { mirrorQueue } from "../w25obejit18/report-vault";
 import { flushCarried } from "../w28hlaseni/carried";
 import { noteBug } from "../w28hlaseni/quiet";
+import { stampProjects } from "../w28hlaseni/stamp-projects";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
@@ -101,6 +102,14 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
 export async function reportRun(rep: AutoReporter | null, report: RunReport, script: string, p: AutoPath, preOpened: string[] = []): Promise<AutoOutcome | null> {
   if (!rep) return null;
   const [out] = await Promise.all([rep.observe(report, { script, path: p, preOpened }), sendCarried(rep)]);
+  const dir = places.get(rep)?.dir;
+  if (dir)
+    try {
+      const n = stampProjects(dir, report.files);
+      if (n) out.lines.push(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet", n));
+    } catch (e) {
+      noteBug(e, "auto-report-cli.stamp");
+    }
   if (out.lines.length || out.sent || out.queued || out.repeated || out.unreported) report.autoReport = { sent: out.sent, queued: out.queued, repeated: out.repeated, unreported: out.unreported, lines: out.lines };
   return out;
 }
