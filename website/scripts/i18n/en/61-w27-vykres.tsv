@@ -475,3 +475,7 @@ víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	separate several
   řady kót rozmístěny po stejném rozestupu mimo obrys, pohledy se kvůli nim rozestoupily	  dimension rows laid out evenly spaced outside the outline, the views moved apart to make room
 ℹ kóty by se kolem pohledů nevešly – měřítko listu změněno na {0}	ℹ the dimensions would not fit around the views – sheet scale changed to {0}
 ℹ kóty by se kolem pohledů nevešly – formát listu změněn na {0}	ℹ the dimensions would not fit around the views – sheet format changed to {0}
+  do závorky (rozměr určují i jiné kóty, R18b): {0}	  put in parentheses (other dimensions determine the size too, R18b): {0}
+✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}	✓ view {0} added – cannot be dimensioned in the existing views: {1}
+✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět	✓ removed section {0}–{0} through the Ø{1} shoulder added – {2} is not visible in the longitudinal views
+ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“	ℹ full stop at the end of the note dropped (drawing notes are written as keywords): “{0}”

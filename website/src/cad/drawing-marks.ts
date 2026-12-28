@@ -746,11 +746,11 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   switch (a.type) {
     case "dim": {
       let n: DimAnn = { ...a };
-      if (p.offset !== undefined) n = { ...n, offset: isRadialDim(n) ? p.offset : n.kind === "angle" ? Math.max(1, Math.abs(p.offset)) : (n.offset < 0 ? -1 : 1) * p.offset, ...(n.auto ? { placed: "user" as const } : {}) } as DimAnn;
+      if (p.offset !== undefined) n = { ...n, offset: isRadialDim(n) ? p.offset : n.kind === "angle" ? Math.max(1, Math.abs(p.offset)) : (n.offset < 0 ? -1 : 1) * p.offset, ...(n.auto || n.filled ? { placed: "user" as const } : {}) } as DimAnn;
       if (p.slide !== undefined) {
         if (n.kind !== "horizontal" && n.kind !== "vertical" && n.kind !== "aligned") throw new Error(tr("text podél čáry se posouvá jen u délkové kóty"));
         // kladně vpravo / nahoru; `jog` je ve směru a → b (pohled má y dolů)
-        n = { ...n, jog: p.slide ? p.slide * slideSign(n) : undefined, ...(n.auto ? { placed: "user" as const } : {}) };
+        n = { ...n, jog: p.slide ? p.slide * slideSign(n) : undefined, ...(n.auto || n.filled ? { placed: "user" as const } : {}) };
       }
       if (p.text !== undefined) n = { ...n, text: opt(p.text) };
       if (p.suffix !== undefined) n = { ...n, suffix: opt(p.suffix) };

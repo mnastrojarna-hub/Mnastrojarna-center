@@ -66,6 +66,8 @@ export type SmartReport = {
    */
   angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[];
   /** rozměr kvádru bez viditelných hran v pohledech (text v `skipped`): kryje-li ho ruční kóta (R8 – cad/w25e/ax-skip.ts), hlášení odpadne */
+  /** prvek, který Chytré kóty nechávají na ruční kótu – odpadne, když kontrola kót tělesa nic nepostrádá (dokótovat ho okótovalo) */
+  featSkipped?: string[];
   axSkipped?: { featureId: string; axis: 0 | 1 | 2; lo: number; hi: number; text: string }[];
   /** pohledy, ve kterých se nevešly ani souřadnicové kóty (automatika přejde na tabulku děr) */
   ordFailed?: string[];
@@ -294,6 +296,7 @@ type Ctx = {
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
   angSkipped?: NonNullable<SmartReport["angSkipped"]>;
   axSkipped?: NonNullable<SmartReport["axSkipped"]>;
+  featSkipped?: string[];
   rot: ViewRotation;
   /** rotační díl: osa a čela (poloha příčných děr podél osy se kótuje od čela, ne od počátku modelu) */
   turn: { ax: GAxis; tMin: number; tMax: number; rMin: number; rMax: number } | null;
@@ -521,7 +524,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.featSkipped?.length ? { featSkipped: c.featSkipped } : {}), ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -1197,7 +1200,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     // kruhové rozmístění: prvek opakuje kruhové pole, nebo díry leží na kružnici kolem osy rotačního dílu
     const onCircle = n >= 3 ? circleThrough(pts2) : null;
     const circPattern = c.doc.features.some((p) => p.type === "pattern" && !p.suppressed && p.kind === "circular" && (p.featureIds?.length ? p.featureIds : [p.featureId]).includes(grp.f.id));
-    const circ = onCircle && (circPattern || (mainCenter && Math.hypot(mainCenter[0] - onCircle.c[0], mainCenter[1] - onCircle.c[1]) < 1e-3)) ? onCircle : null;
+    const circ = onCircle && (circPattern || evenRing(pts2, onCircle.c) || (mainCenter && Math.hypot(mainCenter[0] - onCircle.c[0], mainCenter[1] - onCircle.c[1]) < 1e-3)) ? onCircle : null;
     // odkaz na závit ukazuje na velký průměr (ISO 6410-1), ne na kružnici vrtáku
     const major = holeKindOf(grp.f) === "tapped" ? (threadByName(grp.f.thread)?.d ?? 0) / 2 : 0;
     const rings = grp.inst.map((h) => ({ c: P(fv!, h.line.p), r: Math.max(grp.head, major) }));
@@ -1315,7 +1318,7 @@ function choosePositionMode(c: Ctx, groups: HoleGroup[]) {
     const onCircle = pts.length >= 3 ? circleThrough(pts) : null;
     const circPattern = c.doc.features.some((p) => p.type === "pattern" && !p.suppressed && p.kind === "circular" && (p.featureIds?.length ? p.featureIds : [p.featureId]).includes(grp.f.id));
     const list = per.get(fv.key) ?? [];
-    for (const q of onCircle && circPattern ? [onCircle.c] : pts) if (!list.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1e-3)) list.push(q);
+    for (const q of onCircle && (circPattern || evenRing(pts, onCircle.c)) ? [onCircle.c] : pts) if (!list.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1e-3)) list.push(q);
     per.set(fv.key, list);
   }
   for (const [k, list] of per) {
@@ -1364,6 +1367,13 @@ function flushOrd(c: Ctx) {
     if (!ok && c.holes === "auto" && (!c.tableOnly || c.tableOnly === key)) c.ordFailed.push(key);
   }
   c.ord.clear();
+}
+
+/** pět a víc bodů rovnoměrně po kružnici (pravidelný mnohoúhelník) = roztečná kružnice, i když jsou díry modelované jednotlivě */
+function evenRing(pts: readonly Vec2[], c: Vec2): boolean {
+  if (pts.length < 5) return false;
+  const a = pts.map((q) => Math.atan2(q[1] - c[1], q[0] - c[0])).sort((x, y) => x - y);
+  return a.every((x, i) => Math.abs((i + 1 < a.length ? a[i + 1] : a[0] + 2 * Math.PI) - x - (2 * Math.PI) / a.length) < 1e-3);
 }
 
 /** kružnice přes body (všechny stejně daleko od těžiště) */
@@ -1546,12 +1556,18 @@ function prismaticDims(c: Ctx) {
   edgeFeatureDims(c);
 }
 
+/** prvek nechaný na ruční kótu (text do „vynecháno“) */
+function skipFeat(c: Ctx, text: string) {
+  c.skipped.push(text);
+  (c.featSkipped ??= []).push(text);
+}
+
 /** Kapsy, výstupky a průchozí okna z vysunutých skic (obdélník, kružnice, drážka) v pohledu ve směru vysunutí. */
 function extrudeDims(c: Ctx) {
   const feats = c.doc.features;
   const firstSolid = feats.find((f) => !f.suppressed && (f.type === "extrude" || f.type === "box" || f.type === "revolve" || f.type === "cylinder"));
   // rotační prvky hranolového dílu (vybrání, zápichy) Chytré kóty neokótují – řekne se to (Kontrola kót je pak vysvětlená)
-  for (const f of feats) if (!f.suppressed && f.type === "revolve" && f !== firstSolid) c.skipped.push(tr("{0}: rotační prvek hranolového dílu kótujte ručně (průměry a délky – nejlépe v řezu osou prvku)", f.name));
+  for (const f of feats) if (!f.suppressed && f.type === "revolve" && f !== firstSolid) skipFeat(c, tr("{0}: rotační prvek hranolového dílu kótujte ručně (průměry a délky – nejlépe v řezu osou prvku)", f.name));
   for (const f of feats) {
     if (f.suppressed || f.type !== "extrude" || f === firstSolid) continue;
     const sk = feats.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
@@ -1570,7 +1586,7 @@ function extrudeDims(c: Ctx) {
       continue;
     }
     // obecný obrys z úseček, lomených čar a oblouků Chytré kóty kótují (níže); elipsu, spline, mnohoúhelník dál ručně
-    if (solid.some((e) => !["circle", "rect", "slot", "polyline", "line", "arc", "point"].includes(e.type))) c.skipped.push(tr("{0}: obrys skici s elipsou, křivkou (spline) nebo mnohoúhelníkem kótujte ručně – výkres kóta …", f.name));
+    if (solid.some((e) => !["circle", "rect", "slot", "polyline", "line", "arc", "point"].includes(e.type))) skipFeat(c, tr("{0}: obrys skici s elipsou, křivkou (spline) nebo mnohoúhelníkem kótujte ručně – výkres kóta …", f.name));
     const blind = !f.extent || f.extent.kind === "blind";
     const dist = f.extent?.kind === "blind" ? f.extent.d : f.distance;
     const depthTxt = f.mode === "cut" && blind ? ` ↧${fmtDim(dist)}` : "";
@@ -1611,7 +1627,7 @@ function extrudeDims(c: Ctx) {
         const hgt = e.type === "rect" ? e.h : e.width;
         const ang = ((e.angle ?? 0) * Math.PI) / 180;
         if (Math.abs(Math.sin(2 * ang)) > 1e-6) {
-          c.skipped.push(tr("{0}: natočený obrys kótujte ručně", f.name));
+          skipFeat(c, tr("{0}: natočený obrys kótujte ručně", f.name));
           continue;
         }
         const corners = [
@@ -1739,7 +1755,7 @@ function bossHeight(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk: Extrac
     linQ(c, v, { key: `ext:${f.id}:hgt`, dir: h ? "h" : "v", a: vis[0].a, b: vis[0].b, sides: vis.map((e) => e.side) }, f.name, alt);
     return;
   }
-  c.skipped.push(tr("{0}: výška výstupku {1} není v žádném pohledu z boku vidět – kótujte ručně", f.name, fmtDim(hi[kd] - lo[kd])));
+  skipFeat(c, tr("{0}: výška výstupku {1} není v žádném pohledu z boku vidět – kótujte ručně", f.name, fmtDim(hi[kd] - lo[kd])));
 }
 
 /** střed kružnice třemi body ve skice (null = body na přímce) */
@@ -1793,7 +1809,7 @@ function boxDims(c: Ctx) {
   for (const f of feats) {
     if (f.suppressed || f.type !== "box") continue;
     if (f.dirDef || f.positionRef) {
-      c.skipped.push(tr("{0}: natočený kvádr kótujte ručně", f.name));
+      skipFeat(c, tr("{0}: natočený kvádr kótujte ručně", f.name));
       continue;
     }
     const lo0 = f.size.map((sz, k) => (f.centered ? f.position[k] - sz / 2 : f.position[k]));
@@ -1875,6 +1891,7 @@ function boxDims(c: Ctx) {
     for (const k of need) {
       const text = tr("{0}: rozměr {1} ({2}) není v žádném pohledu vidět viditelnými hranami – kótujte ručně", f.name, fmtDim(hi[k] - lo[k]), "XYZ"[k]);
       c.skipped.push(text);
+      (c.featSkipped ??= []).push(text);
       (c.axSkipped ??= []).push({ featureId: f.id, axis: k as 0 | 1 | 2, lo: lo[k], hi: hi[k], text });
     }
   }

@@ -49,7 +49,10 @@ describe("Q26-03: dokótovat × průměry na soustředných kružnicích a stře
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => 0 };
     const t = formatConsole(await runScript(new MemoryWorkspace(), ['nový díl "Podlozka"', "válec 98 2", "skica XY: kružnice 33 v 0 0", "vysunout 4 symetricky odebrat", "materiál S235", "výkres A4 měřítko 1:2 pohledy horní", "výkres dokótovat", "výkres kontrola úplnosti", "výkres stav vše"].join("\n"), h));
     expect(t, t).not.toMatch(/soustředných kružnicích/);
-    expect(t).toMatch(/horní: Ø98 \+ · Ø33 \+/);
+    // vlna 27: tloušťka 2 v pohledu shora okótovat nejde – přidá se přední pohled a vnější Ø patří do něj
+    expect(t).toMatch(/přidán pohled přední – .*2 \(výška Z\)/);
+    expect(t).toMatch(/přední: Ø98/);
+    expect(t).toMatch(/horní: Ø33/);
   }, 600_000);
 
   it("ucho na hraně desky a výkroj rohu: dokótovat doplní polohu středu oblouku, žádné drawing.arc-center ani neúplné kóty", async () => {

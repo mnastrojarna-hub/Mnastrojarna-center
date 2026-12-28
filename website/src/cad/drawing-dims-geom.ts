@@ -18,7 +18,7 @@ export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** polomě
  * SPHERE, …), plocha, obálka hran a poloměry kruhových hran. Kontrola kót (dim-brep.ts) z nich pozná rohový přechod zaoblení
  * se setbackem a obecnou plochu volného tvaru (vlna 24, kolo 12 – INT3-SETBACK-LIST).
  */
-export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[] };
+export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[]; /** plocha zapsaná jako spline je ve skutečnosti rovina (bok šablonovaného zubu): normála a bod */ flat?: { n: Vec3; c: Vec3 } };
 export type PartGeom = {
   bbox: [Vec3, Vec3];
   cyls: GCyl[];
@@ -105,6 +105,25 @@ function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
   return [a[0] + s[0], a[1] + s[1], a[2] + s[2]];
 }
 
+/** spline, jejíž body i normály leží v jedné rovině (přímkové šablonování mezi rovnoběžnými hranami) */
+function flatOf(f: r.Face, type: string, pts: readonly Vec3[]): Pick<GOther, "flat"> {
+  if (!/BSPLINE|BEZIER|EXTRUSION/.test(type) || pts.length < 6) return {};
+  try {
+    const c = V(f.pointOnSurface(0.5, 0.5));
+    const one = (v: Vec3) => mul(v, 1 / (len(v) || 1));
+    const n = one(V(f.normalAt(f.pointOnSurface(0.5, 0.5))));
+    const off = (q: Vec3) => Math.abs(dot(sub(q, c), n));
+    if (pts.some((q) => off(q) > 1e-4)) return {};
+    for (const [u, v] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) {
+      const q = f.pointOnSurface(u, v);
+      if (off(V(q)) > 1e-4 || dot(one(V(f.normalAt(q))), n) < 1 - 1e-7) return {};
+    }
+    return { flat: { n, c } };
+  } catch {
+    return {};
+  }
+}
+
 const cache = new WeakMap<object, PartGeom>();
 
 /** Geometrický výtah tělesa (s mezipamětí pro totéž těleso). */
@@ -129,7 +148,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
       /* hrany bez geometrie */
     }
     const box = boxOf(info.pts);
-    out.others!.push({ face: index, area, type, ...(box ? { box } : {}), arcs: info.circles.map((c) => c.r) });
+    out.others!.push({ face: index, area, type, ...(box ? { box } : {}), arcs: info.circles.map((c) => c.r), ...flatOf(f, type, info.pts) });
   };
   let faces: r.Face[] = [];
   try {

@@ -167,6 +167,8 @@ export function outdatedLine(s: Pick<DrawingDoc, "name">, od: Outdated, p: { mov
  */
 export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, views: PlacedView[], anns: DrawingDoc["annotations"], o?: Parameters<typeof annViewName>[1]): void {
   const p = pendingOf(views, anns);
+  // kóta, jejíž rameno jen dosedlo na geometrii (tatáž hodnota), není zastaralá – na listu je pravda (úhel z `dokótovat`)
+  p.moved = p.moved.filter((x) => dimLabel(x.ann, dimValue(views, settleDim(views, x.ann))) !== dimLabel(x.ann, x.was));
   if (p.moved.length) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, sheetOutdated(doc, s), p.moved))], undefined, "error");
   const orph = orphanText(p.orphans, o);
   if (orph) throw new CodedError("drawing.dim-detached", [sheetName, tr("export odmítnut – {0}", orph)], undefined, "error");

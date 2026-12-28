@@ -148,7 +148,7 @@ const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);
 const chamferByFeature = (named: ReadonlyMap<number, string>, e0: number, e1: number, std: number) =>
   std === 45 && Math.abs(e0 - e1) < 1e-3 && [...named.keys()].some((d) => Math.abs(d - e0) < 1e-3);
 
-export type BrepReqs = { reqs: DimReq[]; unchecked: string[] };
+export type BrepReqs = { /** plochy, které určuje popis kruhového pole */ ringFaces: ReadonlySet<number>; reqs: DimReq[]; unchecked: string[] };
 /** tvářený prvek plechu z historie (R4O1-10): prolis – průměr u plochy plechu `d`, hloubka `h`, název prvku */
 export type FormInfo = { name: string; d: number; h: number };
 
@@ -626,9 +626,11 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   // rohové přechody zaoblení se setbackem (vlna 24, kolo 12 – INT3-SETBACK-LIST) určuje parametr setback – položka R8
   // „setback …“ (dim-complete.ts), ne „nezkontrolováno“
   const sbArea = [...(names.setbackFaces ?? [])].reduce((t, fs) => t + fs.reduce((u, o) => u + o.area, 0), 0);
-  const other = g.otherArea - sbArea;
+  // rovinné boky zubů kruhového pole (spline) určuje popis pole
+  const ringFlats = (g.others ?? []).filter((o) => rings.covered.has(o.face));
+  const other = g.otherArea - sbArea - ringFlats.reduce((t, o) => t + o.area, 0);
   if (other > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(other))));
-  return { reqs, unchecked };
+  return { reqs, unchecked, ringFaces: rings.covered };
 }
 
 /** konce stopy šikmé roviny (normála ve dvou osách `ks`) v pohledu podél třetí osy – rohy obálky plochy */
@@ -1080,14 +1082,17 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
   const envs = g.cyls.filter((c) => isEnvelope(c, box, teeth));
   // obalový Ø je na listu (položka velikosti válce s touto plochou, Ø z historie nebo celkový rozměr = Ø splněn)
   const shown = envs.filter((c) => reqs.some((q) => q.kind === "size" && q.status === "ok" && ((q.brepGeom?.cyls ?? []).some((x) => x.face === c.face) || ((q.dim === "dia" || q.id.startsWith("overall:")) && eq(q.value, 2 * c.r)))));
-  if (!shown.length) return;
+  // roztečná kružnice má střed i na ose jiného souosého válce, jehož Ø na listu je (hrdlo z boku skříně, příruba dílu
+  // s postranním hrdlem – obálka dílu pak není kruhová); poloha té osy je vlastní položka
+  const sized = g.cyls.filter((c) => isFull(c) && reqs.some((q) => q.kind === "size" && q.status === "ok" && (q.brepGeom?.cyls ?? []).some((x) => x.face === c.face)));
+  if (!shown.length && !sized.length) return;
   const onAxis = (c: GCyl, p: V3) => axisDist(c.p, p, c.dir) < 0.01;
   // roztečné kružnice: popis Ø s kružnicí v pohledu podél osy obalového Ø, střed na jeho ose; s popisem skupiny děr
   const eqs = EQS_RE();
   const pcds: { cam: { d: V3; x: V3 }; c: Vec2; r: number; view: string; label: string }[] = [];
   for (const x of f.circ) {
     if (x.kind !== "dia" || x.r === undefined) continue;
-    const env = shown.find((c) => Math.abs(Math.abs(dot(x.cam.d, c.dir)) - 1) < 1e-6 && near2(projQ(x.cam, c.p), x.c, 0.01));
+    const env = [...shown, ...sized].find((c) => Math.abs(Math.abs(dot(x.cam.d, c.dir)) - 1) < 1e-6 && near2(projQ(x.cam, c.p), x.c, 0.01));
     if (!env) continue;
     const ok = /\d\s*°/.test(x.label) || f.circ.some((h) => h.view === x.view && h.count >= 2 && eqs.test(h.label));
     if (ok) pcds.push({ cam: x.cam, c: x.c, r: x.r, view: x.view, label: x.label });

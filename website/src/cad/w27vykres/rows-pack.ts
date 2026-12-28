@@ -60,16 +60,19 @@ function items(res: DrawingResult, v: PlacedView, list: readonly Lin[], h: boole
 export type PackOpts = {
   /** místo od obrysu pohledu k překážce [mm]; bez něj se řady rozloží vyváženě a místo se vyhradí (`needs`) */
   caps?: boolean;
+  /** kóty zůstanou na straně, kde jsou */
+  stay?: boolean;
 };
 export type PackResult = { anns: DrawingAnnotation[]; /** místo, které řady potřebují od obrysu pohledu */ needs: Pads; moved: number };
 
 /** vzdálenost od obrysu pohledu k nejbližší překážce na dané straně */
-function capOf(res: DrawingResult, v: PlacedView, side: Side): number {
+function capOf(res: DrawingResult, v: PlacedView, side: Side, rows: readonly Bx[] = []): number {
   const [x0, y0, x1, y1] = [v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s];
   const F = res.frameRect ?? { x: 0, y: 0, w: res.sheet.w, h: res.sheet.h };
   let c = side === "l" ? x0 - F.x : side === "r" ? F.x + F.w - x1 : side === "t" ? y0 - F.y : F.y + F.h - y1;
   c -= 2;
   const boxes: Bx[] = [
+    ...rows,
     ...res.views.filter((w) => w.key !== v.key && w.w > 0).map((w): Bx => {
       const H = viewHull(w);
       return [Math.min(...H.map((p) => p[0])), Math.min(...H.map((p) => p[1])), Math.max(...H.map((p) => p[0])), Math.max(...H.map((p) => p[1]))];
@@ -101,6 +104,8 @@ function capOf(res: DrawingResult, v: PlacedView, side: Side): number {
 export function packRows(res: DrawingResult, anns: readonly DrawingAnnotation[], o: PackOpts = {}, only?: ReadonlySet<string>): PackResult {
   const out = [...anns];
   const needs: Pads = {};
+  /** místo, které už zabraly řady jiných pohledů */
+  const taken: Bx[] = [];
   let moved = 0;
   const k = rowScale();
   for (const v of res.views) {
@@ -119,7 +124,7 @@ export function packRows(res: DrawingResult, anns: readonly DrawingAnnotation[],
       const hi = lo + (h ? v.h : v.w) * v.s;
       const sides = [-1, 1].map((sg) => {
         const name: Side = h ? (sg < 0 ? "t" : "b") : sg < 0 ? "l" : "r";
-        return { sg, name, cap: o.caps ? capOf(res, v, name) : Infinity, at: [] as Placed[] };
+        return { sg, name, cap: o.caps ? capOf(res, v, name, taken) : Infinity, at: [] as Placed[] };
       });
       // pevné řady (kóty uživatele a souřadnicové) na straně
       const pos = (sg: number, d: number) => (sg < 0 ? lo - d : hi + d);
@@ -154,7 +159,7 @@ export function packRows(res: DrawingResult, anns: readonly DrawingAnnotation[],
           const d = place(it, s);
           const travel = it.x.reduce((m, x) => Math.max(m, s.sg < 0 ? x - lo : hi - x), 0);
           const over = Math.max(0, d + (s.sg < 0 ? band() : 0.5) - s.cap);
-          const cur = Math.sign(it.a.offset) === s.sg ? 0 : 3;
+          const cur = Math.sign(it.a.offset) === s.sg ? 0 : o.stay ? 1e4 : 3;
           return { d, c: d + 0.4 * travel + over * 100 + cur };
         };
         const c = sides.map(cost);
@@ -164,6 +169,9 @@ export function packRows(res: DrawingResult, anns: readonly DrawingAnnotation[],
       for (const s of sides) {
         if (!s.at.length) continue;
         const far = Math.max(...s.at.map((p) => p.d));
+        const [f0, t0] = [Math.min(...s.at.map((p) => reach(p.it)[0])), Math.max(...s.at.map((p) => reach(p.it)[1]))];
+        const [e0, e1] = s.sg < 0 ? [lo - far - band(), lo - 0.6] : [hi + 0.6, hi + far + 0.5];
+        taken.push(h ? [f0, e0, t0, e1] : [e0, f0, e1, t0]);
         needs[v.key] = { ...needs[v.key], [s.name]: r2(far + (s.sg < 0 ? band() : 0.5) + 2) };
         for (const p of s.at) {
           const it = p.it;
@@ -198,17 +206,26 @@ export function packRows(res: DrawingResult, anns: readonly DrawingAnnotation[],
           const u = h ? 1 : 0;
           const at = (q: Vec2) => (u ? v.py + (q[1] - v.y0) * v.s : v.px + (q[0] - v.x0) * v.s);
           const offset = r2(pos(s.sg, p.d) - at(it.a.a));
-          if (Math.abs(offset - it.a.offset) < 0.05 && (jog ?? 0) === (it.a.jog ?? 0)) continue;
+          const same0 = Math.abs(offset - it.a.offset) < 0.05 && (jog ?? 0) === (it.a.jog ?? 0);
+          if (same0 && it.a.pack === v.s) continue;
           const i = out.findIndex((a) => a.id === it.a.id);
           const { jog: _j, ...rest } = it.a;
           void _j;
-          out[i] = { ...rest, offset, ...(jog ? { jog } : {}), ...(it.a.auto ? { placed: "pack" } : {}) } as DrawingAnnotation;
-          moved++;
+          out[i] = { ...rest, offset, ...(jog ? { jog } : {}), pack: v.s, ...(it.a.auto ? { placed: "pack" } : {}) } as DrawingAnnotation;
+          if (!same0) moved++;
         }
       }
     }
   }
   return { anns: out, needs, moved };
+}
+
+/** list s jiným měřítkem: řady, které rozmístilo dokótování, znovu od obrysu (strany zůstanou) */
+export function repackScaled(views: readonly PlacedView[], anns: DrawingAnnotation[]): DrawingAnnotation[] {
+  const old = new Set(anns.filter((a) => a.type === "dim" && a.pack !== undefined && packable(a) && views.some((v) => v.key === a.view && Math.abs(v.s - a.pack!) > 1e-9)).map((a) => a.view));
+  if (!old.size) return anns;
+  const res = { views, scaleValue: Math.max(...views.map((v) => v.s)), texts: [], polys: [], balloons: [], sheet: { name: "A3", w: 420, h: 297 } } as unknown as DrawingResult;
+  return packRows(res, anns, { stay: true }, old).anns;
 }
 
 /** úsečka protíná obdélník */
@@ -227,6 +244,14 @@ function crosses(p: Vec2, q: Vec2, b: Bx): boolean {
     if (t0 >= t1) return false;
   }
   return true;
+}
+
+/** některá řada kót leží mimo tisknutelnou plochu */
+function outside(res: DrawingResult, anns: readonly DrawingAnnotation[]): boolean {
+  const F = res.frameRect;
+  if (!F) return false;
+  const ids = new Set(anns.filter(packable).map((a) => `dim:${a.id}`));
+  return withAnnotations(res, [...anns]).polys.some((p) => p.u && ids.has(p.u) && p.pts.some((q) => q[0] < F.x || q[1] < F.y || q[0] > F.x + F.w || q[1] > F.y + F.h));
 }
 
 export type LaidRows = { anns: DrawingAnnotation[]; opts: Partial<DrawingOptions>; res: DrawingResult; /** co se kvůli místu změnilo */ how: "rows" | "views" | "scale" | "sheet"; bad: number };
@@ -275,6 +300,9 @@ export async function layoutRows(compute: (o: Partial<DrawingOptions>) => Promis
         if (!hits()) return best;
       }
     }
+    // zadaný formát i měřítko platí, dokud řady leží aspoň uvnitř rámu – o překryvu pak řekne kontrola listu s ověřenou radou
+    const offPaper = () => !best || outside(best.res, best.anns);
+    if (!auto && opts.sheet && opts.sheet !== "auto" && !offPaper()) return best;
     const i = FORMATS.indexOf(res.sheet.name as (typeof FORMATS)[number]);
     if (i >= 0 && hits())
       for (const n of FORMATS.slice(i + 1, i + 3)) {

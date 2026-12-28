@@ -3885,6 +3885,8 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   for (const c of circles) {
     const ad = Math.abs(dot(c.a, d));
     if (ad > 0.999) {
+      // vynesený průřez ukazuje jen řeznou plochu: kružnice osazení mimo řez (větší než obrys) osy neprodlužuje do nadpisu
+      if (p.key.startsWith("cut:") && 2 * c.r > Math.max(p.w, p.h) + 0.01) continue;
       const q = at(p, c.c);
       const key = `${q[0].toFixed(2)},${q[1].toFixed(2)}`;
       const prev = faceOn.get(key);
