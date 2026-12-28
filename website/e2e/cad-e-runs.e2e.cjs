@@ -203,6 +203,19 @@ const start = async (p, url) => {
     const feats = async (name) => { const o = await rr(`záložka "${name}"\nstav`); return Number((/prvků (\d+)/.exec(o) || [])[1]); };
     // 6a – zpět / znovu a hned přepnutí záložky, nová záložka, zavření (dřív ✗ tab.settle-timeout po 5 s)
     await rr('nový díl "W1"\nkvádr 10 10 10\nnový díl "W2"\nkvádr 5 5 5');
+    // první vykreslení na stroji bez grafické karty připravuje 3D procesorem a stránku na sekundy zdrží (kontrola 52191141122:
+    // 5,0 s bez ✗) – měří se až po něm: tři snímky za sebou do 100 ms, nejvýš 30 s
+    await rr('záložka "W1"\nměření\nzáložka "W2"\nměření');
+    await r.evaluate(async () => {
+      const t = performance.now();
+      const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+      await new Promise((ok) => setTimeout(ok, 1500));
+      for (let calm = 0, last = await frame(); calm < 3 && performance.now() - t < 30000; ) {
+        const now = await frame();
+        calm = now - last < 100 ? calm + 1 : 0;
+        last = now;
+      }
+    });
     let t0 = Date.now();
     const a1 = await rr('záložka "W1"\nválec 3 30\nzpět\nzáložka "W2"\nválec 2 10', { protocol: 'full' });
     const ms1 = Date.now() - t0;
