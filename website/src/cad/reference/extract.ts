@@ -669,7 +669,9 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     const a = (t.rot * Math.PI) / 180;
     const u: Vec2 = [Math.cos(a), Math.sin(a)];
     const nrm: Vec2 = [-u[1], u[0]];
-    const wlen = 0.6 * t.h * s.length;
+    // úchylky („20 +0,1 -0,05“) stojí nad sebou za číslem: střed jen podle čísla – s celou šířkou vyšel mimo kótovací čáru
+    // a text se svázal se sousední (vlna 28)
+    const wlen = 0.6 * t.h * s.replace(/(\d)\s*[+-]\s*[\d.,]+(?:\s*[+-]\s*[\d.,]+)?(?=\)?$)/, "$1").length;
     const c: Vec2 = [t.p[0] + u[0] * wlen * 0.5 + nrm[0] * t.h * 0.5, t.p[1] + u[1] * wlen * 0.5 + nrm[1] * t.h * 0.5];
     let best: { a: Vec2; b: Vec2; d: number; L: number } | null = null;
     // vlna 26 N21-01: čára s vynášecími čarami na obou koncích a s délkou podle textu (měřítko listu) má přednost před
