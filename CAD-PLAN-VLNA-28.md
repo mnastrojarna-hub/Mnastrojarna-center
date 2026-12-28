@@ -10,7 +10,7 @@ Ceny a obchodní úvahy sem nepatří, repozitář je veřejný. Ceny zadá maji
 2. **Zdarma zůstane, co je zdarma dnes** (modely, výkresy, výstupy, kontroly v prohlížeči).
 3. **Neplatič o data nepřijde.** Po konci období běží odklad s upozorněním, potom se vypnou placené věci. Data jde dál stáhnout.
 4. **Stav se nikde neukládá, počítá se ze zaplaceného období.** Vypnutí ani zapnutí nečeká na žádnou úlohu.
-5. **Vše je vypnuté, dokud to majitel nezapne** (`settings.enabled = false`).
+5. **Vše je vypnuté, dokud to majitel nezapne** (`settings.enabled = false`). Vypíná a zapíná se jen v CRM (AD28-07).
 6. Hlášení chyb do Supabase funguje ve všech tarifech stejně, i pro výpočet na serveru.
 
 ## Stavy firmy
@@ -295,5 +295,6 @@ Mnástrojárny v nové záložce **MNCAD**. Z kancelářské části se mění j
 | AD28-04 | Zatížení serveru (VE28-07) a počty hlášení chyb | čísla sedí s databází MNCADu | |
 | AD28-05 | Oddělené databáze: záložka volá databázi MNCADu jen ze serveru CRM, úzkými funkcemi pro správu a vlastním tajným klíčem jen pro ně; zákaznická data CRM do MNCADu nejdou a obráceně, každý zásah má zápis kdo a kdy | klíč není v prohlížeči ani v repozitáři; únik klíče neotevře modely zákazníků | |
 | AD28-06 | Z MNCADu odstranit obrazovku správy a řádek správce v `admins` jako podmínku správy | na webu MNCADu není cesta ke správě ani pro přihlášeného | |
+| AD28-07 | **Hlavní vypínač placené verze v záložce MNCAD v CRM** (majitel 28. 12.). Vypnuto = dnešní stav: nikdo se nepřihlašuje, web, plugin i MCP se chovají beze změny a o placení nikde není zmínka, i když server, účty a tarify jsou už nasazené. Zapnuto = platí hned, bez nového sestavení a nasazení: větší sestavy a další placené věci chtějí přihlášení. Stav se čte za běhu z jednoho místa a stejně ho vynucuje server; konstanta v kódu (`BILLING_READY`) být podmínkou nesmí | e2e vypnuto = žádný rozdíl proti dnešku (PC, mobil, MCP); zapnutí a vypnutí se projeví do 1 minuty i na otevřené stránce; rozdělaná práce se nikdy neztratí ani nezamkne; nedostupný vypínač = chová se jako vypnuto, placený výkon serveru se bez licence nevydá | |
 
 Neomezené použití MNCADu pro majitele zůstává: běžný účet s vlastní neomezenou licencí vydanou v CRM.
