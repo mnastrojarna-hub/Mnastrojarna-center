@@ -14,4 +14,10 @@ describe("KT28-16: překryv těles uvnitř dílu", () => {
     expect(r).not.toContain("error");
     expect(r).not.toContain("sahají do sebe");
   }, 60_000);
+  it("tupý svar T spoje nezasahuje do plechu: objem se nepočítá dvakrát", async () => {
+    const r = String(texts(await runReal('nový díl "Svařenec"\nkvádr 200 100 12 v -100 0 0\nkvádr 10 100 80 v -5 0 12 nové\nsvar tupý V 60 hrana E8\nstav', {})));
+    expect(r).not.toContain("error");
+    expect(r).toContain("Tupý svar");
+    expect(r).not.toContain("sahají do sebe");
+  }, 60_000);
 });

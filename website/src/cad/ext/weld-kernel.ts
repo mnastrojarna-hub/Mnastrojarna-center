@@ -475,6 +475,13 @@ export async function buildGroove(data: Record<string, unknown>, ctx: ExtBuildCt
     anchors.push({ p: add(add(add(O, mul(j.u, j.L / 2)), mul(j.dvec, xc)), mul(j.tau, j.t + d.cap)), dir: j.u, out: j.tau, depth: j.t + d.cap });
   }
   if (!weldShape) throw new Error(tr("Svarový kov se nepodařilo vytvořit."));
+  // převýšení u T a rohového spoje by zasahovalo do druhého plechu – svarový kov je jen tam, kde není základní materiál
+  for (const [name, shape] of st.cur) {
+    if (st.weld.has(name) || !boxesOverlap(shape, weldShape)) continue;
+    const cut = weldShape.clone().cut(shape.clone()) as Shape;
+    const v0 = r.measureVolume(weldShape);
+    if (v0 - r.measureVolume(cut) > 1e-4 * v0) weldShape = cut; // beze změny zůstane původní tvar (dotyk plechu a svaru)
+  }
   const active = commitBodies(ctx, st);
   putWeldBody(ctx, names[0], weldShape);
   if (backingShape && names[1]) putWeldBody(ctx, names[1], backingShape);

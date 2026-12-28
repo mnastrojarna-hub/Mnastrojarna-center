@@ -377,29 +377,36 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 
 | Bod | Nález | Řešení | Stav |
 | --- | --- | --- | --- |
-| ST28-01 | Stavební studie bez modelu dostala na 40. příkazu STOP | účel `2d účel stavba "…"` (architektura, profese) hned při založení i s měřítkem; stopka ho nabídne | |
-| ST28-02 | Šestý název místnosti hlásí „nejvýš 5 řádků volného textu“ | u stavebního listu se názvy místností, legendy a výpisy nepočítají; zkouška 30 místností bez chyby | |
-| ST28-03 | „Vila na hraně“, „Kotvení a geometrie zábradlí“, „Skladba od povrchu“, „Axonometrie bez měřítka“ brané jako údaj razítka | u stavebního listu se text za údaj razítka nepovažuje; atribut vlastního bloku není razítko | |
-| ST28-04 | Po odmítnutém příkazu ukazuje další příkaz na jiné číslo objektu | pojmenovaný objekt (`jako stena1`) a „poslední“; čísla se odmítnutím neposunou | |
-| ST28-05 | Soubory vznikly i při chybném běhu | neúplný výstup zřetelně oddělit (KT28-11) | |
-| ST28-06 | Měřítko poznámek 1 : 100 nezmění styl kót: text 0,025 mm na papíře | volba měřítka změní i kótovací styl; hlásit text menší než 1,8 mm na papíře; ukázat výšku na papíře | |
-| ST28-07 | Tisk z webu posune 42 ze 138 textů až o 0,82 mm proti příkazové řádce | stejná metrika písma v obou cestách, mez 0,1 mm | |
-| ST28-08 | Ruční klikání: osy příček až 18 mm vedle | při velkém oddálení nabídnout krok podle měřítka, ukázat hodnotu před potvrzením | |
-| ST28-09 | Podklad podlaží se pro každou profesi kreslí znovu | společný podklad (odkaz na list), přepočet dotčených listů | |
-| ST28-10 | Výměry místností počítané mimo program | plocha z uzavřené oblasti, tabulka místností, součty | |
-| ST28-11 | Dveře, okna, stěny, šachty kreslené po čárách | příkazy `stěna`, `dveře`, `okno`, `schodiště`, `místnost` | |
-| ST28-12 | 24 samostatných vstupů | jeden příkaz pro celou sadu listů s kontrolou tisku a přehledem změn (AG28-01) | |
-| ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | |
-| ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | |
+| ST28-01 | Stavební studie bez modelu dostala na 40. příkazu STOP | účel `2d účel stavba "…"` (architektura, profese) hned při založení i s měřítkem; stopka ho nabídne | **hotovo** |
+| ST28-02 | Šestý název místnosti hlásí „nejvýš 5 řádků volného textu“ | u stavebního listu se názvy místností, legendy a výpisy nepočítají; zkouška 30 místností bez chyby | **hotovo** |
+| ST28-03 | „Vila na hraně“, „Kotvení a geometrie zábradlí“, „Skladba od povrchu“, „Axonometrie bez měřítka“ brané jako údaj razítka | u stavebního listu se text za údaj razítka nepovažuje; atribut vlastního bloku není razítko | **hotovo** |
+| ST28-04 | Po odmítnutém příkazu ukazuje další příkaz na jiné číslo objektu | pojmenovaný objekt (`jako stena1`) a „poslední“; čísla se odmítnutím neposunou | **hotovo** |
+| ST28-05 | Soubory vznikly i při chybném běhu | neúplný výstup zřetelně oddělit (KT28-11) | **hotovo** |
+| ST28-06 | Měřítko poznámek 1 : 100 nezmění styl kót: text 0,025 mm na papíře | volba měřítka změní i kótovací styl; hlásit text menší než 1,8 mm na papíře; ukázat výšku na papíře | **hotovo** |
+| ST28-07 | Tisk z webu posune 42 ze 138 textů až o 0,82 mm proti příkazové řádce | stejná metrika písma v obou cestách, mez 0,1 mm | **hotovo** |
+| ST28-08 | Ruční klikání: osy příček až 18 mm vedle | při velkém oddálení nabídnout krok podle měřítka, ukázat hodnotu před potvrzením | v plánu |
+| ST28-09 | Podklad podlaží se pro každou profesi kreslí znovu | společný podklad (odkaz na list), přepočet dotčených listů | v plánu |
+| ST28-10 | Výměry místností počítané mimo program | plocha z uzavřené oblasti, tabulka místností, součty | v plánu |
+| ST28-11 | Dveře, okna, stěny, šachty kreslené po čárách | příkazy `stěna`, `dveře`, `okno`, `schodiště`, `místnost` | v plánu |
+| ST28-12 | 24 samostatných vstupů | jeden příkaz pro celou sadu listů s kontrolou tisku a přehledem změn (AG28-01) | v plánu |
+| ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | **hotovo** |
+| ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | **hotovo** |
+| ST28-15 | Kontrola kolizí u dílu z více těles hlásila průnik, který neexistuje | všechna tělesa dílu jdou do výpočtu jednotlivě | **hotovo** |
+| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | v plánu |
+| ST28-17 | Úhlová kóta mohla skončit mimo list | mimo list se počítá jako překryv, kóta se posune blíž | **hotovo** |
+| ST28-18 | Poloha šikmé trubky nešla okótovat, funkční rozměr na souřadnicové kótě se nepočítal | zkouší se i další rohy v pohledu kolmém na plochu; souřadnicová kóta platí | **hotovo** |
+| ST28-19 | Svarový kov u T spoje zasahoval do plechu (objem dvakrát) | kov svaru se ořízne o spojované díly | **hotovo** |
+| ST28-20 | Řez odštípne z dílu drobné úlomky a program řekne jen „5 těles, platná“ | varovat, když řez oddělí kousek menší než 1 % dílu, a nabídnout smazání | v plánu |
+| ST28-21 | Řez skoro tečný k ploše udělá těleso, které neprojde přesnou kontrolou | říct který prvek a navrhnout změnu průměru; zkusit opravu v jádře | v plánu |
 
 ## Nové jméno MCAD (JM28, 28. 12. 2026)
 
 | Bod | Co | Stav |
 | --- | --- | --- |
-| JM28-01 | Všude „MCAD“ místo dosavadního jména: program, web, návod, pokyny pro agenty, tři jazyky | |
-| JM28-02 | Formáty `.mcad`, `.mcad-ws`; staré soubory a odkazy se dál otevřou | |
-| JM28-03 | Příkaz `mcad`, složka `mcad-out`, proměnné `MCAD_…`; staré názvy dál platí | |
-| JM28-04 | Uložené nastavení a rozdělaná práce v prohlížeči se převedou samy | |
-| JM28-05 | Podpisy, šifrování a klíče databáze mají uvnitř starý název – nemění se, jinak by přestaly platit staré odkazy a hlášení | |
-| JM28-06 | Balík `mcad` na npm (volný), plugin pro ChatGPT a Claude pod novým jménem | čeká na majitele |
+| JM28-01 | Všude „MCAD“ místo dosavadního jména: program, web, návod, pokyny pro agenty, tři jazyky | **hotovo** |
+| JM28-02 | Formáty `.mcad`, `.mcad-ws`; staré soubory a odkazy se dál otevřou | **hotovo** |
+| JM28-03 | Příkaz `mcad`, složka `mcad-out`, proměnné `MCAD_…`; staré názvy dál platí | **hotovo** |
+| JM28-04 | Uložené nastavení a rozdělaná práce v prohlížeči se převedou samy | **hotovo** |
+| JM28-05 | Podpisy, šifrování a klíče databáze mají uvnitř starý název – nemění se, jinak by přestaly platit staré odkazy a hlášení | **hotovo** |
+| JM28-06 | Balík na npm zůstává zatím `mncad` (jméno `mcad` na npm nepatří nám); plugin pro ChatGPT a Claude pod novým jménem | čeká na majitele |
 | JM28-07 | MCAD je v oboru i obecný výraz pro strojírenský CAD – hůř se hledá a chrání | majitel ví |
