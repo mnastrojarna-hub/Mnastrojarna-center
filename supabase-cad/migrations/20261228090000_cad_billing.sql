@@ -114,6 +114,10 @@ create table cad_billing_private.requests (
   due_on date not null,
   paid_on date,
   void_at timestamptz,
+  -- co zaplacením začalo platit a co platilo předtím, aby šla chybně přiřazená platba vrátit
+  paid_until date,
+  before_until date,
+  before_plan text,
   check (paid_on is null or void_at is null)
 );
 create index cad_billing_requests_firm on cad_billing_private.requests (firm_id, issued_on);
@@ -125,7 +129,7 @@ create table cad_billing_private.payments (
   amount bigint not null check (amount > 0),
   symbol bigint,
   matched bigint references cad_billing_private.requests (symbol),
-  -- proč se nespárovala: symbol | castka | zaplaceno | zruseno; mimo = správce ji označil, že k tarifům nepatří
+  -- proč se nespárovala: symbol | castka | zaplaceno | zruseno | vraceno (správce přiřazení zrušil); mimo = správce ji označil, že k tarifům nepatří
   problem text,
   imported_at timestamptz not null default now()
 );
@@ -412,6 +416,11 @@ begin
         'to_pay', cad_billing_private.to_pay(f.id)
       ) order by f.name) from cad_billing_private.firms f), '[]'),
     'unmatched', coalesce((select jsonb_agg(to_jsonb(y) order by y.received_on) from cad_billing_private.payments y where y.matched is null and y.problem <> 'mimo'), '[]'),
+    -- poslední přiřazené platby; `last` = jde vrátit (poslední zaplacená výzva firmy)
+    'matched', coalesce((select jsonb_agg(to_jsonb(m)) from (
+        select y.ref, y.received_on, y.amount, r.symbol, f.name as firm, f.paid_until is not distinct from r.paid_until as last
+          from cad_billing_private.payments y join cad_billing_private.requests r on r.symbol = y.matched join cad_billing_private.firms f on f.id = r.firm_id
+         order by y.received_on desc, r.symbol desc limit 30) m), '[]'),
     'log', coalesce((select jsonb_agg(to_jsonb(l) || jsonb_build_object('email', u.email, 'firm', f.name) order by l.id desc)
       from (select * from cad_billing_private.log order by id desc limit 100) l
       left join auth.users u on u.id::text = l.who left join cad_billing_private.firms f on f.id = l.firm_id), '[]'));
@@ -599,13 +608,15 @@ declare
   f cad_billing_private.firms;
   g integer;
   start_on date;
+  end_on date;
 begin
   select * into r from cad_billing_private.requests where symbol = p_symbol for update;
   select * into f from cad_billing_private.firms where id = r.firm_id for update;
   select grace_days into g from cad_billing_private.settings;
   start_on := case when isfinite(cad_billing_private.paid_to(f)) and cad_billing_private.paid_to(f) + g >= p_on then cad_billing_private.paid_to(f) + 1 else p_on end;
-  update cad_billing_private.requests set paid_on = p_on where symbol = p_symbol;
-  update cad_billing_private.firms set plan = r.plan, paid_until = (start_on + make_interval(months => r.months))::date - 1 where id = f.id;
+  end_on := (start_on + make_interval(months => r.months))::date - 1;
+  update cad_billing_private.requests set paid_on = p_on, paid_until = end_on, before_until = f.paid_until, before_plan = f.plan where symbol = p_symbol;
+  update cad_billing_private.firms set plan = r.plan, paid_until = end_on where id = f.id;
   perform cad_billing_private.note(f.id, 'paid', jsonb_build_object('symbol', p_symbol, 'on', p_on));
 end;
 $$;
@@ -655,6 +666,27 @@ begin
   if not found then raise exception 'Výzva není, je zaplacená, nebo zrušená' using errcode = '22023'; end if;
   update cad_billing_private.payments set matched = p_symbol where ref = p_ref;
   perform cad_billing_private.settle(p_symbol, y.received_on);
+end;
+$$;
+
+-- Vrátí přiřazení platby: firma má zase to, co před ním, výzva je znovu otevřená a platba čeká na přiřazení. Jen poslední
+-- zaplacená výzva firmy, starší období by jinak nenavazovala. Tarif, který správce mezitím změnil ručně, zůstane.
+create function public.cad_billing_admin_unassign(p_ref text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r cad_billing_private.requests;
+  f cad_billing_private.firms;
+begin
+  perform cad_billing_private.need_admin();
+  select q.* into r from cad_billing_private.requests q join cad_billing_private.payments y on y.matched = q.symbol where y.ref = p_ref for update;
+  if r.symbol is null then raise exception 'Přiřazená platba není' using errcode = '22023'; end if;
+  select * into f from cad_billing_private.firms where id = r.firm_id for update;
+  if f.paid_until is distinct from r.paid_until then raise exception 'Nejdřív vraťte novější platbu této firmy' using errcode = '22023'; end if;
+  update cad_billing_private.firms set paid_until = r.before_until, plan = case when f.plan = r.plan then r.before_plan else f.plan end where id = f.id;
+  update cad_billing_private.requests set paid_on = null, paid_until = null, before_until = null, before_plan = null where symbol = r.symbol;
+  update cad_billing_private.payments set matched = null, problem = 'vraceno' where ref = p_ref;
+  perform cad_billing_private.note(f.id, 'unassign', jsonb_build_object('ref', p_ref, 'symbol', r.symbol));
 end;
 $$;
 

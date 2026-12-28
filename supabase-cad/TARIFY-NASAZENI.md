@@ -68,7 +68,8 @@ Záložka **MNCAD → Zapnout…** Do minuty se v MNCADu objeví v Nastavení ka
    e-maily sám neposílá, bod TA28-06). Výzva není daňový doklad, fakturu vystaví účetnictví.
 2. **Platby → Vybrat výpis…:** pohyby z banky (CSV nebo GPC/ABO). Program předvybere platby licencí; ostatní se nikam neposílají.
    Stejný výpis jde nahrát víckrát.
-3. **Nespárované platby:** přiřadit k výzvě, nebo označit **Nepatří sem**. Přiřazení nejde vzít zpět.
+3. **Nespárované platby:** přiřadit k výzvě, nebo označit **Nepatří sem**. Spletené přiřazení opraví
+   **Přiřazené platby → Vrátit…** (vždy od nejnovější platby firmy).
 
 Kdo nezaplatí, tomu se po 14 dnech odkladu placené věci vypnou samy a po zaplacení se samy zapnou. **Zablokovat** je jen pro výjimky;
 důvod firma uvidí. Odejde-li z firmy člověk, odeberte ho a vydejte **Nový klíč**; ostatní zůstanou připojení.

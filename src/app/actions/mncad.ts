@@ -52,6 +52,9 @@ export async function mncadPayments(moves: Move[]) {
   // jen čtyři údaje, i kdyby stránka poslala víc
   return change<{ matched: number; unmatched: number; known: number }>("payments", { p_rows: moves.map(({ ref, on, amount, symbol }) => ({ ref, on, amount, symbol })) });
 }
+export async function mncadUnassign(ref: string) {
+  return change("unassign", { p_ref: ref });
+}
 export async function mncadAssign(ref: string, symbol: number | null) {
   return change("assign", { p_ref: ref, p_symbol: symbol });
 }

@@ -161,6 +161,18 @@ const cookie = (p) => {
       await shot("08-nesparovane");
       await klik(btn("Nepatří sem", p.locator("[data-mncad-payment]")));
       await hotovo(btn("Nepatří sem", p.getByRole("dialog")));
+      // spletené přiřazení: vrátit a znovu přiřadit
+      const stav = () => srv.sql(`select plan || ' ' || coalesce(paid_until::text, '-') from cad_billing_private.firms where name = '${N}'`);
+      const zaplaceno = stav();
+      const radek = p.locator("[data-mncad-matched] li", { hasText: N });
+      await klik(btn("Vrátit…", radek));
+      await shot("08b-vratit"); await siroke("přiřazené platby");
+      await hotovo(btn("Vrátit", p.getByRole("dialog")));
+      await p.locator('[data-mncad-unmatched="1"]').waitFor();
+      ok(/ -$/.test(stav()) && /přiřazení jsi vrátil/.test(await p.locator("[data-mncad-payment]").innerText()), `${kind}: vrácená platba čeká a firma zase nemá zaplaceno`);
+      await klik(btn("Přiřadit", p.locator("[data-mncad-payment]")));
+      await p.locator('[data-mncad-unmatched="0"]').waitFor();
+      ok(stav() === zaplaceno, `${kind}: po novém přiřazení platí totéž období`);
       await karta("Firmy");
       ok((await r.getAttribute("data-state")) === "active", `${kind}: firma je zaplacená`);
 

@@ -64,7 +64,7 @@ export function HealthView({ health: h }: { health: Health | null }) {
 const WHAT: Record<string, string> = {
   enable: "hlavní vypínač", "firm.create": "nová firma", licence: "licence", key: "vydaný klíč", "key.revoke": "zrušený klíč", trial: "zkušební doba",
   account: "číslo účtu", "plan.price": "cena tarifu", block: "zablokování", unblock: "odblokování", request: "výzva k platbě", "request.void": "zrušená výzva",
-  paid: "zaplaceno", assign: "ruční přiřazení platby", "member.join": "připojení k firmě", "member.leave": "odchod z firmy", "member.admin": "změna člověka", "account.delete": "zrušený účet",
+  paid: "zaplaceno", assign: "ruční přiřazení platby", unassign: "vrácené přiřazení platby", "member.join": "připojení k firmě", "member.leave": "odchod z firmy", "member.admin": "změna člověka", "account.delete": "zrušený účet",
 };
 function detail(l: LogRow): string {
   const d = l.data;

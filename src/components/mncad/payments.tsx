@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { mncadAssign, mncadPayments } from "@/app/actions/mncad";
+import { mncadAssign, mncadPayments, mncadUnassign } from "@/app/actions/mncad";
 import { ErrorBox } from "@/components/jobs/detail/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -104,11 +104,29 @@ export function Payments(c: Ctx) {
         <h2 className="font-semibold">Nespárované platby</h2>
         {c.data.unmatched.length ? c.data.unmatched.map((y) => <Unmatched key={y.ref} y={y} open={open} {...c} />) : <p className="text-sm text-muted-foreground">Žádná platba nečeká na přiřazení.</p>}
       </Card>
+      {c.data.matched.length > 0 && (
+        <Card className="space-y-3 p-5" data-mncad-matched={c.data.matched.length}>
+          <h2 className="font-semibold">Přiřazené platby</h2>
+          <ul className="divide-y text-sm">
+            {c.data.matched.map((y) => (
+              <li key={y.ref} className="flex min-h-11 flex-wrap items-center gap-2 py-1.5">
+                <p className="min-w-[13rem] flex-1 break-words"><strong className="tabular-nums">{moneyText(y.amount)}</strong> · {dayText(y.received_on)} · {y.firm}<span className="block text-xs text-muted-foreground">výzva {y.symbol}</span></p>
+                {y.last && (
+                  <Button size="sm" variant="ghost" disabled={c.busy} onClick={() => c.ask({
+                    title: `Vrátit přiřazení platby ${moneyText(y.amount)}?`, ok: "Vrátit", danger: true, run: () => mncadUnassign(y.ref),
+                    body: `Firmě ${y.firm} se vrátí období, které měla před touto platbou, a výzva ${y.symbol} bude znovu nezaplacená. Platbu pak můžeš přiřadit jinam.`,
+                  })}>Vrátit…</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }
 
-const WHY: Record<Payment["problem"], string> = { symbol: "výzva s tímto symbolem není", castka: "částka nesedí s výzvou", zaplaceno: "výzva už byla zaplacená", zruseno: "výzva byla zrušená" };
+const WHY: Record<Payment["problem"], string> = { symbol: "výzva s tímto symbolem není", castka: "částka nesedí s výzvou", zaplaceno: "výzva už byla zaplacená", zruseno: "výzva byla zrušená", vraceno: "přiřazení jsi vrátil" };
 
 function Unmatched({ y, open, ...c }: Ctx & { y: Payment; open: OpenRequest[] }) {
   const guess = judge(y, open).request?.symbol;
@@ -120,7 +138,7 @@ function Unmatched({ y, open, ...c }: Ctx & { y: Payment; open: OpenRequest[] })
     const diff = Math.abs(r.total - y.amount);
     c.ask({
       title: "Částka nesedí. Přesto přiřadit?", ok: "Přesto přiřadit", danger: true, run: save,
-      body: `Přišlo ${moneyText(y.amount)}, výzva je na ${moneyText(r.total)}. ${y.amount < r.total ? "Chybí" : "Přebývá"} ${moneyText(diff)}. Výzva se i tak označí za celou zaplacenou a zpět to nejde.`,
+      body: `Přišlo ${moneyText(y.amount)}, výzva je na ${moneyText(r.total)}. ${y.amount < r.total ? "Chybí" : "Přebývá"} ${moneyText(diff)}. Výzva se i tak označí za celou zaplacenou.`,
     });
   };
   return (

@@ -9,9 +9,11 @@ export type Firm = {
   until: string | null; granted_until: string | null; trial_until: string | null; seats: number | null; compute_used: number | null;
   blocked_reason: string | null; key_at: string | null; people: Person[]; overdue: number; to_pay: PayRequest[];
 };
-export type Payment = { ref: string; received_on: string; amount: number; symbol: number | null; problem: "symbol" | "castka" | "zaplaceno" | "zruseno" };
+export type Payment = { ref: string; received_on: string; amount: number; symbol: number | null; problem: "symbol" | "castka" | "zaplaceno" | "zruseno" | "vraceno" };
+/** přiřazená platba; `last` = jde vrátit (poslední zaplacená výzva firmy) */
+export type Matched = { ref: string; received_on: string; amount: number; symbol: number; firm: string; last: boolean };
 export type LogRow = { id: number; at: string; who: string | null; email: string | null; firm: string | null; what: string; data: Record<string, unknown> };
-export type Overview = { enabled: boolean; account: string | null; plans: Plan[]; firms: Firm[]; unmatched: Payment[]; log: LogRow[] };
+export type Overview = { enabled: boolean; account: string | null; plans: Plan[]; firms: Firm[]; unmatched: Payment[]; matched: Matched[]; log: LogRow[] };
 export type Health = {
   reports: { open: number; new: number; week: number; last_at: string | null; days: { day: string; n: number }[] } | null;
   accounts: number; in_firms: number; compute: { month: string; minutes: number }[];

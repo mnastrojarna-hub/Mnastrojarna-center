@@ -131,6 +131,18 @@ select public.cad_billing_admin_assign('p2', null); -- k tarifům nepatří
 select pg_temp.ma('odložená se nenabízí', public.cad_billing_admin_overview() -> 'unmatched', '[]'::jsonb);
 select pg_temp.ma('a výpis ji zná', public.cad_billing_admin_payments('[{"ref": "p2", "on": "2027-01-05", "amount": 121000, "symbol": 5}]') ->> 'known', '1');
 select pg_temp.jako('1'); select pg_temp.ma('po výpadku od dne platby', (public.cad_billing_me() ->> 'until')::date, ((now() at time zone 'Europe/Prague')::date + interval '12 months')::date - 1);
+-- chybně přiřazená platba: vrátí se přesně předchozí stav, starší platbu před novější vrátit nejde
+select pg_temp.jako('a');
+select pg_temp.spadne('vrátit starší', format('select public.cad_billing_admin_unassign(%L)', x ->> 'ref'), '22023')
+  from jsonb_array_elements(public.cad_billing_admin_overview() -> 'matched') x where not (x ->> 'last')::boolean;
+select public.cad_billing_admin_unassign('p1');
+select pg_temp.jako('1'); select pg_temp.ma('vráceno: zase nezaplaceno', public.cad_billing_me() ->> 'state', 'unpaid');
+select pg_temp.ma('vráceno: období jako předtím', (public.cad_billing_me() ->> 'paid_until')::date, (now() at time zone 'Europe/Prague')::date - 15);
+select pg_temp.jako('a'); select pg_temp.ma('platba zase čeká', public.cad_billing_admin_overview() #>> '{unmatched,0,problem}', 'vraceno');
+select pg_temp.spadne('vrátit podruhé', 'select public.cad_billing_admin_unassign(''p1'')', '22023');
+select public.cad_billing_admin_assign('p1', sym) from t;
+select pg_temp.jako('1'); select pg_temp.ma('znovu přiřazeno', public.cad_billing_me() ->> 'state', 'active');
+select pg_temp.spadne('zákazník platbu nevrátí', 'select public.cad_billing_admin_unassign(''p1'')', '42501');
 
 -- 8) ruční blokace přebije zaplacení a odblokování vše vrátí; zaplacenou výzvu zrušit nejde
 select pg_temp.jako('a'); select public.cad_billing_admin_block(firma, 'zneužití') from t;
