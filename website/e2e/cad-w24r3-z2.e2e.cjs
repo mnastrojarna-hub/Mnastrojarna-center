@@ -1,4 +1,4 @@
-// Vlna 24, kolo 3, stopa z2 – výběr kliknutím ve 3D (skutečné kliky myší na místa z háčku mncadTest.screenOf):
+// Vlna 24, kolo 3, stopa z2 – výběr kliknutím ve 3D (skutečné kliky myší na místa z háčku mcadTest.screenOf):
 //  QA3-U114 pokročilá vazba Dráha: vrchol a hrana komponenty kliknutím v modelu (dřív jen ze seznamu)
 //  QA3-U147 pružina v sestavě: Sedlo A / B kliknutím na rovinnou plochu → příkaz s F-číslem, uložené dosedací plochy
 //  QA3-U133 lineární motor: 1. bod dílu, 2. cíl (plocha) → konec motoru podél osy pohybu
@@ -25,11 +25,11 @@ const ptOf = (t) => { const m = /\[([-\d.,]+); ([-\d.,]+); ([-\d.,]+)\]/.exec(t 
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText(/Pokračovat v práci/);
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const screenOf = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mncadTest.screenOf(c, k, i), [comp, kind, i]);
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const screenOf = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mcadTest.screenOf(c, k, i), [comp, kind, i]);
   /** klik myší na první viditelnou entitu (volitelně podle podmínky na bod) */
   const clickEnt = async (comp, kind, max = 40, pred = () => true) => {
     for (let i = 0; i < max; i++) {
@@ -164,7 +164,7 @@ const ptOf = (t) => { const m = /\[([-\d.,]+); ([-\d.,]+); ([-\d.,]+)\]/.exec(t 
   const sf2 = d.features.find((f) => f.id === sf.id);
   ok(!!ce && sf2.data.atRef && sf2.data.atRef.kind === 'edge', `U11: poloha odkazem na hranu čela (${JSON.stringify(sf2.data.atRef)})`);
   ok(!!cf && sf2.data.axis && sf2.data.axis.kind === 'edge' && sf2.data.axis.ref && sf2.data.axis.ref.kind === 'face', `U11: osa odkazem na válcovou plochu (${JSON.stringify(sf2.data.axis)})`);
-  const st = String(await p.evaluate(() => window.mncad.status()));
+  const st = String(await p.evaluate(() => window.mcad.status()));
   ok(!/✗/.test(st.split('\n').filter((l) => /Pružina|spring/i.test(l)).join('\n')), 'U11: pružina s polohou a osou z geometrie se postaví bez chyby');
 
   // ═════ QA3-U37: plechový důlek od referenčního bodu s odsazením ═════
@@ -188,13 +188,13 @@ const ptOf = (t) => { const m = /\[([-\d.,]+); ([-\d.,]+); ([-\d.,]+)\]/.exec(t 
   d = await getDoc();
   const dim2 = d.features.find((f) => f.id === dim.id);
   ok(!!pv && dim2.data.atRef && dim2.data.atRef.kind === 'vertex' && dim2.data.atDx === dx && dim2.data.atDy === dy, `U37: referenční bod = vrchol V${pv ? pv.i + 1 : '?'} ${JSON.stringify(pv?.p)}, odsazení ${dim2.data.atDx} / ${dim2.data.atDy}`);
-  const st2 = String(await p.evaluate(() => window.mncad.status()));
+  const st2 = String(await p.evaluate(() => window.mcad.status()));
   ok(!st2.split('\n').some((l) => /Důlek|dimple|Prolis/i.test(l) && /✗/.test(l)), 'U37: důlek od referenčního bodu se postaví bez chyby');
 
   // ═════ QA3-U44: porovnání – zarovnání 3 páry bodů ═════
   log = await run('nový díl "Reference Z2"\nkvádr 40 30 10');
   await idle();
-  const exp = await p.evaluate(() => window.mncad.exportFile('step'));
+  const exp = await p.evaluate(() => window.mcad.exportFile('step'));
   const stepBuf = Buffer.from(exp.base64, 'base64');
   log = await run('nový díl "Model Z2"\nkvádr 40 30 10 v 15 0 0');
   await idle(); await p.waitForTimeout(1500);
@@ -226,10 +226,10 @@ const ptOf = (t) => { const m = /\[([-\d.,]+); ([-\d.,]+); ([-\d.,]+)\]/.exec(t 
     if (!mv) { console.log('   model: bod nepřijat'); break; }
     modelPts.push(mv.p);
     const rp = [mv.p[0] - 15, mv.p[1], mv.p[2]];
-    const sp = await p.evaluate((q) => window.mncadTest.screenOfPoint(q), rp);
+    const sp = await p.evaluate((q) => window.mcadTest.screenOfPoint(q), rp);
     if (!sp) { console.log(`   reference ${JSON.stringify(rp)} mimo obrazovku`); break; }
     // roh na obrysu: paprsek by mohl jít těsně mimo – klik 5 px dovnitř, vrchol se uchopí (do 12 px)
-    const sc = await p.evaluate((q) => window.mncadTest.screenOfPoint(q), [20, 15, 5]);
+    const sc = await p.evaluate((q) => window.mcadTest.screenOfPoint(q), [20, 15, 5]);
     const dl = sc ? Math.hypot(sc.x - sp.x, sc.y - sp.y) : 0;
     const cx = dl > 0 ? sp.x + ((sc.x - sp.x) / dl) * 5 : sp.x, cy = dl > 0 ? sp.y + ((sc.y - sp.y) / dl) * 5 : sp.y;
     await p.mouse.click(cx, cy);

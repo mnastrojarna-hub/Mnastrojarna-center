@@ -63,15 +63,15 @@ const EXPECTED = W * D * T - (2 * A * 2 * R + Math.PI * R * R) * T - ((2 * (2 * 
   await p.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
   for (let i = 0; i < 20; i++) { const st = p.locator('div.fixed.z-\\[65\\]'); if (await st.isVisible().catch(() => false)) { await st.getByText('Pokračovat v práci').first().click(); break; } await p.waitForTimeout(500); }
   await p.waitForTimeout(800);
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(300); };
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(300); };
   const fails = (log) => log.split('\n').filter((l) => /^\s*✗/.test(l));
-  const bodyVol = async () => { const r = await p.evaluate(() => window.mncad.measure('těleso')); return r && typeof r.volume === 'number' ? r.volume : NaN; };
+  const bodyVol = async () => { const r = await p.evaluate(() => window.mcad.measure('těleso')); return r && typeof r.volume === 'number' ? r.volume : NaN; };
 
   for (const [angle, was] of [[20, 'řez se tiše neprovedl'], [7, 'neplatné těleso bez varování'], [88, 'těleso zaniklo']]) {
     const doc = dieDoc(angle);
-    const log = await p.evaluate((d) => window.mncad.setDocument(d), doc);
+    const log = await p.evaluate((d) => window.mcad.setDocument(d), doc);
     await idle();
-    const st = await p.evaluate(() => window.mncad.status());
+    const st = await p.evaluate(() => window.mcad.status());
     const geo = (st.split('\n').find((l) => l.startsWith('Geometrie')) || '').trim();
     ok(/platná/.test(geo) && !/NEPLATN/.test(geo) && /1 těleso/.test(geo), `natočení ${angle}° (dřív: ${was}): ${geo || 'řádek Geometrie chybí'}`);
     // souhrn „prvků 11 (11 ✓, 0 ✗)“ značky obsahuje vždy – vadí ⚠ kdekoli, řádek začínající ✗ a nenulový počet ✗
@@ -86,7 +86,7 @@ const EXPECTED = W * D * T - (2 * A * 2 * R + Math.PI * R * R) * T - ((2 * (2 * 
   }
 
   // export STEP posledního dílu: soubor vznikne a kontrola načtením zpět hlásí jedno těleso se stejným objemem
-  const out = await p.evaluate(() => window.mncad.run('export step'));
+  const out = await p.evaluate(() => window.mcad.run('export step'));
   await idle();
   ok(!fails(out).length, 'export step: bez chyby ' + fails(out).join(' | '));
   ok(/step/i.test(out), 'export step: protokol uvádí soubor – ' + (out.split('\n').find((l) => /step/i.test(l)) || '').slice(0, 160));
@@ -102,10 +102,10 @@ const EXPECTED = W * D * T - (2 * A * 2 * R + Math.PI * R * R) * T - ((2 * (2 * 
   ];
   for (const [what, doc, volume, count] of near) {
     const t0 = Date.now();
-    const log = await p.evaluate((d) => window.mncad.setDocument(d), doc);
+    const log = await p.evaluate((d) => window.mcad.setDocument(d), doc);
     await idle();
     const sec = (Date.now() - t0) / 1000;
-    const st = await p.evaluate(() => window.mncad.status());
+    const st = await p.evaluate(() => window.mcad.status());
     const geo = (st.split('\n').find((l) => l.startsWith('Geometrie')) || '').trim();
     ok(/platná/.test(geo) && !/NEPLATN/.test(geo) && /1 těleso/.test(geo), `${what}: ${geo || 'řádek Geometrie chybí'}`);
     ok(new RegExp(`prvků ${count} \\(${count} ✓, 0 ✗\\)`).test(st) && !/⚠/.test(st), `${what}: všechny prvky ✓ – ${(st.split('\n')[0] || '').slice(0, 120)}`);

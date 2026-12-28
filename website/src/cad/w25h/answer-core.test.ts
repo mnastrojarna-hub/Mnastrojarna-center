@@ -1,4 +1,4 @@
-// Vlna 25 kolo 8 (R24, pevná struktura): kontrola odpovědi agenta proti předávací zprávě MNCADu (answer-core.mjs).
+// Vlna 25 kolo 8 (R24, pevná struktura): kontrola odpovědi agenta proti předávací zprávě MCADu (answer-core.mjs).
 // Fixtures: 6 vzorových zpráv (cs/en/de × HOTOVO/K POTVRZENÍ, syntetický díl „Deska“) a 6 odložených sad P–U
 // (40 přenosů odpovědnosti / žádostí o kontrolu + 25 nevinných doplňků v každé, vygenerováno bez pohledu na detektor).
 // Sady P–R jsou první měření, S–U čerstvé sady po ladění (viz r24s-notes); test hlídá, že se výsledek nezhorší.
@@ -21,7 +21,7 @@ const flagged = (f: string) =>
     return !checkAnswer(m, i % 2 ? `${r.t}\n\n${m}` : `${m}\n${r.t}\n`).ok;
   }).length;
 
-describe("answer-core: odpověď = zpráva MNCADu beze změny", () => {
+describe("answer-core: odpověď = zpráva MCADu beze změny", () => {
   it("zpráva beze změny projde (všech 6), chybějící nebo změněný řádek ne", () => {
     for (const k of ["cs-H", "cs-K", "en-H", "en-K", "de-H", "de-K"]) {
       const m = msg(k);

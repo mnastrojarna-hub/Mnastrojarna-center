@@ -1,8 +1,8 @@
 // Vlna 24, kolo 3b, stopa h1 – protokol TEXT/GUI (text proti myši) v prohlížeči:
-//  TXT-03 / TXT-04  2d výpis e2 při předvýběru e1 + skutečné řádky dávky v JSON protokolu konzole (window.mncad.run)
+//  TXT-03 / TXT-04  2d výpis e2 při předvýběru e1 + skutečné řádky dávky v JSON protokolu konzole (window.mcad.run)
 //  2D-40-pořadí     dvě široké křivky v překryvu: po „pořadí e1 dopředu“ je v překryvu na plátně červená e1
-//  TXT-06           akce surf.analysis v konzoli = tabulka návaznosti; window.mncad.action ohlásí otevřený panel (ne chybu)
-//  AKCE-gear.*      window.mncad.action("gear.pair") / konzole „akce gear.wizard“: ✓ a přesné příkazy
+//  TXT-06           akce surf.analysis v konzoli = tabulka návaznosti; window.mcad.action ohlásí otevřený panel (ne chybu)
+//  AKCE-gear.*      window.mcad.action("gear.pair") / konzole „akce gear.wizard“: ✓ a přesné příkazy
 //  TXT-05 / SOUK    soukolí cyklodisk: varování cykloreduktoru, „Kotouč N10“ bez hlášky údaje razítka
 //  POH-media        pohyb export png/webm délka 0,3 fps 4: protokol řekne prodloužení na 2 snímky; lastExport = stažený soubor
 // Spuštění: E2E_BASE=http://localhost:3773 node e2e/cad-w24r3b-h1.e2e.cjs <složka>
@@ -24,9 +24,9 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   await start(p);
   await p.keyboard.press('Escape');
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
-  const run = async (text) => String(await p.evaluate((t) => window.mncad.run(t), text));
-  const runJson = async (text) => JSON.parse(String(await p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), text)));
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
+  const run = async (text) => String(await p.evaluate((t) => window.mcad.run(t), text));
+  const runJson = async (text) => JSON.parse(String(await p.evaluate((t) => window.mcad.run(t, { protocol: 'json' }), text)));
 
   // ── TXT-03 / TXT-04: vstup 46 (9 řádků), neutrální název ──
   const scen = ['2d nový Vypis', '2d čára 0,0 30,0', '2d kružnice 15,10 5', '2d vyber e1', '2d výpis e2', '2d výpis', '2d vyber nic', '2d výpis e2', '2d stav'].join('\n');
@@ -43,7 +43,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await run('2d nový Poradi');
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(500);
-  const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
+  const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
   let r = await draft('křivka 0,0 100,0; upravit-křivku e1 šířka 4; vlastnosti e1 barva 1; křivka 20,0 120,0; upravit-křivku e2 šířka 4; vlastnosti e2 barva 5; zoom okno -10,-20 130,20');
   ok(r.ok, '2D-40 dvě křivky šířky 4 (červená e1, modrá e2)');
   const center = async () => {
@@ -60,7 +60,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const before = await center();
   ok(isBlue(before), `2D-40 výchozí pořadí: v překryvu modrá e2 navrch (${before})`);
   r = await draft('pořadí e1 dopředu');
-  const ids = await p.evaluate(() => window.mncad.getDocument().draft.entities.map((e) => e.id));
+  const ids = await p.evaluate(() => window.mcad.getDocument().draft.entities.map((e) => e.id));
   const after = await center();
   ok(r.ok && JSON.stringify(ids) === '["e2","e1"]', `2D-40 pořadí entit [e2, e1] (${JSON.stringify(ids)})`);
   ok(isRed(after), `2D-40 po „pořadí e1 dopředu“: v překryvu červená e1 navrch (${after})`);
@@ -81,14 +81,14 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const okL = (n) => js.entries.filter((e) => e.line === n && e.level === 'ok').map((e) => e.text);
   ok(js.counts.errors === 0 && !JSON.stringify(js.entries).includes('nic nevytvořila'), `TXT-06 akce surf.analysis bez chyby „nic nevytvořila“ (chyb ${js.counts.errors})`);
   ok(okL(4).some((t) => /^návaznost \d+ hran/.test(t)) && okL(4)[0] === okL(2)[0], `TXT-06 akce = stejná tabulka jako analýza návaznosti (${okL(2)[0]} | ${okL(4)[0]})`);
-  const act = await p.evaluate(() => window.mncad.action('surf.analysis').then((x) => ({ ok: true, log: x.log }), (e) => ({ ok: false, log: String(e && e.message) })));
-  ok(act.ok && /panel otevřen/.test(act.log) && /analýza návaznosti/.test(act.log), `TXT-06 window.mncad.action: úspěch a přesný příkaz (${act.log.replace(/\n/g, ' | ').slice(0, 160)})`);
+  const act = await p.evaluate(() => window.mcad.action('surf.analysis').then((x) => ({ ok: true, log: x.log }), (e) => ({ ok: false, log: String(e && e.message) })));
+  ok(act.ok && /panel otevřen/.test(act.log) && /analýza návaznosti/.test(act.log), `TXT-06 window.mcad.action: úspěch a přesný příkaz (${act.log.replace(/\n/g, ' | ').slice(0, 160)})`);
   await p.waitForTimeout(500);
   ok(/Návaznost a křivost hran/.test(await p.locator('body').innerText()), 'TXT-06 panel Návaznost a křivost hran je otevřený');
 
   // ── AKCE-gear.wizard / gear.pair ──
-  const ga = await p.evaluate(() => window.mncad.action('gear.pair').then((x) => ({ ok: true, log: x.log }), (e) => ({ ok: false, log: String(e && e.message) })));
-  ok(ga.ok && /soukolí čelní m 2 z1 20 z2 40/.test(ga.log), `AKCE-gear.pair window.mncad.action: přesný příkaz soukolí (${ga.log.replace(/\n/g, ' | ').slice(0, 160)})`);
+  const ga = await p.evaluate(() => window.mcad.action('gear.pair').then((x) => ({ ok: true, log: x.log }), (e) => ({ ok: false, log: String(e && e.message) })));
+  ok(ga.ok && /soukolí čelní m 2 z1 20 z2 40/.test(ga.log), `AKCE-gear.pair window.mcad.action: přesný příkaz soukolí (${ga.log.replace(/\n/g, ' | ').slice(0, 160)})`);
   const gw = await runJson('nový díl KoloT\nakce gear.wizard\nakce gear.wizard čelní m 2 z 24 b 20');
   ok(gw.counts.errors === 0 && gw.entries.some((e) => e.line === 2 && e.level === 'ok' && /akce Kola a ozubení/.test(e.text)), 'AKCE-gear.wizard bez parametrů: ✓ a přesné příkazy');
   ok(gw.entries.some((e) => e.line === 3 && /Ozubené kolo m2 z24/.test(e.text || '')), 'AKCE-gear.wizard s parametry vytvoří kolo');
@@ -107,13 +107,13 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
     const dl = p.waitForEvent('download', { timeout: 240000 }).catch(() => null);
     const out = await run(`pohyb export ${kind} délka 0,3 fps 4`);
     ok(/zadáno 0,3 s = méně než 2 snímky při 4 fps → nejkratší video 2 snímky = 0,5 s/.test(out), `POH-media ${kind}: protokol řekne prodloužení na 2 snímky`);
-    ok(/window\.mncad\.motion\(\)\.lastExport/.test(out), `POH-media ${kind}: protokol řekne, kde je identita souboru`);
+    ok(/window\.mcad\.motion\(\)\.lastExport/.test(out), `POH-media ${kind}: protokol řekne, kde je identita souboru`);
     const f = await dl;
     const file = f ? path.join(S, `pohyb-${kind}${path.extname(f.suggestedFilename())}`) : null;
     if (f) await f.saveAs(file);
     ok(!!file, `POH-media ${kind}: soubor stažen (${f && f.suggestedFilename()})`);
     await p.waitForTimeout(500);
-    const m = await p.evaluate(() => window.mncad.motion().then((x) => x.lastExport || null));
+    const m = await p.evaluate(() => window.mcad.motion().then((x) => x.lastExport || null));
     if (file && m) {
       const buf = fs.readFileSync(file);
       const sha = crypto.createHash('sha256').update(buf).digest('hex');

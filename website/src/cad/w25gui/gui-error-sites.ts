@@ -133,7 +133,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
   { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },
   { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },
-  // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MNCADu
+  // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },
   // kontrola vstupu: hláška vede uživatele k opravě zadání, není to chyba programu
   { file: "w26rodina/dim-value.tsx", snippet: "return setErr((e as Error).message)", reason: "kontrola zadaného rozměru – rozměr v modelu nejde změnit na tuto hodnotu" },

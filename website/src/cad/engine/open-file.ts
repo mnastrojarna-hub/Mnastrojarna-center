@@ -1,6 +1,6 @@
 /**
  * Dokument ze vstupního souboru hostitele (CAD-HEADLESS-NAVRH.md kap. 2.5 „Předání dokumentů“): `otevřít "…"`, CLI `--open`,
- * HTTP `open`. Čte se přes `host.inputs` (FileSource); .mncad / .json = dokument (`internBlobs`), STEP / BREP / síťové
+ * HTTP `open`. Čte se přes `host.inputs` (FileSource); .mcad / .json = dokument (`internBlobs`), STEP / BREP / síťové
  * formáty přes `prepareImport` – sestava STEP se rozdělí na díly jádrem hostitele (`kernel.stepSplit`, ne přes klienta
  * prohlížeče), DWG a DXF jako 2D výkres (skica jen na výslovné přání, `as: "sketch"`). Výsledek je dokument pro novou záložku.
  */
@@ -16,6 +16,7 @@ import type { EngineHost } from "./host";
 export type OpenedDoc = { doc: CadDoc; file: string; note?: string };
 
 import { parseCloudLink } from "../w26cloud/cloud";
+import { ownExt } from "../w28jmeno/old-name";
 import { stripModelRev } from "./project-json";
 
 const isDocJson = (v: unknown): v is CadDoc => !!v && typeof v === "object" && typeof (v as CadDoc).name === "string" && Array.isArray((v as CadDoc).features);
@@ -60,16 +61,16 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel" | 
     }
   }
   if (sh.IMAGE_RE.test(f.name) && sh.isImage(f.data)) return shared(await sh.linkFromImage(f.data, f.name), f.name);
-  const ext = (/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase();
+  const ext = ownExt((/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase());
   const base = f.name.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "") || f.name;
-  if (ext === "mncad" || ext === "json") {
+  if (ext === "mcad" || ext === "json") {
     let raw: unknown;
     try {
       raw = JSON.parse(new TextDecoder().decode(f.data));
     } catch (e) {
       throw new Error(tr("„{0}“ není platný JSON dokumentu: {1}", name, errText(e)));
     }
-    if (!isDocJson(raw)) throw new Error(tr("„{0}“ není dokument MN CAD (chybí název nebo prvky)", name));
+    if (!isDocJson(raw)) throw new Error(tr("„{0}“ není dokument MCAD (chybí název nebo prvky)", name));
     host.projectReports?.(raw);
     // revize modelu patří souboru (engine/project-json.ts); dokument otevřený ze souboru z disku (otevřít, CLI --open, HTTP
     // open) nese text, který agent v tomto běhu nevytvořil – původ „loaded“ (vlna 23, D1: ⚠, ne ✗; co agent změní, je jeho),

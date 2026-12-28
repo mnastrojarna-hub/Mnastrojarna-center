@@ -3,10 +3,10 @@
  * (`computeRuns`, components/cad/compute-runs.ts) jako stavba modelu, přepočet vazeb, kolize a měření – žádný druhý model běhů.
  *
  * Záznam zakládá jediné místo, kde se studie opravdu počítá (cad/motion-cache.ts `runStored`, přes `setMotionRunHook`): panel
- * Pohyb (Vypočítat pohyb), `window.mncad.motion()` i textový příkaz v aplikaci. Id `v…`, revize vstupu `<klíč>@r·……`, stavy
+ * Pohyb (Vypočítat pohyb), `window.mcad.motion()` i textový příkaz v aplikaci. Id `v…`, revize vstupu `<klíč>@r·……`, stavy
  * queued → running → done | cancelled | error | superseded (`MotionSuperseded` = novější výpočet jiného vstupu → „nahrazeno“,
  * nikdy „dokončeno“). Výsledek z mezipaměti (stejný otisk studie) ani připojení k běžícímu výpočtu nový záznam nezakládá –
- * `motionRunOf(sig)` vrátí záznam výpočtu, který výsledek spočítal (panel „Výsledek platí … výpočet v…“, `mncad.motion().run`).
+ * `motionRunOf(sig)` vrátí záznam výpočtu, který výsledek spočítal (panel „Výsledek platí … výpočet v…“, `mcad.motion().run`).
  */
 import { motionSig, setMotionRunHook } from "@/cad/motion-cache";
 import type { MotionResult } from "@/cad/motion";

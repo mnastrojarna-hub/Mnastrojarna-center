@@ -124,7 +124,7 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
         {phase === "lost" && <p role="alert">{tr("Skript se nepodařilo načíst: odkaz vypršel (platí 10 dní), je neúplný, nebo teď nejde spojení. Požádejte asistenta o nový odkaz.")}</p>}
         {phase === "run" && (
           <p role="status">
-            {tr("MNCAD počítá model podle skriptu…")} <span className="text-[#5b6673]">{step}</span>
+            {tr("MCAD počítá model podle skriptu…")} <span className="text-[#5b6673]">{step}</span>
           </p>
         )}
         {out && (

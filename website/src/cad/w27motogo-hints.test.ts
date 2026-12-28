@@ -7,7 +7,7 @@ import { runHints } from "./w27motogo-hints";
 import { runReal } from "./w26drobnosti/real-run";
 
 const data = (o: Partial<HandoverMsgData> = {}): HandoverMsgData =>
-  ({ mncadHandover: 1, state: "hotovo", doc: "Deska", counts: { match: 1, mismatch: 0, missing: 0, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open: [], questions: [], link: null, ...o }) as HandoverMsgData;
+  ({ mcadHandover: 1, state: "hotovo", doc: "Deska", counts: { match: 1, mismatch: 0, missing: 0, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open: [], questions: [], link: null, ...o }) as HandoverMsgData;
 const rep = (d: HandoverMsgData) => ({ docs: [], entries: [{ level: "measure", data: d }] }) as unknown as RunReport;
 const files = [{ name: "Deska.step", format: "step", bytes: 9 }] as never;
 

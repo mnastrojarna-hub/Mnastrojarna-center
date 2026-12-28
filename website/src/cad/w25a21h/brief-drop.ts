@@ -55,7 +55,7 @@ export function applyDrops(drops: readonly HoleDrop[], holes: BriefHole[], remov
     const groups = [...new Set(holes.filter((h) => !h.thread).map((h) => h.d))];
     const d = dr.d ?? (groups.length === 1 ? groups[0] : undefined);
     if (d === undefined) {
-      if (holes.length) q.push(tr("vypuštění „{0}“ – MNCAD nepozná, kterou díru zadání vypouští; potvrď ji u uživatele (R23)", dr.text));
+      if (holes.length) q.push(tr("vypuštění „{0}“ – MCAD nepozná, kterou díru zadání vypouští; potvrď ji u uživatele (R23)", dr.text));
       continue;
     }
     for (let i = holes.length - 1; i >= 0; i--) if (!holes[i].thread && eq(holes[i].d, d)) removed.push(...holes.splice(i, 1));

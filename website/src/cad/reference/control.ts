@@ -102,7 +102,7 @@ export async function buildControlSheet(
         ? { kind: it.shape === "radius" ? "radius" : "diameter", view, c: pl.c, r: pl.r, ang: 45 + 20 * (i % 3) }
         : { kind: Math.abs(pl.u[1]) < 1e-6 ? "horizontal" : Math.abs(pl.u[0]) < 1e-6 ? "vertical" : "aligned", view, p1: pl.a, p2: pl.b };
     try {
-      let ann = makeManualDim(res, options, md, "c" in pl ? 8 : 10 + 7 * i).ann as DrawingAnnotation;
+      let ann = makeManualDim(res, options, md, "c" in pl ? 8 : 10 + 7 * i, undefined, true).ann as DrawingAnnotation;
       if ("c" in pl && ann.type === "dim" && (ann.kind === "diameter" || ann.kind === "radius")) {
         // počet kusů z modelu: kružnice téhož poloměru v pohledu (ne opsaný počet z předlohy)
         const v = res.views.find((x) => x.key === view);

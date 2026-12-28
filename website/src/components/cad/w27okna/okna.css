@@ -1,6 +1,6 @@
 /* Okna, kostka a lišta zobrazení (vlna 27, OK27). Barvy z logomanuálu: antracit #272425, šedá #6C6D6F, červená #E03930. */
 
-html[data-mncad-theme] {
+html[data-mcad-theme] {
   --cad-okno: #ffffff;
   --cad-okno-head: #f6f5f5;
   --cad-okno-line: #d3cfd0;
@@ -10,7 +10,7 @@ html[data-mncad-theme] {
   --cad-okno-hover: #eeecec;
   --cad-okno-on: #ecebeb;
 }
-html[data-mncad-theme="dark"] {
+html[data-mcad-theme="dark"] {
   --cad-okno: #211f20;
   --cad-okno-head: #292728;
   --cad-okno-line: #474345;
@@ -156,7 +156,7 @@ html[data-mncad-theme="dark"] {
 .cad-zamek[aria-pressed="true"] {
   color: #c92e26;
 }
-html[data-mncad-theme="dark"] .cad-zamek[aria-pressed="true"] {
+html[data-mcad-theme="dark"] .cad-zamek[aria-pressed="true"] {
   color: #ff8a80;
 }
 
@@ -168,8 +168,8 @@ html[data-mncad-theme="dark"] .cad-zamek[aria-pressed="true"] {
   color: var(--cad-okno-ink);
   font-size: 13px;
 }
-html[data-mncad-theme="dark"] .cad-okno,
-html[data-mncad-theme="dark"] .cad-okno-telo {
+html[data-mcad-theme="dark"] .cad-okno,
+html[data-mcad-theme="dark"] .cad-okno-telo {
   --cad-okno-red: #ff8a80;
 }
 .cad-okno-hlava {
@@ -453,7 +453,7 @@ input.cad-okno-jmeno:focus {
   font-weight: 700;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
 }
-html[data-mncad-theme="dark"] .cad-seg-btn:is([aria-pressed="true"], [aria-selected="true"]) {
+html[data-mcad-theme="dark"] .cad-seg-btn:is([aria-pressed="true"], [aria-selected="true"]) {
   background: #57524f;
 }
 .cad-volby-grid {
@@ -613,7 +613,7 @@ button.cad-stitek {
   visibility: hidden;
   opacity: 0;
 }
-html[data-mncad-theme="dark"] .cad-proc > span {
+html[data-mcad-theme="dark"] .cad-proc > span {
   background: #ecebeb;
   color: #272425;
 }
@@ -993,7 +993,7 @@ html[data-mncad-theme="dark"] .cad-proc > span {
   color: #a3211b;
   font-size: 12.5px;
 }
-html[data-mncad-theme="dark"] .cad-dw-chyba {
+html[data-mcad-theme="dark"] .cad-dw-chyba {
   background: #4a2422;
   color: #ffb4ab;
 }
@@ -1274,14 +1274,14 @@ html[data-cad-vis] [data-soft-toolbar] {
     min-height: 44px;
   }
 }
-html[data-mncad-theme="dark"] body [data-bom-notes] {
+html[data-mcad-theme="dark"] body [data-bom-notes] {
   color: #e9b44c !important;
 }
 /* rozbalovací pole bez vlastní barvy by dostalo šedou od prohlížeče */
-html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) select {
+html[data-mcad-theme="dark"] :is(.cad-okno, .cad-okno-telo) select {
   background-color: var(--cad-okno);
 }
-html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].text-\[\#0e7490\] {
+html[data-mcad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].text-\[\#0e7490\] {
   color: #5fd0ec !important;
 }
 /* značka chyby / varování ve sbalené hlavičce a na záložce listu */

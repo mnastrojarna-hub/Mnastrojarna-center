@@ -1,5 +1,5 @@
 /**
- * Hostitel `mncad` (main.ts): zápis na stdout/stderr přežije zavřenou rouru (EPIPE) bez pádu a výpisu zásobníku; WASM jádra
+ * Hostitel `mcad` (main.ts): zápis na stdout/stderr přežije zavřenou rouru (EPIPE) bez pádu a výpisu zásobníku; WASM jádra
  * pro vlákno běhu (`wasmFile` → `JobInit.wasm` → `locateFile`, kap. 3.6).
  */
 import fs from "node:fs";
@@ -34,7 +34,7 @@ describe("streamWriter – EPIPE", () => {
   });
 });
 
-describe("wasmFile – WASM jádra od hostitele (locateFile; hash v názvu, MNCAD_WASM)", () => {
+describe("wasmFile – WASM jádra od hostitele (locateFile; hash v názvu, MCAD_WASM)", () => {
   let dir: string;
   let entry: string;
   const touch = (name: string, mtime?: number) => {
@@ -45,8 +45,8 @@ describe("wasmFile – WASM jádra od hostitele (locateFile; hash v názvu, MNCA
     return p;
   };
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-wasm-"));
-    entry = touch("mncad.mjs");
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-wasm-"));
+    entry = touch("mcad.mjs");
   });
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
   const io = (env: Record<string, string> = {}): Io => ({ stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env, entry: pathToFileURL(entry).href });
@@ -71,14 +71,14 @@ describe("wasmFile – WASM jádra od hostitele (locateFile; hash v názvu, MNCA
     expect(jobInit(io(), "en")).toMatchObject({ lang: "en", wasm: plain });
   });
 
-  it("MNCAD_WASM: cesta (i relativní k pracovní složce) má přednost; neexistující soubor = chyba použití (kód 3)", () => {
+  it("MCAD_WASM: cesta (i relativní k pracovní složce) má přednost; neexistující soubor = chyba použití (kód 3)", () => {
     const own = touch("k/jadro.wasm");
-    expect(wasmFile(entry, { MNCAD_WASM: "k/jadro.wasm" }, dir)).toBe(own);
-    expect(wasmFile(entry, { MNCAD_WASM: ` ${own} ` }, "/")).toBe(own);
-    expect(jobInit(io({ MNCAD_WASM: own }), "cs").wasm).toBe(own);
-    expect(() => wasmFile(entry, { MNCAD_WASM: "k/chybi.wasm" }, dir)).toThrow(UsageError);
-    expect(() => wasmFile(entry, { MNCAD_WASM: "k" }, dir)).toThrow(/MNCAD_WASM: soubor jádra „.*k“ neexistuje/);
-    expect(() => jobInit(io({ MNCAD_WASM: "k/chybi.wasm" }), "cs")).toThrow(UsageError);
+    expect(wasmFile(entry, { MCAD_WASM: "k/jadro.wasm" }, dir)).toBe(own);
+    expect(wasmFile(entry, { MCAD_WASM: ` ${own} ` }, "/")).toBe(own);
+    expect(jobInit(io({ MCAD_WASM: own }), "cs").wasm).toBe(own);
+    expect(() => wasmFile(entry, { MCAD_WASM: "k/chybi.wasm" }, dir)).toThrow(UsageError);
+    expect(() => wasmFile(entry, { MCAD_WASM: "k" }, dir)).toThrow(/MCAD_WASM: soubor jádra „.*k“ neexistuje/);
+    expect(() => jobInit(io({ MCAD_WASM: "k/chybi.wasm" }), "cs")).toThrow(UsageError);
   });
 });
 

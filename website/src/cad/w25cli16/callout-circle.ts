@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 16 (CLI16-12): `překreslit` vlastního DXF výkresu MNCADu hlásil ✗ „text kóty ≠ geometrie: … text
+ * Vlna 25 kolo 16 (CLI16-12): `překreslit` vlastního DXF výkresu MCADu hlásil ✗ „text kóty ≠ geometrie: … text
  * 2× Ø6,8 skrz, geometrie 11“. Odkazová čára popisu zahloubené díry končí (podle zvyklosti) na VNĚJŠÍ kružnici
  * zahloubení Ø11, popis ale začíná průměrem díry Ø6,8 – čtečka vzala první zasaženou kružnici. Ze soustředných kružnic
  * v místě odkazu se teď vybere ta, jejíž průměr (po měřítku listu) nejlíp odpovídá číslu popisu.

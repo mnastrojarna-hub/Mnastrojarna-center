@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 2 – ověření kola 15 kap. 6): rada k ⚠ `drawing.overlap` smí jmenovat jen příkaz, který
- * MNCAD sám zkusmo spočítal a který překryvy na listu skutečně sníží.
+ * MCAD sám zkusmo spočítal a který překryvy na listu skutečně sníží.
  *
  * Nález: obecná rada „menší měřítko nebo větší formát … (výkres měřítko 1:2)“ provedená doslova zhoršila list ze 3 na
  * 6 překryvů (pohledy se zmenšily, kóty se stlačily k sobě). Obecné příklady formátu / měřítka jsou proto z rad pryč
- * (drawing-overlaps.ts, w25mcpx/overlap-tip.ts, code-advice.ts) a místo nich MNCAD:
+ * (drawing-overlaps.ts, w25mcpx/overlap-tip.ts, code-advice.ts) a místo nich MCAD:
  *  1. zkusí nejbližší větší formáty listu a nejbližší menší normalizovaná měřítka – TÝMŽ příkazem, jaký by agent napsal
  *     (`výkres A3`, `výkres měřítko 2:1`: rozbor `parseAgentText` → `applyDrawingCmd` nad kopií dokumentu),
  *  2. spočítá list po příkazu stejně jako kontrola listu (`sheetOverlaps` nad poznámkami se sloučenými Chytrými kótami),
@@ -85,8 +85,8 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
 /** doplněk textu hlášení: ověřený příkaz s počty, nebo poctivě „nepomůže“ (bez příkazu k provedení) */
 export function layoutFixNote(f: LayoutFix | null): string {
   if (!f) return "";
-  if ("after" in f) return tr("oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})", f.say, f.before, f.after);
-  return tr("větší formát ani menší měřítko listu překryvy nesníží (MNCAD zkusil: {0})", f.tried.join(", "));
+  if ("after" in f) return tr("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", f.say, f.before, f.after);
+  return tr("větší formát ani menší měřítko listu překryvy nesníží (MCAD zkusil: {0})", f.tried.join(", "));
 }
 
 /** napojení z engine/sheet-eval.ts a `výkres stav`: text hlášení + ověřená změna formátu / měřítka listu */

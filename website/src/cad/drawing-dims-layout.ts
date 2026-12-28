@@ -4,6 +4,7 @@
  * popisy děr pod stálým úhlem 45°. Žádný text nesmí překrýt jiný text, obrys pohledu, izometrii ani razítko
  * a žádná čára kóty nesmí přeškrtnout text – co se čistě umístit nedá, se vynechá a nahlásí.
  */
+import { ringArcDirs, tipOnRing } from "./w28motor/ring-tip";
 import { annotationGeometry, annToSheet, dimLabel, sheetToAnn, type DrawingResult, type PlacedView } from "./drawing";
 import { boxesOverlap, calloutLines, calloutTexts, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
 import type { DrawingAnnotation, Vec2 } from "./types";
@@ -296,7 +297,9 @@ export class DimLayout {
       const C = this.S(req.view, ring.c);
       const want: Vec2 = req.prefer ?? [C[0] - cx || 1, C[1] - cy || -1];
       const wl = Math.hypot(want[0], want[1]) || 1;
-      for (const u of dirs) {
+      // šipka jen na nakreslenou hranu, ne do výřezu, který kružnici přerušuje
+      const real = dirs.filter((u) => tipOnRing(view.ents, ring, u, 1 / view.s));
+      for (const u of real.length ? real : [...ringArcDirs(view.ents, ring), ...dirs]) {
         const T: Vec2 = [C[0] + u[0] * ring.r * view.s, C[1] + u[1] * ring.r * view.s];
         const tx = u[0] > 0 ? (r.x1 - T[0]) / u[0] : (r.x0 - T[0]) / u[0];
         const ty = u[1] > 0 ? (r.y1 - T[1]) / u[1] : (r.y0 - T[1]) / u[1];

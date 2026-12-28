@@ -6,7 +6,7 @@ import { SupabaseTransport, type LiveTransport } from "../live/transport";
 import { guardedShareStore } from "../cli/share-guard";
 
 type Env = Record<string, string | undefined>;
-export const originOf = (env: Env) => (env.MNCAD_ORIGIN || "https://mnastrojarna.cz").replace(/\/+$/, "").replace(/\/cad$/, "");
+export const originOf = (env: Env) => (env.MCAD_ORIGIN || "https://mnastrojarna.cz").replace(/\/+$/, "").replace(/\/cad$/, "");
 /** úložiště slotů a nouzového režimu; ze zdrojového stromu a v testech vypnuté, dokud ho někdo výslovně nezadá (share-guard.ts) */
 export function liveStoreUrl(env: Env): string | null {
   const own = (env.NEXT_PUBLIC_CAD_LIVE_STORE ?? "").trim();

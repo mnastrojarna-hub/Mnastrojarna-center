@@ -197,7 +197,7 @@ export default {
     when: "Pohled nebo značku posouváte vždycky celou.",
     steps: ["Vyberte prvky.", "Klikněte na Seskupit."],
     cmd: "seskupit e1 e2 e3",
-    note: "Skupina platí jen v MNCADu, do DXF a DWG se nepřenáší. Tam použijte blok.",
+    note: "Skupina platí jen v MCADu, do DXF a DWG se nepřenáší. Tam použijte blok.",
   },
   "draft/ungroup2d": {
     what: "Rozdělí skupinu zpátky na jednotlivé prvky.",
@@ -340,7 +340,7 @@ export default {
     when: "Pro výrobu a pro zákazníka má být vidět něco jiného.",
     steps: ["Zapněte a vypněte vrstvy, jak potřebujete.", "Klikněte na Stavy vrstev a dejte Uložit, jak to je teď.", "Později vyberte název stavu."],
     cmd: "stavy-vrstev Výroba",
-    note: "Vrátí i barvy, tloušťky a zámky. Stavy zůstanou v projektu MNCAD.",
+    note: "Vrátí i barvy, tloušťky a zámky. Stavy zůstanou v projektu MCAD.",
   },
   "draft/xref2d": {
     what: "Doplní výkresy, na které se soubor jen odkazuje.",

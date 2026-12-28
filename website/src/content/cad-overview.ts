@@ -57,7 +57,7 @@ export const CAD_OVERVIEW = {
     faqTitle: "Časté dotazy",
     faq: [
       { q: "Mohu CAD používat zdarma i při práci pro firmu?", a: "Ano. Mnástrojárna CAD je zdarma pro osobní i komerční použití." },
-      { q: "Jak si model uložím na později?", a: "Uložte projekt jako soubor .mncad. Při dalším otevření můžete pokračovat v práci s uloženými prvky a výkresy." },
+      { q: "Jak si model uložím na později?", a: "Uložte projekt jako soubor .mcad. Při dalším otevření můžete pokračovat v práci s uloženými prvky a výkresy." },
       { q: "Kam se ukládají data při sdílení?", a: "Při práci se model zpracovává v prohlížeči. Při sdílení přes úložiště se na server uloží kopie zašifrovaná v prohlížeči." },
     ],
   },
@@ -92,7 +92,7 @@ export const CAD_OVERVIEW = {
     faqTitle: "Frequently asked questions",
     faq: [
       { q: "Can I use the CAD for commercial work for free?", a: "Yes. Mnástrojárna CAD is free for personal and commercial use." },
-      { q: "How do I save a model to work on later?", a: "Save your project as an .mncad file. Open it again to continue working with your saved features and drawings." },
+      { q: "How do I save a model to work on later?", a: "Save your project as an .mcad file. Open it again to continue working with your saved features and drawings." },
       { q: "Where are my files stored when I share a link?", a: "The model is processed in your browser as you work. When you share via the storage service, your browser encrypts a copy before sending it to the server." },
     ],
   },
@@ -127,7 +127,7 @@ export const CAD_OVERVIEW = {
     faqTitle: "Häufig gestellte Fragen",
     faq: [
       { q: "Darf ich das CAD kostenlos gewerblich nutzen?", a: "Ja. Mnástrojárna CAD ist für die private und gewerbliche Nutzung kostenlos." },
-      { q: "Wie speichere ich ein Modell, um später weiterzuarbeiten?", a: "Speichern Sie Ihr Projekt als .mncad-Datei. Wenn Sie die Datei erneut öffnen, können Sie die gespeicherten Features und Zeichnungen weiter bearbeiten." },
+      { q: "Wie speichere ich ein Modell, um später weiterzuarbeiten?", a: "Speichern Sie Ihr Projekt als .mcad-Datei. Wenn Sie die Datei erneut öffnen, können Sie die gespeicherten Features und Zeichnungen weiter bearbeiten." },
       { q: "Wo werden die Daten beim Teilen gespeichert?", a: "Das Modell wird während der Arbeit im Browser verarbeitet. Beim Teilen über den Speicherdienst wird eine im Browser verschlüsselte Kopie auf dem Server gespeichert." },
     ],
   },

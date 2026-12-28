@@ -2,7 +2,7 @@
  * Složení modelu pro objemový export (vlna 22, bod 22c) – bez zpětného čtení souboru: díl z výsledku stavby
  * (`metrics.solids` / `metrics.free`), sestava z postavených listových dílů (`ensureLeaves` → `ws.asm.cache`) se jmény
  * komponent bez tělesa / s plochami mimo tělesa. Slouží síťovým formátům (STL, 3MF), exportu „bez kontroly“ a jménům
- * komponent v hlášce kontroly STEP / BREP sestavy. Stejné v konzoli, CLI i `mncad serve`.
+ * komponent v hlášce kontroly STEP / BREP sestavy. Stejné v konzoli, CLI i `mcad serve`.
  */
 import { flattenLeaves } from "../asm-flatten";
 import { solidsOfLeaves, solidVerdict, type SolidParts, type SolidStats, type SolidVerdict } from "../solid-export";

@@ -10,7 +10,7 @@ import { assertionLevelsY as assertionLevelsO } from "../w25r24y16/turn-y16"; //
 export function turnVerdictV(text: string, state: StateKind | null): TurnVerdictV {
   const requests = requestsIn(text, "turn");
   const truth: Truth | null = state ? { states: new Set([state]), match: new Set(), origin: new Set() } : null;
-  // kolo 15 (r24x): stejné složení jako hák Stop (w25r24v/turn-check-v.ts) – činnost mimo MNCAD blokuje i na HOTOVO
+  // kolo 15 (r24x): stejné složení jako hák Stop (w25r24v/turn-check-v.ts) – činnost mimo MCAD blokuje i na HOTOVO
   const a = assertionLevelsO(text, state === "hotovo");
   const st = structLevels(text, truth);
   const l = { block: [...new Set([...a.block, ...st.block])], suspect: [...new Set([...a.suspect, ...st.suspect])] };

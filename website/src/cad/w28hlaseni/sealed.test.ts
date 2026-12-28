@@ -86,7 +86,7 @@ describe.skipIf(!PHP)("zašifrované hlášení přes skutečný příjem", () =
   });
   it("projekt nese jen zašifrovaný text; server ho přečte beze změny", async () => {
     const dir = fs.mkdtempSync(path.join(tmp, "out-"));
-    fs.writeFileSync(path.join(dir, "mncad-reports.json"), JSON.stringify({ v: 1, seen: {}, failures: [], bypassed: [], runs: 1, queue: [1, 2].map((n) => ({ fp: `f${n}`, request: req(n), tries: 1 })) }));
+    fs.writeFileSync(path.join(dir, "mcad-reports.json"), JSON.stringify({ v: 1, seen: {}, failures: [], bypassed: [], runs: 1, queue: [1, 2].map((n) => ({ fp: `f${n}`, request: req(n), tries: 1 })) }));
     const box = unsentFrom(dir, key)() as SealedBox;
     const d = emptyDoc();
     const p = projectJson(d, 1, box);

@@ -30,10 +30,17 @@ export default {
     cmd: "prstenec 40 5",
     note: "Vnější průměr musí být větší než dvojnásobek průřezu.",
   },
+  "tube.bent": {
+    what: "Vloží trubku nebo plnou tyč s ohyby podle bodů ve 3D.",
+    when: "Výfuk, potrubí, zábradlí, madlo nebo trubkový rám.",
+    steps: ["Zadejte vnější a vnitřní průměr (0 = plná tyč) a Poloměr ohybu.", "Do Body dráhy napište body x y z oddělené středníkem.", "Zvolte Operace a potvrďte OK."],
+    cmd: "trubka ohýbaná 30 26 r 60 body 0 0 0; 0 0 200; 200 0 200",
+    note: "Body jsou průsečíky os rovných kusů; vlastní poloměr za bodem: r 40.",
+  },
   "body.insert": {
     what: "Vloží jiný díl do otevřeného dílu jako další samostatné těleso.",
     when: "Chcete od dílu odečíst jiný díl, sloučit dva díly, nebo mít šroub přímo v dílu bez sestavy.",
-    steps: ["Klikněte na Vložit díl.", "Vyberte otevřený díl, soubor (.mncad, STEP), nebo normálii.", "Pokračujte tlačítkem Umístit k."],
+    steps: ["Klikněte na Vložit díl.", "Vyberte otevřený díl, soubor (.mcad, STEP), nebo normálii.", "Pokračujte tlačítkem Umístit k."],
     cmd: 'vložit "Čep" v 0 0 20',
     note: "Když otevřený zdrojový díl změníte, program nabídne aktualizaci; sám nic nepřepíše.",
   },
@@ -44,7 +51,7 @@ export default {
     note: "Změnu zdrojového dílu převezmete tlačítkem Aktualizovat.",
   },
   "menu:body.insert/body-file": {
-    what: "Vloží díl ze souboru .mncad, STEP, IGES nebo STL jako další těleso.",
+    what: "Vloží díl ze souboru .mcad, STEP, IGES nebo STL jako další těleso.",
     when: "Nakupovaný díl nebo dříve uložený díl má být přímo v tomto dílu.",
     steps: ["Klikněte na Ze souboru… a vyberte soubor.", "Klikněte na Posadit na místo (Umístit k…)."],
     note: "Vloží se vlastní kopie, se souborem už nesouvisí. STL je jen síť, pro umístění je lepší STEP.",

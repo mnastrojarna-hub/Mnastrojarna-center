@@ -44,11 +44,11 @@ const save = (p, key, name) => SHOTS && p.evaluate((k) => { const d = window.__o
     ];
     for (const [name, file, dpr] of sets) {
       const p = await (await b.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: dpr })).newPage();
-      await p.addInitScript(() => localStorage.setItem('mncad.cpu3d', 'off')); // zkouší se obraz WebGL; kreslení ve vláknech má cad-w27-bez-karty
+      await p.addInitScript(() => localStorage.setItem('mcad.cpu3d', 'off')); // zkouší se obraz WebGL; kreslení ve vláknech má cad-w27-bez-karty
       const errs = [];
       p.on('pageerror', (e) => errs.push(e.message));
       let size = { width: 1200, height: 800, dpr };
-      const run = (s) => p.evaluate((x) => window.mncad.run(x).then(String), s);
+      const run = (s) => p.evaluate((x) => window.mcad.run(x).then(String), s);
       const cdp = await p.context().newCDPSession(p);
       const resize = (s) => cdp.send('Emulation.setDeviceMetricsOverride', { width: s.width, height: s.height, deviceScaleFactor: s.dpr, mobile: false });
       /** po změně velikosti se kreslí rovnou – obraz stranou vznikne až překreslením stejné scény */
@@ -90,13 +90,13 @@ const save = (p, key, name) => SHOTS && p.evaluate((k) => { const d = window.__o
 
       await check('rychlé otočení hned po otevření', async () => { // za pohybu se kreslí rovnou, stranou až obraz po zastavení
         await p.locator('input[type=file]').first().setInputFiles(file);
-        await p.waitForFunction(() => window.__mncadRender?.stats().objects > 0, null, { timeout: 120000, polling: 50 });
+        await p.waitForFunction(() => window.__mcadRender?.stats().objects > 0, null, { timeout: 120000, polling: 50 });
         const c = await p.locator('main canvas').first().boundingBox();
         await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
         await p.mouse.down({ button: 'right' });
         for (let i = 1; i <= 14; i++) await p.mouse.move(c.x + c.width / 2 + i * 14, c.y + c.height / 2 + i * 5);
         await p.mouse.up({ button: 'right' });
-        await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 180000, polling: 200 });
+        await p.waitForFunction(() => window.mcad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 180000, polling: 200 });
         await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
       });
       const list = await run('sestava');

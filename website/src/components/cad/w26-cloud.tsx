@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
 import type { BuildResult, CadDoc } from "@/cad/types";
-import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { findSaved, partsOf, saveAsm } from "@/cad/w26cloud/asm";
 import { isServed, keepView, removeSaved, type CloudView } from "@/cad/w26cloud/browser";
 import { cloudLink, type CloudLink, type SaveProgress } from "@/cad/w26cloud/cloud";
@@ -112,7 +112,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (where === "cloud") {
       setCard({ k: "busy", p: null });
       try {
-        rec = await saveAsm(d, (k) => cur.current.resultOf(k), MNCAD_VERSION, { days: cloudState().days, signal: c.signal, onProgress: (p) => setCard({ k: "busy", p }) });
+        rec = await saveAsm(d, (k) => cur.current.resultOf(k), MCAD_VERSION, { days: cloudState().days, signal: c.signal, onProgress: (p) => setCard({ k: "busy", p }) });
         text = tr("Sestava je uložená v cloudu do {0} ({1} MB).", day(rec.exp), mb(rec.bytes));
         // novější podoba téže sestavy nahradí starší
         const old = cloudState().sets.find((x) => x.id === last.current.get(key)?.id && x.id !== rec!.id);
@@ -157,7 +157,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
     let live = true;
     const t = setTimeout(() => {
-      void findSaved(partsOf(doc), MNCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t", null)).then((f) => {
+      void findSaved(partsOf(doc), MCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t", null)).then((f) => {
         if (!live || asked.current.has(docKey)) return;
         asked.current.add(docKey);
         if (!f) setCard((c) => c ?? { k: "ask", asked: true });
@@ -174,7 +174,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!big || !st.auto || !cloudConfig() || scriptOwnsBuild()) return;
     const wait = Math.max(AUTO_IDLE, AUTO_GAP - (Date.now() - (last.current.get(docKey)?.at ?? 0)));
     const t = setTimeout(() => {
-      void findSaved(partsOf(doc), MNCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t.2", null)).then((f) => {
+      void findSaved(partsOf(doc), MCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t.2", null)).then((f) => {
         if (!f && !ctl.current && cur.current.doc === doc) void save("cloud", true);
       });
     }, last.current.has(docKey) ? wait : AUTO_IDLE);
@@ -322,7 +322,7 @@ export function CloudViewBar({ view }: { view: CloudView }) {
       title={tr("Sestava z cloudu – jen k prohlížení.")}
       short={view.miss ? <span> {tr("Chybí dílů: {0}.", view.miss)}</span> : undefined}
       buttons={
-        view.app === MNCAD_VERSION && (
+        view.app === MCAD_VERSION && (
           <button type="button" data-cloud-keep disabled={kept} title={tr("Stejný původní soubor se pak na tomto zařízení otevře rychle z cloudu")} onClick={() => keepView(view)} className="cad-zas-tl">
             {kept ? tr("Zapamatováno ✓") : tr("Zapamatovat zde")}
           </button>

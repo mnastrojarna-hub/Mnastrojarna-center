@@ -15,7 +15,7 @@ import { AlertMark, useAlerts } from "./alerts";
 import { SheetTabs, useSheet } from "./sheet-tabs";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
-const KEY = "mncad.w27.panels";
+const KEY = "mcad.w27.panels";
 type Pos = { x: number; y: number };
 const readAll = (): Record<string, Pos> => {
   try {
@@ -73,10 +73,10 @@ function sheetInset() {
 const topZ = () => typeof document === "undefined" ? 20 : Math.min(29, Math.max(19, ...[...document.querySelectorAll<HTMLElement>(".cad-panel")].map((e) => +e.style.zIndex || 20)) + 1);
 
 /** výzva panelu, aby se sbalil do hlavičky – jiné okno potřebuje jeho místo */
-const COLLAPSE = "mncad-okno-sbalit";
+const COLLAPSE = "mcad-okno-sbalit";
 
 /** okno příkazu se otevřelo, zavřelo nebo přesunulo */
-export const WINDOW_MOVED = "mncad-okno-presun";
+export const WINDOW_MOVED = "mcad-okno-presun";
 
 /** Údaj „popisek – hodnota“. */
 export function WinRow({ k, v, strong, mono = true }: { k: string; v: React.ReactNode; strong?: boolean; mono?: boolean }) {

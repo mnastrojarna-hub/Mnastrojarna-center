@@ -3,7 +3,7 @@
  *
  * Materiál má zdroj, když ho zadání uvádí označením (S235, 1.4301, EN AW-6082, DC01 … – w25a21f/brief-material.ts),
  * druhem (ocel, nerez, hliník, steel, Stahl …) nebo jakýmkoli označením za slovem „materiál / material / Werkstoff /
- * jakost“ (12.9, VDSiCr, Hardox 450 – i taková, která MNCAD nezná). Slovo za „materiál“, které hodnotu odkládá
+ * jakost“ (12.9, VDSiCr, Hardox 450 – i taková, která MCAD nezná). Slovo za „materiál“, které hodnotu odkládá
  * („dle dohody“, „bude upřesněn“, „TBD“, „folgt“), označení není. Čisté funkce.
  */
 import { briefMaterialKind, briefMaterials, sameMaterial } from "../w25a21f/brief-material";
@@ -17,9 +17,9 @@ const NOT_DESIG = /^(?:dle|podle|bude|sdeli|doda|upresni|zatim|neni|neurcen\p{L}
 const STEEL = /(?<![\p{L}])(?:ocel\p{L}*|steel|stahl\p{L}*|baustahl)(?![\p{L}])/u;
 
 export type MaterialSource = {
-  /** označení rozpoznaná MNCADem (MATERIAL_RES) */
+  /** označení rozpoznaná MCADem (MATERIAL_RES) */
   given: string[];
-  /** označení za slovem „materiál“, které MNCAD jinak nezná (12.9, VDSiCr) */
+  /** označení za slovem „materiál“, které MCAD jinak nezná (12.9, VDSiCr) */
   loose: string[];
   /** druh materiálu (id třídy) ze slov zadání */
   kind: string | null;

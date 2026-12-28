@@ -113,7 +113,7 @@ function line(f: Firm): string {
 }
 const requestText = (r: PayRequest, account: string | null) =>
   [
-    `Výzva k platbě za MNCAD, tarif ${r.plan}, měsíců: ${r.months}`,
+    `Výzva k platbě za MCAD, tarif ${r.plan}, měsíců: ${r.months}`,
     `Částka: ${moneyText(r.total)}`,
     ...(account ? [`Číslo účtu: ${accountText(account)}`] : []),
     `Variabilní symbol: ${r.symbol}`,

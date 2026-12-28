@@ -1,5 +1,5 @@
-// Vlna 25, kolo 4, stopa state – A13 v prohlížeči (window.mncad.run bez voleb, jako agent):
-//  (5) `window.mncad.run(text)` bez voleb vrací plný report: J s úplným solid= / export= (ne solid=unchecked / export=none
+// Vlna 25, kolo 4, stopa state – A13 v prohlížeči (window.mcad.run bez voleb, jako agent):
+//  (5) `window.mcad.run(text)` bez voleb vrací plný report: J s úplným solid= / export= (ne solid=unchecked / export=none
 //      u modelu s ověřeným tělesem a STEP)
 //  (1) `předat pdf step odkaz` → stav HOTOVO, „Odkaz: … – ověřen jako příjemce“ a J téhož běhu link=verified (jeden záznam)
 //  (2) QR na listu vede na odkaz předání (meta listu = řádek Odkaz) a stažené PDF je jedno (bez druhé kopie)
@@ -82,15 +82,15 @@ const BASE_MODEL = [
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
 
   // ŽÁDNÉ volby – přesně jak volá agent
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const J = (out) => (out.split('\n').find((l) => l.startsWith('J ')) || '');
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const sheetQr = () => p.evaluate(() => { const d = window.mncad.getDocument(); return (d.drawings || []).map((s) => (s.meta && s.meta.qr && s.meta.qr.url) || null); });
+  const sheetQr = () => p.evaluate(() => { const d = window.mcad.getDocument(); return (d.drawings || []).map((s) => (s.meta && s.meta.qr && s.meta.qr.url) || null); });
 
   // ═══ (5) plný report bez voleb ═══
   await step('api', async () => {
@@ -98,7 +98,7 @@ const BASE_MODEL = [
     fs.writeFileSync(S + 'api.txt', out);
     const j = J(out);
     info(j);
-    ok(/\bsolid=valid\b/.test(j), `(5) window.mncad.run bez voleb: J solid=valid (${j})`);
+    ok(/\bsolid=valid\b/.test(j), `(5) window.mcad.run bez voleb: J solid=valid (${j})`);
     ok(/\bexport=(ok|unchecked)\b/.test(j) && !/\bexport=none\b/.test(j), '(5) J export= hodnotí zapsaný STEP (ne none)');
     ok(/\bcmd=ok\b/.test(j) && /\brev=r·[0-9a-f]{6}\b/.test(j), '(5) J cmd=ok a rev= revize modelu');
   });

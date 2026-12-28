@@ -320,7 +320,7 @@ export type CadDoc = {
   functional?: FunctionalMark[];
   /**
    * pojmenované šablony hlavičky (razítka) s logem použité v dokumentu (vlna 22, bod 22j – cad/title-templates.ts): jdou
-   * s dokumentem do .mncad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)
+   * s dokumentem do .mcad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)
    */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
@@ -440,7 +440,7 @@ export type CopyOrigin = { part: string; sig: string; number?: string; material:
  * při přepočtu vazeb i v pohybové studii. `free` = volná délka L0, `solid` = délka na doraz Ln, `rate` = tuhost c [N/mm]
  * (síla F = c·(L0 − L)). `length`, `offset` (posun začátku pružiny po ose k dosedací ploše A) a `seat` zapíše poslední přepočet.
  * Řídicí × odvozené (vlna 22, bod 7): ŘÍDÍ polohy komponent, dosedací plochy `a`/`b` a `free`/`solid`/`rate`; `length`, `offset` a `seat`
- * jsou jen ODVOZENÁ mezipaměť z ploch – po načtení dokumentu (JSON, .mncad, `--open`, otevřít v aplikaci) se odvodí znovu a rozpor
+ * jsou jen ODVOZENÁ mezipaměť z ploch – po načtení dokumentu (JSON, .mcad, `--open`, otevřít v aplikaci) se odvodí znovu a rozpor
  * s uloženou hodnotou se ohlásí ⚠ `spring.stale` (cad/asm-spring.ts `springDrift`). Zápisem jiné `length` pružinu natáhnout nelze.
  */
 export type SpringDef = {
@@ -486,6 +486,9 @@ export type MeshData = {
   lod?: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
 };
 
+/** těžiště [mm] a tenzor setrvačnosti k němu na jednotku hmotnosti [mm²] (po řádcích) */
+export type UnitInertia = { com: Vec3; I: [number, number, number, number, number, number, number, number, number] };
+
 export type BuildResult = {
   status: FeatureStatus[];
   /** chyby proměnných / vazeb parametrů (z resolveDoc) */
@@ -511,6 +514,8 @@ export type BuildResult = {
     volumeFailed?: boolean;
     /** A5 (w24r4): trojúhelníky referenčních sítí v dílu (zobrazené a měřené bez převodu na těleso) */
     refMesh?: number;
+    /** KT28: rozložení hmoty z jádra – stejné s mezipamětí i bez ní (w28motor/inertia.ts) */
+    inertia?: UnitInertia;
   } | null;
   /** polohy topologických vrcholů tělesa (x,y,z po trojicích) – pro výběr bodů */
   vertices?: Float32Array;
@@ -540,12 +545,12 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
  * na geometrii detailu a hodnota je skutečný rozměr modelu.
  */
 export type DetailDimRef = { label: string; view: string; p1: Vec2; p2: Vec2; /** průměr, jehož druhá površka v detailu není: kótovací čára jen od `p1` k ose (ISO 129-1) */ half?: true };
-export type DrawingAnnotation = { id: string; view: string; /** vlastní kóta: klíče vygenerovaných kót téhož rozměru, které nahradila (po jejím smazání se vrátí) */ covers?: string[]; /** kóta (vlna 27, VM27-06): basic = teoretický rozměr v rámečku, check = kontrolní rozměr v oválu */ role?: "basic" | "check"; /** kóta: pevný počet desetinných míst hodnoty (bez = nejvýš tři, bez koncových nul) */ places?: number; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user" | /** řadu určil program při dokótování (w27vykres/rows-pack.ts) */ "pack"; /** měřítko pohledu, pro které řada platí */ pack?: number; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** doložená výjimka z R10 – proč číselná / nepřednostní tolerance platí (vlna 26, N22-06) */ tolWhy?: string; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mncad, CLI, HTTP, window.mncad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
+export type DrawingAnnotation = { id: string; view: string; /** vlastní kóta: klíče vygenerovaných kót téhož rozměru, které nahradila (po jejím smazání se vrátí) */ covers?: string[]; /** kóta (vlna 27, VM27-06): basic = teoretický rozměr v rámečku, check = kontrolní rozměr v oválu */ role?: "basic" | "check"; /** kóta: pevný počet desetinných míst hodnoty (bez = nejvýš tři, bez koncových nul) */ places?: number; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user" | /** řadu určil program při dokótování (w27vykres/rows-pack.ts) */ "pack"; /** měřítko pohledu, pro které řada platí */ pack?: number; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** doložená výjimka z R10 – proč číselná / nepřednostní tolerance platí (vlna 26, N22-06) */ tolWhy?: string; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mcad, CLI, HTTP, window.mcad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
   | { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical"; offset: number; prefix?: string; suffix?: string; text?: string; /** R13 (vlna 24): strukturovaná tolerance kóty (uložení / úchylky / ± / mezní rozměry) – cad/dim-tol.ts */ tolerance?: DimTol; /** kóta délky hrany – koncové body jsou konce hrany pohledu (dohledávají se v geometrii pohledu) */ edge?: boolean; /** kóta dvou bodů přichycených k vrcholům pohledu – po změně modelu se ověří, že tam vrcholy pořád jsou (cad/drawing-dim-attach.ts) */ geo?: boolean; /** vazba bodů a, b (vlna 24 kolo 4, R15b): "v" = vrchol / střed kružnice, "e" = na hraně / kružnici, "" = volný bod; po změně modelu bod bez své geometrie = osiřelá kóta (cad/drawing-dim-attach.ts) */ snap?: ("v" | "e" | "")[]; /** souřadnicová kóta (ISO 129-1): `a` = počátek (základna), `b` = bod; kreslí se jen vynášecí čára z `b` a hodnota na jejím konci, `jog` = posun textu podél řady [mm listu] (cad/drawing-ordinate.ts); u ostatních délkových kót `jog` = hodnota posunutá podél kótovací čáry za šipku (krátká kóta, ISO 129-1 – VER6-PROLIS-TEXT) */ ord?: boolean; jog?: number }
   /** průměr / poloměr kružnice nebo oblouku pohledu: střed `c` a poloměr `r` v souřadnicích pohledu, odkaz ve směru `ang` [°] o délce `offset` [mm listu] od kružnice */
   | { type: "dim"; kind: "diameter" | "radius"; c: Vec2; r: number; ang: number; offset: number; /** poloměr se zalomenou kótovací čárou – střed leží daleko mimo list (ISO 129-1) */ bend?: true; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
   /** úhel dvou hran pohledu (a–b, a2–b2): oblouk o poloměru `offset` [mm listu] v sektoru, kam míří směr `ang` [°] */
-  | { type: "dim"; kind: "angle"; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; ang: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
+  | { type: "dim"; kind: "angle"; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; ang: number; offset: number; /** posun hodnoty podél oblouku [mm listu] – úzký úhel mezi cizími čarami (KT28-10) */ jog?: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
   | { type: "note"; at: Vec2; leader?: Vec2; text: string; /** vlna 27 (VM27-07): místo textu značka svaru ISO 2553 / stav hrany ISO 13715; `text` = totéž slovy */ weld?: SymbolData; edge?: string }
   | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2; /** vlna 27 (VM27-07): s úběrem / bez úběru materiálu, směr stop, způsob výroby, všechny plochy kolem */ mat?: "remove" | "none"; lay?: "=" | "⊥" | "X" | "M" | "C" | "R" | "P"; proc?: string; around?: boolean; /** −90 = značka na svislé ploše (čte se zprava), vlna 26 */ rot?: -90 }
   | { type: "gdt"; at: Vec2; symbol: GdtSymbol; value: string; datum?: string; leader?: Vec2; /** další řádky rámečku; bez charakteristiky = složený rámeček se společnou značkou (ISO 1101) */ rows?: GdtRow[] }

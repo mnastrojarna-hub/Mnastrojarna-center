@@ -1,5 +1,5 @@
  – stroj teď dovolí víc: zopakujte s --max-mem {0}	 – the machine now allows more: repeat with --max-mem {0}
- – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte	 – stop other computations, run them one at a time (mncad davka) and repeat the run
+ – ukončete jiné výpočty, pouštějte je po jednom (mcad davka) a běh zopakujte	 – stop other computations, run them one at a time (mcad davka) and repeat the run
  – víc paměti stroj teď nedá: rozdělte práci na menší běhy (list po částech, podsestavy zvlášť)	 – the machine cannot give more memory now: split the work into smaller runs (the sheet in parts, subassemblies separately)
  · dotyk podle vazby „{0}“ (vedení, limit se nepoužije)	 · contact given by mate “{0}” (guide, the limit does not apply)
  · omezuje mez: {0}	 · limited by: {0}

@@ -1,7 +1,7 @@
 /**
  * Engine v aplikaci (CAD-HEADLESS-NAVRH.md kap. 2.4, balík B2): React implementace pracovního prostoru (`Workspace`) nad
  * záložkami a historií cad-app.tsx a hostitel (`EngineHost`) s háčky UI. `runAgentText` aplikace =
- * `formatConsole(await runScript(port.ws, text, port.host, { inPlace }))` – stejná smyčka jako CLI a `mncad serve`.
+ * `formatConsole(await runScript(port.ws, text, port.host, { inPlace }))` – stejná smyčka jako CLI a `mcad serve`.
  *
  * Stav aplikace se čte vždy čerstvý přes `get()` (funkce cad-app se mění s každým vykreslením). Záložky se čtou jako
  * snímek s živou historií aktivní záložky (`snapshotTabs` v cad-app) – `vložit`, `výkres model` a seznam dílů vidí aktuální
@@ -338,7 +338,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     settings: (s) => get().settings(s),
     family: (op) => get().family(op),
   };
-  // vstupy příkazů (porovnat "ref.step", otevřít "díl.mncad"): soubory přiložené v konzoli / window.mncad.attach
+  // vstupy příkazů (porovnat "ref.step", otevřít "díl.mcad"): soubory přiložené v konzoli / window.mcad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků
   const pdfjs = async () => {
     const { loadPdfJs, pdfDocOptions } = await import("@/cad/pdfjs");

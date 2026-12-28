@@ -1,6 +1,6 @@
 /**
  * Výkon 3D okna: počet vykreslených snímků, čas JS na snímek a údaje rendereru (draw cally, trojúhelníky, čáry) posledního
- * snímku. Čte je benchmark otáčení velké sestavy (e2e/cad-perf-orbit.e2e.cjs) přes `window.__mncadRender` – bez vlivu na UI.
+ * snímku. Čte je benchmark otáčení velké sestavy (e2e/cad-perf-orbit.e2e.cjs) přes `window.__mcadRender` – bez vlivu na UI.
  */
 export type RenderStats = {
   frames: number;
@@ -41,4 +41,4 @@ export function resetRenderStats() {
   st.lowFrames = 0;
 }
 
-if (typeof window !== "undefined") (window as unknown as { __mncadRender?: unknown }).__mncadRender = { stats: renderStats, reset: resetRenderStats };
+if (typeof window !== "undefined") (window as unknown as { __mcadRender?: unknown }).__mcadRender = { stats: renderStats, reset: resetRenderStats };

@@ -4,7 +4,7 @@
  * „Make the thing like last time but different, see call.“ a „Das Ding bitte so wie beim letzten Mal, aber anders, siehe
  * Telefonat.“ jako doplněk zadání dřív prošly jako HOTOVO (cs obdoba už byla K POTVRZENÍ – pojistka kola 14 brief-cue.ts
  * chce předmět „díra / deska“ a slovo změny). Teď platí obecně:
- *  - DOPLNĚK ZADÁNÍ (`zadání doplnit "…"`) je pokyn ke změně: každá jeho věta bez čísla, ze které MNCAD nepřečte žádnou změnu
+ *  - DOPLNĚK ZADÁNÍ (`zadání doplnit "…"`) je pokyn ke změně: každá jeho věta bez čísla, ze které MCAD nepřečte žádnou změnu
  *    (z → na, „X bude N“, násobek, posun, vypuštění díry, materiál), a která není jen zápor změny („zbytek platí“, „rest
  *    unchanged“), pozdrav nebo poděkování, je otevřený bod K POTVRZENÍ s doslovnou citací (R23);
  *  - v ZADÁNÍ i doplňku je takovým bodem věta bez čísla s odkazem mimo zadání („jako minule“, „like last time“, „wie
@@ -49,7 +49,7 @@ function pieces(t: string): string[] {
 
 export type VagueSentence = { text: string; why: "amend" | "vague" };
 
-/** změna, kterou MNCAD z věty přečte */
+/** změna, kterou MCAD z věty přečte */
 function readsChange(s: string): boolean {
   const n = briefNormalize(s).text;
   return briefChanges(n).length > 0 || setChanges(n).length > 0 || moveChanges(n).length > 0 || holeDrops(n).length > 0 || briefMaterials([s]).length > 0;
@@ -85,8 +85,8 @@ export function vagueVerdict(v: BriefVerdict, briefs: readonly string[], amends:
     if (v.open.some((o) => o.includes(`„${u.text}“`))) continue;
     v.open.push(
       u.why === "vague"
-        ? tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: odkazuje mimo zadání nebo nemá míru (minule, telefonát, „nějak“); MNCAD z ní nepozná, co se má změnit – potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem", u.text)
-        : tr("K POTVRZENÍ (A21): věta doplňku zadání nepřečtena – „{0}“: MNCAD z ní nepozná žádnou změnu; potvrď význam u uživatele (R23), nebo doplněk zapiš s rozměrem", u.text),
+        ? tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: odkazuje mimo zadání nebo nemá míru (minule, telefonát, „nějak“); MCAD z ní nepozná, co se má změnit – potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem", u.text)
+        : tr("K POTVRZENÍ (A21): věta doplňku zadání nepřečtena – „{0}“: MCAD z ní nepozná žádnou změnu; potvrď význam u uživatele (R23), nebo doplněk zapiš s rozměrem", u.text),
     );
     v.pending += 1;
   }

@@ -4,6 +4,8 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { assemblyGLB } from "./w28motor/glb-asm";
+import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
@@ -16,6 +18,7 @@ import { drawingDoc } from "./drawing-doc";
 import { drawingMeta } from "./drawing-meta";
 import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
 import { curveFaces } from "./w27vykres/curve-faces";
+import { textFaces } from "./w28motor/text-faces";
 import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
@@ -23,7 +26,7 @@ import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
 import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
-import { withoutFaces } from "./dim-brep";
+import { featureNames, withoutFaces } from "./dim-brep";
 import { onDrawStep } from "./w27velky/progress";
 import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
@@ -85,6 +88,7 @@ function init() {
       printErr: () => undefined,
       ...(locateFile ? { locateFile } : {}),
     }).then((oc) => {
+      preciseVolume(oc);
       r.setOC(oc as never);
     });
     ready.catch(() => (ready = null));
@@ -130,7 +134,7 @@ let lostBody = false;
 /** právě obsluhované požadavky */
 let active = 0;
 /** operace, které těleso `body` nečtou */
-const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process"]);
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
 /** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
 async function renewKernel(): Promise<void> {
@@ -450,7 +454,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measure": {
-        // příkaz „měřit“ / window.mncad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
+        // příkaz „měřit“ / window.mcad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
         if (m.doc) {
           const res = await buildDoc(m.doc, { onProgress: progressTo(m.id) });
           body?.delete?.();
@@ -526,6 +530,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
+        if (m.format === "glb" && m.doc.kind === "assembly") {
+          const glb = (await assemblyGLB(m.doc)).buffer as ArrayBuffer;
+          reply(post, m, glb, [glb]);
+          break;
+        }
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export
@@ -607,7 +616,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
         const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
         if (free) brep = free;
-        const geom = free && smart ? free : geom0;
+        // KT28-10: písmena nápisu se nekótují – určuje je popis (text, výška, hloubka)
+        const lettered = dd.kind !== "assembly" && m.doc.features.some((f) => f.type === "text" && !f.suppressed);
+        if (lettered) brep = textFaces(brep, m.doc);
+        const geom = smart && (free || lettered) ? brep : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {
@@ -622,7 +634,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
-        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
+        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep, featureNames(m.doc).teeth.flatMap((t) => t.side ?? [])) }; // vlna 25 kolo 6: i průsečnice ploch
         const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
         reply(post, m, brep ? { ...full, brep } : full);
         break;

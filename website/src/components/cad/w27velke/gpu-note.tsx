@@ -1,6 +1,6 @@
 "use client";
 /**
- * Jednorázové vysvětlení (vlna 27, P0): prohlížeč nemá přístup ke grafické kartě, MNCAD přešel na rychlé kreslení procesorem.
+ * Jednorázové vysvětlení (vlna 27, P0): prohlížeč nemá přístup ke grafické kartě, MCAD přešel na rychlé kreslení procesorem.
  * Ukáže se jednou v prohlížeči, jen u velké sestavy na počítači a až nevisí jiná otázka; jeden řádek, návod je na rozkliknutí.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -9,7 +9,7 @@ import { cpuDrawing, onCpuDrawing } from "@/cad/w27cpu/cpu-use";
 import { CadIcon } from "../cad-icons";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
-const KEY = "mncad.gpu-note-v1";
+const KEY = "mcad.gpu-note-v1";
 /** menší sestava běží plynule i bez karty – nemá cenu uživatele vyrušovat */
 export const NOTE_PARTS = 300;
 
@@ -38,8 +38,8 @@ export function GpuNote({ parts, active }: { parts: number; active: boolean }) {
     <div data-gpu-note role="status" className="absolute bottom-3 right-3 z-[34] max-h-[calc(100%-24px)] w-[320px] max-w-[calc(100%-24px)] overflow-y-auto rounded-lg border border-[#d5dbe2] bg-white px-3 py-2 text-[12px] leading-relaxed text-[#26303b]">
       <div className="flex items-start gap-2">
         <details data-gpu-help className="min-w-0 flex-1">
-          <summary className="cursor-pointer font-medium">{tr("MNCAD kreslí bez grafické karty")}</summary>
-          <p className="mt-1 text-[#4a5664]">{tr("Prohlížeč se ke grafické kartě nedostal, proto MNCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.")}</p>
+          <summary className="cursor-pointer font-medium">{tr("MCAD kreslí bez grafické karty")}</summary>
+          <p className="mt-1 text-[#4a5664]">{tr("Prohlížeč se ke grafické kartě nedostal, proto MCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.")}</p>
           <p className="mt-2 font-medium">{tr("Jak kartu zapnout")}</p>
           <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4a5664]">
             <li>{tr("Windows: Správce zařízení → Grafické adaptéry. Není některá karta zakázaná nebo s vykřičníkem? Zakázanou povolte, u vykřičníku přeinstalujte ovladač od výrobce počítače.")}</li>

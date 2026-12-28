@@ -43,12 +43,12 @@
 {0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku	{0} durch Rücklesen geprüft: Seiten {1}/{1} – {2}; Sonderzeichen in Ordnung
 {0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5	{0}: ungelesener Rest „{1}“ – das nächste Skizzenelement mit Semikolon trennen: rechteck 40 20; kreis 8 bei 5 5
 {0}/{1} {2}: hotové z minulé dávky	{0}/{1} {2}: aus dem letzten Stapel fertig
-→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ Fortsetzen ab Zeile {0} möglich: {1}mncad run {2} --continue starten (gleiches --out) – die Zeilen 1–{3} werden nicht erneut ausgeführt
+→ pokračovat jde od řádku {0}: {1}spusťte mcad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ Fortsetzen ab Zeile {0} möglich: {1}mcad run {2} --continue starten (gleiches --out) – die Zeilen 1–{3} werden nicht erneut ausgeführt
 ⚠ nespárované pohledy předlohy: {0} – jejich kóty se s modelem neporovnaly (ne „chybí“); přiřaďte ručně: předloha pohled {1} = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic	⚠ nicht zugeordnete Ansichten der Vorlage: {0} – ihre Maße wurden nicht mit dem Modell verglichen (nicht „fehlt“); von Hand zuordnen: vorlage ansicht {1} = vorne | schnitt XZ [Y=…] | schnitt A-A | detail vorne [2:1] | nichts
 ⚠ NESPÁROVÁNO {0} kót: jejich pohled předlohy nemá protějšek v modelu (pohledy {1}) – přiřaďte ho: předloha pohled N.M = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic, pak předloha kontrolní výkres	⚠ NICHT ZUGEORDNET {0} Maße: ihre Ansicht der Vorlage hat kein Gegenstück im Modell (Ansichten {1}) – zuordnen: vorlage ansicht N.M = vorne | schnitt XZ [Y=…] | schnitt A-A | detail vorne [2:1] | nichts, dann vorlage kontrollzeichnung
 ⚠ Popisek poloměru: {0}	⚠ Radiusbeschriftung: {0}
 ⚠ shoda je pod 50 % – pohled a model si neodpovídají, nebo má pohled jiné měřítko	⚠ Übereinstimmung unter 50 % – Ansicht und Modell passen nicht zusammen, oder die Ansicht hat einen anderen Maßstab
-⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mncad davka), nebo snižte --max-mem na {2}	⚠ nur {0} MB Speicher frei, der Lauf darf {1} MB nutzen – das System kann ihn beenden (Code 137). Berechnungen einzeln starten (mncad stapel) oder --max-mem auf {2} senken
+⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mcad davka), nebo snižte --max-mem na {2}	⚠ nur {0} MB Speicher frei, der Lauf darf {1} MB nutzen – das System kann ihn beenden (Code 137). Berechnungen einzeln starten (mcad stapel) oder --max-mem auf {2} senken
 ✓ diagram pohybu: kanálů {0}, t {1}–{2} s{3}	✓ Bewegungsdiagramm: Kanäle {0}, t {1}–{2} s{3}
 ✓ kontrola kolizí pohybu omezena na skupinu	✓ Kollisionsprüfung der Bewegung auf eine Gruppe beschränkt
 ✓ kontrola kolizí pohybu v celé sestavě	✓ Kollisionsprüfung der Bewegung in der ganzen Baugruppe
@@ -123,7 +123,7 @@ mezi kroky {0} a {1}	zwischen Schritt {0} und {1}
 mezipoloha neřešitelná	Zwischenlage nicht lösbar
 mimo skupinu: {0}	außerhalb der Gruppe: {0}
 minus	minus
-mncad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mncad stapel <skript.txt|ordner>… [--out DIR] [--continue] – Skripte fehlen
+mcad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mcad stapel <skript.txt|ordner>… [--out DIR] [--continue] – Skripte fehlen
 Najít díl	Teil finden
 NEHOTOVO	NICHT FERTIG
 nejednoznačné číslo „{0}“ – čárka v čísle je desetinná ({1}); dvě čísla oddělte mezerou: {2}	mehrdeutige Zahl „{0}“ – ein Komma in der Zahl ist das Dezimalkomma ({1}); zwei Zahlen mit Leerzeichen trennen: {2}
@@ -154,7 +154,7 @@ ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-p
 ozubení – určuje ho tabulka ozubení	Verzahnung – durch die Verzahnungstabelle bestimmt
 pád výpočtu	Absturz der Berechnung
 plus	plus
-po opravě řádku: mncad davka … --continue (hotové položky se přeskočí)	nach Korrektur der Zeile: mncad stapel … --continue (fertige Einträge werden übersprungen)
+po opravě řádku: mcad davka … --continue (hotové položky se přeskočí)	nach Korrektur der Zeile: mcad stapel … --continue (fertige Einträge werden übersprungen)
 počet stran: soubor {0}, rozvržení k tisku {1}	Seitenzahl: Datei {0}, zu druckende Layouts {1}
 Pohled nebo řez modelu	Modellansicht oder Schnitt
 Pohled předlohy	Ansicht der Vorlage

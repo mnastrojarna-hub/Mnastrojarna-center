@@ -1,6 +1,6 @@
 /**
  * Export výkresu do souborů – sdílí ho výkresové prostředí (tlačítka PDF / DWG / DXF / SVG / Kusovník CSV) a API pro agenty
- * `window.mncad.exportDrawing(format, { sheet, dwgVersion, width })` (bez dialogu uložení). Stejný výpočet jako výkresové
+ * `window.mcad.exportDrawing(format, { sheet, dwgVersion, width })` (bez dialogu uložení). Stejný výpočet jako výkresové
  * prostředí: výkres listu z jádra → vložení Chytrých kót, které ještě nejsou na listu → kóty a značky (withAnnotations) →
  * SVG / DXF R12 / PDF (jsPDF) / DWG (acad-ts) / PNG (rastr SVG v prohlížeči).
  */
@@ -179,7 +179,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   if (opts.agent && has && agentSheet(s)) recomputeGate(doc, s, s.name || tr("list {0}", idx + 1), res.views, anns, o);
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
   // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified);
-  // uložený protokol se přepočítá z dokumentu (kolo 4, OPP2-8 – podvržené počty v .mncad / JSON neprojdou)
+  // uložený protokol se přepočítá z dokumentu (kolo 4, OPP2-8 – podvržené počty v .mcad / JSON neprojdou)
   const refAgent = !!opts.agent && agentSheet(has ? s : undefined) && !ctl;
   refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), refAgent, refAgent && refSource(doc) ? await refStateDeep(doc, compute as never, extras) : undefined);
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
@@ -290,7 +290,7 @@ export function generalTolWarnings(doc: CadDoc, sheets: Pick<SheetOut, "meta" | 
 export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, opts: DrawingExportOptions, compute: DrawingCompute, extras?: DrawingExtras): Promise<DrawingExportResult> {
   if (!DRAWING_FORMATS.includes(format)) throw new Error(tr("Neznámý formát výkresu „{0}“ – pdf, dxf, dwg, svg, csv, png.", String(format)));
   if (!doc.features.length && !doc.components?.length) throw new Error(tr("Výkres: model je prázdný – nejdřív vymodelujte díl"));
-  // textová cesta (výkres export, window.mncad.exportDrawing, CLI --formats): list s porušením pravidel textu agenta se
+  // textová cesta (výkres export, window.mcad.exportDrawing, CLI --formats): list s porušením pravidel textu agenta se
   // neexportuje (vlna 23, R4/R5/R7 – soubor s 10 větami nad razítkem ani „list poznámek“ nevznikne); export z GUI jde jinudy
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál v razítku)
   (await import("./drawing-agent")).exportGuard(doc, doc.drawings?.length ? exportSheets(doc, opts.sheet) : []);

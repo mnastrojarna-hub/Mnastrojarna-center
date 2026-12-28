@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 3, stopa f – R8 / K1-1 / E2 / Q-U09 / R13 / K1-kódy v enginu se skutečným jádrem in-process
- * (stejná cesta jako CLI / `mncad serve` / konzole). Korpus neutrálních dílů:
+ * (stejná cesta jako CLI / `mcad serve` / konzole). Korpus neutrálních dílů:
  *  deska s dírami, hřídel s osazením a drážkou, blok se sražením a zaoblením, kapsa, čep se zápichem, skříň z testdata/qa1.
  *  * kontrola úplnosti kót vychází z výsledného tělesa (B-rep): chybějící položka je vypsaná s plochou (F…) a pohledem;
  *  * list agenta s neúplnými kótami = ✗ drawing.dims-incomplete a export (výkres export pdf, --formats) se odmítne;
@@ -21,7 +21,7 @@ import { clearDrawingMemo } from "./sheet-eval";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
-const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mncad");
+const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mcad");
 
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 const checkLine = (r: RunReport) => formatConsole(r).split("\n").filter((l) => l.includes("Kontrola kót:")).pop() ?? "";
@@ -170,7 +170,7 @@ describe("R8 / K1 – kontrola úplnosti kót z výsledného tělesa (engine + j
 
   it("Q-U09: skříň z qa1 (načtený list člověka) – pravdivý výsledek: chybí šířka 80 / R8, ⚠ ne ✗, nic se neodmítá", async () => {
     const data = new Uint8Array(fs.readFileSync(QA1));
-    const r = await runScript(new MemoryWorkspace(), 'otevřít "skrin.mncad"\nvýkres kontrola kót', hostOf({ "skrin.mncad": data }));
+    const r = await runScript(new MemoryWorkspace(), 'otevřít "skrin.mcad"\nvýkres kontrola kót', hostOf({ "skrin.mcad": data }));
     const line = checkLine(r);
     expect(line).toMatch(/chybí/);
     expect(line).not.toMatch(/velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);

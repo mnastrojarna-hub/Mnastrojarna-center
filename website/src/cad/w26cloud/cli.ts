@@ -1,6 +1,6 @@
 /**
- * Cloudová mezipaměť v CLI (vlna 26, C1): jen s přepínačem `--cloud[=dní]` nebo MNCAD_CLOUD. Klíče uložených sestav jsou
- * v `~/.mncad/cloud.json` (jen pro vlastníka). Na nic se neptá.
+ * Cloudová mezipaměť v CLI (vlna 26, C1): jen s přepínačem `--cloud[=dní]` nebo MCAD_CLOUD. Klíče uložených sestav jsou
+ * v `~/.mcad/cloud.json` (jen pro vlastníka). Na nic se neptá.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -14,12 +14,12 @@ import { clampDays, setCloudStore } from "./state";
 
 export type CloudInit = { days: number; /** jiný server (jen tento počítač nebo https) */ url?: string; /** kopie z repozitáře: na skutečný server nikdy */ block?: boolean };
 
-/** `--cloud`, `--cloud=5`, MNCAD_CLOUD=1 / 5; null = vypnuto */
+/** `--cloud`, `--cloud=5`, MCAD_CLOUD=1 / 5; null = vypnuto */
 export function cloudInit(opt: string | true | undefined, env: Record<string, string | undefined>, block: boolean): CloudInit | null {
-  const v = opt ?? env.MNCAD_CLOUD?.trim();
+  const v = opt ?? env.MCAD_CLOUD?.trim();
   if (!v || (typeof v === "string" && /^(0|off|vyp|aus|false|no)$/i.test(v))) return null;
-  const url = env.MNCAD_CLOUD_URL?.trim().replace(/\/+$/, "");
-  // MNCAD_CLOUD=1 je „zapnout“, --cloud=1 jeden den
+  const url = env.MCAD_CLOUD_URL?.trim().replace(/\/+$/, "");
+  // MCAD_CLOUD=1 je „zapnout“, --cloud=1 jeden den
   const days = opt !== undefined ? (opt === true ? CLOUD_DAYS : clampDays(opt)) : Number(v) > 1 ? clampDays(v) : CLOUD_DAYS;
   return { days, ...(url && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:|$))/.test(url) ? { url } : block ? { block: true } : {}) };
 }

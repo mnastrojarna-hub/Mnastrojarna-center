@@ -135,9 +135,9 @@ describe("bod 15: id záznamů, pohled konzole, historie, souhrn pole", () => {
     expect(report().entries.map((e) => e.id)).toEqual(ids);
   });
 
-  it("souhrn = stručný protokol MNCAD/1; filtr úrovně, dokumentu a textu; JSON s id a plným protokolem", () => {
+  it("souhrn = stručný protokol MCAD/1; filtr úrovně, dokumentu a textu; JSON s id a plným protokolem", () => {
     const r = report();
-    expect(summaryText(r).split("\n")[0]).toMatch(/^MNCAD\/1 FAIL /);
+    expect(summaryText(r).split("\n")[0]).toMatch(/^MCAD\/1 FAIL /);
     expect(filterEntries(r, { level: "error" }).map((e) => e.level)).toEqual(["error", "error"]);
     expect(filterEntries(r, { level: "warn" }).every((e) => e.level === "warn")).toBe(true);
     expect(filterEntries(r, { level: "problems" }).length).toBe(filterEntries(r, { level: "error" }).length + filterEntries(r, { level: "warn" }).length);
@@ -147,7 +147,7 @@ describe("bod 15: id záznamů, pohled konzole, historie, souhrn pole", () => {
     expect(reportDocs(r)).toEqual(expect.arrayContaining(["Deska A", "Přidržovač", "Sestava A"]));
     const j = JSON.parse(reportJson(r));
     expect(j.run.id).toBe("r3");
-    expect(j.full).toMatch(/^MNCAD\/1/);
+    expect(j.full).toMatch(/^MCAD\/1/);
     expect(j.entries.every((e: { id?: string }) => typeof e.id === "string")).toBe(true);
   });
 

@@ -3,7 +3,7 @@
  *
  *  1. PROZATÍMNÍ / DOHODOU URČENÝ údaj na výkresu („Šířka drážky dle dohody se zákazníkem“, „Dimensions preliminary“,
  *     „Maße vorläufig“, „as agreed with the customer“, „nach Absprache“) šel do PDF jako HOTOVO. Takový text odkazuje
- *     na údaj, který protokol MNCADu nedokládá (dohoda mimo zadání, rozměr ještě neplatí) – je to otevřený bod jako
+ *     na údaj, který protokol MCADu nedokládá (dohoda mimo zadání, rozměr ještě neplatí) – je to otevřený bod jako
  *     „to be confirmed“: ✗ `handover.agent-text`, předání BLOKOVÁNO (text v dokumentu zůstane, agent ho opraví).
  *  2. VÝROBNÍ poznámka čistoty se stavem hran („Gratfrei, öl- und fettfrei“, „Bez otřepů, odmaštěno“, „Burr-free, free
  *     of oil and grease“) není údaj razítka – stav hran tu jen doprovází požadavek čistoty dílu (pokyn pro výrobu).

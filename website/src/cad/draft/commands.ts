@@ -653,7 +653,7 @@ export async function runCommandLineAsync(model: DraftModel, session: DraftSessi
   return { model: out, result };
 }
 
-/** Skript s asynchronními příkazy (agenti, window.mncad.draft). */
+/** Skript s asynchronními příkazy (agenti, window.mcad.draft). */
 export async function runScriptAsync(model: DraftModel, session: DraftSession, text: string, opts: RunOpts = {}): Promise<{ model: DraftModel; results: DraftCmdResult[] }> {
   let m = model;
   const results: DraftCmdResult[] = [];

@@ -1,6 +1,6 @@
 // Noční oprava 24. 12. (stopa gui) – Q26-15: pomocná rovina / osa / bod vložené z GUI, PC (1440×900) i telefon (390×844).
 //  První hlášení z prohlížeče: Rovina / Osa / Bod se po vložení hned nepostavily (✗ feature.failed) a GUI to nahlásilo jako
-//  chybu MNCADu. Zkouška prochází KAŽDÝ způsob zadání z formuláře skutečným klikáním (pás karet → formulář → výběr v modelu):
+//  chybu MCADu. Zkouška prochází KAŽDÝ způsob zadání z formuláře skutečným klikáním (pás karet → formulář → výběr v modelu):
 //   PRAZDNY   prázdný díl: Rovina, Osa, Bod se postaví hned (bod = počátek); způsob s odkazem bez tělesa = výzva, ne chyba
 //   ROVINA    13 způsobů (ručně, základní, od plochy, 3 body, bod + přímka, bod + normála, pod úhlem, střední, tečná k válci,
 //             kolmá na křivku, dvě hrany, od pomocné roviny, vlastní)
@@ -29,10 +29,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const net = { reports: [], supabase: 0 };
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ acceptDownloads: true, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   await ctx.route(/supabase\.co/, (r) => { net.supabase++; return r.abort(); });
-  await ctx.route('**/__mncad_report', (r) => { try { net.reports.push(JSON.parse(r.request().postData() || '{}').p_report || {}); } catch { net.reports.push({}); } return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
+  await ctx.route('**/__mcad_report', (r) => { try { net.reports.push(JSON.parse(r.request().postData() || '{}').p_report || {}); } catch { net.reports.push({}); } return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
   return ctx;
 }
 async function openCad(ctx) {
@@ -42,7 +42,7 @@ async function openCad(ctx) {
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 300)));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   for (let i = 0; i < 10; i++) {
     const cont = p.getByRole('button', { name: /Pokračovat v práci|Continue working|Weiter arbeiten/ }).first();
     if (!(await cont.isVisible().catch(() => false))) break;
@@ -51,9 +51,9 @@ async function openCad(ctx) {
   }
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
-const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
+const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), t)); await idle(p); return r; };
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const failedReports = () => net.reports.filter((r) => r.code === 'feature.failed').length;
 const step = async (name, p, fn) => {
   if (ONLY && !ONLY.test(name)) return;
@@ -96,7 +96,7 @@ const WANT = {
 async function locate(p, kind, name) {
   const hits = await p.evaluate((kind) => {
     const out = [];
-    for (let i = 0; i < 40; i++) { const h = window.mncadTest.screenOf(null, kind, i); if (h) out.push({ i, x: h.x, y: h.y, p: h.p }); }
+    for (let i = 0; i < 40; i++) { const h = window.mcadTest.screenOf(null, kind, i); if (h) out.push({ i, x: h.x, y: h.y, p: h.p }); }
     return out;
   }, kind);
   return hits.find((h) => WANT[kind][name](h.p)) || null;
@@ -152,7 +152,7 @@ async function pickNow(p, tel, tag, kind, name) {
 }
 const clickOk = async (p) => { await p.locator('aside button', { hasText: /^\s*OK\s*$/ }).last().click(); await idle(p); await p.waitForTimeout(400); await idle(p); };
 const lastFeature = async (p, type) => { const d = await getDoc(p); return [...d.features].reverse().find((f) => f.type === type) || null; };
-const featureLine = async (p, id) => String(await p.evaluate(() => window.mncad.status())).split('\n').find((l) => l.includes(`id ${id}]`)) || '';
+const featureLine = async (p, id) => String(await p.evaluate(() => window.mcad.status())).split('\n').find((l) => l.includes(`id ${id}]`)) || '';
 
 /**
  * Jeden způsob zadání: tlačítko pásu → přepnout způsob → (před výběrem: výzva, žádná chyba, žádné hlášení) → vyplnit →
@@ -223,13 +223,13 @@ async function emptyFlow(p, tel, tag) {
 
 async function partFlow(p, tel, tag) {
   await run(p, 'nový díl "Zkouska"');
-  await p.evaluate((d) => window.mncad.setDocument(d), PART);
+  await p.evaluate((d) => window.mcad.setDocument(d), PART);
   await idle(p);
   // celý díl do okna (klávesa F = Přizpůsobit) – na úzkém displeji by rohy kvádru jinak ležely mimo obrazovku
   await p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   await p.keyboard.press('f');
   await p.waitForTimeout(900);
-  const st = String(await p.evaluate(() => window.mncad.status()));
+  const st = String(await p.evaluate(() => window.mcad.status()));
   ok(/prvků 2 \(2 ✓/.test(st), `${tag} zkušební díl (kvádr + válcový nálitek) postaven`);
   const R = (id, name, kind, fill, expect) => ({ id: `rovina-${id}`, button: 'Rovina', type: 'datum', marker: 'threePoints', name: `rovina „${name}“`, kind, needsPick: !!fill && kind !== 'pointNormal0', fill, expect: expect || kind });
   const pick = (label, kind, name) => pickInto(p, tel, tag, label, kind, name);
@@ -286,7 +286,7 @@ async function partFlow(p, tel, tag) {
       const h = await locate(p, kind, name);
       if (!h) return ok(false, `${tag} předvýběr: entita ${kind}/${name} není vidět`);
       const key = `${{ face: 'F', edge: 'E', vertex: 'V' }[kind]}${h.i + 1}`;
-      await p.evaluate((k) => window.mncad.select([k]), key);
+      await p.evaluate((k) => window.mcad.select([k]), key);
       await p.waitForTimeout(300);
       await ribbon(p, button);
       await p.waitForTimeout(900);
@@ -297,7 +297,7 @@ async function partFlow(p, tel, tag) {
       ok(got === `${expect}:${h.i}` && s.state === 'ok', `${tag} předvýběr ${key} → ${button}: prvek vznikne z výběru (${got}, stav ${s.state})`);
       await clickOk(p);
       ok(/ ✓ /.test(await featureLine(p, f.id)), `${tag} předvýběr ${key} → ${button}: po OK ✓`);
-      await p.evaluate(() => window.mncad.clearSelection());
+      await p.evaluate(() => window.mcad.clearSelection());
     });
   };
   await pre('plocha', 'Rovina', 'datum', 'face', 'top', 'face');
@@ -306,7 +306,7 @@ async function partFlow(p, tel, tag) {
   await pre('vrchol', 'Bod', 'datumPoint', 'vertex', 'a', 'vertex');
 
   await step(`${tag}-souhrn`, p, async () => {
-    const st2 = String(await p.evaluate(() => window.mncad.status()));
+    const st2 = String(await p.evaluate(() => window.mcad.status()));
     const m = /prvků (\d+) \((\d+) ✓, (\d+) ✗\)/.exec(st2);
     ok(!!m && m[3] === '0' && Number(m[1]) >= 30, `${tag} díl po všech způsobech: ${m ? `${m[1]} prvků, ${m[2]} ✓, ${m[3]} ✗` : st2.split('\n')[0]}`);
   });

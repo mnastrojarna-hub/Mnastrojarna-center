@@ -417,8 +417,8 @@ export function TaskStack({ onCancel }: { /** Zrušit u výpočtu jádra */ onCa
 
   // ozdobné animace za výpočtu stojí (globals.css) – kreslila by se kvůli nim celá stránka 60× za sekundu
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-mncad-busy", kernel);
-    return () => document.documentElement.removeAttribute("data-mncad-busy");
+    document.documentElement.toggleAttribute("data-mcad-busy", kernel);
+    return () => document.documentElement.removeAttribute("data-mcad-busy");
   }, [kernel]);
   const tick = live.length > 0 || kernel || ops.list().some((o) => o.lazy && isLive(o.state));
   useEffect(() => {

@@ -37,9 +37,9 @@ async function escAll(p) {
 async function openCad(b, kind, opts = {}) {
   const base = BASE();
   const ctx = await b.newContext({ acceptDownloads: true, ...DEVICES[kind], ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${base}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${base}/__mcad_report`);
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   const p = await ctx.newPage();
   p.setDefaultTimeout(15000);
   p.kind = kind;
@@ -48,20 +48,20 @@ async function openCad(b, kind, opts = {}) {
   p.on('crash', () => p.errs.push('PÁD KARTY PROHLÍŽEČE'));
   p.on('dialog', (d) => d.accept().catch(() => {}));
   await p.goto(base + '/cad', { waitUntil: 'load', timeout: 240000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   const cont = p.getByRole('button', { name: /Pokračovat v práci/ }).first();
   await cont.waitFor({ timeout: 8000 }).catch(() => {});
   if (await cont.isVisible().catch(() => false)) { await cont.click(); await p.locator('[data-start-screen]').first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); }
   return p;
 }
 
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(250); };
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(250); };
 /** textový příkaz – jen příprava výchozího tvaru, ne zkoušený krok */
-const run = async (p, t) => { const r = String(await p.evaluate((x) => window.mncad.run(x), t)); await idle(p); return r; };
-const doc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = async (p, t) => { const r = String(await p.evaluate((x) => window.mcad.run(x), t)); await idle(p); return r; };
+const doc = (p) => p.evaluate(() => window.mcad.getDocument());
 const feats = async (p) => (await doc(p)).features || [];
 const last = async (p) => (await feats(p)).slice(-1)[0];
-const status = (p) => p.evaluate(() => window.mncad.status());
+const status = (p) => p.evaluate(() => window.mcad.status());
 const noErrors = async (p) => /, 0 ✗\)/.test(await status(p));
 /** objem modelu [cm³] ze stavu; NaN = žádné těleso */
 const volume = async (p) => { const m = (await status(p)).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
@@ -99,7 +99,7 @@ const field = async (p, label, v) => { const i = p.getByLabel(label, { exact: tr
 async function sketchView(p) {
   const bx = await p.locator('[data-sketch-canvas]').boundingBox();
   const num = (s) => parseFloat(s.replace(',', '.'));
-  const pts = (await p.evaluate(() => window.mncad.hints())).map((h) => { const m = /\[(-?[\d,.]+); (-?[\d,.]+)\]$/.exec(h.title); return m ? { mm: [num(m[1]), num(m[2])], px: [bx.x + h.x, bx.y + h.y] } : null; }).filter(Boolean);
+  const pts = (await p.evaluate(() => window.mcad.hints())).map((h) => { const m = /\[(-?[\d,.]+); (-?[\d,.]+)\]$/.exec(h.title); return m ? { mm: [num(m[1]), num(m[2])], px: [bx.x + h.x, bx.y + h.y] } : null; }).filter(Boolean);
   let best = null;
   for (const a of pts) for (const c of pts) { const d = Math.hypot(c.px[0] - a.px[0], c.px[1] - a.px[1]); if (!best || d > best.d) best = { a, c, d }; }
   if (!best || best.d < 20) throw new Error('ve skice nejsou dva body pro určení měřítka');
@@ -114,14 +114,14 @@ const peek = async (p, on) => { if (p.kind !== 'tel') return; const b = p.locato
 /** klik na plochu / hranu modelu: popisky (Ctrl+Shift+L) ukážou, kde je; klikne se na to místo v okně modelu, které nic nezakrývá */
 async function pick(p, kind, test) {
   await peek(p, true);
-  await p.evaluate(() => window.mncad.hints(true));
+  await p.evaluate(() => window.mcad.hints(true));
   // popisky se počítají po dávkách mezi snímky, na pomalém stroji i sekundy; poloha je na displeji (hints() ji dává vůči oknu modelu)
   let all = [];
   for (let i = 0; i < 12 && !all.length; i++) {
     await p.waitForTimeout(i ? 500 : 700);
-    all = (await p.evaluate(() => { const e = new Map([...document.querySelectorAll('[data-hint]')].map((x) => [x.dataset.hint, x.getBoundingClientRect()])); return window.mncad.hints().filter((h) => e.has(h.id)).map((h) => { const r = e.get(h.id); return { ...h, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); })).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
+    all = (await p.evaluate(() => { const e = new Map([...document.querySelectorAll('[data-hint]')].map((x) => [x.dataset.hint, x.getBoundingClientRect()])); return window.mcad.hints().filter((h) => e.has(h.id)).map((h) => { const r = e.get(h.id); return { ...h, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); })).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
   }
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   await p.waitForTimeout(250);
   let h = null;
   for (const x of all) if (!h && (await p.evaluate(([a, b]) => document.elementFromPoint(a, b)?.tagName === 'CANVAS', [x.x, x.y]))) h = x;
@@ -144,7 +144,7 @@ async function download(p, act, timeout = 120000) {
   return { name: d.suggestedFilename(), bytes: fs.readFileSync(await d.path()) };
 }
 
-// ── objem trojúhelníkových formátů (nezávislé čtení souboru, ne zpět přes MNCAD) ──
+// ── objem trojúhelníkových formátů (nezávislé čtení souboru, ne zpět přes MCAD) ──
 const vol6 = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
 const meshOf = (pts, tri) => { let v = 0; const lo = [1e9, 1e9, 1e9]; const hi = [-1e9, -1e9, -1e9]; for (const [a, b, c] of tri) { v += vol6(pts[a], pts[b], pts[c]); for (const i of [a, b, c]) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pts[i][k]); hi[k] = Math.max(hi[k], pts[i][k]); } } return { volume: Math.abs(v) / 6, size: hi.map((x, k) => x - lo[k]), triangles: tri.length }; };
 const soup = (tris) => meshOf(tris.flat(), tris.map((_, i) => [3 * i, 3 * i + 1, 3 * i + 2]));

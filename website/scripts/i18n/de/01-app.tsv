@@ -30,7 +30,7 @@ Vymazat	Löschen
 Vypíše rozměry, objem a seznam prvků se stavem	Gibt Abmessungen, Volumen und die Feature-Liste mit Status aus
 Zatím nic. Po „Provést“ se tu objeví řádek ✓ / ✗ pro každý příkaz a textový stav dokumentu (rozměry, objem, prvky) – zpětná vazba pro agenta bez obrázku.	Noch nichts. Nach „Ausführen“ erscheint hier für jeden Befehl eine Zeile ✓ / ✗ und der textliche Dokumentstatus (Abmessungen, Volumen, Features) – Rückmeldung für einen Agenten ohne Bild.
 Zavřít	Schließen
-Zkopíruje otevřený dokument jako JSON (.mncad)	Kopiert das geöffnete Dokument als JSON (.mncad)
+Zkopíruje otevřený dokument jako JSON (.mcad)	Kopiert das geöffnete Dokument als JSON (.mcad)
 # asm-panel
 (střed)	(Mitte)
 Barva	Farbe
@@ -100,7 +100,7 @@ ks ·	Stk. ·
 Šířka rozpěrek	Breite der Zwischenleisten
 # cad-app
  (úroveň {0})	 (Ebene {0})
-.mncad díl nebo STEP/IGES/STL… jako komponenta	.mncad-Teil oder STEP/IGES/STL… als Komponente
+.mcad díl nebo STEP/IGES/STL… jako komponenta	.mcad-Teil oder STEP/IGES/STL… als Komponente
 103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“.	103 Familien: Schrauben, Lager, Zahnräder, Profile, Formnormalien… Einfach „M8x30“ eingeben.
 24 kapitol, postupy krok za krokem, FAQ – otevře se v nové záložce	24 Kapitel, Schritt-für-Schritt-Anleitungen, FAQ – öffnet sich in einem neuen Tab
 2D profil na rovině nebo ploše	2D-Profil auf einer Ebene oder Fläche
@@ -207,7 +207,7 @@ Nejtenčí stěna ≈ {0} mm · průměr {1} mm · pod limitem {2} % vzorků	Dü
 Není co smazat – vyberte prvek v historii, plochu nebo komponentu a stiskněte Delete.	Nichts zu löschen – wählen Sie ein Feature in der Historie, eine Fläche oder eine Komponente und drücken Sie Entf.
 Není těleso k přesunutí.	Es gibt keinen Körper zum Verschieben.
 Neprůhledné	Undurchsichtig
-Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mncad.	Unbekanntes Format „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mncad.
+Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mcad.	Unbekanntes Format „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mcad.
 Normálie	Normteile
 Nová prázdná sestava	Neue leere Baugruppe
 Nová sestava	Neue Baugruppe
@@ -237,7 +237,7 @@ OpenCascade BREP (.brep)	OpenCascade BREP (.brep)
 Otevřen sdílený dokument „{0}“{1}.	Geteiltes Dokument „{0}“ geöffnet{1}.
 Otevřeno: {0}	Geöffnet: {0}
 Otevřené dokumenty	Geöffnete Dokumente
-Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem.	Öffnen Sie ein Teil oder eine Baugruppe (.mncad, STEP…) – es entsteht sofort eine Zeichnung mit Ansichten und Schriftfeld.
+Otevřete díl nebo sestavu (.mcad, STEP…) a rovnou vznikne výkres s pohledy a razítkem.	Öffnen Sie ein Teil oder eine Baugruppe (.mcad, STEP…) – es entsteht sofort eine Zeichnung mit Ansichten und Schriftfeld.
 Otevřít	Öffnen
 Otevřít / Import	Öffnen / Import
 Otevřít / importovat	Öffnen / importieren
@@ -321,9 +321,9 @@ Rám formy	Formaufbau
 Rám formy {0}×{1}	Formaufbau {0}×{1}
 Rám vstřikovací formy	Spritzgieß-Formaufbau
 Rám vstřikovací formy…	Spritzgieß-Formaufbau…
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · bei nativen Formaten (Parasolid, SolidWorks…) beraten wir zur Konvertierung
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mcad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mcad
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad · bei nativen Formaten (Parasolid, SolidWorks…) beraten wir zur Konvertierung
 STL (.stl)	STL (.stl)
 Sdílený dokument	Geteiltes Dokument
 Sdílený dokument je chráněný heslem	Das geteilte Dokument ist passwortgeschützt
@@ -353,7 +353,7 @@ SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá	SolidWorks – Mitt
 Soubor	Datei
 Soubor není platný projekt Mnástrojárna CAD.	Die Datei ist kein gültiges Mnástrojárna-CAD-Projekt.
 Soubor se nepodařilo načíst.	Die Datei konnte nicht geladen werden.
-Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mncad.	Die Datei ist nicht mehr im Browserspeicher – öffnen Sie sie aus der .mncad-Datei.
+Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mcad.	Die Datei ist nicht mehr im Browserspeicher – öffnen Sie sie aus der .mcad-Datei.
 Souosost potřebuje válcovou nebo kuželovou plochu (díra, čep, šroub).	Koaxial braucht eine Zylinder- oder Kegelfläche (Bohrung, Stift, Schraube).
 Souř. systém	Koord.-System
 Souřadnice {0}	Koordinaten {0}
@@ -390,11 +390,11 @@ Ukotvit	Fixieren
 Ukázkové díly	Beispielteile
 Ukázky	Beispiele
 Uloženo: {0}	Gespeichert: {0}
-Uložit díl (.mncad)	Teil speichern (.mncad)
+Uložit díl (.mcad)	Teil speichern (.mcad)
 Uložit jako…	Speichern unter…
 Uložit kopii…	Kopie speichern…
 Uložit projekt	Projekt speichern
-Uložit projekt (.mncad)	Projekt speichern (.mncad)
+Uložit projekt (.mcad)	Projekt speichern (.mcad)
 Uložit projekt (Ctrl+S)	Projekt speichern (Strg+S)
 Upravit díl	Teil bearbeiten
 Upravit díl (v kontextu)	Teil bearbeiten (im Kontext)
@@ -474,7 +474,7 @@ kompletní příručka k tisku a offline čtení	vollständiges Handbuch zum Dru
 kompletní rám vstřikovací formy	kompletter Spritzgieß-Formaufbau
 komponent ·	Komponenten ·
 kontrola průniků komponent	Prüfung der Durchdringungen von Komponenten
-kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad	box 100 60 20 · hole 8.5 through at 20 30 · fillet 2 edges vertical · Dokument-JSON · window.mncad
+kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mcad	box 100 60 20 · hole 8.5 through at 20 30 · fillet 2 edges vertical · Dokument-JSON · window.mcad
 mm ·	mm ·
 napište název příkazu („díra“, „výkres“, „zaoblit“…)	Befehlsnamen eingeben („Bohrung“, „Zeichnung“, „Verrunden“…)
 nejdřív vyberte 1 rovinnou plochu	wählen Sie zuerst 1 ebene Fläche

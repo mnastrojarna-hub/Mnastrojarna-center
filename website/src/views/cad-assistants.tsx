@@ -17,7 +17,7 @@ export function cadAssistantsMeta(locale: Locale): Metadata {
   return pageMeta({ locale, page: "cadAssistants", title, description });
 }
 
-const MCP_JSON = '{ "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }';
+const MCP_JSON = '{ "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }';
 
 export function CadAssistantsView({ locale }: { locale: Locale }) {
   const t = CAD_ASSISTANTS[locale];
@@ -81,7 +81,7 @@ export function CadAssistantsView({ locale }: { locale: Locale }) {
                         {s.cmd && <CopyCommand text={s.cmd} t={t} />}
                         {s.download && (
                           <a href={s.download} download className="btn-ghost mt-3 flex w-fit items-center gap-2">
-                            <Icon name="download" className="h-5 w-5 shrink-0" /> mncad.mcpb
+                            <Icon name="download" className="h-5 w-5 shrink-0" /> mcad.mcpb
                           </a>
                         )}
                       </li>
@@ -128,7 +128,7 @@ export function CadAssistantsView({ locale }: { locale: Locale }) {
           </ul>
           <h2 className="mt-14 font-display text-2xl font-bold">{t.linksTitle}</h2>
           <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
-            {[...t.links, { icon: "web", label: locale === "cs" ? "Návod a dokumentace MNCADu" : locale === "en" ? "MNCAD documentation" : "MNCAD-Dokumentation", href: cadDocsHref(locale) }].map((l) => (
+            {[...t.links, { icon: "web", label: locale === "cs" ? "Návod a dokumentace MCADu" : locale === "en" ? "MCAD documentation" : "MCAD-Dokumentation", href: cadDocsHref(locale) }].map((l) => (
               <li key={l.href}>
                 <a href={l.href} className="flex min-h-[56px] items-center gap-3 font-medium underline decoration-ink-700/35 underline-offset-4 hover:text-brand-600">
                   <IconB name={l.icon} className="h-9 w-9 shrink-0" /> {l.label}

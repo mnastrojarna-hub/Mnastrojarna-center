@@ -23,11 +23,11 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   await start(p);
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.run('2d nový W24R2'));
+  await p.evaluate(() => window.mcad.run('2d nový W24R2'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(800);
-  const draft = (t) => p.evaluate((t) => window.mncad.draft(t), t);
-  const doc = async () => (await p.evaluate(() => window.mncad.getDocument())).draft;
+  const draft = (t) => p.evaluate((t) => window.mcad.draft(t), t);
+  const doc = async () => (await p.evaluate(() => window.mcad.getDocument())).draft;
   const input = p.getByLabel('Příkazový řádek');
   const cmd = async (t, wait = 300) => { await input.click(); await input.fill(t); await input.press('Enter'); await p.waitForTimeout(wait); };
   const prompt = async () => (await p.textContent('[data-draft-prompt]').catch(() => '')) || '';
@@ -118,7 +118,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await cmd('text 0,30 2.5 0');
   await cmd('RADEK1');
   ok(/text/i.test(await prompt()), `B90: TEXT dál čeká na další řádek („${await prompt()}“)`);
-  // uložení / export / každé volání window.mncad nejdřív zapíše rozepsané změny – tady getDocument
+  // uložení / export / každé volání window.mcad nejdřív zapíše rozepsané změny – tady getDocument
   d = await doc();
   ok(d.entities.length === n0 + 1 && d.entities.some((e) => e.type === 'text' && e.s === 'RADEK1'), `B90: dokument po bariéře obsahuje rozepsaný text (${d.entities.length} vs ${n0 + 1})`);
   ok(!/text/i.test(await prompt()), `B90: příkaz TEXT ukončen („${await prompt()}“)`);
@@ -138,14 +138,14 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.waitForTimeout(500);
   const r = async () => (await doc()).blocks.find((x) => x.name === 'QA_MOUNT')?.entities.find((e) => e.type === 'circle')?.r;
   ok((await r()) === 3, 'B82: po Zahodit R3');
-  await p.evaluate(() => window.mncad.undo(1));
+  await p.evaluate(() => window.mcad.undo(1));
   await p.waitForTimeout(500);
   const ru = await r();
   ok(ru !== 4, `B82: Zpět po Zahodit nevrátí odmítnuté R4 – relace bloku je jedna zahozená transakce, Zpět vrátí krok před ní (${ru})`);
-  await p.evaluate(() => window.mncad.undo(1));
+  await p.evaluate(() => window.mcad.undo(1));
   await p.waitForTimeout(500);
   ok((await r()) !== 4, `B82: ani další Zpět nevrátí R4 (${await r()})`);
-  await p.evaluate(() => window.mncad.redo(2));
+  await p.evaluate(() => window.mcad.redo(2));
   await p.waitForTimeout(500);
   ok((await r()) === 3, `B82: Znovu → R3 (${await r()})`);
   await p.screenshot({ path: S + 'b82.png' });

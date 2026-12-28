@@ -69,7 +69,7 @@ describe("nástroje", () => {
         expect(r.structuredContent.verified).toBe(false);
         const c = await checkScript(r.structuredContent.template, lang);
         expect(c.entries.filter((e) => e.level !== "note"), `${kind} ${lang}\n${r.structuredContent.template}`).toEqual([]);
-        expect(r.content[0].text).toMatch(/\nJ job=none verified=0 .*\nP .*\nMNCAD-RULES \S+ · https:/);
+        expect(r.content[0].text).toMatch(/\nJ job=none verified=0 .*\nP .*\nMCAD-RULES \S+ · https:/);
       }
     expect(template("model", 'a"b\nc', "cs")).toContain('"a b c"');
   });
@@ -174,7 +174,7 @@ describe("protokol", () => {
     expect(d.ttlMs).toBeGreaterThan(0);
     const l = (await modern("tools/list")).body.result;
     expect(l.tools).toHaveLength(REMOTE_TOOLS.length);
-    expect(l._meta["io.modelcontextprotocol/serverInfo"].name).toBe("mncad-remote");
+    expect(l._meta["io.modelcontextprotocol/serverInfo"].name).toBe("mcad-remote");
     const c = await modern("tools/call", { name: "hledat", arguments: { query: "díra" } });
     expect(c.body.result.structuredContent.ok).toBe(true);
     expect((await modern("tools/call", { name: "hledat", arguments: { query: "díra" } }, { "mcp-name": "=?base64?aGxlZGF0?=" })).status).toBe(200);

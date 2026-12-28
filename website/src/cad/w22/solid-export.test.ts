@@ -85,7 +85,7 @@ describe("exportCheck – „věrná kopie“ jen s objemovým tělesem", () => 
 describe("solidVerdict / složení", () => {
   it("formáty: STEP, BREP, STL, 3MF jsou objemové; OBJ, glTF, VRML ne", () => {
     expect(["step", "brep", "stl", "3mf"].every(isVolumeFormat)).toBe(true);
-    expect(["obj", "glb", "wrl", "mncad", "pdf"].some(isVolumeFormat)).toBe(false);
+    expect(["obj", "glb", "wrl", "mcad", "pdf"].some(isVolumeFormat)).toBe(false);
   });
   it("model bez tělesa → ✗, s plochami mimo tělesa → ⚠, jen tělesa → null", () => {
     expect(solidVerdict({ solids: 0, free: 6 }, "STL", "model")).toMatchObject({ level: "error", code: "out.no-solid" });

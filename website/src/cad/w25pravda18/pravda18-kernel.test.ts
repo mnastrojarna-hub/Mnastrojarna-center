@@ -42,7 +42,7 @@ describe("kolo 18 (pravda): hodnota bez zdroje = K POTVRZENÍ", async () => {
     const r = await runScript(ws, [`zakázka začít model "${name}"`, ...lines].join("\n"), h);
     const t = formatConsole(r);
     const d = handoverDataOf(r);
-    const msg = d ? handoverMessage(d, r.files, { file: "mncad-out/predani.txt" }) : "";
+    const msg = d ? handoverMessage(d, r.files, { file: "mcad-out/predani.txt" }) : "";
     const files = (h.files as ReturnType<typeof memoryFileSink>).files;
     const file = (ext: string) => [...files.entries()].filter(([n]) => n.toLowerCase().endsWith(ext)).map(([, f]) => new TextDecoder("latin1").decode(f.data)).pop() ?? "";
     return { t, msg, p: last(t), state: stateOf(t), file };
@@ -76,7 +76,7 @@ describe("kolo 18 (pravda): hodnota bez zdroje = K POTVRZENÍ", async () => {
     expect(x.msg).toMatch(/K POTVRZENÍ/);
   }, 300_000);
 
-  // Vlna 26 (Q26-02): úchylku uložení už MNCAD sám přes vlastní vynášecí čáru neklade (drawing.ts placeDevs) – tenhle list
+  // Vlna 26 (Q26-02): úchylku uložení už MCAD sám přes vlastní vynášecí čáru neklade (drawing.ts placeDevs) – tenhle list
   // dřív dával „text kóty × vlastní vynášecí čára 1, značka × kóta 2“; detektor „text-ext“ dál hlídá pravda18-unit.test.ts
   // (ručně postavená geometrie). Značka Ra přes čáru kóty se hlásí dál – nikdy „Překryvy na listu: 0“.
   it("NS18-03: značka Ra × kóta → překryv listu, ne 0; úchylka h6 už neleží přes vlastní vynášecí čáru", async () => {

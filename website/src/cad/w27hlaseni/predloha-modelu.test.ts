@@ -39,7 +39,7 @@ describe("překreslení podle vlastního modelu", () => {
     for (const lang of ["cs", "en", "de"] as const) {
       setLang(lang);
       const at = `${tr("List „{0}“", "List: 1")}: `;
-      expect(isConfirmOpen(at + tr("{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo=\"…\" kreslil=\"…\" materiál=\"…\"", "", "x")), lang).toBe(true);
+      expect(isConfirmOpen(at + tr("{0}K POTVRZENÍ (návrh MCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo=\"…\" kreslil=\"…\" materiál=\"…\"", "", "x")), lang).toBe(true);
       expect(isConfirmOpen(`${at}x`), lang).toBe(false);
     }
     setLang("cs");

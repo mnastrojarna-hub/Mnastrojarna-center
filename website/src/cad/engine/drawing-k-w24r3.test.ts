@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 3, stopa k – výkres jako strojařský (R16, R17, K5) v enginu se skutečným jádrem in-process (stejná cesta
- * jako CLI / `mncad serve` / konzole). Neutrální díly: deska s oříznutým obloukem R250, čep s drážkou R4 z rotace (anuloid),
+ * jako CLI / `mcad serve` / konzole). Neutrální díly: deska s oříznutým obloukem R250, čep s drážkou R4 z rotace (anuloid),
  * deska s nesouměrným oříznutým obloukem R75.
  */
 import fs from "node:fs";

@@ -11,12 +11,12 @@ const it4 = (i: number, path: string, name: string, type: ProjectItem["type"], k
 const items = [it4(0, "0", "Stroj", "assembly"), it4(1, "0/1", "Rám", "assembly"), it4(2, "0/1/2", "Deska", "part"), it4(3, "0/1/2/v", "List 1", "drawing"), it4(4, "0/4", "Čep", "part")];
 
 describe("export celý projekt – zápis", () => {
-  it("česky, anglicky, německy; `export projekt` zůstává uložením .mncad", () => {
+  it("česky, anglicky, německy; `export projekt` zůstává uložením .mcad", () => {
     expect(line("export celý projekt")).toEqual({ kind: "project", act: "export" });
     expect(line("export celý projekt seznam")).toEqual({ kind: "project", act: "list" });
     expect(line('export whole project only drawings "Rám" #2-#4 formats pdf,dxf as zakázka')).toEqual({ kind: "project", act: "export", pick: { types: ["drawing", "draft"], names: ["Rám"], ranges: [[2, 4]] }, formats: ["pdf", "dxf"], name: "zakázka" });
     expect(line('exportieren ganzes projekt nur teile formate step "Paket A"')).toEqual({ kind: "project", act: "export", pick: { types: ["part"], names: [], ranges: [] }, formats: ["step"], name: "Paket A" });
-    expect(line("export projekt")).toMatchObject({ kind: "export", format: "mncad" });
+    expect(line("export projekt")).toMatchObject({ kind: "export", format: "mcad" });
   });
   it("chybný zápis řekne správný", () => {
     expect(() => line("export celý projekt formáty doc")).toThrow(/doc/);

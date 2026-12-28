@@ -37,12 +37,12 @@ async function openCad(ctx, url) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !!window.mncadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !!window.mcadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();
   return { p, errs };
 }
-const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument().features.find((f) => f.id === 'b1')?.size ?? null; } catch { return null; } });
+const sizeIn = (p) => p.evaluate(() => { try { return window.mcad.getDocument().features.find((f) => f.id === 'b1')?.size ?? null; } catch { return null; } });
 
 (async () => {
   const b = await chromium.launch({ args: GL });
@@ -50,8 +50,8 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');
   await A.evaluate(() => localStorage.setItem('mn-cad-live-name', 'Jana'));
-  await A.evaluate((d) => window.mncad.run(JSON.stringify(d)), docOf([40, 20, 10]));
-  await A.waitForFunction(() => window.mncad.getDocument().features.length === 1, null, { timeout: 60000 });
+  await A.evaluate((d) => window.mcad.run(JSON.stringify(d)), docOf([40, 20, 10]));
+  await A.waitForFunction(() => window.mcad.getDocument().features.length === 1, null, { timeout: 60000 });
   await A.waitForTimeout(800);
   await A.locator('[data-share-cta]').first().click();
   await A.locator('[data-share-live]').waitFor({ timeout: 30000 });
@@ -61,7 +61,7 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await A.locator('[data-share-live]').click();
   await A.locator('[data-live-invite="view"] [data-live-url]').waitFor({ timeout: 30000 });
   const tStart = Date.now() - t0;
-  ok(await A.evaluate(() => window.mncadLive.status() === 'live' && window.mncadLive.role() === 'owner'), `A: živá relace založena, A je zakladatel (${tStart} ms vč. dvou pozvánek)`);
+  ok(await A.evaluate(() => window.mcadLive.status() === 'live' && window.mcadLive.role() === 'owner'), `A: živá relace založena, A je zakladatel (${tStart} ms vč. dvou pozvánek)`);
   const editUrl = await A.locator('[data-live-invite="edit"] [data-live-url]').inputValue();
   const viewUrl = await A.locator('[data-live-invite="view"] [data-live-url]').inputValue();
   const reL = new RegExp('^' + BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/l#[1-9A-HJ-NP-Za-km-z]{10}$');
@@ -108,10 +108,10 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await B.screenshot({ path: S + 'b-join.png' });
   const tj = Date.now();
   await B.locator('[data-live-join] input').first().press('Enter');
-  await B.waitForFunction(() => window.mncadLive?.status() === 'live', null, { timeout: 60000 });
-  await B.waitForFunction(() => { try { return window.mncad.getDocument().features[0]?.size?.[0] === 40; } catch { return false; } }, null, { timeout: 60000 });
+  await B.waitForFunction(() => window.mcadLive?.status() === 'live', null, { timeout: 60000 });
+  await B.waitForFunction(() => { try { return window.mcad.getDocument().features[0]?.size?.[0] === 40; } catch { return false; } }, null, { timeout: 60000 });
   const tJoin = Date.now() - tj;
-  ok((await B.evaluate(() => window.mncadLive.role())) === 'view', `B: připojen jen k nahlížení a vidí model zakladatele (${tJoin} ms od klepnutí Připojit vč. PBKDF2 a stavby modelu)`);
+  ok((await B.evaluate(() => window.mcadLive.role())) === 'view', `B: připojen jen k nahlížení a vidí model zakladatele (${tJoin} ms od klepnutí Připojit vč. PBKDF2 a stavby modelu)`);
   ok(await B.locator('[data-live-panel="mobile"]').isVisible(), 'B (telefon na výšku): panel je spodní lišta');
   ok(!(await B.getByText('Pokračovat v práci').isVisible().catch(() => false)), 'B: úvodní obrazovka nezakrývá model kolegy');
   await B.setViewportSize({ width: 915, height: 412 });
@@ -120,13 +120,13 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await B.screenshot({ path: S + 'b-landscape.png' });
   await B.setViewportSize({ width: 412, height: 839 });
   await B.waitForTimeout(300);
-  await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Petr' && p.role === 'view'), null, { timeout: 20000 });
-  const peersA = await A.evaluate(() => window.mncadLive.peers());
+  await A.waitForFunction(() => window.mcadLive.peers().some((p) => p.name === 'Petr' && p.role === 'view'), null, { timeout: 20000 });
+  const peersA = await A.evaluate(() => window.mcadLive.peers());
   ok(peersA.length === 2 && peersA.some((p) => p.name === 'Jana' && p.me) && new Set(peersA.map((p) => p.color)).size === 2, `přítomnost: A vidí Janu (já) a Petra, různé barvy (${peersA.map((p) => `${p.name}:${p.color}`).join(', ')})`);
   await B.screenshot({ path: S + 'b-live.png' });
 
   // ── změny A → B: zpoždění od potvrzení změny u A (zápis do dokumentu → relace) po dokument u B; stejné hodiny stroje ──
-  const idleA = () => A.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const idleA = () => A.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
   const lat = [];
   const latCmd = [];
   const latNet = [];
@@ -134,12 +134,12 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
     const w = 50 + i;
     await idleA();
     await B.evaluate(() => { window.__seen = 0; });
-    const watch = B.waitForFunction((w) => { let s = null; try { s = window.mncad.getDocument().features[0]?.size?.[0]; } catch { /* */ } if (s === w) { window.__seen = window.__seen || Date.now(); return true; } return false; }, w, { timeout: 20000, polling: 4 });
-    const at = await A.evaluate((w) => { const t = Date.now(); void window.mncad.run(`upravit "Kvádr 1" size.0=${w}`); return t; }, w);
+    const watch = B.waitForFunction((w) => { let s = null; try { s = window.mcad.getDocument().features[0]?.size?.[0]; } catch { /* */ } if (s === w) { window.__seen = window.__seen || Date.now(); return true; } return false; }, w, { timeout: 20000, polling: 4 });
+    const at = await A.evaluate((w) => { const t = Date.now(); void window.mcad.run(`upravit "Kvádr 1" size.0=${w}`); return t; }, w);
     await watch;
     const seen = await B.evaluate(() => window.__seen);
-    const stA = await A.evaluate(() => window.mncadLive.stats());
-    const stB = await B.evaluate(() => window.mncadLive.stats());
+    const stA = await A.evaluate(() => window.mcadLive.stats());
+    const stB = await B.evaluate(() => window.mcadLive.stats());
     lat.push(seen - stA.lastOpLocalAt);
     latCmd.push(seen - at);
     latNet.push(stB.lastApplyAt - stA.lastOpSentAt);
@@ -151,7 +151,7 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   console.log(`# A→B od spuštění příkazu u A (vč. čekání příkazu na dokončení předchozího výpočtu u A): medián ${q(latCmd, 0.5)} ms (${latCmd.join(', ')})`);
 
   // nahlížející nic nezapíše
-  await B.evaluate(() => window.mncad.run('upravit "Kvádr 1" size.2=99'));
+  await B.evaluate(() => window.mcad.run('upravit "Kvádr 1" size.2=99'));
   await sleep(1500);
   ok((await sizeIn(A))[2] === 10, 'L9: úprava u nahlížejícího se k ostatním nedostane (A beze změny)');
 
@@ -165,26 +165,26 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await C.locator('[data-live-join] input').first().waitFor({ timeout: 300000 });
   await C.locator('[data-live-join] input').first().fill('Eva');
   await C.locator('[data-live-join] input').first().press('Enter');
-  await C.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features[0]?.size?.[0] === 58, null, { timeout: 60000 }).catch(async (e) => {
-    console.log('# C diag', JSON.stringify(await C.evaluate(() => ({ st: window.mncadLive?.status(), role: window.mncadLive?.role(), err: document.querySelector('[data-live-join-error]')?.textContent ?? null, size: (() => { try { return window.mncad.getDocument().features.map((f) => f.size); } catch (x) { return String(x); } })(), ws: JSON.stringify(window.mncadLive?.workspace())?.slice(0, 300) }))));
+  await C.waitForFunction(() => window.mcadLive?.status() === 'live' && window.mcad.getDocument().features[0]?.size?.[0] === 58, null, { timeout: 60000 }).catch(async (e) => {
+    console.log('# C diag', JSON.stringify(await C.evaluate(() => ({ st: window.mcadLive?.status(), role: window.mcadLive?.role(), err: document.querySelector('[data-live-join-error]')?.textContent ?? null, size: (() => { try { return window.mcad.getDocument().features.map((f) => f.size); } catch (x) { return String(x); } })(), ws: JSON.stringify(window.mcadLive?.workspace())?.slice(0, 300) }))));
     await C.screenshot({ path: S + 'c-diag.png' });
     throw e;
   });
-  ok((await C.evaluate(() => window.mncadLive.role())) === 'edit', 'C: připojena k úpravám, vidí aktuální stav');
+  ok((await C.evaluate(() => window.mcadLive.role())) === 'edit', 'C: připojena k úpravám, vidí aktuální stav');
   const back = [];
   for (let i = 1; i <= 4; i++) {
     const w = 30 + i;
     await A.evaluate(() => { window.__seen = 0; });
-    const watch = A.waitForFunction((w) => { let s = null; try { s = window.mncad.getDocument().features[0]?.size?.[1]; } catch { /* */ } if (s === w) { window.__seen = window.__seen || Date.now(); return true; } return false; }, w, { timeout: 20000, polling: 4 });
-    await C.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-    await C.evaluate((w) => void window.mncad.run(`upravit "Kvádr 1" size.1=${w}`), w);
+    const watch = A.waitForFunction((w) => { let s = null; try { s = window.mcad.getDocument().features[0]?.size?.[1]; } catch { /* */ } if (s === w) { window.__seen = window.__seen || Date.now(); return true; } return false; }, w, { timeout: 20000, polling: 4 });
+    await C.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+    await C.evaluate((w) => void window.mcad.run(`upravit "Kvádr 1" size.1=${w}`), w);
     await watch;
-    back.push((await A.evaluate(() => window.__seen)) - (await C.evaluate(() => window.mncadLive.stats().lastOpLocalAt)));
+    back.push((await A.evaluate(() => window.__seen)) - (await C.evaluate(() => window.mcadLive.stats().lastOpLocalAt)));
     await sleep(150);
   }
-  await B.waitForFunction(() => window.mncad.getDocument().features[0]?.size?.[1] === 34, null, { timeout: 20000 });
+  await B.waitForFunction(() => window.mcad.getDocument().features[0]?.size?.[1] === 34, null, { timeout: 20000 });
   ok(q(back, 0.5) < 300, `L1: změna u upravující C je u A i B – C→A medián ${q(back, 0.5)} ms (${back.join(', ')})`);
-  await A.waitForFunction(() => window.mncadLive.peers().length === 3, null, { timeout: 20000 });
+  await A.waitForFunction(() => window.mcadLive.peers().length === 3, null, { timeout: 20000 });
   // panel účastníků u A
   await A.locator('[data-live-btn="peers"]').click();
   ok(await A.locator('[data-live-peer="Eva"]').isVisible() && await A.locator('[data-live-peer="Petr"]').isVisible(), 'panel Účastníci: Jana, Petr, Eva');
@@ -201,27 +201,27 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await C.locator('[data-live-btn="view"]').click();
   await C.locator('[data-live-view="follow:Jana"]').click();
   await C.keyboard.press('Escape').catch(() => {});
-  const aId = await A.evaluate(() => window.mncadLive.peers().find((p) => p.me).id);
-  ok((await C.evaluate(() => window.mncadLive.follow())) === aId, 'L5: C sleduje Janu');
-  await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Eva' && p.follow), null, { timeout: 10000 });
+  const aId = await A.evaluate(() => window.mcadLive.peers().find((p) => p.me).id);
+  ok((await C.evaluate(() => window.mcadLive.follow())) === aId, 'L5: C sleduje Janu');
+  await A.waitForFunction(() => window.mcadLive.peers().some((p) => p.name === 'Eva' && p.follow), null, { timeout: 10000 });
   const cv = await A.locator('main[data-doc-key] canvas').first().boundingBox();
   await A.mouse.move(cv.x + cv.width / 2, cv.y + cv.height / 2);
   for (let i = 0; i < 4; i++) { await A.mouse.wheel(0, -240); await A.waitForTimeout(60); }
   await A.waitForTimeout(300);
-  const camA = await A.evaluate(() => window.mncadLive.camera());
-  const camSame = await C.waitForFunction((a) => { const c = window.mncadLive.camera(); return !!a && !!c && Math.abs(c.height - a.height) < 1e-6 * Math.max(1, a.height) + 1e-3 && c.dir.every((x, i) => Math.abs(x - a.dir[i]) < 1e-4); }, camA, { timeout: 10000 }).then(() => true).catch(() => false);
+  const camA = await A.evaluate(() => window.mcadLive.camera());
+  const camSame = await C.waitForFunction((a) => { const c = window.mcadLive.camera(); return !!a && !!c && Math.abs(c.height - a.height) < 1e-6 * Math.max(1, a.height) + 1e-3 && c.dir.every((x, i) => Math.abs(x - a.dir[i]) < 1e-4); }, camA, { timeout: 10000 }).then(() => true).catch(() => false);
   ok(camSame, `L5: pohled C následuje Janu (výška pohledu ${camA && camA.height.toFixed(1)})`);
   ok(!!(await C.locator('[data-live-following="Jana"]').count()), 'L5: u C pruh „Sleduji: Jana“ s tlačítkem Pustit');
   await C.screenshot({ path: S + 'c-follow.png' });
   await C.locator('[data-live-following="Jana"]').getByRole('button', { name: 'Pustit' }).click();
-  ok((await C.evaluate(() => window.mncadLive.follow())) === null, 'L5: Pustit – C má zase vlastní pohled');
+  ok((await C.evaluate(() => window.mcadLive.follow())) === null, 'L5: Pustit – C má zase vlastní pohled');
   await A.locator('[data-live-btn="view"]').click();
   await A.locator('[data-live-view="lead"]').click();
   await A.locator('[data-live-btn="view"]').click();
   await B.locator('[data-live-offer]').waitFor({ timeout: 10000 });
   ok(/Jana vede/.test(await B.locator('[data-live-offer]').innerText()), 'L5: A vede → B dostane nabídku „Jana vede – sledovat?“');
   await B.locator('[data-live-offer]').getByRole('button', { name: 'Sledovat' }).click();
-  ok((await B.evaluate(() => window.mncadLive.follow())) === aId, 'L5: B sleduje vedoucí Janu (nahlížející může sledovat)');
+  ok((await B.evaluate(() => window.mcadLive.follow())) === aId, 'L5: B sleduje vedoucí Janu (nahlížející může sledovat)');
   await B.screenshot({ path: S + 'b-follow.png' });
   await A.locator('[data-live-btn="view"]').click();
   await A.locator('[data-live-view="self"]').click();
@@ -246,18 +246,18 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   ok(await A.locator('[data-live-panel="desktop"]').isVisible(), 'panel: jazýček ho zase rozbalí');
 
   // ── zneplatnění pozvánky k nahlížení: B odpojen, C pokračuje (nové klíče) ──
-  const ep0 = (await A.evaluate(() => window.mncadLive.stats())).epoch;
+  const ep0 = (await A.evaluate(() => window.mcadLive.stats())).epoch;
   await A.locator('[data-live-btn="invite"]').click();
   await A.locator('[data-live-invite="view"]').getByRole('button', { name: 'Zneplatnit' }).click();
-  await B.waitForFunction(() => window.mncadLive.status() === 'ended', null, { timeout: 30000 });
+  await B.waitForFunction(() => window.mcadLive.status() === 'ended', null, { timeout: 30000 });
   ok(true, 'L9: zneplatněná pozvánka k nahlížení – B odpojen');
   ok((await sizeIn(B))?.[1] === 34, 'B: dokument zůstal jako místní kopie');
   await B.screenshot({ path: S + 'b-revoked.png' });
-  const ep1 = (await A.evaluate(() => window.mncadLive.stats())).epoch;
+  const ep1 = (await A.evaluate(() => window.mcadLive.stats())).epoch;
   ok(ep1 > ep0, `nová epocha klíčů po zneplatnění (${ep0} → ${ep1})`);
-  await C.waitForFunction((e) => window.mncadLive.stats()?.epoch === e, ep1, { timeout: 30000 });
-  await A.evaluate(() => window.mncad.run('upravit "Kvádr 1" size.0=77'));
-  await C.waitForFunction(() => window.mncad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 20000 });
+  await C.waitForFunction((e) => window.mcadLive.stats()?.epoch === e, ep1, { timeout: 30000 });
+  await A.evaluate(() => window.mcad.run('upravit "Kvádr 1" size.0=77'));
+  await C.waitForFunction(() => window.mcad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 20000 });
   ok(true, 'po zneplatnění: C (k úpravám) dál dostává změny');
   // B se zneplatněným odkazem znovu nepřipojí
   const B2 = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
@@ -279,21 +279,21 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await A.locator('[data-live-btn="invite"]').click();
   await B2.goto(view2, { waitUntil: 'domcontentloaded', timeout: 300000 });
   // jméno zadané u odmítnuté pozvánky se zapamatovalo → s novou pozvánkou se připojí bez dialogu
-  await B2.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 300000 });
-  await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Petr 2'), null, { timeout: 20000 });
+  await B2.waitForFunction(() => window.mcadLive?.status() === 'live' && window.mcad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 300000 });
+  await A.waitForFunction(() => window.mcadLive.peers().some((p) => p.name === 'Petr 2'), null, { timeout: 20000 });
   ok(true, 'B2: novou pozvánkou k nahlížení připojen hned (jméno „Petr 2“ zapamatované), vidí aktuální stav');
 
   // ── odloučení C: vlastní kopie + klasický sdílený odkaz, relace běží dál ──
   await C.locator('[data-live-btn="end"]').click();
   await C.getByRole('button', { name: 'Odloučit', exact: true }).last().click();
-  await C.waitForFunction(() => window.mncadLive.status() === 'off', null, { timeout: 20000 });
+  await C.waitForFunction(() => window.mcadLive.status() === 'off', null, { timeout: 20000 });
   const shareC = await C.locator('[data-share-kind]').waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
   ok(shareC, 'L6: Odloučit – C pracuje na vlastní kopii a otevře se klasický sdílený odkaz (snímek)');
   await C.screenshot({ path: S + 'c-detached.png' });
   await C.keyboard.press('Escape').catch(() => {});
-  await A.waitForFunction(() => window.mncadLive.peers().length === 2, null, { timeout: 20000 });
-  await A.evaluate(() => window.mncad.run('upravit "Kvádr 1" size.0=88'));
-  await B2.waitForFunction(() => window.mncad.getDocument().features[0]?.size?.[0] === 88, null, { timeout: 20000 });
+  await A.waitForFunction(() => window.mcadLive.peers().length === 2, null, { timeout: 20000 });
+  await A.evaluate(() => window.mcad.run('upravit "Kvádr 1" size.0=88'));
+  await B2.waitForFunction(() => window.mcad.getDocument().features[0]?.size?.[0] === 88, null, { timeout: 20000 });
   await sleep(800);
   ok((await sizeIn(C))?.[0] === 77, 'L6: relace běží dál bez C (B2 dostal změnu, odloučená C ne)');
 
@@ -301,7 +301,7 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   await A.locator('[data-live-btn="end"]').click();
   await A.getByRole('button', { name: 'Ukončit pro všechny' }).click();
   await A.getByRole('button', { name: 'Ano, ukončit pro všechny' }).click();
-  await B2.waitForFunction(() => window.mncadLive.status() === 'ended', null, { timeout: 30000 });
+  await B2.waitForFunction(() => window.mcadLive.status() === 'ended', null, { timeout: 30000 });
   ok((await sizeIn(B2))?.[0] === 88, 'konec relace: B2 má poslední stav jako místní kopii');
   await B2.screenshot({ path: S + 'b2-ended.png' });
 

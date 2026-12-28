@@ -8,7 +8,7 @@ const MAX_READ = 12;
 
 async function firstModel(src: FileSource): Promise<NearModel | null> {
   const names = src.list();
-  const own = names.filter((n) => /\.mncad$/i.test(n));
+  const own = names.filter((n) => /\.mn?cad$/i.test(n));
   const step = names.find((n) => /\.(step|stp)$/i.test(n));
   let part: NearModel | null = null;
   for (const n of own.slice(0, MAX_READ)) {

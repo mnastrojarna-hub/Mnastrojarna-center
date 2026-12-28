@@ -71,7 +71,7 @@ export const HELP_GLOSSARY: Glossary = [
   ["soubor", "file", "datei"],
   ["otevřít", "open", "öffnen"],
   ["protokol", "protocol", "log", "protokoll"],
-  ["příkazová", "cli", "mncad", "headless", "terminál", "terminal"],
+  ["příkazová", "cli", "mcad", "headless", "terminál", "terminal"],
   ["prohlížeč", "browser"],
   ["konzole", "console", "konsole"],
   ["pole", "pattern", "muster", "array"],

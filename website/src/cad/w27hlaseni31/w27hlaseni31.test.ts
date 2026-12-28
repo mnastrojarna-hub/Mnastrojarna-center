@@ -111,7 +111,7 @@ describe("výsledky vyžádaných kontrol = jeden souhrn", () => {
     expect(JSON.stringify(s)).not.toContain("Deska A");
   });
   it("jiná výstupní složka týž den nic neposílá, další den ano (kniha dne)", async () => {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-ledger-")), "x", "days.json");
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-ledger-")), "x", "days.json");
     const go = async (day: string) => {
       const r = reporter(fileLedger(file), day);
       const out = await r.rep.observe(run(RESULTS), { script: "kolize", path: "cli" });

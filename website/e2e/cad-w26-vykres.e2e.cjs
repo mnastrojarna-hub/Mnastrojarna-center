@@ -31,8 +31,8 @@ const FLAT = ['nový díl "Příložka"', 'kvádr 60 40 10 v 0 0 0', '2d nový "
 
 async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(15000);
@@ -42,19 +42,19 @@ async function openCad(b, opts = {}) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mncad.run(x), t)); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
+const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mcad.run(x), t)); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
 const settle = async (p) => {
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
   await p.waitForFunction(() => !!document.querySelector('[data-sheet] svg text') && !/Promítám pohledy/.test(document.querySelector('[data-drawing-workspace]').innerText), null, { timeout: 120000 });
   await p.waitForTimeout(1800);
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
-const sheetOf = (p) => p.evaluate(() => { const d = window.mncad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, by, no, ...r } = a; return r; }; /* id, kdo kótu vložil (člověk / agent) a pořadí se liší vždy */ const { smartGen, ...o } = s.options; /* otisk kót z náhodných id prvků – v každé aplikaci jiný */ return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
+const sheetOf = (p) => p.evaluate(() => { const d = window.mcad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, by, no, ...r } = a; return r; }; /* id, kdo kótu vložil (člověk / agent) a pořadí se liší vždy */ const { smartGen, ...o } = s.options; /* otisk kót z náhodných id prvků – v každé aplikaci jiný */ return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
 
 async function newDrawing(p, tap) {
   await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
@@ -139,7 +139,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await p.locator('[data-tol-why]').fill('průstřih');
       await press(p, '[data-fit-apply]', tap);
       await settle(p);
-      const whyOf = () => p.evaluate(() => window.mncad.getDocument().drawings.at(-1).annotations.filter((a) => a.tolWhy).map((a) => `${a.tolerance?.kind}:${a.tolWhy}`).join('|'));
+      const whyOf = () => p.evaluate(() => window.mcad.getDocument().drawings.at(-1).annotations.filter((a) => a.tolWhy).map((a) => `${a.tolerance?.kind}:${a.tolWhy}`).join('|'));
       await p.waitForTimeout(800);
       ok((await whyOf()) === 'sym:průstřih', `${name} 06: tolerance ±0,02 s důvodem z okna tolerance („${await whyOf()}“)`);
       await press(p, 'button:has-text("Kontrola kót – co chybí")', tap);
@@ -209,14 +209,14 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       const c0 = await cs.inputValue();
       await cs.selectOption('cut');
       await p.waitForTimeout(800);
-      const sec = await p.evaluate(() => JSON.stringify(window.mncad.getDocument().assembly?.components?.map((c) => c.section) ?? window.mncad.getDocument().components?.map((c) => c.section)));
+      const sec = await p.evaluate(() => JSON.stringify(window.mcad.getDocument().assembly?.components?.map((c) => c.section) ?? window.mcad.getDocument().components?.map((c) => c.section)));
       ok(c0 === 'auto' && /cut/.test(sec), `${name} 09: volba řezu čepu z panelu komponenty (${c0} → ${sec})`);
 
       // 10 výkresy dílů u sestavy a kontrolní náhled
       await run(p, 'výkres auto\nzáložka "Čep S"\nvýkres auto\nzáložka "Uložení"');
       await run(p, 'výkres přepočítat');
       await settle(p);
-      const partSheets = () => p.evaluate(() => window.mncad.getDocument().components.map((c) => c.source.doc.drawings?.length ?? 0).join('|'));
+      const partSheets = () => p.evaluate(() => window.mcad.getDocument().components.map((c) => c.source.doc.drawings?.length ?? 0).join('|'));
       const ps0 = await partSheets();
       await press(p, '[data-w26-attach]', tap);
       await done(p);
@@ -231,14 +231,14 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
 
       // 11 stejné díly ve více polohách
       await run(p, SAME);
-      await p.waitForFunction(() => window.mncad.getDocument().components?.length === 2, null, { timeout: 60000 });
-      const names = () => p.evaluate(() => [...new Set(window.mncad.getDocument().components.map((c) => c.source.doc.name))].join('|'));
+      await p.waitForFunction(() => window.mcad.getDocument().components?.length === 2, null, { timeout: 60000 });
+      const names = () => p.evaluate(() => [...new Set(window.mcad.getDocument().components.map((c) => c.source.doc.name))].join('|'));
       const n0 = await names();
       await ribbonAny(p, 'sameParts', tap);
       await p.locator('[data-ask-ok]').waitFor({ timeout: 120000 });
       const ask = await p.locator('[data-ask-body]').innerText();
       if (tap) await p.locator('[data-ask-ok]').tap(); else await p.locator('[data-ask-ok]').click();
-      await p.waitForFunction(() => new Set(window.mncad.getDocument().components.map((c) => c.source.doc.name)).size === 1, null, { timeout: 180000 }).catch(() => {});
+      await p.waitForFunction(() => new Set(window.mcad.getDocument().components.map((c) => c.source.doc.name)).size === 1, null, { timeout: 180000 }).catch(() => {});
       await p.waitForFunction(() => /✓/.test(document.querySelector('[data-ask-body]')?.innerText || ''), null, { timeout: 60000 }).catch(() => {});
       ok(n0 === 'Kostka A|Kostka B' && (await names()).split('|').length === 1, `${name} 11: Stejné díly – dva díly na jeden (${n0} → ${await names()}; „${ask.split('\n')[0]}“)`);
       await p.screenshot({ path: S + name + '-11.png' });
@@ -299,7 +299,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       ok(false, `${name}: ${String(e).slice(0, 400)}`);
       if (page && !page.isClosed()) {
         await page.screenshot({ path: S + name + '-pad.png' }).catch(() => {});
-        fs.writeFileSync(S + name + '-pad.txt', await page.evaluate(() => { const d = window.mncad?.getDocument(); return `${location.href}\n${JSON.stringify(d?.drawings)}\n${document.body.innerText}`; }).catch(String));
+        fs.writeFileSync(S + name + '-pad.txt', await page.evaluate(() => { const d = window.mcad?.getDocument(); return `${location.href}\n${JSON.stringify(d?.drawings)}\n${document.body.innerText}`; }).catch(String));
       }
     }
   }

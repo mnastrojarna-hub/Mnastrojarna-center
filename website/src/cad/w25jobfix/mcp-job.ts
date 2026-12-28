@@ -1,12 +1,12 @@
 /**
  * Vlna 25 kolo 8 (jobfix, nález ver7 N5): MCP server podle dokumentace = týž výsledek jako CLI.
  *
- * 1. `run` s `předat` (a každý běh v aktivní zakázce) zapíše `.mncad` zakázky jako `mncad run` s výchozím `--formats auto`
- *    (mezikrok zakázky = jen `.mncad`, cli/interim-outputs.ts; s `předat` STEP/PDF/.mncad pod názvy, které `předat` už použil)
- *    – dřív zůstal ve výstupní složce prázdný zárodek ze startu a `mncad overit <STEP> <.mncad>` dal origin.mismatch.
+ * 1. `run` s `předat` (a každý běh v aktivní zakázce) zapíše `.mcad` zakázky jako `mcad run` s výchozím `--formats auto`
+ *    (mezikrok zakázky = jen `.mcad`, cli/interim-outputs.ts; s `předat` STEP/PDF/.mcad pod názvy, které `předat` už použil)
+ *    – dřív zůstal ve výstupní složce prázdný zárodek ze startu a `mcad overit <STEP> <.mcad>` dal origin.mismatch.
  * 2. Nový proces serveru MCP (restart klienta) zakázku naváže: značka v pracovní složce (nebo její záloha ve výstupní
- *    složce) se stejnou výstupní složkou → relace `session.mncad-ws`, jinak dokument zakázky. Dřív `J job=none`.
- * 3. `export` po `předat` zapíše PDF pod názvem, který už ve složce platí (evidence `.mncad-out.json`), ne druhé PDF
+ *    složce) se stejnou výstupní složkou → relace `session.mcad-ws`, jinak dokument zakázky. Dřív `J job=none`.
+ * 3. `export` po `předat` zapíše PDF pod názvem, který už ve složce platí (evidence `.mcad-out.json`), ne druhé PDF
  *    („Deska_vykres.pdf“ i „Deska výkres.pdf“) – jedno jméno jako v CLI (out-dedupe.ts `runAliasSink`).
  */
 import fs from "node:fs";

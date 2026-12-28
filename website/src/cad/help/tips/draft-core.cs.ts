@@ -220,9 +220,9 @@ export default {
   },
   // ── Výstup ──
   "draft/save": {
-    what: "Uloží výkres jako .mncad se všemi hladinami, bloky a rozvrženími (Ctrl+S).",
+    what: "Uloží výkres jako .mcad se všemi hladinami, bloky a rozvrženími (Ctrl+S).",
     when: "Průběžné ukládání vlastní práce.",
-    steps: ["Klikněte Uložit .mncad nebo stiskněte Ctrl+S."],
+    steps: ["Klikněte Uložit .mcad nebo stiskněte Ctrl+S."],
     note: "Pro AutoCAD použijte skupinu DWG / DXF ▸ Uložit jako….",
   },
   "draft/share": {

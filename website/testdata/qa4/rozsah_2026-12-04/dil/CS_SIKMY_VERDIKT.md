@@ -14,7 +14,7 @@ V kopii kvádru 60 × 40 × 20 mm byl ponechán střed soustavy O = (12; 17; 9) 
 
 Pro konstruktéra by pomohl buď výstup úplné vypočtené trojice os, nebo výběr XY roviny rámce při založení skici odpovídající příslibu v jeho vlastním panelu. Výsledek platí pro tuto zaznamenanou konfiguraci a dvě prověřené cesty. Neoznačujeme celý rám jako vyhodnocený podle správně zapsaných parametrů.
 
-- [Vstupní model se šikmými směry](CS_sikmy.mncad)
+- [Vstupní model se šikmými směry](CS_sikmy.mcad)
 - [Panel se skutečně vypočteným počátkem a směrem Z](CS_sikmy_panel.txt)
 - [Nabídka na prvku souřadného systému](CS_kontext_sikmeho.txt)
 - [Přesné vstupy do konzole](CS_pokus_skica_rovina.txt)

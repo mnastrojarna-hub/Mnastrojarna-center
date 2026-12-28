@@ -23,8 +23,8 @@ const tabInfo = (page) => page.locator('[role=tab]').evaluateAll((els) => els.ma
   const tabs = await tabInfo(m);
   ok(tabs.length === 1 && tabs[0].visible && tabs[0].y >= 36, `mobil: záložka je ve vlastním řádku pod lištou a je vidět (${JSON.stringify(tabs)})`);
   ok(!(await m.getByTitle('Nový díl', { exact: true }).isVisible().catch(() => false)), 'mobil: rychlá tlačítka Nový/Otevřít/Uložit jsou skrytá (jsou v nabídce Soubor)');
-  await m.waitForFunction(() => !!window.mncad); await m.evaluate(() => window.mncad.run('ukázka příruba')); await m.waitForTimeout(3500);
-  await m.waitForFunction(() => !!window.mncad); await m.evaluate(() => window.mncad.run('ukázka hřídel')); await m.waitForTimeout(3500);
+  await m.waitForFunction(() => !!window.mcad); await m.evaluate(() => window.mcad.run('ukázka příruba')); await m.waitForTimeout(3500);
+  await m.waitForFunction(() => !!window.mcad); await m.evaluate(() => window.mcad.run('ukázka hřídel')); await m.waitForTimeout(3500);
   await m.getByRole('button', { name: 'Soubor', exact: true }).click();
   await m.getByRole('button', { name: 'Nová sestava', exact: true }).click(); await m.waitForTimeout(1500); // prázdná sestava zůstává jako 3. záložka
   // R26: na telefonu jedna karta (aktivní díl) s počtem, ostatní v seznamu; vedle ní pruh Model → STEP → Výkres → PDF → DXF
@@ -53,7 +53,7 @@ const tabInfo = (page) => page.locator('[role=tab]').evaluateAll((els) => els.ma
   const d = await b.newPage({ viewport: { width: 1400, height: 850 } });
   await d.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 }); await start(d);
   ok((await tabInfo(d))[0].y < 36, 'počítač: záložky jsou v horní liště');
-  await d.waitForFunction(() => !!window.mncad); await d.evaluate(() => window.mncad.run('ukázka příruba')); await d.waitForTimeout(3500);
+  await d.waitForFunction(() => !!window.mcad); await d.evaluate(() => window.mcad.run('ukázka příruba')); await d.waitForTimeout(3500);
   await d.getByRole('button', { name: 'Soubor', exact: true }).click();
   await d.getByRole('button', { name: /Výkres PDF/ }).click(); await d.waitForTimeout(3000);
   const wsd = await d.locator('[data-drawing-workspace]').boundingBox();

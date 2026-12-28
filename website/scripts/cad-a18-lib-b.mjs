@@ -7,7 +7,7 @@
  * Formát je týž jako SCENARIOS v cad-a18-lib.mjs (ten je připojí na konec): kanonický řádek cs / en / de, lidské
  * varianty a překlepy (✗ s radou, model beze změny). Navíc:
  *   - `noGui`: scénář nemá tlačítko karty Tvorba (nástroj skicáře, nápověda) – důvod; GUI sloupec matice je „–“
- *     s tímto důvodem, ostatní cesty (text, window.mncad, CLI, MCP) se měří normálně;
+ *     s tímto důvodem, ostatní cesty (text, window.mcad, CLI, MCP) se měří normálně;
  *   - `newTab`: příkaz otevře novou záložku (normálie) – metriky jsou z aktivní záložky po příkazu.
  * Jen syntetická geometrie, žádná zákaznická data.
  */
@@ -351,6 +351,13 @@ export const SCENARIOS_B = [
     human: [{ kind: "bez diakritiky", line: "klin 40 20 15 nahore 10" }],
     typo: [{ kind: "překlep slova", line: "kiln 40 20 15 nahoře 10" }],
     gui: "Tvorba › Primitiva ▾ › Klín: Délka dole 40, Šířka 20, Výška 15, Délka nahoře 10, OK",
+  },
+  {
+    id: "trubka-ohybana", title: "ohýbaná trubka podle bodů", heads: ["trubka ohýbaná"], setup: "",
+    cmd: { cs: "trubka ohýbaná 30 26 r 50 body 0 0 0; 0 0 200; 150 0 200; 150 120 200", en: "bent-tube 30 26 r 50 points 0 0 0; 0 0 200; 150 0 200; 150 120 200", de: "biegerohr 30 26 r 50 punkte 0 0 0; 0 0 200; 150 0 200; 150 120 200" },
+    human: [{ kind: "čárka mezi body", line: "ohýbaná trubka Ø30 Ø26 r50 body 0 0 0, 0 0 200, 150 0 200, 150 120 200" }],
+    typo: [{ kind: "chybí poloměr", line: "trubka ohýbaná 30 26 body 0 0 0" }],
+    gui: "Tvorba › Primitiva ▾ › Ohýbaná trubka: Vnější průměr 30, Vnitřní průměr 26, Poloměr ohybu 50, Body dráhy, OK",
   },
   {
     id: "prstenec", title: "prstenec", heads: ["prstenec"], setup: "",

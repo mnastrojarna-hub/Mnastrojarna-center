@@ -38,7 +38,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const any = jobOf(r.doc);
   if (!any) throw new CodedError("job.none");
   if (op.cmd.op === "end") {
-    if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mncad end)
+    if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mcad end)
     if (!cur) throw new CodedError("job.none");
     delete r.runJob;
     r.doc = { ...r.doc, job: { ...cur, ended: new Date(now).toISOString() } };

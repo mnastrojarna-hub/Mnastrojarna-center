@@ -58,10 +58,10 @@ export type LiveJoinState = { code: string | null; name: string; error: string |
 
 /** verze aplikace pro porovnání mezi účastníky (jiná → výzva k obnovení stránky) */
 export const LIVE_BUILD = `${LIVE_PROTOCOL}:${process.env.NEXT_PUBLIC_CAD_BUILD ?? ""}`;
-/** verze pro relaci; zkoušky (e2e VERZE) ji smí podvrhnout přes localStorage `mncad-live-build` */
+/** verze pro relaci; zkoušky (e2e VERZE) ji smí podvrhnout přes localStorage `mcad-live-build` */
 const liveBuild = (): string => {
   try {
-    return localStorage.getItem("mncad-live-build") || LIVE_BUILD;
+    return localStorage.getItem("mcad-live-build") || LIVE_BUILD;
   } catch {
     return LIVE_BUILD;
   }
@@ -158,7 +158,7 @@ export function useLive(host: LiveHost) {
     (fp: LiveFp | null) => {
       let skew = 0;
       try {
-        skew = Number(localStorage.getItem("mncad-live-fp-skew") || 0); // zkoušky (e2e OTISK): podvržený výsledek
+        skew = Number(localStorage.getItem("mcad-live-fp-skew") || 0); // zkoušky (e2e OTISK): podvržený výsledek
       } catch (bug0) {
         noteBug(bug0, "use-live.setFingerprint");
         /* ignore */
@@ -905,7 +905,7 @@ export function useLive(host: LiveHost) {
       : "";
     return `role=${s.role} ${tr("spojení")}=${s.state} ${tr("účastníci")}=${ps.length} [${who}]${inv ? ` · ${tr("pozvánky")}: ${inv}` : ""}`;
   };
-  /** L5: textové příkazy živé relace (konzole aplikace, window.mncad.run) → text protokolu (✓ / ✗ / =) */
+  /** L5: textové příkazy živé relace (konzole aplikace, window.mcad.run) → text protokolu (✓ / ✗ / =) */
   const textCommand = useCallback(
     async (cmds: LiveCmd[]): Promise<string> => {
       const out: string[] = [];
@@ -967,8 +967,8 @@ export function useLive(host: LiveHost) {
 
   // ladění a zkoušky (e2e): stav relace bez klikání
   useEffect(() => {
-    const w = window as unknown as { mncadLive?: unknown };
-    w.mncadLive = {
+    const w = window as unknown as { mcadLive?: unknown };
+    w.mcadLive = {
       status: () => status,
       conn: () => sess.current?.state ?? null,
       role: () => sess.current?.role ?? null,

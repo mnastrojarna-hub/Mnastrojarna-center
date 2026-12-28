@@ -1,6 +1,6 @@
 /**
  * Vlna 22, etapa A4 – bod 16 (sdílení textem) a bod 15 (stabilní id, souhrn `sestava pole`) nad skutečným jádrem
- * in-process: engine je tentýž jako v prohlížeči (`window.mncad.run`, konzole) a v CLI (`mncad run`).
+ * in-process: engine je tentýž jako v prohlížeči (`window.mcad.run`, konzole) a v CLI (`mcad run`).
  *
  *  1. tři `sdílet` v jednom běhu → tři adresy: tři výpisy `= L<n> link …` (stručný i plný protokol), `shares[]` v JSON se
  *     třemi url, plný protokol tři řádky O; dřív jen poslední (repro/16 out.txt: L10 a L12 chyběly);

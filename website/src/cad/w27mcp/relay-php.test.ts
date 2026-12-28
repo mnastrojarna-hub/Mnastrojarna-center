@@ -17,7 +17,7 @@ const rpc = (method: string, params: object = {}, id: number | string | undefine
 type Seen = { url: string; headers: http.IncomingHttpHeaders; body: string };
 
 describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-mcp-php-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-mcp-php-"));
   const kids: ChildProcess[] = [];
   const servers: http.Server[] = [];
   const reports: { p_report: { code: string; actual: string } }[] = [];
@@ -70,7 +70,7 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
       s.writeHead(reportsUp ? 200 : 503, { "content-type": "application/json" });
       s.end(JSON.stringify({ id: b.p_request_id }));
     });
-    const env = { MN_MCP_TARGET: `http://127.0.0.1:${up}/functions/v1/mncad-mcp`, MN_MCP_REPORT: `http://127.0.0.1:${rep}/r` };
+    const env = { MN_MCP_TARGET: `http://127.0.0.1:${up}/functions/v1/mcad-mcp`, MN_MCP_REPORT: `http://127.0.0.1:${rep}/r` };
     base = await php({ ...env, MN_MCP_DATA: path.join(tmp, "data") });
   }, 30_000);
   afterAll(async () => {
@@ -94,10 +94,10 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
 
   it("server dostane jen povolené hlavičky a otisk sítě, ne adresu, cookies ani přihlášení", async () => {
     seen = [];
-    await post(rpc("ping"), { cookie: "a=b", authorization: "Bearer tajne", "x-forwarded-for": "10.1.2.3", "x-mncad-source": "0000000000000000", "x-cizi": "1", host: "evil.example" });
+    await post(rpc("ping"), { cookie: "a=b", authorization: "Bearer tajne", "x-forwarded-for": "10.1.2.3", "x-mcad-source": "0000000000000000", "x-cizi": "1", host: "evil.example" });
     const h = seen[0].headers;
-    expect(h["x-mncad-source"]).toMatch(/^[0-9a-f]{16}$/);
-    expect(h["x-mncad-source"]).not.toBe("0000000000000000");
+    expect(h["x-mcad-source"]).toMatch(/^[0-9a-f]{16}$/);
+    expect(h["x-mcad-source"]).not.toBe("0000000000000000");
     for (const k of ["cookie", "authorization", "x-forwarded-for", "x-cizi"]) expect(h[k]).toBeUndefined();
     expect(h.host).toMatch(/^127\.0\.0\.1:/);
   });
@@ -105,7 +105,7 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
   it("cílovou adresu nejde požadavkem změnit (žádná otevřená proxy)", async () => {
     seen = [];
     await post(rpc("ping"), {}, `${base}/../../x?url=http://169.254.169.254/&MN_MCP_TARGET=http://169.254.169.254/`);
-    expect(seen.map((x) => x.url)).toEqual(["/functions/v1/mncad-mcp"]);
+    expect(seen.map((x) => x.url)).toEqual(["/functions/v1/mcad-mcp"]);
   });
 
   it("přesměrování serveru se nesleduje, cizí odpověď se klientovi nepřepošle", async () => {

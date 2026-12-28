@@ -1,4 +1,4 @@
-/** Public intake for sanitized MNCAD issues. This module contains no queue or admin credential. */
+/** Public intake for sanitized MCAD issues. This module contains no queue or admin credential. */
 import { LIVE_DEFAULT_KEY, LIVE_DEFAULT_URL } from "./live/config";
 import { devCopyBlock, DEV_COPY_REASON } from "./w25hlaseni19/dev-copy-state";
 import { quiet } from "./w28hlaseni/quiet";
@@ -104,7 +104,7 @@ export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransp
   const fetcher = via.fetch ?? fetch;
   // kolo 19 (hlaseni, N19-01): poslední pojistka – vývojová kopie (checkout, vitest se skutečným fetch) nikdy na výchozí příjem
   const endpoint = via.endpoint ?? CAD_ISSUE_ENDPOINT;
-  if (!via.fetch && (endpoint === CAD_ISSUE_ENDPOINT || endpoint === CAD_ISSUE_DIRECT) && devCopyBlock()) throw new Error(`MNCAD ${DEV_COPY_REASON}`);
+  if (!via.fetch && (endpoint === CAD_ISSUE_ENDPOINT || endpoint === CAD_ISSUE_DIRECT) && devCopyBlock()) throw new Error(`MCAD ${DEV_COPY_REASON}`);
   const send = (url: string) => fetcher(url, {
     method: "POST",
     redirect: "error",
@@ -119,8 +119,8 @@ export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransp
   let response = await send(endpoint);
   // odmítnutí samotným příjmem ({ error: "intake" }) platí; cokoli jiného je porucha cesty přes web (chybějící skript, ochrana hostingu)
   if (endpoint === CAD_ISSUE_ENDPOINT && !response.ok && !(await refusedByIntake(response))) response = await send(CAD_ISSUE_DIRECT);
-  if (!response.ok) throw new Error(`MNCAD issue intake returned HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(`MCAD issue intake returned HTTP ${response.status}.`);
   const receipt: unknown = await response.json();
-  if (object(receipt).id !== request.p_request_id) throw new Error("MNCAD issue intake did not confirm the requested ID.");
+  if (object(receipt).id !== request.p_request_id) throw new Error("MCAD issue intake did not confirm the requested ID.");
   return { id: request.p_request_id };
 }

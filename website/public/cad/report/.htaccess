@@ -1,4 +1,4 @@
-# Příjem hlášení chyb MNCADu (index.php) – viz hlavička skriptu
+# Příjem hlášení chyb MCADu (index.php) – viz hlavička skriptu
 DirectoryIndex index.php
 Options -Indexes
 <IfModule mod_rewrite.c>

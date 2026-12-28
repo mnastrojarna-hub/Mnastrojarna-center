@@ -189,7 +189,7 @@ export function instanceRef(doc: CadDoc, c: AsmComponent): string {
   return c.alias ? `[${c.alias}]` : `#${(doc.components ?? []).findIndex((x) => x.id === c.id) + 1}`;
 }
 /**
- * Jednoznačný klíč instance pro strojové výstupy (window.mncad.motion): název, když je v sestavě jediný; jinak „název [K3]“
+ * Jednoznačný klíč instance pro strojové výstupy (window.mcad.motion): název, když je v sestavě jediný; jinak „název [K3]“
  * (přezdívka) nebo „název #3“ (pořadí) – stejné názvy se nesmí slít do jednoho záznamu.
  */
 export function instanceKey(doc: CadDoc, id: string): string {

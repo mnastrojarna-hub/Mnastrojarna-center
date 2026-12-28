@@ -13,7 +13,7 @@ import { noteBug } from "../w28hlaseni/quiet";
 const KEEP = 40;
 type Row = { fp: string; id: string };
 
-export const defaultLedgerFile = (env: Record<string, string | undefined>, home = os.homedir()): string => path.join(env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : path.join(home, ".config"), "mncad", "report-days.json");
+export const defaultLedgerFile = (env: Record<string, string | undefined>, home = os.homedir()): string => path.join(env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : path.join(home, ".config"), "mcad", "report-days.json");
 
 export function fileLedger(file: string): DayLedger {
   const read = (): Row[] => {

@@ -3,7 +3,7 @@
  * Entity komponent (plochy včetně koulí a obecných ploch vaček, hrany, vrcholy) se vyberou podle F/E/V čísla nebo pravidla,
  * vazba se vytvoří stejně jako v panelu sestavy (cad/mate-spec.ts) a sestava se přepočítá. Pohybová studie se počítá řešičem
  * (cad/motion.ts) nad geometrií z jádra; výsledek se drží podle dokumentu a otisku jeho stavu (cad/motion-cache.ts – panel
- * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mncad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
+ * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mcad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
  * studie neplatí a nikdy se nevydává za platný).
  */
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
@@ -358,7 +358,7 @@ export const motionCached = (d: CadDoc, env: Pick<AsmEnv, "motion" | "geo">): Mo
 };
 
 /**
- * Řádky tabulky pro window.mncad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
+ * Řádky tabulky pro window.mcad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
  * název, u stejných názvů „název #k“ / „název [přezdívka]“ (instanceKey) – 70 komponent 959 = 70 záznamů, ne 27 podle názvů.
  */
 export function motionTable(d: CadDoc, res: MotionResult) {
@@ -482,6 +482,8 @@ function dynKv(res: import("./motion-dynamic").DynResult): string[] {
   return [
     "mode=dyn",
     `bodies=${d.bodies.length}`,
+    ...(d.sub ? [`substeps=${d.sub.max}`] : []),
+    ...(d.sub?.coarse ? [`coarse=${d.sub.coarse.n}@${n(d.sub.coarse.t, 4)}s`] : []),
     ...(d.springMax ? [`spring.max=${n(d.springMax.force, 1)}N@${n(d.springMax.t, 4)}s`] : []),
     `stops=${d.contacts.filter((c) => c.intervals.length).length}`,
     ...(back.length ? [`return=${n(Math.min(...back), 4)}s`] : []),
@@ -530,6 +532,13 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
     for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
+    if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
+      const { looseComps, looseText } = await import("./w26m1/volnosti");
+      const ready = await studyDoc(doc, env);
+      const loose = looseComps(ready, geoProvider(ready, env));
+      if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
+    }
     kv = motionKv(res, cl?.stats ?? null, doc.motion?.duration, doc);
     return res;
   };

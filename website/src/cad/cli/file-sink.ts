@@ -5,7 +5,7 @@
  * `realpath(out)/název` a zápis proběhne, jen když výsledná cesta leží v `realpath(out)`. Soubor se vytváří výhradně
  * (`wx` = O_CREAT|O_EXCL); symbolický odkaz se nepřepíše a nenásleduje – název dostane příponu „ (2)“ (jako w11
  * `outFileName`). Běžný soubor téhož názvu: v tomtéž běhu se nahradí, z dřívějšího běhu se přepíše při téže revizi, jinak
- * se přejmenuje na „(stará revize r-…)“ (vlna 25 kolo 4 – cli/out-revisions.ts). Pevné soubory (`protocol-full.txt`, `session.mncad-ws`) se přepisují atomicky přes
+ * se přejmenuje na „(stará revize r-…)“ (vlna 25 kolo 4 – cli/out-revisions.ts). Pevné soubory (`protocol-full.txt`, `session.mcad-ws`) se přepisují atomicky přes
  * dočasný soubor a `rename`, který nahradí i případný odkaz, ne jeho cíl.
  *
  * `CliFileSource` – skript smí číst jen soubory ve složkách `roots` (`--files DIR`, složka skriptu) a soubory výslovně
@@ -13,6 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { adoptOldOut } from "../w28jmeno/old-files";
 import path from "node:path";
 import { tr } from "../i18n";
 import { recordOutput, sha256 as ledgerSha } from "../w25hook2/out-ledger";
@@ -37,6 +38,7 @@ export function prepareOutDir(dir: string): string {
   fs.mkdirSync(dir, { recursive: true });
   const real = fs.realpathSync(dir);
   if (!fs.statSync(real).isDirectory()) throw new Error(tr("„{0}“ není složka", dir));
+  adoptOldOut(real);
   return real;
 }
 
@@ -61,9 +63,9 @@ export class CliFileSink implements FileSink {
   /** soubory z dřívějšího běhu přepsané touto revizí (ℹ out.replaced) a staré revize odložené pod „(stará revize …)“ (ℹ out.superseded) */
   readonly replaced: { name: string; rev: string | null }[] = [];
   readonly superseded: { name: string; to: string; rev: string | null; newRev: string | null }[] = [];
-  /** kolo 16 (CLI16-01): výstupy dokumentu starší revize než nově zapsaný .mncad – přejmenované (ℹ out.stale-doc) */
+  /** kolo 16 (CLI16-01): výstupy dokumentu starší revize než nově zapsaný .mcad – přejmenované (ℹ out.stale-doc) */
   readonly staleDoc: StaleDocRename[] = [];
-  /** evidence výstupů složky (.mncad-out.json) při založení */
+  /** evidence výstupů složky (.mcad-out.json) při založení */
   private readonly manifest: Manifest;
   /** název → odložený starý soubor (rozhodne se v `settle`) */
   private readonly prev = new Map<string, string>();
@@ -127,7 +129,7 @@ export class CliFileSink implements FileSink {
       }
       if (name !== first.name) this.renamed.push({ from: first.name, to: name });
       const file: OutFile = { name, format: f.format, bytes: f.data.length, sha256, doc: f.doc, path: p };
-      recordOutput(this.root, name, sha256); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu – druhá linie proti obejití
+      recordOutput(this.root, name, sha256); // vlna 25 kolo 4 (hook2): záznam výstupů MCADu – druhá linie proti obejití
       this.written.push(file);
       return file;
     }
@@ -135,7 +137,7 @@ export class CliFileSink implements FileSink {
 
   /**
    * Konec běhu (cli/job.ts): odložené soubory dřívějšího běhu – táž revize (nebo týž obsah) = přepsáno, jiná / neznámá
-   * revize = `<název> (stará revize r-…)<přípona>`; evidence výstupů `.mncad-out.json`. `revOf` = revize souboru běhu
+   * revize = `<název> (stará revize r-…)<přípona>`; evidence výstupů `.mcad-out.json`. `revOf` = revize souboru běhu
    * (`OutFile.modelRev`, jinak revize jeho dokumentu na konci běhu).
    */
   settle(revOf: (f: OutFile) => string | null): void {
@@ -153,7 +155,7 @@ export class CliFileSink implements FileSink {
           /* nečitelný – neznámá revize */
         }
       }
-      // vlna 25 kolo 5 (job): dokument zakázky z `mncad start` bez revize = prázdná zakázka, kterou tento běh otevřel – nahradí se
+      // vlna 25 kolo 5 (job): dokument zakázky z `mcad start` bez revize = prázdná zakázka, kterou tento běh otevřel – nahradí se
       const same = !!cur && ((!!old?.rev && old.rev === cur.rev) || (!!oldSha && oldSha === cur.sha256) || (!!old?.start && !old.rev));
       try {
         if (same) {
@@ -184,7 +186,7 @@ export class CliFileSink implements FileSink {
   }
 
   /**
-   * Pevný soubor (přepíše se): `protocol-full.txt`, `session.mncad-ws`. Zápis do dočasného souboru ve stejné složce a
+   * Pevný soubor (přepíše se): `protocol-full.txt`, `session.mcad-ws`. Zápis do dočasného souboru ve stejné složce a
    * `rename` – existující symbolický odkaz se nahradí, jeho cíl zůstane netknutý. Vrací absolutní cestu.
    */
   writeFixed(name: string, data: Uint8Array | string): string {
@@ -206,7 +208,7 @@ export class CliFileSink implements FileSink {
       throw e;
     }
     fs.chmodSync(p, 0o644);
-    recordOutput(this.root, path.basename(p), ledgerSha(data)); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu
+    recordOutput(this.root, path.basename(p), ledgerSha(data)); // vlna 25 kolo 4 (hook2): záznam výstupů MCADu
     return p;
   }
 }

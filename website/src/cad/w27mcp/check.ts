@@ -32,14 +32,14 @@ export type CheckResult = {
   title: string;
 };
 
-/** 2D příkazy, které potřebují soubor, tisk nebo jiný dokument – provede je až MNCAD */
+/** 2D příkazy, které potřebují soubor, tisk nebo jiný dokument – provede je až MCAD */
 const DRAFT_LATER = /^\s*(?:export|exportovat|exportieren|dxfout|saveas|ulo[zž]it|save|import|importovat|insertfile|p[rř]ipojen[eé]-v[yý]kresy|xref|tisk|tisknout|plot|print|drucken|zdroj|source|quelle|porovnat|compare|vergleichen|d[ií]l|part|teil|model)(?=\s|$)/i;
 const MAX_ENTRIES = 60;
-/** čas na provedení 2D příkazů [ms] a dávka řádků: požadavek na server smí počítat 2 s; zbytek provede až MNCAD */
+/** čas na provedení 2D příkazů [ms] a dávka řádků: požadavek na server smí počítat 2 s; zbytek provede až MCAD */
 const DRAFT_MS = 900;
 const DRAFT_STEP = 80;
 /** výjimka jádra, které server nemá (náhrada v sestavení – cad-mcp-remote-build.mjs) */
-export const NO_KERNEL = "MNCAD_NO_KERNEL";
+export const NO_KERNEL = "MCAD_NO_KERNEL";
 
 export async function checkScript(text: string, lang: RLang): Promise<CheckResult> {
   const t = TX[lang];
@@ -120,7 +120,7 @@ async function checkDraft(ops: AgentOp[], out: CheckResult, coded: (n: number, c
         out.draft.skipped++;
         if (!noted) coded(at, "remote.later", later, "note");
         noted = true;
-        // příkaz mohl otevřít jiný dokument (vložený výkres, nový díl) – další řádky posoudí až MNCAD
+        // příkaz mohl otevřít jiný dokument (vložený výkres, nový díl) – další řádky posoudí až MCAD
         if (cur && /^\s*(?:import|importovat|d[ií]l|part|teil)/i.test(rows[i])) cur = null;
         i++;
         continue;

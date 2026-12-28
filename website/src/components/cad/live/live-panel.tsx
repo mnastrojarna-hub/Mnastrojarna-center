@@ -117,8 +117,8 @@ function ConnDot({ conn }: { conn: LiveCtl["conn"] }) {
 /** zpráva, kterou člověk vloží agentovi do chatu (vlna 26, M26-01) */
 export const agentNote = (url: string, edit: boolean): string =>
   edit
-    ? tr("Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.", url)
-    : tr("Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).", url);
+    ? tr("Připoj se do mé živé relace MCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.", url)
+    : tr("Podívej se do mé živé relace MCADu (jen čtení): {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).", url);
 
 /** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
 function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number; replaces?: string; by?: string }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {

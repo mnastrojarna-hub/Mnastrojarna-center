@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 14 (drw5):
- *  - bod 9: hák mncad-guard četl ze značky zakázky absolutní `out` → v KOPII projektu hlídal výstupní složku originálu
- *    (`--out mncad-out` v kopii = deny out-outside-job, `--out <originál>/mncad-out` z kopie = povoleno). Teď se `out`
+ *  - bod 9: hák mcad-guard četl ze značky zakázky absolutní `out` → v KOPII projektu hlídal výstupní složku originálu
+ *    (`--out mcad-out` v kopii = deny out-outside-job, `--out <originál>/mcad-out` z kopie = povoleno). Teď se `out`
  *    přepočte ke složce, kde značka leží (`home` značky, u starší značky odhad podle existující složky).
  *  - bod 5: `odkaz ověřit` při nedostupném úložišti = ⚠ share.link-unverified a J link=unverified (ne broken);
  *    poškozený obsah dál ✗ share.link-broken / link=broken.
@@ -20,10 +20,10 @@ import { verifyFileLink } from "../share-file-verify";
 import { localStore, PHP_OK, type LocalStore } from "../w25state/local-store";
 import { engine } from "../w25replay/fresh-session";
 
-process.env.MNCAD_REPORT_URL = "http://127.0.0.1:9/";
-process.env.MNCAD_REPORT = "0";
+process.env.MCAD_REPORT_URL = "http://127.0.0.1:9/";
+process.env.MCAD_REPORT = "0";
 
-const HOOK = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mncad-guard.mjs");
+const HOOK = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mcad-guard.mjs");
 type Hook = {
   findMarker(dirs: string[]): { root: string; out: string } | null;
   decide(input: unknown, marker: unknown, env?: NodeJS.ProcessEnv, home?: string): { rule?: string; why?: string } | null;
@@ -32,7 +32,7 @@ const hook = async () => (await import(/* @vite-ignore */ pathToFileURL(HOOK).hr
 
 const tmps: string[] = [];
 const tmp = () => {
-  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-drw5-")));
+  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-drw5-")));
   tmps.push(d);
   return d;
 };
@@ -43,7 +43,7 @@ afterAll(() => {
   stores = [];
 });
 
-const MARK = ".mncad-zakazka.json";
+const MARK = ".mcad-zakazka.json";
 const env = { ...process.env, CLAUDE_PROJECT_DIR: "" } as NodeJS.ProcessEnv;
 const bash = (command: string, cwd: string) => ({ tool_name: "Bash", tool_input: { command }, cwd });
 
@@ -54,8 +54,8 @@ describe("bod 9: hák v kopii projektu hlídá výstupní složku kopie, ne orig
       const base = tmp();
       const A = path.join(base, "orig");
       const B = path.join(base, "kopie");
-      for (const d of [A, B]) fs.mkdirSync(path.join(d, "mncad-out"), { recursive: true });
-      const marker = { v: 1, job: "Z20261214-abcd", kind: "model", out: path.join(A, "mncad-out"), file: path.join(A, "mncad-out", "Deska.mncad"), ...(withHome ? { home: A } : {}) };
+      for (const d of [A, B]) fs.mkdirSync(path.join(d, "mcad-out"), { recursive: true });
+      const marker = { v: 1, job: "Z20261214-abcd", kind: "model", out: path.join(A, "mcad-out"), file: path.join(A, "mcad-out", "Deska.mcad"), ...(withHome ? { home: A } : {}) };
       const text = JSON.stringify(marker);
       fs.writeFileSync(path.join(A, MARK), text);
       fs.writeFileSync(path.join(B, MARK), text); // kopie projektu i se značkou
@@ -63,16 +63,16 @@ describe("bod 9: hák v kopii projektu hlídá výstupní složku kopie, ne orig
 
       const mA = h.findMarker([A])!;
       const mB = h.findMarker([B])!;
-      expect(mA.out).toBe(path.join(A, "mncad-out"));
+      expect(mA.out).toBe(path.join(A, "mcad-out"));
       expect(mB.root).toBe(B);
-      expect(mB.out).toBe(path.join(B, "mncad-out"));
-      // v kopii: vlastní mncad-out povoleno, výstup do originálu = mimo zakázku kopie
-      expect(h.decide(bash("npx -y mncad run a.txt --out mncad-out", B), mB, env)).toBeNull();
-      const d = h.decide(bash(`npx -y mncad run a.txt --out ${path.join(A, "mncad-out")}`, B), mB, env);
+      expect(mB.out).toBe(path.join(B, "mcad-out"));
+      // v kopii: vlastní mcad-out povoleno, výstup do originálu = mimo zakázku kopie
+      expect(h.decide(bash("npx -y mncad run a.txt --out mcad-out", B), mB, env)).toBeNull();
+      const d = h.decide(bash(`npx -y mncad run a.txt --out ${path.join(A, "mcad-out")}`, B), mB, env);
       expect(d?.rule).toBe("out-outside-job");
-      expect(d?.why).toContain(path.join(B, "mncad-out"));
+      expect(d?.why).toContain(path.join(B, "mcad-out"));
       // originál se chová jako dřív a jeho značky se nikdo nedotkl
-      expect(h.decide(bash("npx -y mncad run a.txt --out mncad-out", A), mA, env)).toBeNull();
+      expect(h.decide(bash("npx -y mncad run a.txt --out mcad-out", A), mA, env)).toBeNull();
       expect(fs.readFileSync(path.join(A, MARK), "utf8")).toBe(before);
     });
   }

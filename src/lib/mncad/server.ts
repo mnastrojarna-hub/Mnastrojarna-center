@@ -2,7 +2,7 @@ import "server-only";
 import type { Result } from "./types";
 
 /**
- * Správa licencí MNCADu ze serveru CRM. Jde do samostatné databáze MNCADu (ne CRM) a jen přes funkce `cad_billing_admin_*`.
+ * Správa licencí MCADu ze serveru CRM. Jde do samostatné databáze MCADu (ne CRM) a jen přes funkce `cad_billing_admin_*`.
  * Veřejný klíč projektu smí být v kódu, sám nic neotevře. Klíč správy je jen v prostředí serveru (MNCAD_ADMIN_KEY); majitel ho
  * vydá v SQL Editoru a k modelům zákazníků nevede.
  */
@@ -15,7 +15,7 @@ export const mncadReady = (): boolean => Boolean(process.env.MNCAD_ADMIN_KEY?.tr
 
 export async function mncadRpc<T>(who: string, fn: string, args: Record<string, unknown> = {}): Promise<Result<T>> {
   const key = process.env.MNCAD_ADMIN_KEY?.trim();
-  if (!key) return { ok: false, error: "Chybí klíč správy MNCADu (MNCAD_ADMIN_KEY) v prostředí serveru." };
+  if (!key) return { ok: false, error: "Chybí klíč správy MCADu (MNCAD_ADMIN_KEY) v prostředí serveru." };
   let status: number;
   let data: unknown;
   try {
@@ -33,12 +33,12 @@ export async function mncadRpc<T>(who: string, fn: string, args: Record<string, 
     const text = await r.text();
     data = text ? JSON.parse(text) : null;
   } catch {
-    return { ok: false, error: "Databáze MNCADu neodpovídá. Zkus to za chvíli znovu." };
+    return { ok: false, error: "Databáze MCADu neodpovídá. Zkus to za chvíli znovu." };
   }
   if (status < 300) return { ok: true, data: data as T };
-  if (status === 404) return { ok: false, error: "V databázi MNCADu ještě není migrace licencí (postup: supabase-cad/TARIFY-NASAZENI.md)." };
+  if (status === 404) return { ok: false, error: "V databázi MCADu ještě není migrace licencí (postup: supabase-cad/TARIFY-NASAZENI.md)." };
   const e = data as { code?: string; message?: string } | null;
   if (e?.code === "23505") return { ok: false, error: "Firma s tímto IČO už v evidenci je." };
   if (e?.code === "23514") return { ok: false, error: "Zkontroluj vyplněné údaje: název, e-mail a IČO (8 číslic)." };
-  return { ok: false, error: e?.code && OURS.has(e.code) && e.message ? `${e.message}.` : `Databáze MNCADu požadavek odmítla (${e?.code ?? status}).` };
+  return { ok: false, error: e?.code && OURS.has(e.code) && e.message ? `${e.message}.` : `Databáze MCADu požadavek odmítla (${e?.code ?? status}).` };
 }

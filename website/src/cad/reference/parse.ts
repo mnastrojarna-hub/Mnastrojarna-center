@@ -397,7 +397,7 @@ export const REFERENCE_COMMANDS: { cmd: string; en: string; de: string; desc: st
     cmd: 'předloha "výkres.dwg" [data:…;base64,…] · předloha stav · předloha výtah [kóty|díry|kusovník|razítko|poznámky|značky|pozice|pohledy|listy|rozpory] [list N] [pohled N.M] [vše] · předloha otevřít|odebrat',
     en: "reference, reference status, reference extract, reference open, reference remove",
     de: "vorlage, vorlage status, vorlage auszug, vorlage öffnen, vorlage entfernen",
-    desc: tr("předloha = výkres zákazníka DWG / DXF / vektorové PDF připojený k dokumentu (soubor připojte v konzoli tlačítkem „Připojit soubor…“ nebo window.mncad.attach): listy, pohledy, měřítka, kóty s tolerancí / uložením / počtem a změřenou hodnotou (rozpor „text ≠ geometrie“), díry i normálie AutoCAD Mechanical, kusovník, pozice, razítka, poznámky, drsnost, tolerance tvaru, rozpory; otevřít = jako 2D výkres v nové záložce"),
+    desc: tr("předloha = výkres zákazníka DWG / DXF / vektorové PDF připojený k dokumentu (soubor připojte v konzoli tlačítkem „Připojit soubor…“ nebo window.mcad.attach): listy, pohledy, měřítka, kóty s tolerancí / uložením / počtem a změřenou hodnotou (rozpor „text ≠ geometrie“), díry i normálie AutoCAD Mechanical, kusovník, pozice, razítka, poznámky, drsnost, tolerance tvaru, rozpory; otevřít = jako 2D výkres v nové záložce"),
   },
   {
     cmd: "porovnat předloha pohled přední|horní|levý|pravý|zadní|spodní [N.M] [list N] [tolerance 0,06] [měřítko 1:2] [se skrytými|bez skrytých] [otočení 90] [zrcadlit] [posun dx dy]",

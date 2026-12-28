@@ -39,7 +39,7 @@ export default {
   "job.template": {
     what: "Překreslí výkres zákazníka nebo podle něj připraví model a porovná je kótu po kótě.",
     when: "Zákazník poslal výkres DWG, DXF nebo PDF.",
-    steps: ["Klikněte na Vybrat výkres.", "Klikněte na Překreslit nebo Vymodelovat; MNCAD sepíše kóty předlohy.", "Vymodelujte díl a klikněte znovu – porovnají se kóty."],
+    steps: ["Klikněte na Vybrat výkres.", "Klikněte na Překreslit nebo Vymodelovat; MCAD sepíše kóty předlohy.", "Vymodelujte díl a klikněte znovu – porovnají se kóty."],
     cmd: "překreslit \"predloha.dxf\"",
   },
   "holeCircle": {

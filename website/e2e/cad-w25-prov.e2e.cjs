@@ -17,7 +17,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"', 'kvádr 40 30 10', 'díra 6 skrz v 20 15', 'zakázka ověřit'].join('\n');
@@ -36,7 +36,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   };
   const p = await page();
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
 
   // ═══ a) zakázka + díl + zakázka ověřit ═══
   const out = await run(SCRIPT);
@@ -69,13 +69,13 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   // myší: Historie → řádek díry → formulář → Smazat prvek → OK (mimo deník zakázky)
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Historie'); if (b) b.click(); });
   await p.waitForTimeout(300);
-  const hole = (await p.evaluate(() => window.mncad.getDocument())).features.find((f) => f.type === 'hole');
+  const hole = (await p.evaluate(() => window.mcad.getDocument())).features.find((f) => f.type === 'hole');
   await p.locator(`[data-feature-row="${hole.id}"]`).first().click({ timeout: 10000 });
   await p.waitForTimeout(500);
   await p.locator('button[title="Smazat prvek"]').first().click({ timeout: 10000 });
   await p.locator('[data-ask-ok]').first().click({ timeout: 4000 }).catch(() => {});
   await p.waitForTimeout(2500);
-  const st = String(await p.evaluate(() => window.mncad.status()));
+  const st = String(await p.evaluate(() => window.mcad.status()));
   const holeGone = /prvků 1 /.test(st) && !/Díra 1 \[hole/.test(st);
   ok(holeGone, `smazání díry myší v GUI (${(st.match(/prvků \d+[^\n]*/) || [''])[0]})`);
   const sh2 = await run('sdílet odkazem bez omezení');

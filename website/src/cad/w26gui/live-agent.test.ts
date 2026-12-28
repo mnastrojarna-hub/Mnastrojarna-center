@@ -1,4 +1,4 @@
-// M26-01: živá relace agenta přes víc běhů – držitel (live-hold-run.ts) nad paměťovým přenosem, běhy přes `.mncad-live/box`.
+// M26-01: živá relace agenta přes víc běhů – držitel (live-hold-run.ts) nad paměťovým přenosem, běhy přes `.mcad-live/box`.
 // Skutečný prohlížeč, proces na pozadí a výpadek sítě: e2e/cad-w26-live.e2e.cjs.
 import fs from "node:fs";
 import os from "node:os";
@@ -41,7 +41,7 @@ afterEach(async () => {
 function folder() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "mn-live-"));
   dirs.push(cwd);
-  const dir = path.join(cwd, ".mncad-live");
+  const dir = path.join(cwd, ".mcad-live");
   ensureLiveDir(dir);
   return dir;
 }
@@ -145,7 +145,7 @@ describe("agent založí relaci, člověk sleduje", () => {
     expect(await h.p).toBe(0);
     await until(() => why === "ended");
     expect(readState(dir)!.ended).toBe("ended");
-    await expect(liveBoxAttach({ dir }, new MemoryWorkspace(), new ReportBuilder({ lang: "cs" } as never))).rejects.toThrow(/mncad live start/);
+    await expect(liveBoxAttach({ dir }, new MemoryWorkspace(), new ReportBuilder({ lang: "cs" } as never))).rejects.toThrow(/mcad live start/);
   }, 20_000);
 });
 

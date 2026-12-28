@@ -1,5 +1,5 @@
 /**
- * Vazby, kóty a roviny skici z textových příkazů (konzole „Textové příkazy“, `window.mncad.run`).
+ * Vazby, kóty a roviny skici z textových příkazů (konzole „Textové příkazy“, `window.mcad.run`).
  *
  * - `vazba <druh> <odkaz> [<odkaz> …]` (EN `constraint`, DE `bedingung`) a `kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]`
  *   (EN `dim`, DE `bemaßung`) – rozbor řádku, ověření odkazů, uložení do skice, vyřešení řešičem skici a stav určenosti
@@ -693,7 +693,7 @@ async function planarFaces(k: SketchKernel, doc: CadDoc): Promise<string> {
 }
 
 /**
- * Založí skicu na rovinné ploše (F číslo jako popisky pro výběr / `window.mncad.hints()`, F1 = plocha s indexem 0) nebo na pomocné
+ * Založí skicu na rovinné ploše (F číslo jako popisky pro výběr / `window.mcad.hints()`, F1 = plocha s indexem 0) nebo na pomocné
  * rovině podle názvu. Plocha dostane otisk (`sig`) stejně jako při výběru myší (`cad.refInfo`), takže odkaz přežije změnu
  * historie; rovinu (`plane`) vyřeší stavba stejně jako u skici s asociativní rovinou v GUI (`result.resolved.planes`).
  */

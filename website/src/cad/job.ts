@@ -1,9 +1,9 @@
 /**
  * Zakázka agenta (vlna 25, kap. 4a.1 a 4c.2 plánu): `zakázka začít [model|výkres|sestava|překreslení] ["název"]`
- * (EN `job start`, DE `auftrag beginnen`; CLI `mncad start`; API `window.mncad.start()`), `zakázka stav`, `zakázka konec`.
+ * (EN `job start`, DE `auftrag beginnen`; CLI `mcad start`; API `window.mcad.start()`), `zakázka stav`, `zakázka konec`.
  *
  * Veřejné API pro další kolo (doklad původu, kap. 4a.3) – datová struktura je v dokumentu (`CadDoc.job`), takže přežije
- * uložení `.mncad`, znovuotevření i sdílení:
+ * uložení `.mcad`, znovuotevření i sdílení:
  *
  *   CadJob = { v: 1, id, kind, title?, started, ended?, rules, docs, lastValidRev?, journal: JobLogEntry[], dropped? }
  *   JobLogEntry = { line, at, cmd, result: ok|note|warn|error|stop, codes? }
@@ -13,9 +13,9 @@
  *   jobChapters(kind)          kapitoly návodu povinné pro druh úlohy: { title, text }[]
  *   docsFingerprint()          otisk verze dokumentace (návod pro AI + pravidla)
  *   parseJobLine(line)         textový příkaz → JobCmd | null (neznámé slovo = chyba s nápovědou)
- *   jobStartText(job, lang)    řádky odpovědi `zakázka začít` / `mncad start` (pravidla, otisky, text kapitol)
+ *   jobStartText(job, lang)    řádky odpovědi `zakázka začít` / `mcad start` (pravidla, otisky, text kapitol)
  *
- * Bez Reactu a bez jádra – čte ho engine (engine/ops/job.ts), CLI (`mncad start`) i aplikace.
+ * Bez Reactu a bez jádra – čte ho engine (engine/ops/job.ts), CLI (`mcad start`) i aplikace.
  */
 import { AGENT_GUIDE } from "./agent-guide";
 import { AGENT_RULES_SHORT, AGENT_RULES_URL, fnv8, rulesFingerprint, rulesStamp, type PolicyLang } from "./agent-strict-policy";
@@ -28,7 +28,7 @@ export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "r
 export type JobResult = "ok" | "note" | "warn" | "error" | "stop";
 
 /** jeden řádek deníku zakázky: řádek skriptu (null = bez řádku), čas ISO, příkaz (zkrácený), výsledek, kódy hlášek */
-export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true; /** vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-class.ts) – přehrání ho použije místo `cmd` */ rec?: string; /** vlna 27 (MG27-03): vlastní dokument, který řádek `otevřít "….mncad"` otevřel (název a revize modelu) – doklad původu podle něj najde vložený dokument */ own?: { name: string; rev: string } };
+export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true; /** vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-class.ts) – přehrání ho použije místo `cmd` */ rec?: string; /** vlna 27 (MG27-03): vlastní dokument, který řádek `otevřít "….mcad"` otevřel (název a revize modelu) – doklad původu podle něj najde vložený dokument */ own?: { name: string; rev: string } };
 
 export type CadJob = {
   v: 1;
@@ -60,9 +60,9 @@ export type JobCmd =
   | { op: "start"; kind: JobKind; title?: string }
   | { op: "status" }
   | { op: "end" }
-  /** doklad původu (vlna 25, kap. 4a.3 – cad/provenance.ts, engine/provenance-replay.ts): přehrát deník v čisté relaci; s výstupem a deníkem ze souborů = `mncad overit` */
+  /** doklad původu (vlna 25, kap. 4a.3 – cad/provenance.ts, engine/provenance-replay.ts): přehrát deník v čisté relaci; s výstupem a deníkem ze souborů = `mcad overit` */
   | { op: "verify"; output?: string; journal?: string }
-  /** deník zakázky jako soubor skriptu (vstup `mncad overit`) */
+  /** deník zakázky jako soubor skriptu (vstup `mcad overit`) */
   | { op: "journal"; name?: string };
 
 export const JOURNAL_MAX = 500;
@@ -209,7 +209,7 @@ export function parseJobLine(line: string): JobCmd | null {
 /** název druhu úlohy v jazyce rozhraní */
 export const jobKindLabel = (k: JobKind): string => (k === "model" ? tr("model") : k === "drawing" ? tr("výkres") : k === "assembly" ? tr("sestava") : tr("překreslení"));
 
-/** řádky odpovědi `zakázka začít` (konzole, plný protokol, `mncad start`): pravidla, otisky a TEXT povinných kapitol */
+/** řádky odpovědi `zakázka začít` (konzole, plný protokol, `mcad start`): pravidla, otisky a TEXT povinných kapitol */
 export function jobStartText(job: CadJob, lang: PolicyLang): string[] {
   const chapters = jobChapters(job.kind);
   return [

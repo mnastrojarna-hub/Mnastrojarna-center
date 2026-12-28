@@ -156,7 +156,7 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
 
 /** je druh operace v registru? */
 export const hasOp = (k: OpKind): boolean => handlers.has(k);
-/** zaregistrované druhy operací (seřazené) – pro kontrolu pokrytí v testech a `mncad selftest` */
+/** zaregistrované druhy operací (seřazené) – pro kontrolu pokrytí v testech a `mcad selftest` */
 export const registeredOps = (): OpKind[] => [...handlers.keys()].sort();
 /** odebere obsluhu (jen testy) */
 export const unregisterOp = (k: OpKind): boolean => (owners.delete(k), handlers.delete(k));

@@ -78,7 +78,7 @@ describe("proměnné a vazby (B41 / NAV-03, NAV-04, NAV-07 / B42)", () => {
 describe("QA2-01 – skica na pomocné rovině následuje rodiče", () => {
   it("výška kvádru 20 → 30: rovina i skica (starší soubor bez planeDef) se posunou na Z30", async () => {
     const fs = await import("node:fs");
-    const d0 = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../testdata/qa2/QA-FULL-02_REFERENCE.mncad"), "utf8")) as CadDoc;
+    const d0 = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../testdata/qa2/QA-FULL-02_REFERENCE.mcad"), "utf8")) as CadDoc;
     const d = { ...d0, features: d0.features.map((f) => (f.type === "box" ? ({ ...f, size: [60, 40, 30] } as Feature) : f)) };
     const res = await buildDoc(d);
     expect(res.status.every((s) => s.ok)).toBe(true);

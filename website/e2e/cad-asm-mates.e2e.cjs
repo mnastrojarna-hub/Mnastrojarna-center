@@ -12,9 +12,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page, cont = 'Pokračovat v práci') => { const c = page.getByText(cont); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const status = (p) => p.evaluate(() => window.mncad.status());
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const status = (p) => p.evaluate(() => window.mcad.status());
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const comp = (d, id) => (d.components || []).find((c) => c.id === id);
 const near = (a, b, tol = 1e-3) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= tol);
 const envelope = (st) => (st.match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
@@ -251,7 +251,7 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await epanel.locator('[data-mate-mode="fixed"]').click(); await e.waitForTimeout(600);
   ok(/Fix\s*Blok/.test((await etree.locator('[data-mate-type="fixed"]').innerText()).replace(/\n/g, ' ')), 'EN: vazba Ukotvit v seznamu jako „Fix“');
   await e.screenshot({ path: S + 'asm-mates-en.png' });
-  const missing = await e.evaluate(() => window.mncad.missing());
+  const missing = await e.evaluate(() => window.mcad.missing());
   ok(missing.length === 0, 'EN: žádný chybějící překlad ' + JSON.stringify(missing.slice(0, 8)));
 
   ok(errs.length === 0, 'bez JS chyb ' + errs.join(' | '));

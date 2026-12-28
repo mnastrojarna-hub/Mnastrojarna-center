@@ -13,4 +13,4 @@ Pět smíšených řádků tvoří REF-06 (normála odvozená z tečny), REF-09 
 
 U REF-07 a REF-13 vznikly požadované roviny a jejich prvotní použití ve skice bylo změřeno. Při pozdější změně roviny skica nenásledovala změnu její polohy. Odkazy na měření a samostatné modely po změně jsou u obou metod.
 
-Dva nové nativní soubory mají revize 26d0ab a a55f15. Kladné zkoušky v těchto kopiích doplňují zejména případy, kdy původní historický průchod zůstal jen v rozpracovaném panelu nebo byl přepsán další konfigurací. Ostatní zdrojové .mncad jsou původní nezměněné modely.
+Dva nové nativní soubory mají revize 26d0ab a a55f15. Kladné zkoušky v těchto kopiích doplňují zejména případy, kdy původní historický průchod zůstal jen v rozpracovaném panelu nebo byl přepsán další konfigurací. Ostatní zdrojové .mcad jsou původní nezměněné modely.

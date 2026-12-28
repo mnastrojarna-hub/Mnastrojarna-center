@@ -1,6 +1,6 @@
 /**
  * Vlna 25, stopa mat (A18, plán kap. 4b): lidské zadání základních příkazů – jedno místo pro všechny cesty textu
- * (konzole, CLI mncad, agentní API, řádek {"cmd": …}), protože všechny jdou přes `parseAgentText` (agent.ts).
+ * (konzole, CLI mcad, agentní API, řádek {"cmd": …}), protože všechny jdou přes `parseAgentText` (agent.ts).
  *
  * Co se tu sjednotí (jen jednoznačné zápisy, nic se tiše neuhádne):
  *   - rozkazovací tvary a obrácené pořadí: „rotuj“, „zrcadli“, „vysuň“, „kruhové pole 6“, „circular pattern 6“;

@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 4 (stopa ux, nález cizího agenta T04): atomicita běhu vůči relaci `session.mncad-ws`.
+ * Vlna 25 kolo 4 (stopa ux, nález cizího agenta T04): atomicita běhu vůči relaci `session.mcad-ws`.
  *
  * Přísný běh zastavený STOP dřív přesto uložil do relace stav i s řádkem, na kterém zastavil – další `--resume` pak
  * pokračoval z rozpracované (zamítnuté) změny. Teď: běh, který skončil STOP, relaci nemění – s `--resume` zůstane relace
@@ -9,7 +9,7 @@
  */
 import type { ReportBuilder } from "../engine/protocol";
 
-export const SESSION_NAME = "session.mncad-ws";
+export const SESSION_NAME = "session.mcad-ws";
 
 /** relace k zápisu po běhu (undefined = nezapisovat) a záznam ℹ do protokolu */
 export function sessionAfterRun(rb: Pick<ReportBuilder, "stopped" | "code">, save: boolean, resume: Uint8Array | null | undefined, snapshot: () => Uint8Array): Uint8Array | undefined {

@@ -21,6 +21,6 @@ export function mcpOverflowLines(fin: RunReport, outDir: string, full: boolean):
     if (fin.overflow) fin.overflow = { ...fin.overflow, file: p };
     return full ? [] : [tr("ℹ úplný protokol (výpisy s id kót aN – kóty zdroje, výkres stav vše, nápověda): {0} – nebo nástroj run s full=true", p)];
   } catch (e) {
-    return [tr("mncad: {0} se nepodařilo zapsat: {1}", OVERFLOW_FILE, (e as Error).message), ...(full ? [] : [tr("ℹ úplný výpis s id kót: nástroj run s full=true")])];
+    return [tr("mcad: {0} se nepodařilo zapsat: {1}", OVERFLOW_FILE, (e as Error).message), ...(full ? [] : [tr("ℹ úplný výpis s id kót: nástroj run s full=true")])];
   }
 }

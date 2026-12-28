@@ -1,5 +1,5 @@
 // E2E: korpus parity enginu (CAD-HEADLESS-NAVRH.md kap. 2.4, balík B2). Každý skript `src/cad/engine/__corpus__/*.txt`
-// běží v čerstvém kontextu prohlížeče (prázdné úložiště, jedna záložka „Nový díl“) přes `window.mncad.run` – běh po běhu
+// běží v čerstvém kontextu prohlížeče (prázdné úložiště, jedna záložka „Nový díl“) přes `window.mcad.run` – běh po běhu
 // (oddělovač `#--- run`). Výstup = protokol konzole `runAgentText` po normalizaci (e2e/lib/engine-parity.cjs).
 //   PARITY_MODE=capture  … zapíše zlaté snímky `__corpus__/golden/<skript>.txt` (commit 1: dnešní smyčka v cad-app.tsx)
 //   (výchozí) compare    … porovná se zlatými snímky (po přesunu smyčky do engine/run.ts musí být shoda 100 %)
@@ -41,22 +41,22 @@ async function runScript(browser, sc) {
     await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 });
     const c = p.getByText('Pokračovat v práci');
     if (await c.isVisible({ timeout: 3000 }).catch(() => false)) await c.click();
-    await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
     await p.waitForTimeout(500);
     const outs = [];
     const raw = [];
     const state = [];
     for (const text of sc.runs) {
-      const o = await p.evaluate((t) => window.mncad.run(t), text);
+      const o = await p.evaluate((t) => window.mcad.run(t), text);
       raw.push(o);
       outs.push(contentOf(o, outs.length, state));
       await p.waitForTimeout(600);
       // sestava: počkat, až aplikace načte díly komponent (stav s objemem Σ), ať další běh nevidí rozpracovanou mezipaměť
       await p
         .waitForFunction(async () => {
-          const d = window.mncad.getDocument();
+          const d = window.mcad.getDocument();
           if (d.kind !== 'assembly' || !(d.components || []).length) return true;
-          return /objem Σ/.test(await window.mncad.status());
+          return /objem Σ/.test(await window.mcad.status());
         }, null, { timeout: 60000, polling: 500 })
         .catch(() => undefined);
     }
@@ -66,7 +66,7 @@ async function runScript(browser, sc) {
   }
 }
 
-/** skript korpusu cross v čerstvém kontextu: běhy přes window.mncad.run (mezi nimi jen vykreslení), pak záložky bez výkresů */
+/** skript korpusu cross v čerstvém kontextu: běhy přes window.mcad.run (mezi nimi jen vykreslení), pak záložky bez výkresů */
 async function runCross(browser, sc) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 850 }, acceptDownloads: true });
   const p = await ctx.newPage();
@@ -76,15 +76,15 @@ async function runCross(browser, sc) {
     await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 });
     const c = p.getByText('Pokračovat v práci');
     if (await c.isVisible({ timeout: 3000 }).catch(() => false)) await c.click();
-    await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
     await p.waitForTimeout(500);
     const outs = [];
     const state = [];
     for (const text of sc.runs) {
-      outs.push(contentOf(await p.evaluate((t) => window.mncad.run(t), text), outs.length, state));
+      outs.push(contentOf(await p.evaluate((t) => window.mcad.run(t), text), outs.length, state));
       await p.waitForTimeout(600);
     }
-    const tabs = await p.evaluate(() => window.mncad.tabs().filter((t) => t.kind !== 'drawing').map((t) => t.title));
+    const tabs = await p.evaluate(() => window.mcad.tabs().filter((t) => t.kind !== 'drawing').map((t) => t.title));
     return { out: P.joinCross(outs, tabs), errs, state };
   } finally {
     await ctx.close();
@@ -100,9 +100,9 @@ async function contract(browser) {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 3000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
-  const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-  const tabs = () => p.evaluate(() => window.mncad.tabs().map((t) => t.title));
+  await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+  const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+  const tabs = () => p.evaluate(() => window.mcad.tabs().map((t) => t.title));
   await run('nová sestava Prázdná S\nnový díl A1\nkvádr 1 1 1\nnový díl B1\nkvádr 2 2 2');
   await p.waitForTimeout(800);
   let t = await tabs();
@@ -111,16 +111,16 @@ async function contract(browser) {
   await p.waitForTimeout(1500);
   t = await tabs();
   ok(t.filter((x) => x === 'X1').length === 1, `nový dokument = jedna záložka i po zápisu uprostřed běhu (výkres) a dalších změnách: ${t.join(', ')}`);
-  const doc = await p.evaluate(() => window.mncad.getDocument());
+  const doc = await p.evaluate(() => window.mcad.getDocument());
   ok(doc.name === 'X1' && doc.features.map((f) => f.type).join(',') === 'box,cylinder', `X1 má kvádr i válec: ${doc.features.map((f) => f.type).join(',')}`);
-  const o = await run('otevřít "nic.mncad"');
-  ok(/^✗ řádek 1: soubor „nic\.mncad“ není k dispozici – dostupné: —$/m.test(o), 'otevřít "soubor" v prohlížeči bez přiloženého souboru: ✗ s kódem file.missing');
-  // window.mncad.status() = týž výpočet jako `stav` (díly sestavy postavené, stav vazeb a kolize podle dokumentu) – hned po běhu
+  const o = await run('otevřít "nic.mcad"');
+  ok(/^✗ řádek 1: soubor „nic\.mcad“ není k dispozici – dostupné: —$/m.test(o), 'otevřít "soubor" v prohlížeči bez přiloženého souboru: ✗ s kódem file.missing');
+  // window.mcad.status() = týž výpočet jako `stav` (díly sestavy postavené, stav vazeb a kolize podle dokumentu) – hned po běhu
   await run('nový díl P1\nkvádr 10 10 10\nnový díl P2\nválec 5 20\nnová sestava S\nvložit "P1" ukotvit\nvložit "P2" v 20 0 0');
-  const st = await p.evaluate(() => window.mncad.status());
+  const st = await p.evaluate(() => window.mcad.status());
   const stav = await run('stav');
   const asmLine = (t) => (t.match(/^Sestava: .*$/m) || [''])[0];
-  ok(/objem Σ [\d ,]+ cm³ · hmotnost Σ/.test(asmLine(st)) && asmLine(st) === asmLine(stav), `mncad.status() hned po běhu = stav (objem Σ, hmotnost Σ): ${asmLine(st)} | ${asmLine(stav)}`);
+  ok(/objem Σ [\d ,]+ cm³ · hmotnost Σ/.test(asmLine(st)) && asmLine(st) === asmLine(stav), `mcad.status() hned po běhu = stav (objem Σ, hmotnost Σ): ${asmLine(st)} | ${asmLine(stav)}`);
   ok(errs.length === 0, 'smlouva B2 bez JS chyb ' + errs.join(' | '));
   await ctx.close();
 }

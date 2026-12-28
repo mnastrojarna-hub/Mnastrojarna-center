@@ -1,4 +1,4 @@
-/** Vzdálený MCP server MNCADu: část stránky pro asistenty a stránka podmínek (vlna 27, PL26-08) */
+/** Vzdálený MCP server MCADu: část stránky pro asistenty a stránka podmínek (vlna 27, PL26-08) */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IconB } from "@/components/cad/icons-b";

@@ -1,7 +1,7 @@
 /**
  * Vlna 22, kolo 7, stopa a – se skutečným jádrem in-process (cesta CLI / konzole):
  *  * bod 22h: neúspěšný export zůstane v dokumentu (`exportFailures`: formát, soubor, fáze, chyba, revize) – `exporty` ho
- *    vypíše (pole `failed=`), uložený .mncad ho nese, krok Zpět ho nesmaže; dřív byl jen v seznamu relace.
+ *    vypíše (pole `failed=`), uložený .mcad ho nese, krok Zpět ho nesmaže; dřív byl jen v seznamu relace.
  *  * bod 12: CSV pohybové studie nese revizi sestavy (poslední sloupec „Revize modelu“, řádek F `rev=`); dřív bez revize.
  */
 import fs from "node:fs";
@@ -95,7 +95,7 @@ describe("kolo 7 (jádro): trvalý záznam neúspěšného exportu", async () =>
     for (const row of csv.slice(1)) expect(row.endsWith(`;${rev}`)).toBe(true);
     expect(formatShort(rep, { budget: Infinity })).toMatch(new RegExp(`^F csv "Pohyb-pohyb\\.csv" \\d+B .*rev=${rev}`, "m"));
     // oponentura kola 7: revize je v JEDINÉ funkci CSV studie (studyCsv) – nese ji i výpis v konzoli, ZIP snímků a CSV z panelu
-    // Pohyb / mncad.motion().csv (dřív jen soubor z textového příkazu; panel měl vlastní obal v souboru stopy M)
+    // Pohyb / mcad.motion().csv (dřív jen soubor z textového příkazu; panel měl vlastní obal v souboru stopy M)
     const again = await runScript(ws, "pohyb export csv", hostOf());
     const listed = (again.console ?? "").split("\n").filter((l) => /^\uFEFF?(Krok;|\d+;)/.test(l));
     expect(listed).toHaveLength(6);

@@ -76,7 +76,7 @@ describe("N20-08 průběh přesné kontroly", () => {
     expect(seen.at(-1)).toEqual([174, 174]);
     expect(seen.some(([d]) => d === 87)).toBe(true);
   }, 120_000);
-  it("mncad run --progress ukáže prověřené plochy a čas od posledního posunu, ne „síť modelu“; štítek v aplikaci totéž", async () => {
+  it("mcad run --progress ukáže prověřené plochy a čas od posledního posunu, ne „síť modelu“; štítek v aplikaci totéž", async () => {
     const t = new ProgressTicker();
     t.event({ t: "op-start", line: 7, op: "check:exact", at: 0 }, 0);
     t.event({ t: "progress", op: "build", index: 0, total: 1, phase: "mesh" }, 1000);

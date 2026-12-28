@@ -27,8 +27,8 @@ Příklad – tažná pružina upínky a sloupec talířových pružin	Example �
 Příklad – příruba DN50 (6 řádků)	Example – DN50 flange (6 lines)
 Příklad – sedlo pružiny (ploché dno) a závit s vrtákem z výkresu	Example – spring seat (flat bottom) and a thread with the drill from the drawing
 Příklad – deska s drážkou a zahloubenými dírami	Example – plate with a slot and counterbored holes
-2D výkres (2D CAD jako AutoCAD) – 2d …, window.mncad.draft()	2D drawing (2D CAD like AutoCAD) – 2d …, window.mncad.draft()
-JSON (formát .mncad) – přístup ke všemu	JSON (.mncad format) – access to everything
+2D výkres (2D CAD jako AutoCAD) – 2d …, window.mcad.draft()	2D drawing (2D CAD like AutoCAD) – 2d …, window.mcad.draft()
+JSON (formát .mcad) – přístup ke všemu	JSON (.mcad format) – access to everything
 Výstupy z konzole bez dialogů – uložit, export, výkres, sdílet	Outputs from the console without dialogs – save, export, drawing, share
 Prohlížeč ovládaný automatizací – žádná systémová okna	Browser driven by automation – no system dialogs
 Dokument → textový skript, kontrola tam a zpět	Document → text script, round-trip check
@@ -58,7 +58,7 @@ Stav prvku: ✓ / ⚠ / ✗ – co znamená	Feature status: ✓ / ⚠ / ✗ – 
 Závity – jak je zadat správně	Threads – how to enter them correctly
 Zpětná vazba a doporučený postup pro agenta	Feedback and the recommended procedure for an agent
 Omezení	Limitations
-Jeden engine v prohlížeči i bez něj (CLI mncad, HTTP mncad serve)	One engine in the browser and without it (CLI mncad, HTTP mncad serve)
+Jeden engine v prohlížeči i bez něj (CLI mcad, HTTP mcad serve)	One engine in the browser and without it (CLI mcad, HTTP mcad serve)
 Výstupy textem – soubory, PDF všech listů, base64, odkazy (aplikace, CLI, HTTP)	Outputs by text – files, PDF of all sheets, base64, links (app, CLI, HTTP)
 Kontrola modelu, porovnání s referencí a třídy kolizí (kontrola, porovnat, kolize)	Model check, comparison with a reference and clash classes (check, compare, clash)
 1. Co je Mnástrojárna CAD	1. What Mnástrojárna CAD is

@@ -1,4 +1,4 @@
-// Vlna 25, kolo 17, stopa asm – sestava v prohlížeči (window.mncad.run, stejná cesta jako CLI a HTTP):
+// Vlna 25, kolo 17, stopa asm – sestava v prohlížeči (window.mcad.run, stejná cesta jako CLI a HTTP):
 //  S17-01 díl změněný po vložení: ⚠ asm.stale-copy u úpravy, vazeb, kolize i exportu STEP, J open ≥ 1
 //  S17-06 vložit otevřenou sestavu = podsestava (záložky v GUI), cyklus = ✗
 //  S17-07 prázdný díl: ⚠ asm.empty-part (ne ✓)
@@ -29,13 +29,13 @@ const CEP = ['nový díl "Čep"', 'válec 20 30'];
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const J = (out) => (out.split('\n').find((l) => l.startsWith('J ')) || '');
-  // window.mncad.run vrací konzoli pro člověka: nálezy jako „⚠ řádek N: …“
+  // window.mcad.run vrací konzoli pro člověka: nálezy jako „⚠ řádek N: …“
   const L = (out, n) => out.split('\n').filter((l) => new RegExp(`^[✓⚠✗ℹ] řádek ${n}:`).test(l)).join('\n');
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
 
@@ -55,7 +55,7 @@ const CEP = ['nový díl "Čep"', 'válec 20 30'];
     ok((out.match(/✓ sestava „Podsestava“ vložena jako podsestava \(2 komponent\)/g) || []).length === 2, 'S17-06 otevřená sestava vložena jako podsestava');
     ok(!/není mezi otevřenými záložkami/.test(out), 'S17-06 bez „není mezi otevřenými záložkami“');
     ok(/✗ řádek 13: sestavu „Hlavní“ nelze vložit do sestavy „Hlavní“ – obsahuje ji/.test(out), 'S17-06 vložení sestavy do sebe = ✗ cyklus');
-    const doc = await p.evaluate(() => { const d = window.mncad.getDocument(); return { kind: d.kind, comps: (d.components || []).map((c) => c.source.kind) }; });
+    const doc = await p.evaluate(() => { const d = window.mcad.getDocument(); return { kind: d.kind, comps: (d.components || []).map((c) => c.source.kind) }; });
     ok(doc.kind === 'assembly' && doc.comps.filter((k) => k === 'asm').length === 2, `S17-06 dokument v GUI má 2 podsestavy (${JSON.stringify(doc)})`);
     await p.screenshot({ path: S + 's17-06.png' }).catch(() => {});
   });

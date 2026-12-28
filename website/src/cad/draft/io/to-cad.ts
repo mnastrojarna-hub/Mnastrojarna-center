@@ -8,7 +8,7 @@
  * šrafa se vzorem / přechodem, tolerance, vložení bloku s atributy / MINSERT, definice atributu, výřez) + entity,
  * které import převedl a nesou původní typ v `ext.dxf` (SOLID, TRACE, 3DFACE, POLYLINE 2D/3D).
  * Vlastnosti: hladina, barva ACI / pravá / ByLayer / ByBlock, typ čáry, tloušťka, měřítko čáry, průhlednost,
- * handle ze zdroje, XDATA ze zdroje + MNCAD (id entity a údaje bez obdoby v DXF).
+ * handle ze zdroje, XDATA ze zdroje + MCAD (id entity a údaje bez obdoby v DXF).
  */
 import {
   ACadVersion,
@@ -107,7 +107,7 @@ import { LAYER0, snapLineweight, type DArc, type DCircle, type DEllipse, type DL
 import { UNITS } from "../units";
 import { LW_CODES } from "../lineweight";
 import { applyAcadPatches } from "./acad-patch";
-import { encodeNonCp1250, geomKey, MNCAD_APP, rad } from "./common";
+import { encodeNonCp1250, geomKey, MCAD_APP, rad } from "./common";
 import { dimensionGeometry } from "./dimgeom";
 import { ARROWS, arrowParts } from "../annot/dimgeom";
 import { hatchLines } from "../annot/patterns";
@@ -171,7 +171,7 @@ export function cadColor(c: DraftColor | undefined): Color {
 }
 /**
  * Barva pro zápis: DWG – acad-ts zapisuje pravou barvu s prohozeným R a B (čte správně podle specifikace
- * 0xC2RRGGBB), proto se mu předá prohozená; R2000 pravé barvy nezná – nejbližší ACI (pravá zůstane v MNCAD JSON).
+ * 0xC2RRGGBB), proto se mu předá prohozená; R2000 pravé barvy nezná – nejbližší ACI (pravá zůstane v MCAD JSON).
  */
 function colorOut(ctx: Ctx, c: DraftColor | undefined): Color {
   if (typeof c !== "string" || c === "ByLayer" || c === "ByBlock") return cadColor(c);
@@ -292,7 +292,7 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     },
     layerHandle: (name) => ctx.layers.get(name)?.handle ?? ctx.layers.get(LAYER0)?.handle ?? 0,
   };
-  ctx.xctx.appId(MNCAD_APP);
+  ctx.xctx.appId(MCAD_APP);
   for (const a of model.ext?.appIds ?? []) ctx.xctx.appId(a);
   writeLinetypes(ctx);
   writeLayers(ctx);
@@ -345,7 +345,7 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     if (b.units) rec.units = UNITS[b.units].code as UnitsType;
     rec.isExplodable = b.explodable !== false;
     rec.canScale = !b.scaleUniformly;
-    // příznaky bloku acad-ts nečte spolehlivě – MNCAD je vrátí přesně
+    // příznaky bloku acad-ts nečte spolehlivě – MCAD je vrátí přesně
     if (b.explodable === false || b.scaleUniformly) writeXData(rec, ctx.xctx, undefined, { json: { ...(b.explodable === false ? { nx: 1 } : {}), ...(b.scaleUniformly ? { su: 1 } : {}) } });
     // nedoplněný připojený výkres zůstane odkazem, jako byl ve zdroji
     if (b.xref && !b.xref.file && b.xref.path) {
@@ -458,7 +458,7 @@ function writeLayers(ctx: Ctx) {
     const xd = { ...((l.ext?.xdata as Record<string, [number, unknown][]>) ?? {}) };
     if (l.desc) xd.AcAecLayerStandard = [[1000, ""], [1000, ctx.enc(l.desc)]];
     if (l.transparency) xd.AcCmTransparency = [[1071, Transparency.toAlphaValue(cadTransparency(l.transparency))]];
-    // MNCAD: pravá barva u R2000, vypnutá hladina (acad-ts ji v binárním DXF čte jako zapnutou a ztratí barvu)
+    // MCAD: pravá barva u R2000, vypnutá hladina (acad-ts ji v binárním DXF čte jako zapnutou a ztratí barvu)
     const lj: Record<string, unknown> = {};
     if (isTrue(l.color) && ctx.ver < ACadVersion.AC1018) lj.c = l.color;
     if (!l.on) {
@@ -601,7 +601,7 @@ function writeDimStyles(ctx: Ctx) {
       }
     }
     applyDimStyle(ctx, D, s);
-    // anotativní styl (DIMANNO) – AutoCAD ho drží v rozšiřujícím slovníku, zde MNCAD XDATA; proměnné, které acad-ts
+    // anotativní styl (DIMANNO) – AutoCAD ho drží v rozšiřujícím slovníku, zde MCAD XDATA; proměnné, které acad-ts
     // nezapíše nebo nepřečte přesně (DIMARCSYM 1, DIMLUNIT, šipky…), jdou přesně zpět přes „st“ (B62)
     const sj: Record<string, unknown> = {};
     for (const k of ["dimtdec", "dimtzin", "dimarcsym", "dimfxl", "dimfxlon", "dimjogang", "dimlunit", "dimblk", "dimblk1", "dimblk2"] as const) if (s[k] !== undefined) sj[k] = s[k];
@@ -775,7 +775,7 @@ function registerAttributes(ctx: Ctx, I: Insert) {
   }
 }
 
-/** společné vlastnosti + handle + XDATA (MNCAD jen na hlavní entitě) */
+/** společné vlastnosti + handle + XDATA (MCAD jen na hlavní entitě) */
 function props(ctx: Ctx, ent: Entity, e: DraftEntity, main: boolean) {
   ent.layer = ctx.layers.get(e.layer) ?? ctx.layers.get(LAYER0)!;
   ent.color = colorOut(ctx, e.color);
@@ -785,26 +785,26 @@ function props(ctx: Ctx, ent: Entity, e: DraftEntity, main: boolean) {
   if (e.ltscale && e.ltscale !== 1) ent.lineTypeScale = e.ltscale;
   if (e.transparency) ent.transparency = cadTransparency(e.transparency);
   if (!main) {
-    const j = (ent as unknown as { __mncad?: Record<string, unknown> }).__mncad;
+    const j = (ent as unknown as { __mcad?: Record<string, unknown> }).__mcad;
     if (j) writeXData(ent, ctx.xctx, undefined, { json: j });
     return;
   }
   if (e.ext?.invisible) ent.isInvisible = true;
   const hd = e.ext?.handle ? parseInt(e.ext.handle, 16) : 0;
   if (hd > 0 && !ctx.doc.getCadObject(hd)) ent.handle = hd;
-  let json = (ent as unknown as { __mncad?: Record<string, unknown> }).__mncad;
+  let json = (ent as unknown as { __mcad?: Record<string, unknown> }).__mcad;
   if (isTrue(e.color) && ctx.ver < ACadVersion.AC1018) json = { ...(json ?? {}), c: e.color };
   // anotativní poznámka (balík annot): velikost na papíře × měřítko poznámek
   if ((e as { annotative?: boolean }).annotative) json = { ...(json ?? {}), an: 1 };
   // rám křivky po Proložit / Spline (balík edit, PEDIT Vyrovnat ho vrátí) – AutoCAD ho drží ve SPLINE-fit POLYLINE
   if (e.ext?.pedit) json = { ...(json ?? {}), pe: e.ext.pedit };
-  // DXF: acad-ts zapíše XDATA vložení až za ATTRIB/SEQEND (patřila by k SEQEND) – MNCAD jde na první atribut
+  // DXF: acad-ts zapíše XDATA vložení až za ATTRIB/SEQEND (patřila by k SEQEND) – MCAD jde na první atribut
   const firstAtt = ctx.fmt === "dxf" && ent instanceof Insert && ent.attributes.length ? ent.attributes[0] : null;
   writeXData(ent, ctx.xctx, e.ext?.xdata as Record<string, [number, unknown][]> | undefined, firstAtt ? undefined : { id: e.id, json });
   if (firstAtt) writeXData(firstAtt, ctx.xctx, undefined, { id: e.id, json });
 }
 const withJson = <T extends Entity>(ent: T, json: Record<string, unknown> | undefined): T => {
-  if (json && Object.keys(json).length) (ent as unknown as { __mncad?: Record<string, unknown> }).__mncad = json;
+  if (json && Object.keys(json).length) (ent as unknown as { __mcad?: Record<string, unknown> }).__mcad = json;
   return ent;
 };
 
@@ -864,7 +864,7 @@ function toEntities(ctx: Ctx, e: DraftEntity): Entity[] {
       S.controlPoints = s.ctrl.map((p) => xyz(p));
       S.knots = [...s.knots];
       if (s.weights?.length) S.weights = [...s.weights];
-      // DWG: s body proložení zapíše acad-ts jen proložení (bez řídicích bodů) – proložení jde do MNCAD JSON
+      // DWG: s body proložení zapíše acad-ts jen proložení (bez řídicích bodů) – proložení jde do MCAD JSON
       if (s.fit?.length && ctx.fmt === "dxf") S.fitPoints = s.fit.map((p) => xyz(p));
       if (s.closed) S.isClosed = true;
       return [withJson(S, s.fit?.length && ctx.fmt === "dwg" ? { fit: s.fit } : undefined)];
@@ -1129,7 +1129,7 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
     }
     case "arc": {
       if (ctx.fmt === "dxf") {
-        // ARC_DIMENSION acad-ts do DXF nezapíše: blok geometrie + MNCAD JSON (návrat přesně do kóty)
+        // ARC_DIMENSION acad-ts do DXF nezapíše: blok geometrie + MCAD JSON (návrat přesně do kóty)
         const ins = anonBlockInsert(ctx, parts, "*D");
         return [withJson(ins[0], { dim: dimJson(e) })];
       }
@@ -1157,7 +1157,7 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
   if (e.textPos) d.isTextUserDefinedLocation = true;
   const ds2 = dstyleRecords(e.overrides);
   if (ds2.length) writeXData(d, ctx.xctx, { ACAD: ds2 });
-  // směr osy X souřadnicové kóty (DXF 51 / DWG v radiánech); přesně zpět přes MNCAD
+  // směr osy X souřadnicové kóty (DXF 51 / DWG v radiánech); přesně zpět přes MCAD
   if (e.hdir) d.horizontalDirection = rad(e.hdir);
   const rec = anonBlock(ctx, parts, "*D");
   d.block = rec;
@@ -1260,7 +1260,7 @@ function hatchEnts(ctx: Ctx, e: DHatch, same: boolean): Entity[] {
     let lines: PatLine[] | null = null;
     if (same && e.ext?.pat?.length) lines = e.ext.pat;
     // knihovna jádra (stejné řádky jako plátno a SVG: HONEY, ZIGZAG…, _USER, vlastní .pat – B67) a vlastní počátek šrafy
-    // přímo v počátcích řádků (standardní čtečky MNCAD XDATA nečtou – B71)
+    // přímo v počátcích řádků (standardní čtečky MCAD XDATA nečtou – B71)
     if (!lines) {
       const o = e.origin ?? [0, 0];
       const gen = hatchLines({ ...e, ext: undefined }, ctx.metric) ?? patternLines(e.pattern, e.scale || 1, e.angle ?? 0, ctx.metric);

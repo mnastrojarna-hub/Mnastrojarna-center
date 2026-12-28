@@ -24,7 +24,7 @@ function cliInput(input: unknown) {
     readStdin: async () => JSON.stringify(input),
     cwd: process.cwd(),
     env: {},
-    entry: "mncad.mjs",
+    entry: "mcad.mjs",
   } satisfies Io;
   return io;
 }
@@ -76,7 +76,7 @@ describe("CAD issue reporting", () => {
   it("rejects extra attachments and private links before making a request", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    const extra = cliInput({ ...report, p_report: { ...report.p_report, attachment: "model.mncad" } });
+    const extra = cliInput({ ...report, p_report: { ...report.p_report, attachment: "model.mcad" } });
     const link = cliInput({ ...report, p_report: { ...report.p_report, actual: "https://example.test/s#private-link" } });
     expect(await main(["report", "--input", "-"], extra)).toBe(3);
     expect(await main(["report", "--input", "-"], link)).toBe(3);

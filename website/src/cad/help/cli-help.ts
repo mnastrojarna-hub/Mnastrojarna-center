@@ -1,7 +1,7 @@
 /**
- * `mncad help cheat` a `mncad help search <slova>` (CLI, hlavní vlákno): tahák a hledání v nápovědě jako prostý text na
- * stdout – stejný obsah jako `nápověda tahák` / `nápověda hledat …` v běhu (help/answer.ts), bez protokolu MNCAD/1.
- * `mncad help <slova>` (slovo není téma) hledá také. `mncad help search` bez slov je chyba použití (`error`) se stejnou
+ * `mcad help cheat` a `mcad help search <slova>` (CLI, hlavní vlákno): tahák a hledání v nápovědě jako prostý text na
+ * stdout – stejný obsah jako `nápověda tahák` / `nápověda hledat …` v běhu (help/answer.ts), bez protokolu MCAD/1.
+ * `mcad help <slova>` (slovo není téma) hledá také. `mcad help search` bez slov je chyba použití (`error`) se stejnou
  * radou jako `nápověda hledat` bez slov v běhu.
  */
 import { tr, type CadLang } from "../i18n";
@@ -16,6 +16,6 @@ export function cliHelpTopic(topic: string[], lang: CadLang): { text: string } |
   const t = fold(first);
   if (CHEAT.has(t) && !rest.length) return { text: cheatAnswer(lang).lines.join("\n") };
   const q = (SEARCH.has(t) ? rest : topic).join(" ").trim();
-  if (!q) return { error: tr("mncad help search: chybí slova – např. mncad help search záložky (hledá v návodu pro AI, v příkazech a v příručce); témata: guide, commands, cheat, search <slova>") };
+  if (!q) return { error: tr("mcad help search: chybí slova – např. mcad help search záložky (hledá v návodu pro AI, v příkazech a v příručce); témata: guide, commands, cheat, search <slova>") };
   return { text: searchAnswer(q, lang).lines.join("\n") };
 }

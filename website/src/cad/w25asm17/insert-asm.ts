@@ -1,7 +1,7 @@
 /**
  * Kolo 17 (asm, S17-06): `vložit "Podsestava"` – otevřená sestava se dřív hlásila „není mezi otevřenými záložkami“,
  * přestože záložka byla otevřená (findPart hledá jen díly). Teď se otevřená sestava vloží jako podsestava (kopie
- * sestavy – jako „Vložit díl / model“ se souborem .mncad sestavy v GUI); sestava do sebe sama nejde.
+ * sestavy – jako „Vložit díl / model“ se souborem .mcad sestavy v GUI); sestava do sebe sama nejde.
  */
 import type { CadDoc } from "../types";
 import type { Workspace } from "../engine/workspace";

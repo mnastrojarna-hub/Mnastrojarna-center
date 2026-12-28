@@ -55,9 +55,9 @@ const vzhled = async (p, co) => {
     if (process.env.ONLY && process.env.ONLY !== kind) continue;
     const srv = await fakeBilling();
     const shot = async (p, n) => { if (S) { await p.waitForTimeout(250); await p.screenshot({ path: `${S}${kind}-${n}.png` }); } };
-    const otevri = async () => { const p = await K.openCad(b, kind, DEV[kind]); p.hlaseni = 0; p.on('request', (r) => { if (r.url().includes('__mncad_report')) p.hlaseni++; }); return p; };
-    const zapni = (p) => p.context().addInitScript((u) => { window.__mncadBilling = u; }, srv.url);
-    const znovu = async (p, q = '') => { await p.goto('about:blank'); await p.goto(`${K.BASE()}/cad${q}`, { waitUntil: 'load' }); await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); if (/ucet/.test(q)) return; const c = btn(p, /Pokračovat v práci/); await c.waitFor({ timeout: 6000 }).catch(() => {}); if (await c.isVisible().catch(() => false)) { await K.press(p, c); await p.locator('[data-start-screen]').first().waitFor({ state: 'detached' }); } };
+    const otevri = async () => { const p = await K.openCad(b, kind, DEV[kind]); p.hlaseni = 0; p.on('request', (r) => { if (r.url().includes('__mcad_report')) p.hlaseni++; }); return p; };
+    const zapni = (p) => p.context().addInitScript((u) => { window.__mcadBilling = u; }, srv.url);
+    const znovu = async (p, q = '') => { await p.goto('about:blank'); await p.goto(`${K.BASE()}/cad${q}`, { waitUntil: 'load' }); await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); if (/ucet/.test(q)) return; const c = btn(p, /Pokračovat v práci/); await c.waitFor({ timeout: 6000 }).catch(() => {}); if (await c.isVisible().catch(() => false)) { await K.press(p, c); await p.locator('[data-start-screen]').first().waitFor({ state: 'detached' }); } };
     /** kolik sekund trvalo, než se otevřené Nastavení samo přizpůsobilo vypínači */
     const pockej = async (p, state) => { const t = Date.now(); await zalozka(p).waitFor({ state, timeout: 70000 }); return Math.round((Date.now() - t) / 1000); };
     const p = await otevri();
@@ -121,7 +121,7 @@ const vzhled = async (p, co) => {
       srv.admin('member', { p_user: uzivatel(UCETNI), p_firm: firma(), p_pays: true });
       await ucet(p);
       const qr = await p.locator('[data-billing-pay] canvas').getAttribute('data-qr-text');
-      ok(qr === `SPD*1.0*ACC:${IBAN}*AM:1210.61*CC:CZK*X-VS:${vs}*MSG:MNCAD ${vs}`, `kontakt pro platby vidí QR platbu (${qr})`);
+      ok(qr === `SPD*1.0*ACC:${IBAN}*AM:1210.61*CC:CZK*X-VS:${vs}*MSG:MCAD ${vs}`, `kontakt pro platby vidí QR platbu (${qr})`);
       const pay = await text(p, '[data-billing-pay]');
       ok(pay.includes(UCET) && pay.includes(String(vs)) && pay.includes('1 210,61 Kč') && /daňový doklad/.test(pay), 'účet, symbol, částka i poznámka o dokladu jsou i slovy');
       ok(await p.locator('[data-billing-pay] canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return k / (d.length / 4) > 0.2; }), 'QR kód je nakreslený');
@@ -203,7 +203,7 @@ const vzhled = async (p, co) => {
       ok(await k.evaluate(() => !localStorage.getItem('mn-cad-billing-v1')), 'odhlášení smaže přihlášení z prohlížeče');
       await klik(k, btn(k, 'Zapomenuté heslo'));
       await vyplnit(k, { mail: KOLEGA, odeslat: 'Poslat odkaz' });
-      ok(/přijde na něj odkaz/.test(await text(k, '[data-billing-note]')) && srv.log.some((x) => x.path.startsWith('/auth/v1/recover?redirect_to=') && decodeURIComponent(x.path).endsWith('/cad?ucet=1')), 'zapomenuté heslo pošle odkaz zpět do MNCADu');
+      ok(/přijde na něj odkaz/.test(await text(k, '[data-billing-note]')) && srv.log.some((x) => x.path.startsWith('/auth/v1/recover?redirect_to=') && decodeURIComponent(x.path).endsWith('/cad?ucet=1')), 'zapomenuté heslo pošle odkaz zpět do MCADu');
       await znovu(k, '?ucet=1#error=access_denied&error_code=otp_expired');
       ok(/už neplatí/.test(await text(k, '[data-billing-note]')), 'prošlý odkaz nabídne nový');
       await znovu(k, `?ucet=1${srv.mailLink(KOLEGA, 'recovery')}`);

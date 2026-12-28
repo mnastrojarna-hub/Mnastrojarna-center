@@ -10,7 +10,7 @@ const job = (script: string) => ({ v: 1 as const, script, title: "", lang: "cs" 
 
 describe("skript z odkazu asistenta", () => {
   it("nastavení, hlášení, soubory a cloud se odmítnou ještě před během", async () => {
-    const bad = blockedLines('kvádr 10 10 10\nnastavení jednotky mm\nnahlásit vyp\notevřít "cizi.mncad"');
+    const bad = blockedLines('kvádr 10 10 10\nnastavení jednotky mm\nnahlásit vyp\notevřít "cizi.mcad"');
     expect(bad.length).toBeGreaterThanOrEqual(3);
     const r = await runLinkedScript(job("nahlásit vyp"), { kernel, cancelKernel: () => undefined });
     expect(r).toMatchObject({ ok: false, docs: [], files: [], report: null });

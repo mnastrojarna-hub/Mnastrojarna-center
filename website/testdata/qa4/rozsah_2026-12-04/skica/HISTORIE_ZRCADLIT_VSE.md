@@ -18,7 +18,7 @@ Původní CHECKLIST.csv (příloha auditora mimo repo)
 
 ### Výřez nativní úspěšné kontroly
 
-QA3_ZRCADLENI_PLOCHOU_A_PRVKY.mncad · r·b99947 · SHA-256 768803fa2f5835f923d3c905663253136db72a1ab77dd774eaab5e3ee48d58a1
+QA3_ZRCADLENI_PLOCHOU_A_PRVKY.mcad · r·b99947 · SHA-256 768803fa2f5835f923d3c905663253136db72a1ab77dd774eaab5e3ee48d58a1
 
 ```json
 [

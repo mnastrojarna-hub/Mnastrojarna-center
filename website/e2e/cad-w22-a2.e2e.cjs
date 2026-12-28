@@ -29,15 +29,15 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
 /** jeden průchod 1–4 – s WebGL, bez WebGL i v angličtině (`en` = texty rozhraní) */
 async function flow(p, tag, en = false) {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
-  const holder = () => p.evaluate(() => window.mncad.getDocument().components.find((c) => c.name === 'Přidržovač').placement);
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
+  const holder = () => p.evaluate(() => window.mcad.getDocument().components.find((c) => c.name === 'Přidržovač').placement);
   const mates = () => p.evaluate(() => ({ lost: document.querySelector('[data-mates-list]')?.getAttribute('data-mates-lost'), st: [...document.querySelectorAll('[data-mate]')].map((m) => m.getAttribute('data-mate-status')), side: document.querySelector('[data-mate]')?.getAttribute('data-mate-lost'), text: document.querySelector('[data-mates-list]')?.innerText || '' }));
   const waitMate = (want) => p.waitForFunction((w) => document.querySelector('[data-mate]')?.getAttribute('data-mate-status') === w, want, { timeout: 60000 }).then(() => true, () => false);
   const clashState = () => p.evaluate(() => document.querySelector('[data-clash-panel]')?.getAttribute('data-clash-state'));
@@ -80,7 +80,7 @@ async function flow(p, tag, en = false) {
   ok(await p.waitForFunction(() => document.querySelector('[data-clash-panel]')?.getAttribute('data-clash-state') === 'stale', null, { timeout: 30000 }).then(() => true, () => false), `[${tag}] panel Kolize po změně dílu „neplatí“ (${await clashState()})`);
   const st = await run('stav', { protocol: 'short' });
   ok(/mates=0\/1\(lost=1\)/.test(st), `[${tag}] textový stav mates=0/1(lost=1)\n   ${(st.split('\n').find((l) => / status /.test(l)) || '').slice(0, 200)}`);
-  const full = await p.evaluate(() => window.mncad.status());
+  const full = await p.evaluate(() => window.mcad.status());
   ok(en ? /Mates: 1 \(1 lost reference\)/.test(full) : /Vazby: 1 \(1 ztracená reference\)/.test(full), `[${tag}] stav dokumentu: vazba se ztracenou referencí`);
   await p.screenshot({ path: `${S}w22a2-${tag}-1-lost.png` });
 
@@ -97,7 +97,7 @@ async function flow(p, tag, en = false) {
   ok(JSON.stringify(pos2.position) === '[5,10,10]', `[${tag}] Přidržovač dosedl na horní plochu Z = 10 (${JSON.stringify(pos2.position)})`);
   ok((await mates()).lost === '0', `[${tag}] data-mates-lost=0 po opravě`);
   // krok zpět → vazba zase ztracená; Smazat vazbu → vazba pryč
-  await p.evaluate(() => window.mncad.undo(1));
+  await p.evaluate(() => window.mcad.undo(1));
   ok(await waitMate('lost'), `[${tag}] krok zpět: vazba zase ztracená (žádná zelená z opraveného stavu)`);
   await p.locator('[data-mate-delete]').first().click();
   ok(await p.waitForFunction(() => !document.querySelector('[data-mate]'), null, { timeout: 30000 }).then(() => true, () => false), `[${tag}] „Smazat vazbu“ ztracenou vazbu odstranila`);
@@ -111,8 +111,8 @@ async function flow(p, tag, en = false) {
  * seznam hran dílu (data-repick-ent, i bez WebGL) → E2 → vazba zase ok, odkaz B = E2 (hrana), bez ztráty.
  */
 async function edgeFlow(p, tag) {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const log = await run([
     'nový díl "Deska B"', 'kvádr 60 40 10', 'kvádr 20 40 5 v 0 0 5 odebrat',
     'nový díl "Přidržovač B"', 'kvádr 10 10 10',
@@ -137,7 +137,7 @@ async function edgeFlow(p, tag) {
   if (!e2) return;
   await p.locator('[data-repick-ent="edge"]').selectOption(e2.v);
   const okNow = await p.waitForFunction(() => document.querySelector('[data-mate]')?.getAttribute('data-mate-status') === 'ok', null, { timeout: 60000 }).then(() => true, () => false);
-  const ref = await p.evaluate(() => window.mncad.getDocument().mates[0].b);
+  const ref = await p.evaluate(() => window.mcad.getDocument().mates[0].b);
   ok(okNow && ref.ent === 'edge' && ref.face === 1 && !ref.lost, `[${tag}] hrana: po výběru E2 vazba zase splněna, odkaz B = hrana E2 bez ztráty (${JSON.stringify(ref).slice(0, 160)})`);
   const list = await run('sestava vazby');
   ok(/Vazby sestavy „Sestava B“: 1 \(1 ok\)/.test(list), `[${tag}] hrana: text sestava vazby = 1 ok (GUI = text)`);
@@ -161,7 +161,7 @@ async function edgeClick(p, tag, run, idle) {
   await p.locator('[data-repick-panel]').waitFor({ timeout: 15000 });
   const mode = await p.locator('[data-soft-viewport]').getAttribute('data-soft-pick');
   ok(mode === 'select', `[${tag}] klik: náhled je v režimu výběru (data-soft-pick=${mode}) s filtrem hran`);
-  const lostRef = await p.evaluate(() => window.mncad.getDocument().mates[0].b); // ztracený odkaz má v sobě popis zmizelé hrany
+  const lostRef = await p.evaluate(() => window.mcad.getDocument().mates[0].b); // ztracený odkaz má v sobě popis zmizelé hrany
   // panely se otevírají vlevo (OK27-01) – výsledek kolizí by ležel přes levý okraj desky
   for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all()) await x.click();
   // dobíhající překreslení po zavření panelu může pohled vrátit – pohled shora musí vydržet
@@ -191,7 +191,7 @@ async function edgeClick(p, tag, run, idle) {
   const bb = await p.locator('[data-soft-canvas]').boundingBox();
   await p.mouse.click(Math.round(bb.x + edgeX.x + 2), Math.round(bb.y + edgeX.y));
   const done = await p.waitForFunction(() => document.querySelector('[data-mate]')?.getAttribute('data-mate-status') === 'ok', null, { timeout: 60000 }).then(() => true, () => false);
-  const ref = await p.evaluate(() => window.mncad.getDocument().mates[0].b);
+  const ref = await p.evaluate(() => window.mcad.getDocument().mates[0].b);
   ok(done && ref.ent === 'edge' && !ref.lost && !!lostRef.lost, `[${tag}] klik: hrana vybraná KLIKNUTÍM v modelu převzata – vazba splněna, odkaz B = hrana E${ref.face + 1} bez ztráty (${JSON.stringify(ref).slice(0, 140)})`);
   ok(!(await p.locator('[data-repick-panel]').count()), `[${tag}] klik: panel nového výběru se po výběru zavřel`);
   const list = await run('sestava vazby');
@@ -201,15 +201,15 @@ async function edgeClick(p, tag, run, idle) {
 
 /**
  * Kolo 7 (bod 20, oponentura): ztracenou HRANU a ztracený VRCHOL vybrat znovu KLIKNUTÍM do modelu – s WebGL i bez WebGL.
- * Bod na obrazovce dá testovací háček `window.mncadTest.screenOf` (cad/screen-probe.ts: body entity ze sítě, kterou kreslí
+ * Bod na obrazovce dá testovací háček `window.mcadTest.screenOf` (cad/screen-probe.ts: body entity ze sítě, kterou kreslí
  * 3D okno, promítnuté kamerou okna a ověřené TÝMŽ výběrem jako klik); klik sám je skutečná myš (`page.mouse.click`).
- * Vrchol: vazba Shodně „Přidržovač K“ V1 → „Deska K“ V<k> (vnitřní roh schodu [20; 0; 5], číslo zjistí `mncad.measure`),
+ * Vrchol: vazba Shodně „Přidržovač K“ V1 → „Deska K“ V<k> (vnitřní roh schodu [20; 0; 5], číslo zjistí `mcad.measure`),
  * schod smazán → ztracený vrchol → „Vybrat vrchol znovu“ → klik na roh [60; 40; 10] → odkaz B = ten vrchol, vazba ok.
  * Hrana: totéž s hranou schodu E11 → klik na horní pravou hranu [60; 0; 10]–[60; 40; 10].
  */
 async function entClick(p, tag0, ent) {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const sfx = ent === 'vertex' ? 'K' : 'H';
   const tag = `${tag0} klik-${ent === 'vertex' ? 'vrchol' : 'hrana'}`;
   await run([`nový díl "Deska ${sfx}"`, 'kvádr 60 40 10', 'kvádr 20 40 5 v 0 0 5 odebrat'].join('\n'));
@@ -218,7 +218,7 @@ async function entClick(p, tag0, ent) {
     // číslo vnitřního rohu schodu [20; 0; 5] (zmizí se schodem) – měřením vrcholů dílu
     ref0 = await p.evaluate(async () => {
       for (let k = 1; k <= 24; k++) {
-        const r = await window.mncad.measure(`V${k}`);
+        const r = await window.mcad.measure(`V${k}`);
         const q = r && r.ok && r.points && r.points[0];
         if (q && Math.abs(q[0] - 20) < 1e-6 && Math.abs(q[1]) < 1e-6 && Math.abs(q[2] - 5) < 1e-6) return `V${k}`;
       }
@@ -247,14 +247,14 @@ async function entClick(p, tag0, ent) {
   ok(!!target, `[${tag}] cíl v seznamu dílu: ${target ? target.t : '–'} (${opts.length - 1} položek)`);
   if (!target) return;
   const idx = Number(target.v.split('|')[1]);
-  const at = await p.evaluate(([c, e, i]) => window.mncadTest.screenOf(c, e, i), [`Deska ${sfx}`, ent, idx]);
+  const at = await p.evaluate(([c, e, i]) => window.mcadTest.screenOf(c, e, i), [`Deska ${sfx}`, ent, idx]);
   ok(!!at, `[${tag}] ${ent === 'vertex' ? 'vrchol V' : 'hrana E'}${idx + 1} je v okně vidět – bod ${at ? `${at.x}, ${at.y}` : '–'}`);
   if (!at) return;
   await p.mouse.move(at.x, at.y);
   await p.waitForTimeout(150);
   await p.mouse.click(at.x, at.y);
   const done = await p.waitForFunction(() => document.querySelector('[data-mate]')?.getAttribute('data-mate-status') === 'ok', null, { timeout: 60000 }).then(() => true, () => false);
-  const ref = await p.evaluate(() => window.mncad.getDocument().mates[0].b);
+  const ref = await p.evaluate(() => window.mcad.getDocument().mates[0].b);
   ok(done && ref.ent === ent && ref.face === idx && !ref.lost, `[${tag}] KLIKNUTÍM do modelu převzato: vazba splněna, odkaz B = ${ent === 'vertex' ? 'V' : 'E'}${idx + 1} bez ztráty (${JSON.stringify(ref).slice(0, 140)})`);
   ok(!(await p.locator('[data-repick-panel]').count()), `[${tag}] panel nového výběru se po kliknutí zavřel`);
   const list = await run('sestava vazby');
@@ -269,8 +269,8 @@ async function entClick(p, tag0, ent) {
  * `sestava pružina … mezi … F… … F…` (protokol, kontrola rovinné plochy), pak stav bez `springs.lost`.
  */
 async function springFlow(p, tag0, how) {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   // kolo 7 (oponentura): obě cesty v OBOU průchodech – výběr ze seznamu i klik do modelu (WebGL klik přes háček screenOf)
   const sfx = how === 'click' ? '' : ' L';
   const tag = `${tag0} ${how === 'click' ? 'klik' : 'seznam'}`;
@@ -301,7 +301,7 @@ async function springFlow(p, tag0, how) {
     ok(top.length === 1, `[${tag}] pružina: horní plocha desky +Z (${top.map((o) => o.t).join(' | ')})`);
     if (top.length !== 1) return;
     const face = Number(top[0].v.split('|')[1]);
-    const at = await p.evaluate(([c, f]) => window.mncadTest.screenOf(c, 'face', f), [`Deska S${sfx}`, face]);
+    const at = await p.evaluate(([c, f]) => window.mcadTest.screenOf(c, 'face', f), [`Deska S${sfx}`, face]);
     ok(!!at, `[${tag}] pružina: horní plocha F${face + 1} je ve WebGL vidět (bod ${at ? `${at.x}, ${at.y}` : '–'})`);
     if (!at) return;
     await p.mouse.move(at.x, at.y);
@@ -338,7 +338,7 @@ async function springFlow(p, tag0, how) {
     await p.locator('[data-repick-face]').selectOption(top.v);
   }
   const fixed = await p.waitForFunction(() => !document.querySelector('[data-mate-spring]'), null, { timeout: 60000 }).then(() => true, () => false);
-  const sp = await p.evaluate((n) => window.mncad.getDocument().components.find((c) => c.spring && c.name === n)?.spring, `Pružina S${sfx}`);
+  const sp = await p.evaluate((n) => window.mcad.getDocument().components.find((c) => c.spring && c.name === n)?.spring, `Pružina S${sfx}`);
   ok(fixed && sp && !sp.a.lost && sp.a.face >= 0, `[${tag}] pružina: dosedací plocha vybrána znovu ${how === 'click' ? 'KLIKNUTÍM' : 'ze seznamu'} – řádek ztracené pružiny zmizel, A = F${sp ? sp.a.face + 1 : '?'} bez ztráty`);
   const st = await run('stav', { protocol: 'short' });
   ok(!/springs\.lost=/.test(st), `[${tag}] pružina: stav bez springs.lost (${(st.split('\n').find((l) => /^D /.test(l)) || '').slice(0, 160)})`);

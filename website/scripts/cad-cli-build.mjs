@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Svazek CLI `mncad` (CAD-HEADLESS-NAVRH.md kap. 3.6) – rolldown, `platform: "node"`, minifikovaný (s názvy tříd), jen `node:` externí.
+ * Svazek CLI `mcad` (CAD-HEADLESS-NAVRH.md kap. 3.6) – rolldown, `platform: "node"`, minifikovaný (s názvy tříd), jen `node:` externí.
  *
  *   node scripts/cad-cli-build.mjs [--out public/cad/cli] [--keep 2] [--no-tgz] [--if-stale] [--quiet]
- *   node scripts/cad-cli-build.mjs --if-stale --run <argumenty mncad…>      (npm run mncad -- run skript.txt --out /tmp/x)
+ *   node scripts/cad-cli-build.mjs --if-stale --run <argumenty mcad…>      (npm run mcad -- run skript.txt --out /tmp/x)
  *
  * Výstup (generuje se v `prebuild`, je v .gitignore – jako public/vendor/occt-*):
- *   public/cad/cli/<verze>/  mncad.mjs, replicad_single.wasm (vedle svazku; hostitel `cli/main.ts` `wasmFile` najde i
- *                            replicad_single.<hash>.wasm, nebo cestu z MNCAD_WASM, a předá ji jádru přes `locateFile`),
- *                            fonts/Roboto-{Regular,Bold}.ttf, package.json (bin mncad, engines node >=22),
+ *   public/cad/cli/<verze>/  mcad.mjs, replicad_single.wasm (vedle svazku; hostitel `cli/main.ts` `wasmFile` najde i
+ *                            replicad_single.<hash>.wasm, nebo cestu z MCAD_WASM, a předá ji jádru přes `locateFile`),
+ *                            fonts/Roboto-{Regular,Bold}.ttf, package.json (bin mcad, engines node >=22),
  *                            THIRD_PARTY_LICENSES.txt, README.txt, mncad-<verze>.tgz (npx), SHA256SUMS
  *   public/cad/cli/latest.json, public/cad/cli/README.txt  (bez mezipaměti – gen-htaccess.mjs)
  * Verze = <základ>-<prvních 8 znaků SHA-256 svazku a WASM>; ponechají se 2 nejnovější verze (statický hosting, 23 MB WASM).
@@ -34,7 +34,7 @@ import { CLI_BANNER } from "./cad-cli-banner.mjs"; // vlna 26 (AU26-05): arény 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 export const BASE_VERSION = "0.1.0";
-const ENTRY_ID = "\0mncad-entry";
+const ENTRY_ID = "\0mcad-entry";
 const MAIN_TS = path.join(SRC, "cad", "cli", "main.ts");
 const VERSION_DIR = /^\d+\.\d+\.\d+-[0-9a-f]{8}$/;
 
@@ -75,7 +75,7 @@ export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepName
     },
     plugins: [
       {
-        name: "mncad-entry",
+        name: "mcad-entry",
         resolveId(id) {
           return id === ENTRY_ID ? ENTRY_ID : null;
         },
@@ -85,14 +85,14 @@ export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepName
         },
       },
       {
-        name: "mncad-boundary",
+        name: "mcad-boundary",
         generateBundle(_o, out) {
           moduleIds = Object.values(out).flatMap((c) => (c.type === "chunk" ? c.moduleIds : []));
           // externí importy (bez vlastních souborů výstupu – rolldown u vložených dynamických importů uvádí i sebe)
           const own = new Set(Object.keys(out));
           externals = [...new Set(Object.values(out).flatMap((c) => (c.type === "chunk" ? [...c.imports, ...c.dynamicImports] : [])))].filter((x) => !own.has(x)).sort();
           const bad = forbiddenModules(moduleIds, src);
-          if (bad.length) this.error(`mncad: zakázané moduly ve svazku CLI (CAD-HEADLESS-NAVRH 2.2): ${bad.map((b) => path.relative(ROOT, b)).join(", ")}`);
+          if (bad.length) this.error(`mcad: zakázané moduly ve svazku CLI (CAD-HEADLESS-NAVRH 2.2): ${bad.map((b) => path.relative(ROOT, b)).join(", ")}`);
         },
       },
     ],
@@ -148,11 +148,11 @@ export function packagesOf(moduleIds) {
 
 function licenseText(moduleIds) {
   const parts = [
-    "MN CAD CLI (mncad) – licence knihoven třetích stran / third-party licenses",
+    "MCAD CLI (mcad) – licence knihoven třetích stran / third-party licenses",
     "",
     "OpenCascade (replicad-opencascadejs) is licensed under LGPL-2.1 and ships as the separate, replaceable file",
-    "replicad_single.wasm next to mncad.mjs. You may replace it with your own build of the same interface",
-    "(next to mncad.mjs, or anywhere with MNCAD_WASM=/path/to/file.wasm).",
+    "replicad_single.wasm next to mcad.mjs. You may replace it with your own build of the same interface",
+    "(next to mcad.mjs, or anywhere with MCAD_WASM=/path/to/file.wasm).",
     "",
     "Roboto (fonts/Roboto-Regular.ttf, fonts/Roboto-Bold.ttf) – Copyright Google LLC, Apache License 2.0",
     "(https://www.apache.org/licenses/LICENSE-2.0).",
@@ -177,7 +177,7 @@ function readme(version) {
   return NPM_DOCS.readmeTxt(version);
 }
 
-/** soubory MNCAD agent kitu (public/cad/agent-kit, bez vygenerovaného archivu) – [relativní název, obsah] */
+/** soubory MCAD agent kitu (public/cad/agent-kit, bez vygenerovaného archivu) – [relativní název, obsah] */
 export function agentKitFiles(dir = path.join(ROOT, "public", "cad", "agent-kit")) {
   const out = [];
   const walk = (d, rel) => {
@@ -221,7 +221,7 @@ function newestMtime(dirs) {
 export function currentBuild(outRoot) {
   try {
     const latest = JSON.parse(fs.readFileSync(path.join(outRoot, "latest.json"), "utf8"));
-    const file = path.join(outRoot, latest.version, "mncad.mjs");
+    const file = path.join(outRoot, latest.version, "mcad.mjs");
     if (!fs.existsSync(file)) return null;
     const built = fs.statSync(file).mtimeMs;
     if (newestMtime([SRC, path.join(ROOT, "package-lock.json"), path.join(ROOT, "scripts", "cad-npm"), fileURLToPath(import.meta.url)]) > built) return null;
@@ -236,7 +236,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
   fs.mkdirSync(outRoot, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(outRoot, ".build-"));
   try {
-    const tmpFile = path.join(tmp, "mncad.mjs");
+    const tmpFile = path.join(tmp, "mcad.mjs");
     const b = await bundle({ outFile: tmpFile });
     const require = createRequire(path.join(ROOT, "package.json"));
     const wasmSrc = path.join(path.dirname(require.resolve("replicad-opencascadejs/package.json")), "dist", "replicad_single.wasm");
@@ -245,23 +245,23 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
     const version = `${BASE_VERSION}-${sha256(Buffer.concat([js, wasm])).slice(0, 8)}`;
     const dir = path.join(outRoot, version);
     const files = new Map();
-    files.set("mncad.mjs", { data: js, mode: 0o755 });
+    files.set("mcad.mjs", { data: js, mode: 0o755 });
     files.set("replicad_single.wasm", { data: wasm });
     for (const f of ["Roboto-Regular.ttf", "Roboto-Bold.ttf"]) files.set(`fonts/${f}`, { data: fs.readFileSync(path.join(ROOT, "public", "fonts", f)) });
-    // vlna 25 kit: MNCAD agent kit (skill, hák, nastavení – `mncad kit`) a README.md pro npm
+    // vlna 25 kit: MCAD agent kit (skill, hák, nastavení – `mcad kit`) a README.md pro npm
     for (const [name, data] of agentKitFiles()) files.set(`agent-kit/${name}`, { data, mode: name.endsWith(".mjs") ? 0o755 : 0o644 });
     files.set("README.md", { data: Buffer.from(readmeMd(version)) });
     const pkg = {
-      name: "mncad",
+      name: "mncad", // balík na npm se zatím jmenuje postaru (JM28-06); `mcad` by si jinak mohl založit kdokoli
       version,
       description: NPM_DOCS.PKG_DESCRIPTION,
       type: "module",
-      bin: { mncad: "mncad.mjs" },
+      bin: { mcad: "mcad.mjs", mncad: "mcad.mjs" },
       engines: { node: ">=22" },
       license: "SEE LICENSE IN LICENSE.txt",
       homepage: "https://www.mnastrojarna.cz/cad",
       keywords: NPM_DOCS.PKG_KEYWORDS,
-      files: ["mncad.mjs", "replicad_single.wasm", "fonts/", "agent-kit/", "LICENSE.txt", "THIRD_PARTY_LICENSES.txt", "README.txt", "README.md", "CHANGELOG.md"],
+      files: ["mcad.mjs", "replicad_single.wasm", "fonts/", "agent-kit/", "LICENSE.txt", "THIRD_PARTY_LICENSES.txt", "README.txt", "README.md", "CHANGELOG.md"],
     };
     files.set("package.json", { data: Buffer.from(JSON.stringify(pkg, null, 2) + "\n") });
     files.set("LICENSE.txt", { data: Buffer.from(NPM_DOCS.licenseTxt()) }); // kolo 18 gui: licence programu zvlášť od knihoven
@@ -287,7 +287,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
     const latest = {
       version,
       path: `${version}/`,
-      bundle: `${version}/mncad.mjs`,
+      bundle: `${version}/mcad.mjs`,
       tgz: tgz ? `${version}/${tgzName}` : null,
       node: ">=22",
       files: Object.fromEntries([...files.entries()].map(([name, f]) => [name, { bytes: f.data.length, sha256: sha256(f.data) }])),
@@ -301,7 +301,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
       .filter((d) => VERSION_DIR.test(d) && fs.statSync(path.join(outRoot, d)).isDirectory())
       .sort((x, y) => (x === version ? -1 : y === version ? 1 : fs.statSync(path.join(outRoot, y)).mtimeMs - fs.statSync(path.join(outRoot, x)).mtimeMs));
     for (const old of versions.slice(Math.max(1, keep))) fs.rmSync(path.join(outRoot, old), { recursive: true, force: true });
-    log(`[cad-cli] ${path.relative(ROOT, dir)}: mncad.mjs ${js.length} B, WASM ${wasm.length} B, ${b.moduleIds.length} modulů, ${b.ms} ms${tgz ? `, ${tgzName} ${files.get(tgzName).data.length} B` : ""}`);
+    log(`[cad-cli] ${path.relative(ROOT, dir)}: mcad.mjs ${js.length} B, WASM ${wasm.length} B, ${b.moduleIds.length} modulů, ${b.ms} ms${tgz ? `, ${tgzName} ${files.get(tgzName).data.length} B` : ""}`);
     for (const w of b.warnings.slice(0, 5)) log(`[cad-cli] varování: ${w.split("\n")[0]}`);
     return { version, dir, moduleIds: b.moduleIds, bytes: js.length, ms: b.ms };
   } finally {
@@ -310,7 +310,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
 }
 
 /**
- * Argumenty skriptu sestavení: volby sestavení jen PŘED `--run`; vše za `--run` patří `mncad` (`npm run mncad -- run
+ * Argumenty skriptu sestavení: volby sestavení jen PŘED `--run`; vše za `--run` patří `mcad` (`npm run mcad -- run
  * skript.txt --out DIR` → `--out` je výstupní složka běhu, ne distribuce).
  */
 export function parseBuildArgs(argv) {
@@ -336,15 +336,15 @@ async function cli(argv) {
   let file = o.ifStale ? currentBuild(o.outRoot)?.file : null;
   if (!file) {
     const res = await buildDist({ outRoot: o.outRoot, keep: o.keep, tgz: o.tgz, log: o.quiet || o.run ? () => undefined : console.log });
-    file = path.join(res.dir, "mncad.mjs");
-    // vlna 26 (PL26-02): rozšíření pro Claude Desktop vedle distribuce – stálá adresa /cad/cli/mncad.mcpb
-    if (!o.run) (await import("./cad-mcpb-build.mjs")).buildMcpb({ dist: res.dir, out: path.join(o.outRoot, "mncad.mcpb"), log: o.quiet ? () => undefined : console.log });
+    file = path.join(res.dir, "mcad.mjs");
+    // vlna 26 (PL26-02): rozšíření pro Claude Desktop vedle distribuce – stálá adresa /cad/cli/mcad.mcpb
+    if (!o.run) (await import("./cad-mcpb-build.mjs")).buildMcpb({ dist: res.dir, out: path.join(o.outRoot, "mcad.mcpb"), log: o.quiet ? () => undefined : console.log });
   }
   if (!o.run) return 0;
-  // npm run mncad -- …: spustit sestavený svazek; Ctrl+C dostane i potomek (stejná skupina procesů), rodič jen čeká
-  // automatické hlášení (vlna 25 hl): běh ze zdrojového stromu (`npm run mncad`) jen řadí do fronty v --out – zkoušky v repu nikdy
-  // neposílají na skutečný příjem; odeslat lze vědomě MNCAD_REPORT=1 (nebo místní MNCAD_REPORT_URL)
-  const child = spawn(process.execPath, [file, ...o.run], { stdio: "inherit", env: { ...process.env, MNCAD_REPORT_CHECKOUT: "1" } });
+  // npm run mcad -- …: spustit sestavený svazek; Ctrl+C dostane i potomek (stejná skupina procesů), rodič jen čeká
+  // automatické hlášení (vlna 25 hl): běh ze zdrojového stromu (`npm run mcad`) jen řadí do fronty v --out – zkoušky v repu nikdy
+  // neposílají na skutečný příjem; odeslat lze vědomě MCAD_REPORT=1 (nebo místní MCAD_REPORT_URL)
+  const child = spawn(process.execPath, [file, ...o.run], { stdio: "inherit", env: { ...process.env, MCAD_REPORT_CHECKOUT: "1" } });
   for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => undefined);
   return await new Promise((resolve) => child.on("exit", (code, sig) => resolve(code ?? (sig ? 128 + (sig === "SIGINT" ? 2 : 15) : 1))));
 }

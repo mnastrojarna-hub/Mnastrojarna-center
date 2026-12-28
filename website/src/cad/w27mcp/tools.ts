@@ -1,6 +1,6 @@
 /**
- * Nástroje vzdáleného MCP serveru MNCADu (vlna 27, PL26-01). Server je bezstavový a nepočítá geometrii: nástroje, které dělají
- * totéž co místní `mncad mcp` (start, stav, nahlasit), se jmenují stejně; ostatní místní (run, export, predat…) tu nejsou
+ * Nástroje vzdáleného MCP serveru MCADu (vlna 27, PL26-01). Server je bezstavový a nepočítá geometrii: nástroje, které dělají
+ * totéž co místní `mcad mcp` (start, stav, nahlasit), se jmenují stejně; ostatní místní (run, export, predat…) tu nejsou
  * a volání vysvětlí proč. Pravidla vynucuje kód: odkaz se nevydá na skript s chybou, `verified` je vždy 0 a výsledek
  * z prohlížeče se předává jen jako „hlásí prohlížeč“.
  */
@@ -50,7 +50,7 @@ const COMMON = {
 const out = (p: Json, required: string[] = []): Json => ({ type: "object", properties: { ...COMMON, ...p }, required: ["ok", "verified", "next", ...required] });
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const ISSUES = { type: "array", items: { type: "object", properties: { line: { type: "integer" }, level: { type: "string", enum: ["error", "warning", "note"] }, code: { type: "string" }, text: { type: "string" }, source: { type: "string" }, fix: { type: "string" } }, required: ["line", "level", "code", "text"] } };
-const SCRIPT = str("textové příkazy MNCADu, jeden na řádek / MNCAD text commands, one per line");
+const SCRIPT = str("textové příkazy MCADu, jeden na řádek / MCAD text commands, one per line");
 
 /** pořadí je stálé (klienti seznam ukládají do mezipaměti) */
 export function remoteToolDefs(): Json[] {
@@ -59,74 +59,74 @@ export function remoteToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description:
-        "Use this first when the user wants a CAD part, assembly or technical drawing made in MNCAD. Returns the binding rules, the mandatory guide chapters, a script template and what this server can and cannot do. | Volej jako první: závazná pravidla, povinné kapitoly návodu, vzor skriptu a co server umí.",
+        "Use this first when the user wants a CAD part, assembly or technical drawing made in MCAD. Returns the binding rules, the mandatory guide chapters, a script template and what this server can and cannot do. | Volej jako první: závazná pravidla, povinné kapitoly návodu, vzor skriptu a co server umí.",
       inputSchema: obj({ kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy / kind of job (default model)" }, title: str("název dílu / part name, without customer data", { maxLength: 120 }), lang: LANG }),
       outputSchema: out({ kind: { type: "string" }, rules: { type: "string" }, rules_url: { type: "string" }, template: { type: "string" } }, ["rules", "template"]),
-      annotations: { title: "MNCAD: job start", ...RO },
+      annotations: { title: "MCAD: job start", ...RO },
     },
     {
       name: "hledat",
       title: "hledat v nápovědě / search help",
-      description: "Use this to find the exact MNCAD command syntax (feature, dimension, drawing, 2D command) before writing a script. | Najde přesný zápis příkazu v návodu, tabulce příkazů, taháku a příručce.",
+      description: "Use this to find the exact MCAD command syntax (feature, dimension, drawing, 2D command) before writing a script. | Najde přesný zápis příkazu v návodu, tabulce příkazů, taháku a příručce.",
       inputSchema: obj({ query: str("co hledáš, např. „závit“ / what to look for, e.g. “thread”", { minLength: 2, maxLength: 200 }), lang: LANG }, ["query"]),
       outputSchema: out({ query: { type: "string" }, hits: { type: "array", items: { type: "object", properties: { title: { type: "string" }, source: { type: "string" }, text: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["title", "text"] } } }, ["hits"]),
-      annotations: { title: "MNCAD: search help", ...RO },
+      annotations: { title: "MCAD: search help", ...RO },
     },
     {
       name: "navod",
       title: "návod a tahák / guide and cheat sheet",
-      description: "Use this to read the MNCAD cheat sheet, the full rules or one chapter of the guide. Without a topic it returns the cheat sheet and the list of chapters. | Tahák, pravidla nebo kapitola návodu.",
+      description: "Use this to read the MCAD cheat sheet, the full rules or one chapter of the guide. Without a topic it returns the cheat sheet and the list of chapters. | Tahák, pravidla nebo kapitola návodu.",
       inputSchema: obj({ tema: str("tahak | pravidla | název kapitoly / cheatsheet | rules | chapter title", { maxLength: 200 }), lang: LANG }),
       outputSchema: out({ topic: { type: "string" }, chapters: { type: "array", items: { type: "string" } } }, ["topic"]),
-      annotations: { title: "MNCAD: guide", ...RO },
+      annotations: { title: "MCAD: guide", ...RO },
     },
     {
       name: "kontrola_zapisu",
       title: "kontrola zápisu skriptu / script syntax check",
       description:
-        "Use this on every MNCAD script before giving the user a link. Runs the same parser as MNCAD and really executes 2D drafting commands; it does not compute 3D geometry. Fix the script until there are 0 errors. | Přesná kontrola zápisu stejným parserem; 2D příkazy skutečně provede, 3D těleso nepočítá.",
+        "Use this on every MCAD script before giving the user a link. Runs the same parser as MCAD and really executes 2D drafting commands; it does not compute 3D geometry. Fix the script until there are 0 errors. | Přesná kontrola zápisu stejným parserem; 2D příkazy skutečně provede, 3D těleso nepočítá.",
       inputSchema: obj({ script: SCRIPT, lang: LANG }, ["script"]),
       outputSchema: out({ syntax_ok: { type: "boolean" }, commands: { type: "integer" }, errors: { type: "integer" }, warnings: { type: "integer" }, issues: ISSUES }, ["syntax_ok", "errors", "warnings", "issues"]),
-      annotations: { title: "MNCAD: syntax check", ...RO },
+      annotations: { title: "MCAD: syntax check", ...RO },
     },
     {
       name: "otevrit",
-      title: "otevřít a přepočítat v MNCADu / open and compute in MNCAD",
+      title: "otevřít a přepočítat v MCADu / open and compute in MCAD",
       description:
-        "Use this when the script passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MNCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
+        "Use this when the script passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
       inputSchema: obj({ script: SCRIPT, title: str("název pro člověka / title shown to the user", { maxLength: 120 }), lang: LANG }, ["script"]),
       outputSchema: out({ url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, issues: ISSUES }),
-      annotations: { title: "MNCAD: open in browser", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { title: "MCAD: open in browser", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     {
       name: "stav",
       title: "zakázka stav / job status",
-      description: "Use this after the user has opened the link from otevrit. Returns the real result computed by MNCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
+      description: "Use this after the user has opened the link from otevrit. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
       inputSchema: obj({ code: str("kód nebo celý odkaz z nástroje otevrit / code or link from otevrit", { maxLength: 8000 }), lang: LANG }, ["code"]),
       outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown"] }, browser_reports: { type: "object" } }, ["state"]),
-      annotations: { title: "MNCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     {
       name: "odkaz",
       title: "QR kód odkazu / link QR code",
-      description: "Use this to make a QR code for an existing MNCAD link (shared model or drawing, live session, script link) and to learn what kind of link it is. Accepts only links on mnastrojarna.cz; it does not open the link. | QR kód a druh existujícího odkazu MNCADu.",
+      description: "Use this to make a QR code for an existing MCAD link (shared model or drawing, live session, script link) and to learn what kind of link it is. Accepts only links on mnastrojarna.cz; it does not open the link. | QR kód a druh existujícího odkazu MCADu.",
       inputSchema: obj({ url: str("odkaz na mnastrojarna.cz / link on mnastrojarna.cz", { maxLength: 2000 }), lang: LANG }, ["url"]),
       outputSchema: out({ url: { type: "string" }, kind: { type: "string", enum: ["script", "share", "live", "cloud", "page"] } }),
-      annotations: { title: "MNCAD: link QR code", ...RO },
+      annotations: { title: "MCAD: link QR code", ...RO },
     },
     {
       name: "nahlasit",
       title: "nahlásit / report",
-      description: "Use this to report an MNCAD error or missing feature to its developers. Secrets and contacts are masked; do not include customer data. | Nahlásí chybu nebo zádrhel MNCADu; tajemství a kontakty se zamaskují.",
+      description: "Use this to report an MCAD error or missing feature to its developers. Secrets and contacts are masked; do not include customer data. | Nahlásí chybu nebo zádrhel MCADu; tajemství a kontakty se zamaskují.",
       inputSchema: obj({ text: str("co nešlo a nejmenší příkaz, na kterém se to ukáže / what failed, with the smallest command", { minLength: 3, maxLength: 4000 }), lang: LANG }, ["text"]),
       outputSchema: out({ delivered: { type: "boolean" }, id: { type: "string" } }, ["delivered"]),
-      annotations: { title: "MNCAD: report a problem", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { title: "MCAD: report a problem", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
   ];
 }
 
 /* ───────────────────────── společné kousky ───────────────────────── */
-/** řádky J / P / MNCAD-RULES – tvar jako místní server; `verified=0` natvrdo */
+/** řádky J / P / MCAD-RULES – tvar jako místní server; `verified=0` natvrdo */
 export function headLines(h: Head, lang: RLang): string {
   return [
     `J job=none verified=0 open=${h.open} missing=0 cmd=${h.cmd} solid=unchecked origin=undetermined export=none link=${h.link ? "unverified" : "none"} rev=-`,
@@ -190,7 +190,7 @@ export function guideChapters(): { title: string; text: string }[] {
 const CHAPTER_MAX = 24_000;
 
 /* ───────────────────────── odkazy ───────────────────────── */
-/** jen odkazy na vlastní web (žádné QR na cizí adresu – jinak by šlo pod jménem MNCADu šířit cokoli) */
+/** jen odkazy na vlastní web (žádné QR na cizí adresu – jinak by šlo pod jménem MCADu šířit cokoli) */
 export function linkKind(text: string): { url: string; kind: "script" | "share" | "live" | "cloud" | "page" } | null {
   let u: URL;
   try {
@@ -230,7 +230,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
         ...jobStartText(newJob(kind, clean(s("title")) || undefined, d.now()), lang).slice(1), // 1. řádek („zakázka … začata“) by tvrdil, že zakázka běží
         "",
         t.template,
-        "```mncad",
+        "```mcad",
         script,
         "```",
       ].join("\n");
@@ -271,9 +271,9 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       const r = await checkScript(s("script"), lang);
       if (!r.ok) return { text: `✗ ${t.openRefused}\n${checkText(r, lang)}`, structured: { ok: false, verified: false, next: t.next.fix, issues: r.entries }, isError: true, check: r, head: { cmd: "fail", open: r.counts.errors, next: t.next.fix } };
       const title = clean(s("title") || r.title);
-      // skript bez zakázky: MNCAD by vedl výsledek bez deníku a původu – řádek doplní server a přizná to
+      // skript bez zakázky: MCAD by vedl výsledek bez deníku a původu – řádek doplní server a přizná to
       const auto = !r.job && !r.draftFirst; // samostatný 2D výkres zakázku nemá
-      const script = auto ? `${START[lang]("model", title || "MNCAD")}\n${s("script")}` : s("script");
+      const script = auto ? `${START[lang]("model", title || "MCAD")}\n${s("script")}` : s("script");
       const job: ScriptJob = { v: 1, script, title, lang, at: d.now() };
       const code = newJobCode();
       const stored = await putJob(d.store, code, job).catch((bug0) => quiet(bug0, "tools.stored", false));

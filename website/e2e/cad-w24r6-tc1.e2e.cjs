@@ -3,10 +3,10 @@
 //           okna se nezmění (jako `nastavení import`); platný soubor se načte a OK ho uloží
 //  R4O2-9   `nastavení kreslil ""` vyprázdní autora (ne výpis)
 //  R4O2-8   `uchopení mřížka vyp` / `zobraz pravoúhlá` v aplikaci dál mění Nastavení (cesta okna beze změny)
-//  R4O2-3   JSON řádek {"cmd": "…"} = textový řádek (konzole window.mncad.run)
+//  R4O2-3   JSON řádek {"cmd": "…"} = textový řádek (konzole window.mcad.run)
 //  R4O2-1   `prodloužit e1 5` = ✗ s oběma zápisy (malé e = entita skici, hrana plochy velké E)
 //  R4O2-2   `export skript` nese nepředepsané / drsnost / hrany / promítání listu i když se shodují s Nastavením
-//  R4O2-4/5/6  sestava se svarem: neplatná metoda ✗; po přesunu komponenty `sestava svary` ⚠ a window.mncad.exportDrawing
+//  R4O2-4/5/6  sestava se svarem: neplatná metoda ✗; po přesunu komponenty `sestava svary` ⚠ a window.mcad.exportDrawing
 //           stav „pracovní“ s bodem „se nedotýkají“ (jádro okna – cad.clearance)
 //  RPL-2D-DIMLWD-NUM  `2d kótovací-styl upravit ISO-25 dimlwd -2 dimlwe -1` = ByBlock / ByLayer, `dimlwd -5` = ✗
 // Spuštění: E2E_BASE=http://localhost:3785 node e2e/cad-w24r6-tc1.e2e.cjs <složka>
@@ -33,11 +33,11 @@ const KEY = 'mn-cad-settings-v2';
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape').catch(() => {});
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
   const ls = () => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, KEY);
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const blur = () => p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
@@ -50,7 +50,7 @@ const KEY = 'mn-cad-settings-v2';
     await blur();
     await p.keyboard.press('Control+,');
     await p.waitForTimeout(600);
-    await p.locator('input[type=file][accept=".json"]').setInputFiles(bad); // vstup Importu okna Nastavení (ostatní vstupy berou .mncad, obrázky …)
+    await p.locator('input[type=file][accept=".json"]').setInputFiles(bad); // vstup Importu okna Nastavení (ostatní vstupy berou .mcad, obrázky …)
     // hláška askNotice: text je v nadpisu dotazu [data-ask-title] (bez [data-ask-body])
     await p.waitForSelector('[data-ask] [data-ask-ok]', { timeout: 15000 });
     const body = await p.locator('[data-ask]').innerText();
@@ -99,7 +99,7 @@ const KEY = 'mn-cad-settings-v2';
     await idle();
     const t = await run('{"cmd": "kvádr 12 12 12"}');
     await idle();
-    const d = await p.evaluate(() => window.mncad.getDocument());
+    const d = await p.evaluate(() => window.mcad.getDocument());
     ok(/✓/.test(t) && d.features.some((f) => f.type === 'box' && f.size && f.size[0] === 12), `JSON řádek {"cmd"} = kvádr (${t.split('\n')[0]})`);
     const e = await run('{"příkaz": "kvádr 5 5 5"}');
     ok(/JSON řádek je dokument nebo prvek/.test(e), `JSON bez type → rada (${e.split('\n').find((l) => /✗/.test(l)) || e.slice(0, 120)})`);
@@ -115,9 +115,9 @@ const KEY = 'mn-cad-settings-v2';
     // list s volbami vznikne hned (holé `výkres` v aplikaci jen otevře záložku, list založí plocha výkresu)
     await run('nový díl "Deska"\nkvádr 40 30 10\nvýkres A3 pohledy přední');
     await idle();
-    await p.waitForFunction(() => (window.mncad.getDocument().drawings || []).length > 0, null, { timeout: 60000 });
-    const s = await p.evaluate(() => window.mncad.script());
-    ok(/nepředepsané="ISO 2768-f"/.test(s) && /drsnost="Ra 1,6"/.test(s) && /hrany=/.test(s) && /promítání [AE]/.test(s), `window.mncad.script(): razítko nese údaje z Nastavení (${(s.split('\n').find((l) => /razítko/.test(l)) || '').slice(0, 200)})`);
+    await p.waitForFunction(() => (window.mcad.getDocument().drawings || []).length > 0, null, { timeout: 60000 });
+    const s = await p.evaluate(() => window.mcad.script());
+    ok(/nepředepsané="ISO 2768-f"/.test(s) && /drsnost="Ra 1,6"/.test(s) && /hrany=/.test(s) && /promítání [AE]/.test(s), `window.mcad.script(): razítko nese údaje z Nastavení (${(s.split('\n').find((l) => /razítko/.test(l)) || '').slice(0, 200)})`);
     await run('nastavení tolerance výchozí\nnastavení drsnost výchozí');
   });
 
@@ -134,8 +134,8 @@ const KEY = 'mn-cad-settings-v2';
     ok(/se nedotýkají/.test(t) && /⚠/.test(t), `po přesunu: sestava svary ⚠ (${(t.split('\n').find((l) => /nedotýkají/.test(l)) || '').slice(0, 200)})`);
     await run('výkres');
     await idle();
-    const r = await p.evaluate(async () => { try { const x = await window.mncad.exportDrawing('pdf'); return { ok: true, state: x.state }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } });
-    ok(r.ok && r.state && r.state.state === 'pracovní' && r.state.open.some((o) => /se nedotýkají/.test(o)), `window.mncad.exportDrawing: stav ${r.state && r.state.state}, body ${r.state ? r.state.open.join(' | ').slice(0, 200) : r.msg}`);
+    const r = await p.evaluate(async () => { try { const x = await window.mcad.exportDrawing('pdf'); return { ok: true, state: x.state }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } });
+    ok(r.ok && r.state && r.state.state === 'pracovní' && r.state.open.some((o) => /se nedotýkají/.test(o)), `window.mcad.exportDrawing: stav ${r.state && r.state.state}, body ${r.state ? r.state.open.join(' | ').slice(0, 200) : r.msg}`);
   });
 
   await safe('DIMLWD', async () => {

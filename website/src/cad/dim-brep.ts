@@ -18,9 +18,11 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { textReq } from "./w28motor/text-req";
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
 import { hexagons } from "./w27vykres/hexagon";
 import { gearProfile } from "./gears/data";
+import { CHAINS } from "./gears/tables";
 import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
 import { drawnSpringIndices } from "./drawing-doc";
@@ -190,6 +192,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const named = (m: Map<number, string>, v: number) => [...m.entries()].filter(([x]) => eq(x, v)).map(([, n]) => n);
   const src = (ns: string[], faces: number[]) => `${ns.length ? `${ns.join(", ")} · ` : ""}${facesText(faces)}`;
 
+  for (const t of g.texts ?? []) reqs.push(textReq(t));
+  for (const t of g.texts ?? []) unchecked.push(tr("poloha nápisu „{0}“ (určuje model)", t.text));
   // --- válce: celé (díra, hřídel, vrtání) × části (zaoblení, konec drážky)
   const rounds = new Map<string, { r: number; cyls: GCyl[]; tori: GTorus[] }>();
   const fulls = new Map<string, { r: number; ext: boolean; k: number | null; cyls: GCyl[] }>();
@@ -230,7 +234,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const covered = (!c.ext && coaxialHole(holes, c.p, c.dir)) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
     if (covered) continue;
     if (zones.length && inTeeth(c, isFull(c))) continue;
-    if (!isFull(c) && !interrupted(c)) {
+    // KT28-10: zbytek obvodu trubky mezi spoji (souosý s jejím celým válcem téhož Ø) není zaoblení „3× R14“ – patří k Ø28
+    const rest = !isFull(c) && !interrupted(c) && g.cyls.some((x) => x !== c && x.ext === c.ext && isFull(x) && coax(c, x));
+    if (!isFull(c) && !interrupted(c) && !rest) {
       const key = fmt(c.r);
       const e = rounds.get(key) ?? { r: c.r, cyls: [], tori: [] };
       e.cyls.push(c);
@@ -1006,10 +1012,10 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
 export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
 
 /** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
-export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[]; helix: number[]; drafts: { name: string; a: number }[] } {
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string; /** poloměr bočního zaoblení zubu řetězky */ side?: number }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[]; helix: number[]; drafts: { name: string; a: number }[] } {
   const fillet = new Map<number, string>();
   const chamfer = new Map<number, string>();
-  const teeth: { tip: number; root: number; name: string }[] = [];
+  const teeth: { tip: number; root: number; name: string; /** poloměr bočního zaoblení zubu řetězky */ side?: number }[] = [];
   /** sklony ploch daných prvkem (M1-18): úkos vysunutí / prvku Úkos, úprava tupého svaru (V / X: ½ úhlu na desku, ½V / K: celý) */
   const fixedAng: number[] = [];
   const forms: FormInfo[] = [];
@@ -1047,7 +1053,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
       // kolo / řetězka / řemenice: hlavová a patní kružnice ozubení (pásmo zubů – profil určuje tabulka ozubení / norma)
       try {
         const c = gearProfile(f.ext, (f.data ?? {}) as GearData).circles;
-        if (c.tip > 0 && c.root > 0) teeth.push({ tip: c.tip / 2, root: c.root / 2, name: f.name });
+        if (c.tip > 0 && c.root > 0) teeth.push({ tip: c.tip / 2, root: c.root / 2, name: f.name, ...(f.ext === "gear.sprocket" ? { side: CHAINS[String((f.data as { chain?: string } | undefined)?.chain ?? "08B")]?.p } : {}) });
       } catch (bug0) {
         noteBug(bug0, "dim-brep.featureNames");
         /* není ozubení nebo neplatné zadání */
@@ -1085,7 +1091,9 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
     } else if (env && !q.why) q.why = tr("splní ji kóta {0}", env.label);
   }
   const box = bbox ?? g.bbox;
-  const envs = g.cyls.filter((c) => isEnvelope(c, box, teeth));
+  // KT28-10: největší průměr rotačního dílu bývá i hrana kužele nebo kulatého okraje (ráfek) – obálka je tatáž
+  const rims = [...g.cones.filter((c) => c.ext).map((c) => ({ ...c, r: Math.max(c.r0, c.r1) })), ...g.tori.map((t) => ({ ...t, r: t.R + t.r, t0: t.t, t1: t.t, ext: true }))];
+  const envs = [...g.cyls, ...rims].filter((c) => isEnvelope(c, box, teeth));
   // obalový Ø je na listu (položka velikosti válce s touto plochou, Ø z historie nebo celkový rozměr = Ø splněn)
   const shown = envs.filter((c) => reqs.some((q) => q.kind === "size" && q.status === "ok" && ((q.brepGeom?.cyls ?? []).some((x) => x.face === c.face) || ((q.dim === "dia" || q.id.startsWith("overall:")) && eq(q.value, 2 * c.r)))));
   // roztečná kružnice má střed i na ose jiného souosého válce, jehož Ø na listu je (hrdlo z boku skříně, příruba dílu
@@ -1123,8 +1131,9 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
     }
     // a2) vlna 24, kolo 6 (vd1 – REG4-2-3): díra se středem na osové čáře obalového Ø (příruba Ø165, díra v X 62,5 / Y 0 –
     // souřadnice Y je souřadnice středu Ø): poloha daná souměrností; kóta od kraje kulatého obrysu (82,5) by byla R Ø165
-    // podruhé (drawing-dimdup.ts – duplicita). Totéž kružnice skici vysunutá místo prvku díra (`round`, vlna 27)
-    if ((q.hole || q.round) && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
+    // podruhé (drawing-dimdup.ts – duplicita). Totéž kružnice skici vysunutá místo prvku díra (`round`, vlna 27) a otvor
+    // odebraným válcem (KT28: díra pro pístní čep napříč pístem – kóta polohy od osy by byla týž rozměr jako Ø pístu)
+    if ((q.hole || q.round || q.id.startsWith("cylpos:")) && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
       q.status = "ok";
       delete q.why;
       continue;

@@ -3,9 +3,9 @@
  * `worker.terminate()` – dřív se ztratil celý rozpracovaný stav: výstup bez hlavičky J a P, žádná relace
  * (`--resume` → syrové ENOENT), v zakázce prázdný dokument.
  *
- * Teď vlákno po dokončené operaci (nejvýš jednou za `SNAP_MS`) pošle hlídači snímek: relaci (`session.mncad-ws`, včetně
+ * Teď vlákno po dokončené operaci (nejvýš jednou za `SNAP_MS`) pošle hlídači snímek: relaci (`session.mcad-ws`, včetně
  * rozpracovaného dokumentu a řádků deníku zakázky za dokončené řádky) a dokument pro hlavičku J. Při zásahu hlídač
- * k protokolu připojí J a P (`P` = jak pokračovat) a CLI snímek uloží jako `session.mncad-ws` – další běh pokračuje
+ * k protokolu připojí J a P (`P` = jak pokračovat) a CLI snímek uloží jako `session.mcad-ws` – další běh pokračuje
  * `--resume` od prvního nedokončeného řádku. Bez snímku (zásah před první dokončenou operací) P řekne „spusť znovu“.
  */
 import { tr } from "../i18n";

@@ -25,11 +25,11 @@ describe("výstupy z konzole – čtení zápisu", () => {
   it("česky: uložit, export, výkres export, skica export, sdílet, odkaz", () => {
     expect(cmdOf("uložit")).toEqual({ kind: "save" });
     expect(cmdOf('uložit "Příruba DN50"')).toEqual({ kind: "save", name: "Příruba DN50" });
-    expect(cmdOf("ulozit jako deska.mncad")).toEqual({ kind: "save", name: "deska.mncad" });
+    expect(cmdOf("ulozit jako deska.mcad")).toEqual({ kind: "save", name: "deska.mcad" });
     expect(cmdOf("export step")).toEqual({ kind: "export", format: "step" });
     expect(cmdOf('export STP "Díl A"')).toEqual({ kind: "export", format: "step", name: "Díl A" });
     expect(cmdOf("exportovat stl tisk")).toEqual({ kind: "export", format: "stl", name: "tisk" });
-    expect(cmdOf("export projekt")).toEqual({ kind: "export", format: "mncad" });
+    expect(cmdOf("export projekt")).toEqual({ kind: "export", format: "mcad" });
     expect(cmdOf("export vrml")).toEqual({ kind: "export", format: "wrl" });
     expect(cmdOf("výkres export pdf")).toEqual({ kind: "drawing", format: "pdf" });
     expect(cmdOf('výkres export pdf list 2 "Příruba výkres"')).toEqual({ kind: "drawing", format: "pdf", sheet: 2, name: "Příruba výkres" });
@@ -176,7 +176,7 @@ describe("názvy souborů a velikosti", () => {
     expect(outFileName("Díl A", "Kvadr", ["step", "stp"])).toBe("Díl A.step");
     expect(outFileName("dil.stp", "Kvadr", ["step", "stp"])).toBe("dil.stp");
     expect(outFileName("dil.step.txt", "Kvadr", ["step", "stp"])).toBe("dil.step.txt.step");
-    expect(outFileName('a/b\\c:d*e?"f"<g>|h', "x", ["mncad"])).toBe("a_b_c_d_e_f_g_h.mncad");
+    expect(outFileName('a/b\\c:d*e?"f"<g>|h', "x", ["mcad"])).toBe("a_b_c_d_e_f_g_h.mcad");
     expect(outFileName("  ..  ", "Kvadr", ["pdf"])).toBe("Kvadr.pdf");
     expect(outFileName("x".repeat(300), "Kvadr", ["dxf"]).length).toBe(124);
   });
@@ -320,13 +320,13 @@ describe("export skript – dokument jako textové příkazy (cad/doc-script.ts)
     expect(prog.errors).toEqual([]);
     expect(prog.ops).toEqual([{ k: "out", cmd: { kind: "script", lang: "cs", name: "Deska 1" }, line: 1 }]);
   });
-  it("název souboru .mncad.txt; zadaná přípona .txt zůstane", () => {
-    expect(outFileName(undefined, "Deska", ["mncad.txt", "txt"])).toBe("Deska.mncad.txt");
-    expect(outFileName("forma-v2", "Deska", ["mncad.txt", "txt"])).toBe("forma-v2.mncad.txt");
-    expect(outFileName("forma.txt", "Deska", ["mncad.txt", "txt"])).toBe("forma.txt");
-    expect(outFileName("forma.mncad.txt", "Deska", ["mncad.txt", "txt"])).toBe("forma.mncad.txt");
+  it("název souboru .mcad.txt; zadaná přípona .txt zůstane", () => {
+    expect(outFileName(undefined, "Deska", ["mcad.txt", "txt"])).toBe("Deska.mcad.txt");
+    expect(outFileName("forma-v2", "Deska", ["mcad.txt", "txt"])).toBe("forma-v2.mcad.txt");
+    expect(outFileName("forma.txt", "Deska", ["mcad.txt", "txt"])).toBe("forma.txt");
+    expect(outFileName("forma.mcad.txt", "Deska", ["mcad.txt", "txt"])).toBe("forma.mcad.txt");
   });
-  it("příkaz je v tabulce příkazů (nápověda konzole, window.mncad.commands)", () => {
+  it("příkaz je v tabulce příkazů (nápověda konzole, window.mcad.commands)", () => {
     const row = OUT_COMMANDS.find((c) => c.cmd.startsWith("export skript"));
     expect(row).toMatchObject({ en: "export script", de: "export skript" });
     expect(AGENT_COMMANDS.some((c) => c.cmd.startsWith("export skript"))).toBe(true);

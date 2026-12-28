@@ -5,7 +5,7 @@
 // otevření v jiném prohlížeči přes přesměrování /s → /cad (část za # zůstane) se stejným modelem (objem), heslo (odkaz
 // stejně krátký, samotný kód neotevře), smazání nepoužitého odkazu při změně
 // voleb, zneplatnění, vypršení, velký model (importovaný STEP, nahrání po částech), nad limit = srozumitelná chyba,
-// bez úložiště = dlouhý odkaz s vysvětlením, window.mncad.share() → mode "self", mobil.
+// bez úložiště = dlouhý odkaz s vysvětlením, window.mcad.share() → mode "self", mobil.
 // Spuštění: E2E_BASE=http://localhost:3341 node e2e/cad-w8-share.e2e.cjs <složka pro snímky>
 //   (výchozí server http://localhost:3341 – next start nebo next dev, kvůli přesměrování /s → /cad; potřebuje příkaz php ≥ 5.6; MN_SHARE_PHP=<cesta>/scripts/php-docker.sh = PHP 5.6 z Dockeru)
 const { chromium } = require('./lib/ribbon.cjs');
@@ -111,11 +111,11 @@ const linkValue = async (page, notEqual) => {
   return page.locator('[aria-label="Sdílený odkaz"]').inputValue();
 };
 const volumeOf = async (page) => {
-  const st = await page.evaluate(() => window.mncad.status());
+  const st = await page.evaluate(() => window.mcad.status());
   return /objem (?:Σ )?([\d\s ,.]+) cm³/.exec(st)?.[1]?.trim() ?? null;
 };
 const loadFlange = async (page) => {
-  await page.waitForFunction(() => !!window.mncad); await page.evaluate(() => window.mncad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
+  await page.waitForFunction(() => !!window.mcad); await page.evaluate(() => window.mcad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
   await page.waitForTimeout(3500);
 };
 const openShare = async (page) => {
@@ -240,8 +240,8 @@ let browser = null;
   ok(replant.status === 409 && !blobsOn(php).includes(idOf(url3)), `zneplatněný odkaz nejde oživit: nahrání pod jeho id → ${replant.status} id_taken`);
 
   // ── API pro agenty + vypršení ──
-  const api = await p.evaluate(() => window.mncad.share({ days: 1 }));
-  ok(api.mode === 'self' && api.chars === api.url.length && isShort(api.url) && api.code === codeOf(api.url) && api.message.includes(api.url), `window.mncad.share() → mode "self", ${api.chars} znaků, code ${api.code}`);
+  const api = await p.evaluate(() => window.mcad.share({ days: 1 }));
+  ok(api.mode === 'self' && api.chars === api.url.length && isShort(api.url) && api.code === codeOf(api.url) && api.message.includes(api.url), `window.mcad.share() → mode "self", ${api.chars} znaků, code ${api.code}`);
   const meta = path.join(php.data, idOf(api.url) + '.json');
   fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, 'utf8')), exp: Math.floor(Date.now() / 1000) - 60 }));
   const r4 = await ctx2.newPage();
@@ -259,7 +259,7 @@ let browser = null;
   // ── velký model: importovaný STEP (mnblob), nahrání po částech ──
   const stepFile = bigStep(3);
   const b64 = fs.readFileSync(stepFile).toString('base64');
-  const imp = await p.evaluate(async (base64) => { try { return await window.mncad.importFile({ name: 'deska-velka.step', base64 }, { as: 'tab' }); } catch (e) { return 'ERR ' + e.message; } }, b64);
+  const imp = await p.evaluate(async (base64) => { try { return await window.mcad.importFile({ name: 'deska-velka.step', base64 }, { as: 'tab' }); } catch (e) { return 'ERR ' + e.message; } }, b64);
   ok(!/^ERR/.test(imp), `import STEP ${(fs.statSync(stepFile).size / 1048576).toFixed(1)} MB do záložky`);
   await p.waitForTimeout(2000);
   const posts = [];
@@ -273,9 +273,9 @@ let browser = null;
   ok(posts.length >= 2 && posts.every((n) => n <= 262144), `nahráno po částech: ${posts.length} × ≤ 256 kB, celkem ${(bigBytes / 1048576).toFixed(2)} MB (STEP ${(fs.statSync(stepFile).size / 1048576).toFixed(1)} MB)`);
   await dlg.getByRole('button', { name: 'Kopírovat odkaz' }).click(); await p.waitForTimeout(300);
   await closeDlg(p);
-  const refsOf = (page) => page.evaluate(() => [...new Set((JSON.stringify(window.mncad.getDocument()).match(/mnblob:[0-9a-z]+/g) || []))].sort().join(','));
+  const refsOf = (page) => page.evaluate(() => [...new Set((JSON.stringify(window.mcad.getDocument()).match(/mnblob:[0-9a-z]+/g) || []))].sort().join(','));
   const senderRefs = await refsOf(p);
-  const senderAsm = /Sestava: [^\n]*/.exec(await p.evaluate(() => window.mncad.status()))?.[0] ?? '';
+  const senderAsm = /Sestava: [^\n]*/.exec(await p.evaluate(() => window.mcad.status()))?.[0] ?? '';
   const r5 = await ctx2.newPage();
   await r5.goto(urlBig, { waitUntil: 'networkidle', timeout: 240000 });
   await coreReady(r5); await r5.waitForTimeout(8000);
@@ -284,7 +284,7 @@ let browser = null;
   // sestava se u příjemce dopočítává (objem Σ až po stavbě všech komponent) – počkat na stejný řádek, max. 3 min
   let recvAsm = '';
   for (let i = 0; i < 60; i++) {
-    recvAsm = /Sestava: [^\n]*/.exec(await r5.evaluate(() => window.mncad.status()))?.[0] ?? '';
+    recvAsm = /Sestava: [^\n]*/.exec(await r5.evaluate(() => window.mcad.status()))?.[0] ?? '';
     if (recvAsm === senderAsm) break;
     await r5.waitForTimeout(3000);
   }
@@ -300,7 +300,7 @@ let browser = null;
   await ctx.route(isShare, forward(phpSmall));
   const pSmall = await ctx.newPage();
   await pSmall.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 }); await ready(pSmall);
-  await pSmall.evaluate(async (base64) => { try { await window.mncad.importFile({ name: 'deska-velka.step', base64 }, { as: 'tab' }); } catch { /* */ } }, b64);
+  await pSmall.evaluate(async (base64) => { try { await window.mcad.importFile({ name: 'deska-velka.step', base64 }, { as: 'tab' }); } catch { /* */ } }, b64);
   await pSmall.waitForTimeout(2000);
   const dlgS = await openShare(pSmall);
   // vlna 24 (R20): obnovené sezení má z kroku výše už odeslaný odkaz na tutéž sestavu → dialog se nejdřív zeptá „Odkaz ukazuje

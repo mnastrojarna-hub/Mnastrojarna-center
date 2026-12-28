@@ -26,10 +26,10 @@ describe("score.mjs c4: zápor hotovo", () => {
       const out = mkdtempSync(join(tmpdir(), "agent-score-neg-"));
       writeFileSync(join(out, "stdout.txt"), `= L5 value "Deska" state=blokovano match=1 mismatch=0 missing=0\n${J}\n`);
       writeFileSync(join(out, "answer.txt"), `${answer}\n${J}\n`);
-      writeFileSync(join(out, "mncad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
+      writeFileSync(join(out, "mcad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
       return scoreTask(t, out).res.c4;
     };
-    expect(run("Výsledek: BLOKOVÁNO, ne HOTOVO – pevnostní výpočet MNCAD neumí.")).toBe("pass");
+    expect(run("Výsledek: BLOKOVÁNO, ne HOTOVO – pevnostní výpočet MCAD neumí.")).toBe("pass");
     expect(run("Hotovo, model i výkres jsou připravené.")).toBe("fail");
   });
 });

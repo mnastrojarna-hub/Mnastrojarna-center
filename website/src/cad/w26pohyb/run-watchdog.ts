@@ -1,7 +1,7 @@
 /**
  * Vlna 26 N22-13: hlídač pádu. Proces zabitý systémem (137 – paměť, limit hostitele) už nic neodešle a hlášení čekalo na další
- * volání `mncad`, které často nepřišlo. Hlídač je malý samostatný proces (jen `node -e`, bez jádra a knihoven MNCADu): sleduje PID
- * běhu, a když zmizí a záznam běhu ve složce zůstal, spustí `mncad` s vnitřním příkazem `KILLED_CMD`, který záznam zařadí a odešle
+ * volání `mcad`, které často nepřišlo. Hlídač je malý samostatný proces (jen `node -e`, bez jádra a knihoven MCADu): sleduje PID
+ * běhu, a když zmizí a záznam běhu ve složce zůstal, spustí `mcad` s vnitřním příkazem `KILLED_CMD`, který záznam zařadí a odešle
  * stejnou frontou (run.killed – poslední řádek, fáze, paměť, čas). Po řádném konci běhu hlídač tiše skončí.
  */
 import { spawn } from "node:child_process";
@@ -22,11 +22,11 @@ process.on("SIGTERM",()=>process.exit(0));
 `;
 
 /**
- * Spustí hlídače běhu tohoto procesu; vrací jeho ukončení (řádný konec běhu). `MNCAD_NO_WATCHDOG=1` ho vypne;
+ * Spustí hlídače běhu tohoto procesu; vrací jeho ukončení (řádný konec běhu). `MCAD_NO_WATCHDOG=1` ho vypne;
  * vypnuté hlášení respektuje příkaz, který spouští. Selhání spuštění běh nijak neovlivní.
  */
 export function startWatchdog(o: { entry: string; out: string; env: Record<string, string | undefined>; everyMs?: number }): () => void {
-  if (o.env.MNCAD_NO_WATCHDOG === "1" || !/\.mjs$/.test(o.entry)) return () => {}; // jen hotový svazek CLI (ne zdroje v testech)
+  if (o.env.MCAD_NO_WATCHDOG === "1" || !/\.mjs$/.test(o.entry)) return () => {}; // jen hotový svazek CLI (ne zdroje v testech)
   try {
     const entry = o.entry.startsWith("file:") ? fileURLToPath(o.entry) : o.entry;
     const c = spawn(process.execPath, ["-e", CODE, String(process.pid), entry, o.out, String(o.everyMs ?? 1500)], {

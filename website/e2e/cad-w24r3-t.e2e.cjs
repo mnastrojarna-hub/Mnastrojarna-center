@@ -23,7 +23,7 @@ const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--di
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText('Pokračovat v práci');
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1500);
   if (await c0.isVisible().catch(() => false)) await c0.click();
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: ${String(e && e.message || e).split('\n')[0]}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };

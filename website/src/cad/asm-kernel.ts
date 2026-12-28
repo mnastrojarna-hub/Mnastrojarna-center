@@ -20,6 +20,7 @@ import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
+import { solidArgs } from "./w28jadro/solid-args";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
@@ -571,8 +572,8 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
   const tools = new oc.NCollection_List_TopoDS_Shape();
   const op = new oc.BRepAlgoAPI_Common();
   try {
-    args.Append(a.wrapped);
-    tools.Append(moved);
+    solidArgs(a.wrapped, args);
+    solidArgs(moved, tools);
     op.SetArguments(args);
     op.SetTools(tools);
     op.SetNonDestructive(true);

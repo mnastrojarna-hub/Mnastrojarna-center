@@ -1,9 +1,9 @@
-// E2E vlna 25 kolo 6 (stopa a21c): A21 v aplikaci – konzole Textové příkazy a window.mncad.run.
+// E2E vlna 25 kolo 6 (stopa a21c): A21 v aplikaci – konzole Textové příkazy a window.mcad.run.
 //  - T05: zadání T01, model, pak změna slovy „Středový otvor zvětšit z Ø40 na Ø42 H7“, upravit, výkres přepočítat,
 //    kóta aN změna → předat HOTOVO, ZMĚNA 1 (dřív NESHODA Ø40 a „Ø10: model 4×, zadání 8×“);
 //  - změna zapsaná, model se starým Ø40 → NESHODA, BLOKOVÁNO (vyvracející případ se neoslabil);
 //  - „4× Ø8 skrz, rozteč 80 × 40 souměrně ke středu desky“ → HOTOVO bez „poloha díry – zadání ji neuvádí“;
-//  - deska s tloušťkou 12 místo 10 (ver5 c01) přes window.mncad.run → BLOKOVÁNO.
+//  - deska s tloušťkou 12 místo 10 (ver5 c01) přes window.mcad.run → BLOKOVÁNO.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3952): E2E_BASE=http://127.0.0.1:3952 node e2e/cad-w25-a21c.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
@@ -24,9 +24,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -34,7 +34,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -71,12 +71,12 @@ let b = null;
   fs.writeFileSync(S + 'a21c-soumerne.txt', log);
   ok(stateOf(log) === 'HOTOVO' && /Rozměry proti zadání: doplněno agentem 0/.test(proto(log)) && !/zadání ji neuvádí/.test(proto(log)), `souměrně ke středu: stav ${stateOf(log)}, doplněno agentem 0`);
 
-  // 4) window.mncad.run: ver5 c01 tloušťka 12 → BLOKOVÁNO
-  const c01 = await p.evaluate(() => window.mncad.run([
+  // 4) window.mcad.run: ver5 c01 tloušťka 12 → BLOKOVÁNO
+  const c01 = await p.evaluate(() => window.mcad.run([
     'zakázka konec', 'zakázka začít model "Deska C"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska C"', 'kvádr 80 50 12', 'díra 8 skrz v 20 20', 'výkres z modelu', 'předat',
   ].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21c-c01.txt', c01);
-  ok(stateOf(c01) === 'BLOKOVÁNO' && /10 ≠ 12/.test(proto(c01)), `window.mncad.run c01: stav ${stateOf(c01)}`);
+  ok(stateOf(c01) === 'BLOKOVÁNO' && /10 ≠ 12/.test(proto(c01)), `window.mcad.run c01: stav ${stateOf(c01)}`);
 
   ok(real.length === 0, `žádný požadavek na skutečný příjem (${real.length})`);
   ok(errs.length === 0, `bez chyb stránky (${errs.slice(0, 2).join(' | ')})`);

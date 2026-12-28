@@ -3,7 +3,7 @@
  * předávací zpráva BLOKOVÁNO po `--resume` jako „neověřen jako příjemce“ – ověření znal jen protokol procesu, který ho udělal.
  *
  * Teď `odkaz ověřit` s výsledkem ✓ (bez ⚠ share.stale) zapíše do běžící zakázky dokumentu adresu a snímek obsahu
- * (`CadJob.shareOk`, nese ho `.mncad` i relace). Zpráva dalšího procesu odkaz uvede jako ověřený, jen když se obsah
+ * (`CadJob.shareOk`, nese ho `.mcad` i relace). Zpráva dalšího procesu odkaz uvede jako ověřený, jen když se obsah
  * dokumentu od ověření nezměnil (share-stale.ts `shareChanges` – zakázka není obsah odkazu, zápis ho tedy nezastará).
  */
 import { activeJob, jobOf, type CadJob } from "../job";

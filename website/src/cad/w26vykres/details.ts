@@ -6,7 +6,7 @@
  */
 import { makeManualDim, viewToAgent } from "../drawing-marks";
 import { dimTextSize } from "../w27vykres/dim-look";
-import { dimLabel, nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult } from "../drawing";
+import { dimLabel, nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult, type PlacedView } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
 import { uid, type DrawingAnnotation, type Vec2 } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -22,6 +22,16 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 
 const isLin = (a: DrawingAnnotation): a is LinAnn => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && "a" in a;
 const len = (a: LinAnn) => Math.abs(a.kind === "horizontal" ? a.a[0] - a.b[0] : a.a[1] - a.b[1]);
+
+/** prochází kruhem detailu viditelná geometrie pohledu? */
+const touches = (v: PlacedView, c: Vec2, r: number): boolean =>
+  (v.ents ?? []).some((e) => {
+    if (e.hidden) return false;
+    if (e.t === "arc") return Math.abs(Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) - e.r) < r;
+    const d: Vec2 = [e.b[0] - e.a[0], e.b[1] - e.a[1]];
+    const t = Math.max(0, Math.min(1, ((c[0] - e.a[0]) * d[0] + (c[1] - e.a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1)));
+    return Math.hypot(e.a[0] + d[0] * t - c[0], e.a[1] + d[1] * t - c[1]) < r;
+  });
 
 /** shluky těsných kót na listu (největší užitek první) */
 export function tightDims(res: Pick<DrawingResult, "views">, anns: readonly DrawingAnnotation[], g: PartGeom): Tight[] {
@@ -46,6 +56,10 @@ export function tightDims(res: Pick<DrawingResult, "views">, anns: readonly Draw
     const side = turned ? out.find((q) => q.view === a.view && (q.c[o] - mid) * (c[o] - mid) < 0 && Math.abs(q.c[k] - c[k]) < 3 * (q.min + L)) : undefined;
     if (side) c[o] = 2 * mid - c[o];
     const r = Math.min(Math.max(1.5 * L, depth * 1.6, 1) + 0.6 * L + 0.5, size / 4);
+    // KT28-10: kóta mezi hranami daleko od sebe (stěna 3 mm, body 60 mm od sebe) se do kruhu detailu nevejde – zůstala by
+    // v pohledu a detail bez jediné kóty; stejně tak místo, kde v kruhu není geometrie
+    if (!turned && Math.abs(a.a[o] - a.b[o]) > 1.6 * r) continue;
+    if (v.ents && !touches(v, c, r * 0.8)) continue;
     const hit = out.find((q) => q.view === a.view && Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) < q.r + r && q.min < 4 * L && L < 4 * q.min);
     if (hit) {
       const d = Math.hypot(hit.c[0] - c[0], hit.c[1] - c[1]);

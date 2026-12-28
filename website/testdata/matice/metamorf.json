@@ -220,7 +220,7 @@
   {
    "id": "S01",
    "command": "uložit / načíst",
-   "property": "uložení (JSON .mncad) a načtení = stejný model",
+   "property": "uložení (JSON .mcad) a načtení = stejný model",
    "status": "prošlo"
   },
   {

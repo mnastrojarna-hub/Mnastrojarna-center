@@ -35,7 +35,7 @@ parentPort.on("message", (m) => {
 let dir: string;
 let entry: string;
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-wdo-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-wdo-"));
   entry = path.join(dir, "fake-crash.mjs");
   fs.writeFileSync(entry, FAKE);
 });

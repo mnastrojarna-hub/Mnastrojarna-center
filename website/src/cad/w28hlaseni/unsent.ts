@@ -1,6 +1,6 @@
 /**
- * Neodeslaná hlášení v projektu `.mncad` (vlna 28). Agent v uzavřeném prostředí hlášení často neodešle a člověk soubor
- * `mncad-reports.json` vývojářům neposílá. Projekt proto nese čekající hlášení s sebou a aplikace po otevření nabídne jejich
+ * Neodeslaná hlášení v projektu `.mcad` (vlna 28). Agent v uzavřeném prostředí hlášení často neodešle a člověk soubor
+ * `mcad-reports.json` vývojářům neposílá. Projekt proto nese čekající hlášení s sebou a aplikace po otevření nabídne jejich
  * odeslání (components/cad/w28hlaseni/unsent-card.tsx). Odesílá až člověk, nebo jeho trvalá volba – zákaz odesílání v
  * prostředí agenta mohl být úmyslný, proto se hlášení nepřidávají ani ke sdílenému odkazu.
  *

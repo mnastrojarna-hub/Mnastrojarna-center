@@ -338,6 +338,12 @@ function missingViewsAlong(c: Ctx, dir: Vec3, keys = false): string[] {
 }
 const byOrder = (a: PV, b: PV) => VIEW_ORDER.indexOf(a.key) - VIEW_ORDER.indexOf(b.key);
 
+/** KT28-10: vynechaná kóta, jejíž rozměr mohou udávat jiné kóty – nepostrádá-li kontrola hotového tělesa nic, hlášení odpadne (skipCovered) */
+function skipSoft(c: Ctx, text: string): void {
+  c.skipped.push(text);
+  (c.featSkipped ??= []).push(text);
+}
+
 /** viditelná (ne skrytá) kružnice / oblouk pohledu se středem c a poloměrem r */
 function visibleArc(v: PV, c: Vec2, rad: number, tol = 0.02): boolean {
   return (v.ents ?? []).some((e) => e.t === "arc" && !e.hidden && Math.abs(e.r - rad) <= tol + 1e-4 * rad && Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) <= tol + 1e-4 * rad);
@@ -391,7 +397,7 @@ function lin(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Parti
     }
   }
   if (!quiet) {
-    c.skipped.push(tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[v.key] ?? v.key)));
+    skipSoft(c, tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[v.key] ?? v.key)));
     c.noRoom++;
     c.dropped.push(req.key);
   }
@@ -521,7 +527,8 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   for (const a of annotations) if (a.type !== "centerline") perView[a.view] = (perView[a.view] ?? 0) + 1;
   const posSkipped = [...new Set(c.dropped.filter((k) => k.startsWith("pos:")).map((k) => k.split(":")[1]))];
   const table = Object.keys(c.holeMode).find((k) => c.holeMode[k] === "table");
-  const functional = c.functional.filter((x) => annotations.some((a) => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && !a.ord && a.prefix !== "(" && sameSize(x, Math.abs(a.kind === "horizontal" ? a.b[0] - a.a[0] : a.b[1] - a.a[1]))));
+  // souřadnicová kóta udává vzdálenost od počátku přímo (vzdálená hrana = celkový rozměr) – funkční rozměr tím na listu je
+  const functional = c.functional.filter((x) => annotations.some((a) => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && a.prefix !== "(" && sameSize(x, Math.abs(a.kind === "horizontal" ? a.b[0] - a.a[0] : a.b[1] - a.a[1]))));
   return {
     gen: smartGenKey(doc, d.views, opts),
     annotations,
@@ -793,7 +800,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     const fv = viewAlong(c, ax.dir).find((v) => visibleArc(v, P(v, ax.p), s.r));
     const lines = [thread ? what : `Ø${fmtDim(2 * s.r)}`];
     if (!fv || !call(c, { key: req.key, view: fv.key, tip: P(fv, ax.p), lines, ring: { c: P(fv, ax.p), r: s.r } }, lines[0], true)) {
-      c.skipped.push(tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[sv.key] ?? sv.key)));
+      skipSoft(c, tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[sv.key] ?? sv.key)));
       c.noRoom++;
       c.dropped.push(req.key);
     }
@@ -1016,7 +1023,11 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
         const sr = [-b.r, b.r].find((q) => onVisibleLine(sec, QS(b.t0, q)) && onVisibleLine(sec, QS(b.t1, q)));
         const dSides: Side[] = (sr ?? -1) < 0 ? (hz ? ["top", "bottom"] : ["left", "right"]) : hz ? ["bottom", "top"] : ["right", "left"];
         if (sr != null) lin(c, sec, { key: `bore:${k}:d`, dir: hz ? "h" : "v", a: QS(b.t0, sr), b: QS(b.t1, sr), sides: dSides, ...(b === auxStep ? { prefix: "(", suffix: ")" } : {}) }, fmtDim(depth));
-        else c.skipped.push(tr("{0}: hloubka vrtání není v řezu vidět – kótujte ji ručně", lines[0]));
+        else {
+          const text = tr("{0}: hloubka vrtání není v řezu vidět – kótujte ji ručně", lines[0]);
+          c.skipped.push(text);
+          (c.featSkipped ??= []).push(text); // určí-li ji jiné kóty (kontrola hotového tělesa nic nepostrádá), poznámka odpadne
+        }
       }
       continue;
     }
@@ -1105,7 +1116,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     }
     for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
-      c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
+      skipSoft(c, tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
     }
     const hd = holeHeadOf(f); // zahloubení (i závitové díry se zahloubením)
@@ -1560,7 +1571,7 @@ function prismaticDims(c: Ctx) {
     }
     if (!ok && shown) {
       const text = tr("{0}: nevešlo se čistě na list ({1})", fmtDim(L), tr(VIEW_NAME[shown.key] ?? shown.key));
-      c.skipped.push(text);
+      skipSoft(c, text);
       (c.ovSkipped ??= []).push({ view: shown.key, dir: shownDir, L, text });
       c.noRoom++;
     } else if (!ok) c.skipped.push(tr("celkový rozměr {0}: žádný pohled ho neukazuje v pravé délce", fmtDim(L)));
@@ -1686,15 +1697,15 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     if (!pts.some((x) => Math.abs(x[0] - q[0]) < 1e-6 && Math.abs(x[1] - q[1]) < 1e-6)) pts.push(q);
   };
   const arcs = new Map<string, { r: number; c: Vec2; n: number }>();
-  let tip: Vec2 | null = null;
+  const tips: Vec2[] = [];
   for (const e of ents) {
     if (e.type === "line") {
       add(at(e.a));
       add(at(e.b));
-      tip ??= at([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]);
+      tips.push(at([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]));
     } else if (e.type === "polyline") {
       e.points.forEach((p) => add(at(p)));
-      if (e.points.length > 1) tip ??= at([(e.points[0][0] + e.points[1][0]) / 2, (e.points[0][1] + e.points[1][1]) / 2]);
+      e.points.slice(1).forEach((p, i) => tips.push(at([(e.points[i][0] + p[0]) / 2, (e.points[i][1] + p[1]) / 2])));
     } else {
       add(at(e.a));
       add(at(e.c));
@@ -1714,6 +1725,8 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     if (arc) callQ(c, { key: `ext:${f.id}:arc:${k}`, view: v.key, tip: arc.mid, lines, prefer: arc.out }, lines[0]);
     else c.skipped.push(tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0]));
   }
+  // KT28-10: kapsa skicou přesahující díl – odkaz jen na hranu, která na dílu opravdu je
+  const tip = tips.find((q) => onVisibleLine(v, q)) ?? tips.find((q) => (v.ents ?? []).some((e) => e.t === "line" && onVisibleLine({ ...v, ents: [{ ...e, hidden: undefined }] }, q))) ?? tips.find((q) => q[0] >= v.x0 && q[0] <= v.x0 + v.w && q[1] >= v.y0 && q[1] <= v.y0 + v.h);
   if (depthTxt && tip) callQ(c, { key: `ext:${f.id}:gd`, view: v.key, tip, lines: [depthTxt.trim()], prefer: [0.7, -0.7] }, `${f.name} ${depthTxt.trim()}`);
 }
 /**

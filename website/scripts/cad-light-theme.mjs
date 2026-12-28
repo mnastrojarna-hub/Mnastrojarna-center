@@ -89,8 +89,8 @@ const PSEUDO = { hover: ":hover", focus: ":focus", "focus-visible": ":focus-visi
 const MEDIA = { sm: "(min-width:640px)", md: "(min-width:768px)", lg: "(min-width:1024px)", "max-sm": "not all and (min-width:640px)", "max-lg": "not all and (min-width:1024px)" };
 const SIDE = { t: "top", r: "right", b: "bottom", l: "left" };
 /** kde pravidla neplatí: papír výkresu, tmavá lišta, tmavé ostrovy (konzole) */
-const SCOPE = ':where(html[data-mncad-theme="light"]) ';
-const NOT = ":where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *))";
+const SCOPE = ':where(html[data-mcad-theme="light"]) ';
+const NOT = ":where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *))";
 const esc = (s) => s.replace(/([^a-zA-Z0-9_-])/g, "\\$1");
 
 /** celé pravidlo třídy; stejná váha jako původní třída (`:where`), takže `hover:` a podmíněné třídy dál vyhrávají */

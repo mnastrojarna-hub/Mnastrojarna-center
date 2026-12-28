@@ -3,15 +3,15 @@
 //      bez diakritiky i s překlepem, zvýraznění nalezených slov, ztlumený obsah, Enter skočí na oddíl (kotva v adrese),
 //      „Jen nalezené kapitoly“ skryje ostatní, Esc vymaže, ?q= v adrese, mobil bez vodorovného posuvu.
 //   2. /en/cad/documentation a /de/cad/dokumentation: totéž na přehledové stránce (oddíly s příkazy).
-//   3. CAD v prohlížeči: `nápověda hledat …` / `help search …` / `nápověda tahák` přes window.mncad.run = tytéž řádky jako
-//      CLI `mncad help search …` / `mncad run` (stručný protokol `= L1 help hits=N q="…"`); `nápověda díra` = pole prvku jako dřív.
+//   3. CAD v prohlížeči: `nápověda hledat …` / `help search …` / `nápověda tahák` přes window.mcad.run = tytéž řádky jako
+//      CLI `mcad help search …` / `mcad run` (stručný protokol `= L1 help hits=N q="…"`); `nápověda díra` = pole prvku jako dřív.
 //   4. Statické soubory: /cad/tahak.md (+ .en, .de) ≤ 5 kB, /llms.txt má tahák jako první odkaz, schema-pro-ai.md začíná tahákem.
 //   5. Opravy po recenzi (regrese): pole hledání je v první obrazovce a lepí se po celé stránce; filtr, ztlumení obsahu
 //      a zvýraznění podle VŠECH shod; myš, která jen stojí, nepřebírá výběr; klik v obsahu a odkaz #kotva nezajedou pod
 //      pole; `/` úplně dole pole ukáže; „Jen nalezené kapitoly“ hluboko na stránce, klik na skrytou kapitolu, Esc;
-//      CLI: víc hledání v běhu, dlouhý dotaz, překlep „sestva“, anglický tahák (`fixed`), `mncad help search` bez slov.
+//      CLI: víc hledání v běhu, dlouhý dotaz, překlep „sestva“, anglický tahák (`fixed`), `mcad help search` bez slov.
 // Spuštění (produkční server): E2E_BASE=http://localhost:3521 node e2e/cad-e-help.e2e.cjs <složka pro výstupy>
-//   MNCAD_BUNDLE=public/cad/cli/<verze>/mncad.mjs (jinak podle public/cad/cli/latest.json)
+//   MCAD_BUNDLE=public/cad/cli/<verze>/mcad.mjs (jinak podle public/cad/cli/latest.json)
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -26,11 +26,11 @@ const PARTS = (process.env.PARTS || '1,2,3,4,5').split(',');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 
 function bundle() {
-  if (process.env.MNCAD_BUNDLE) return path.resolve(WEB, process.env.MNCAD_BUNDLE);
+  if (process.env.MCAD_BUNDLE) return path.resolve(WEB, process.env.MCAD_BUNDLE);
   const latest = JSON.parse(fs.readFileSync(path.join(WEB, 'public/cad/cli/latest.json'), 'utf8'));
   return path.join(WEB, 'public/cad/cli', latest.bundle);
 }
-const cli = (args, input, lang = 'cs') => execFileSync(process.execPath, [bundle(), ...args], { input, encoding: 'utf8', env: { ...process.env, MNCAD_LANG: lang }, timeout: 120000 });
+const cli = (args, input, lang = 'cs') => execFileSync(process.execPath, [bundle(), ...args], { input, encoding: 'utf8', env: { ...process.env, MCAD_LANG: lang }, timeout: 120000 });
 
 /** stav hledání na stránce: výsledky, značky, skryté oddíly */
 const state = (p) =>
@@ -202,40 +202,40 @@ let b;
     await p.goto(BASE + my[0].app, { waitUntil: 'networkidle', timeout: 240000 });
     const cont = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/).first();
     if (await cont.isVisible({ timeout: 3000 }).catch(() => false)) await cont.click();
-    await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT'), null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT'), null, { timeout: 240000 });
     await p.waitForTimeout(800);
     for (const c of my) {
-      const out = await p.evaluate((t) => window.mncad.run(t), c.run);
+      const out = await p.evaluate((t) => window.mcad.run(t), c.run);
       const cliOut = cli(c.cliArgs, '', c.lang).trim();
       const rows = cliOut.split('\n');
-      ok(rows.length >= 6 && rows.length <= 9 && /^1\. /.test(rows[1]), `${lang} CLI mncad ${c.cliArgs.join(' ')}: záhlaví + ${rows.length - 1} výsledků`);
+      ok(rows.length >= 6 && rows.length <= 9 && /^1\. /.test(rows[1]), `${lang} CLI mcad ${c.cliArgs.join(' ')}: záhlaví + ${rows.length - 1} výsledků`);
       const missing = rows.filter((r) => !out.includes(r));
       ok(missing.length === 0, `${lang} prohlížeč „${c.run}“ = CLI (chybí ${missing.length} řádků: ${missing.slice(0, 2).join(' | ').slice(0, 200)})`);
       // recenze: i výstup v prohlížeči začíná strojovým řádkem jako stručný protokol CLI
       ok(new RegExp(`^= L1 help hits=${rows.length - 1} q="`).test(out.split('\n')[0]), `${lang} prohlížeč: první řádek = strojový řádek (${out.split('\n')[0].slice(0, 70)})`);
       const short = cli(['run', '-', '--formats', 'none', '--out', path.join(S, `cli-out-${lang}`)], c.run, c.lang);
       const m = /^= L1 help hits=(\d) q="([^"]*)"$/m.exec(short);
-      ok(m && Number(m[1]) === rows.length - 1, `${lang} CLI mncad run: ${m ? m[0] : short.split('\n').slice(0, 3).join(' / ')}`);
+      ok(m && Number(m[1]) === rows.length - 1, `${lang} CLI mcad run: ${m ? m[0] : short.split('\n').slice(0, 3).join(' / ')}`);
       const cont2 = short.split('\n').filter((l) => /^ {2}\S/.test(l)).map((l) => l.slice(2));
-      ok(cont2.length === rows.length && cont2.every((l, i) => l === rows[i]), `${lang} CLI mncad run: výsledky jako pokračovací řádky = mncad help search (${cont2.length}/${rows.length})`);
-      ok(Buffer.byteLength(short) <= 2048, `${lang} CLI mncad run: stručný protokol ≤ 2 kB (${Buffer.byteLength(short)} B)`);
+      ok(cont2.length === rows.length && cont2.every((l, i) => l === rows[i]), `${lang} CLI mcad run: výsledky jako pokračovací řádky = mcad help search (${cont2.length}/${rows.length})`);
+      ok(Buffer.byteLength(short) <= 2048, `${lang} CLI mcad run: stručný protokol ≤ 2 kB (${Buffer.byteLength(short)} B)`);
       fs.writeFileSync(S + `run-${lang}-${c.cliArgs.slice(1).join('-')}.txt`, `# prohlížeč\n${out}\n# CLI help\n${cliOut}\n# CLI run\n${short}`);
     }
     if (lang === 'cs') {
-      const cheat = await p.evaluate(() => window.mncad.run('nápověda tahák'));
+      const cheat = await p.evaluate(() => window.mcad.run('nápověda tahák'));
       ok(/# Tahák pro AI agenty/.test(cheat) && /nová sestava/.test(cheat) && /nápověda hledat/.test(cheat), 'cs prohlížeč: nápověda tahák vypíše tahák');
-      const hole = await p.evaluate(() => window.mncad.run('nápověda díra'));
+      const hole = await p.evaluate(() => window.mcad.run('nápověda díra'));
       ok(/Díra \(hole\)/.test(hole) && /nápověda hledat díra/.test(hole), 'cs prohlížeč: nápověda díra = pole prvku jako dřív + rada na hledání');
-      const bad = await p.evaluate(() => window.mncad.run('prvek nápověda xyzqq'));
+      const bad = await p.evaluate(() => window.mcad.run('prvek nápověda xyzqq'));
       ok(/neznámý typ prvku/.test(bad), 'cs prohlížeč: prvek nápověda <neznámé> zůstává chybou');
       await p.screenshot({ path: S + 'cad-help-search.png' });
     }
     if (lang === 'en') {
-      const cheat = await p.evaluate(() => window.mncad.run('help cheatsheet'));
+      const cheat = await p.evaluate(() => window.mcad.run('help cheatsheet'));
       ok(/# Cheat sheet for AI agents/.test(cheat), 'en prohlížeč: help cheatsheet = anglický tahák');
     }
     if (lang === 'de') {
-      const cheat = await p.evaluate(() => window.mncad.run('hilfe spickzettel'));
+      const cheat = await p.evaluate(() => window.mcad.run('hilfe spickzettel'));
       ok(/# Spickzettel für KI-Agenten/.test(cheat), 'de prohlížeč: hilfe spickzettel = německý tahák');
     }
     ok(errs.length === 0, `${lang} CAD: bez JS chyb ` + errs.join(' | '));
@@ -244,10 +244,10 @@ let b;
   // CLI: tahák na příkazové řádce
   if (PARTS.includes('3')) {
   const cheatCli = cli(['help', 'cheat'], '');
-  ok(/^# Tahák pro AI agenty/.test(cheatCli) && Buffer.byteLength(cheatCli) <= 5120, `CLI mncad help cheat (${Buffer.byteLength(cheatCli)} B)`);
-  ok(/^# Cheat sheet for AI agents/.test(cli(['help', 'cheat'], '', 'en')), 'CLI MNCAD_LANG=en mncad help cheat = anglicky');
+  ok(/^# Tahák pro AI agenty/.test(cheatCli) && Buffer.byteLength(cheatCli) <= 5120, `CLI mcad help cheat (${Buffer.byteLength(cheatCli)} B)`);
+  ok(/^# Cheat sheet for AI agents/.test(cli(['help', 'cheat'], '', 'en')), 'CLI MCAD_LANG=en mcad help cheat = anglicky');
   const cheatRun = cli(['run', '-', '--formats', 'none', '--out', path.join(S, 'cli-out-cheat')], 'nápověda tahák');
-  ok(/^= L1 help cheat=cs bytes=\d+$/m.test(cheatRun) && /zavřít záložku/.test(cheatRun) && /… celý tahák \(\d+ B\): mncad help cheat/.test(cheatRun) && Buffer.byteLength(cheatRun) <= 2048 && !/protocol-full/.test(cheatRun), `CLI mncad run „nápověda tahák“: začátek taháku + odkaz ve stručném protokolu (${Buffer.byteLength(cheatRun)} B)`);
+  ok(/^= L1 help cheat=cs bytes=\d+$/m.test(cheatRun) && /zavřít záložku/.test(cheatRun) && /… celý tahák \(\d+ B\): mcad help cheat/.test(cheatRun) && Buffer.byteLength(cheatRun) <= 2048 && !/protocol-full/.test(cheatRun), `CLI mcad run „nápověda tahák“: začátek taháku + odkaz ve stručném protokolu (${Buffer.byteLength(cheatRun)} B)`);
   fs.writeFileSync(S + 'run-cs-cheat.txt', cheatRun);
   }
 
@@ -454,7 +454,7 @@ let b;
       await q.close();
     }
 
-    // 5h. CLI: víc hledání v jednom běhu, dlouhý dotaz, překlep, anglický tahák, mncad help search bez slov
+    // 5h. CLI: víc hledání v jednom běhu, dlouhý dotaz, překlep, anglický tahák, mcad help search bez slov
     const multi = cli(['run', '-', '--formats', 'none', '--out', path.join(S, 'cli-out-multi')], 'nápověda hledat záložky\nnápověda hledat pružina mezi díly\nnápověda hledat kusovník\n');
     const heads = multi.split('\n').filter((l) => /^= L\d help hits=\d+( of=\d+)? q="/.test(l));
     ok(heads.length === 3 && Buffer.byteLength(multi) <= 2048 && !/protocol-full/.test(multi), `5h tři hledání v jednom běhu: ${heads.length} řádky = L<n> help, ${Buffer.byteLength(multi)} B, bez přetečení (${heads.join(' / ')})`);
@@ -467,13 +467,13 @@ let b;
     ok(/– [5-8] nejlepších výsledků/.test(typo) && /sestav/i.test(typo.split('\n')[1] || ''), `5h překlep „sestva“: ${typo.split('\n')[0].slice(0, 60)} / ${(typo.split('\n')[1] || '').slice(0, 70)}`);
     ok(/díra|Díra/.test(cli(['help', 'search', 'dyra'], '')), '5h překlep „dyra“ najde díry');
     const en = cli(['run', '-', '--formats', 'none', '--out', path.join(S, 'cli-out-en'), '--lang', 'en'], 'new part "Plate"\nbox 100 60 12\nnew assembly "Tool"\ninsert "Plate" at 0 0 0 fixed as "D1"\nassembly\n');
-    ok(/^MNCAD\/1 OK /.test(en) && /Plate \[D1\]/.test(en) && !/^✗/m.test(en), `5h anglický tahák: insert … fixed as "D1" vloží ukotvenou komponentu (${en.split('\n')[0]})`);
-    ok(/insert "Plate" at 0 0 0 fixed as "D1"/.test(cli(['help', 'cheat', '--lang', 'en'], '')), '5h mncad help cheat --lang en: „fixed as“');
+    ok(/^MCAD\/1 OK /.test(en) && /Plate \[D1\]/.test(en) && !/^✗/m.test(en), `5h anglický tahák: insert … fixed as "D1" vloží ukotvenou komponentu (${en.split('\n')[0]})`);
+    ok(/insert "Plate" at 0 0 0 fixed as "D1"/.test(cli(['help', 'cheat', '--lang', 'en'], '')), '5h mcad help cheat --lang en: „fixed as“');
     const enCheat = cli(['run', '-', '--formats', 'none', '--out', path.join(S, 'cli-out-en2'), '--lang', 'en'], 'help cheatsheet\n');
-    ok(/mncad help cheat --lang en · /.test(enCheat), '5h anglický běh: odkaz na celý tahák říká mncad help cheat --lang en');
+    ok(/mcad help cheat --lang en · /.test(enCheat), '5h anglický běh: odkaz na celý tahák říká mcad help cheat --lang en');
     let noWords = '';
     try { cli(['help', 'search'], ''); noWords = 'exit 0'; } catch (e) { noWords = `exit ${e.status}: ${String(e.stderr || e.stdout).trim()}`; }
-    ok(/^exit 3: .*chybí slova/.test(noWords) && !/neznámé téma/.test(noWords), `5h mncad help search bez slov: ${noWords.slice(0, 120)}`);
+    ok(/^exit 3: .*chybí slova/.test(noWords) && !/neznámé téma/.test(noWords), `5h mcad help search bez slov: ${noWords.slice(0, 120)}`);
   }
 
   // ---------- 4. statické soubory ----------

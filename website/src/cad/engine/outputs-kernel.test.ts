@@ -1,5 +1,5 @@
 /**
- * Výstupy textem se skutečným jádrem in-process (balík B3) – stejná cesta jako CLI / `mncad serve` (FileSink v paměti):
+ * Výstupy textem se skutečným jádrem in-process (balík B3) – stejná cesta jako CLI / `mcad serve` (FileSink v paměti):
  * `uložit`, `export step` s kontrolou znovunačtením a se stejnými bajty při opakování, `… base64`, `výkres export pdf
  * dokument` = jedno PDF všech listů včetně výkresů dílů z komponent (každý díl jednou; stránek = listů), sestava
  * s kusovníkem a balónky na listu, `--formats` (`writeDocFormat`), `sdílet` bez úložiště (⚠ + řádek O) a `odkaz`.
@@ -38,7 +38,7 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const bad = r.entries.filter((e) => e.level === "error" || e.level === "warn");
     expect(bad, JSON.stringify(bad)).toEqual([]);
     const f = host.files.files;
-    expect([...f.keys()].sort()).toEqual(["Deska-2.step", "Deska.mncad", "Deska.step", "Deska_vykres.pdf"]);
+    expect([...f.keys()].sort()).toEqual(["Deska-2.step", "Deska.mcad", "Deska.step", "Deska_vykres.pdf"]);
     const step = f.get("Deska.step")!;
     expect(step.file.check).toMatchObject({ ok: true });
     expect(step.file.check!.text).toMatch(/^kontrola STEP: soubor znovu načten jádrem – těles: 1, objem/);
@@ -63,7 +63,7 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     expect(short).toContain(`= L7 file "Deska" name="Deska.step" format=step bytes=${data.bytes}`);
     expect(short).not.toContain(data.base64.slice(0, 40)); // base64 jen v plném protokolu a JSON
     // konzole: tytéž řádky jako w11
-    expect(r.console).toMatch(/^✓ uloženo: Deska\.mncad · [\d,]+ (B|kB) · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)$/m);
+    expect(r.console).toMatch(/^✓ uloženo: Deska\.mcad · [\d,]+ (B|kB) · projekt Mnástrojárna CAD \(\.mcad\) – staženo \(bez dialogu\)$/m);
     expect(r.console).toMatch(/^ {2}✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, .* → věrná kopie modelu$/m);
     expect(r.console).toMatch(/^✓ výkres PDF: Deska_vykres\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\)$/m);
     expect(pdfPages(f.get("Deska_vykres.pdf")!.data)).toBe(1);
@@ -129,18 +129,18 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const { renderSheet } = await import("../drawing-export");
     const bare = await renderSheet(asm, 0, (d, m, o) => kernel.drawing(d, m, o));
     expect(sheets[0].out.texts.length).toBeGreaterThan(bare.out.texts.length);
-    // CLI --formats (writeDocFormat): STEP s kontrolou, jedno PDF všech listů (3 stránky), kusovník CSV, .mncad
+    // CLI --formats (writeDocFormat): STEP s kontrolou, jedno PDF všech listů (3 stránky), kusovník CSV, .mcad
     const sink = memoryFileSink();
     const notes: OutNote[] = [];
     const out = [];
-    for (const fmt of ["step", "pdf", "csv", "mncad"] as const) out.push(...(await writeDocFormat({ kernel, files: sink }, ws, asm, fmt, (n) => notes.push(n))));
-    expect(out.map((f) => f.name)).toEqual(["Uložení.step", "Uložení výkres.pdf", "Uložení kusovník.csv", "Uložení.mncad"]);
+    for (const fmt of ["step", "pdf", "csv", "mcad"] as const) out.push(...(await writeDocFormat({ kernel, files: sink }, ws, asm, fmt, (n) => notes.push(n))));
+    expect(out.map((f) => f.name)).toEqual(["Uložení.step", "Uložení výkres.pdf", "Uložení kusovník.csv", "Uložení.mcad"]);
     expect(out[0].check?.ok).toBe(true);
     expect(out[1].sheets).toBe(3);
     expect(pdfPages(sink.files.get("Uložení výkres.pdf")!.data)).toBe(3);
     expect(new TextDecoder().decode(sink.files.get("Uložení kusovník.csv")!.data)).toMatch(/Čep;[^;]*;2;/);
     // vlna 22, bod 19 (D1): výstup výkresu i kusovníku sestavy shrne výrobní dokumentaci (ℹ bom.docs) a vyráběné díly bez čísla
-    // výkresu (⚠ bom.make-incomplete) – Deska a Čep tu číslo nemají; nic jiného (STEP, .mncad) hlášku nepřidá
+    // výkresu (⚠ bom.make-incomplete) – Deska a Čep tu číslo nemají; nic jiného (STEP, .mcad) hlášku nepřidá
     const docNotes = [{ code: "bom.docs", args: ["vyráběné 2, normálie 0, nakupované 0"] }, { code: "bom.make-incomplete", args: ["Deska (bez čísla), Čep (bez čísla)"] }];
     // vlna 25 kolo 16 (CLI16-04, test vědomě upraven): výchozí údaje razítka z Nastavení firmy = ℹ drawing.title-defaults u výstupu listu
     const GATE = new Set(["drawing.output-verified", "drawing.output-working", "drawing.output-ready"]);
@@ -159,9 +159,9 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     expect(csvNote.data).toEqual({ format: "csv" });
     // opakovaný STEP sestavy: stejné bajty
     const again = await writeDocFormat({ kernel, files: sink }, ws, asm, "step", () => undefined);
-    if (process.env.MNCAD_PROBE_DIR) {
-      fs.writeFileSync(path.join(process.env.MNCAD_PROBE_DIR, "asm-a.step"), sink.files.get(out[0].name)!.data);
-      fs.writeFileSync(path.join(process.env.MNCAD_PROBE_DIR, "asm-b.step"), sink.files.get(again[0].name)!.data);
+    if (process.env.MCAD_PROBE_DIR) {
+      fs.writeFileSync(path.join(process.env.MCAD_PROBE_DIR, "asm-a.step"), sink.files.get(out[0].name)!.data);
+      fs.writeFileSync(path.join(process.env.MCAD_PROBE_DIR, "asm-b.step"), sink.files.get(again[0].name)!.data);
     }
     expect(again[0].sha256).toBe(out[0].sha256);
     expect(await sha256Hex(sink.files.get(again[0].name)!.data)).toBe(out[0].sha256);

@@ -32,9 +32,9 @@ describe("vlna 28: neodeslaná hlášení v projektu", () => {
     expect(unsentIn({ unsentReports: "x" })).toEqual([]);
   });
   it("výstupní složka bez hlášení i s frontou", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-unsent-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-unsent-"));
     expect(unsentFrom(dir, null)()).toEqual([]);
-    fs.writeFileSync(path.join(dir, "mncad-reports.json"), JSON.stringify(state(3)));
+    fs.writeFileSync(path.join(dir, "mcad-reports.json"), JSON.stringify(state(3)));
     expect(unsentFrom(dir, null)()).toHaveLength(3);
     // s klíčem serveru (výchozí): v projektu jen zašifrovaná, žádný čitelný text hlášení
     const box = unsentFrom(dir)() as { reports: { v: number }[] };

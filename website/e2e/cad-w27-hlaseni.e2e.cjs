@@ -16,8 +16,8 @@ const DEV = { pc: { viewport: { width: 1440, height: 900 } }, tel: { viewport: {
   for (const dev of ['pc', 'tel']) {
     const tel = dev === 'tel';
     const ctx = await b.newContext({ ...DEV[dev] });
-    await ctx.addInitScript(() => { try { localStorage.setItem('mncad.report.url', 'http://127.0.0.1:9/'); } catch {} });
-    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mncad_report|supabase/.test(u.href), (r) => r.abort());
+    await ctx.addInitScript(() => { try { localStorage.setItem('mcad.report.url', 'http://127.0.0.1:9/'); } catch {} });
+    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mcad_report|supabase/.test(u.href), (r) => r.abort());
     const p = await ctx.newPage();
     p.setDefaultTimeout(30000);
     const errs = [];
@@ -25,16 +25,16 @@ const DEV = { pc: { viewport: { width: 1440, height: 900 } }, tel: { viewport: {
     const tap = async (s) => { const l = typeof s === 'string' ? p.locator(s).first() : s; await l.scrollIntoViewIfNeeded(); if (tel) await l.tap(); else await l.click(); await p.waitForTimeout(400); };
     try {
       await p.goto(BASE + '/cad', { waitUntil: 'load', timeout: 240000 });
-      await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       await p.waitForTimeout(2500);
       await p.keyboard.press('Escape');
       await p.addStyleTag({ content: 'nextjs-portal{display:none!important}' }); // značka vývojového serveru leží přes tlačítko
 
       // (a) tabulky 2D
-      await p.evaluate(() => window.mncad.run('2d nový Deska'));
+      await p.evaluate(() => window.mcad.run('2d nový Deska'));
       await p.waitForSelector('[data-draft-workspace]');
-      await p.evaluate(() => window.mncad.draft('obdélník 0,0 200,120; zoom rozsah'));
-      const texts = () => p.evaluate(() => JSON.stringify(window.mncad.getDocument().draft.entities.filter((e) => !['line', 'polyline'].includes(e.type)).concat(window.mncad.getDocument().draft.blocks || [])));
+      await p.evaluate(() => window.mcad.draft('obdélník 0,0 200,120; zoom rozsah'));
+      const texts = () => p.evaluate(() => JSON.stringify(window.mcad.getDocument().draft.entities.filter((e) => !['line', 'polyline'].includes(e.type)).concat(window.mcad.getDocument().draft.blocks || [])));
       for (const [kind, word, head] of [['conditions', 'Vyvážit G2,5 při 3 000 ot/min', 'TECHNICKÉ PODMÍNKY'], ['inspection', '20 H7', 'KONTROLNÍ']]) {
         const n0 = (JSON.parse(await texts())).length;
         await tap('[data-draft-workspace] [data-ribbon] [data-tip-id="table2d"] button');
@@ -59,9 +59,9 @@ const DEV = { pc: { viewport: { width: 1440, height: 900 } }, tel: { viewport: {
       await p.keyboard.press('Escape');
 
       // (b) střed oblouku mimo díl
-      const log = await p.evaluate(() => window.mncad.run(['nový díl "Deska R75"', 'skica XY', 'čára 0 28,738613 0 0 80 0 80 15,901699', 'oblouk 80 15,901699 30 35 0 28,738613', 'vysunout 10', 'výkres A4 na šířku měřítko 1:1 pohledy přední,horní', 'kótovat nic'].join('\n')));
+      const log = await p.evaluate(() => window.mcad.run(['nový díl "Deska R75"', 'skica XY', 'čára 0 28,738613 0 0 80 0 80 15,901699', 'oblouk 80 15,901699 30 35 0 28,738613', 'vysunout 10', 'výkres A4 na šířku měřítko 1:1 pohledy přední,horní', 'kótovat nic'].join('\n')));
       await p.waitForTimeout(1500);
-      await p.evaluate(() => window.mncad.run('výkres'));
+      await p.evaluate(() => window.mcad.run('výkres'));
       await p.waitForSelector('[data-title-block], [data-drawing-panel-open]', { state: 'attached' });
       if (tel) await tap('[data-drawing-panel-open]');
       await tap(p.locator('[data-drawing-panel] button', { hasText: 'Kontrola kót' }).first());

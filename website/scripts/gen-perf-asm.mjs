@@ -9,7 +9,7 @@
  *
  * Velké sestavy se skládají z dávek po nejvýš `--batch` různých dílech: každá dávka je samostatná sestava (vlastní kořen,
  * posunutá v prostoru); dávky se spojí na úrovni textu STEP s přečíslováním entit (#n → #n+posun). Výsledek má více
- * kořenových výrobků – to STEP i dělení sestavy v MNCADu podporují.
+ * kořenových výrobků – to STEP i dělení sestavy v MCADu podporují.
  *
  *   node scripts/gen-perf-asm.mjs --parts 300 --out /tmp/mn-perf-300.step     (~300 různých dílů, ~450 výskytů, ~4 000 ploch)
  *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
@@ -17,7 +17,7 @@
  *   node scripts/gen-perf-asm.mjs --modules 49 --out /tmp/mn-perf-m49.step   (vlna 27: 49 podsestav, 747 různých dílů, 2 450 výskytů, štítky s písmem)
  *   node scripts/gen-perf-asm.mjs --bolts 30000 --out /tmp/mn-perf-b30000.step   (A3: jeden šroub + matice, 30 000 výskytů v modulech)
  *   node scripts/gen-perf-asm.mjs --from /tmp/mn-perf-3000.step --copies 9 --out /tmp/mn-perf-big.step   (A5: soubor nad 2 GB – zapisuje
- *       se po částech, každá kopie má vlastní čísla entit, takže její díly jsou pro MNCAD různé)
+ *       se po částech, každá kopie má vlastní čísla entit, takže její díly jsou pro MCAD různé)
  */
 import fs from "node:fs";
 import os from "node:os";

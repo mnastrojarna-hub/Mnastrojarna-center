@@ -1,4 +1,4 @@
-/** Proces držitele `mncad live hold` (vlna 26, M26-01): smyčka nad live-holder.ts – box, povely, tep, obnovení po výpadku. */
+/** Proces držitele `mcad live hold` (vlna 26, M26-01): smyčka nad live-holder.ts – box, povely, tep, obnovení po výpadku. */
 import fs from "node:fs";
 import path from "node:path";
 import { LiveJoinError } from "../live/session";

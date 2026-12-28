@@ -1,6 +1,6 @@
 /**
  * Text dynamiky pohybové studie (cad/agent-motion-dyn.ts přes parseMotionText): CS / EN / DE, motor tam a zpět, hmotnost, síla /
- * moment na vazbě, chyby s návodem, objekt window.mncad.motion → řádky příkazů.
+ * moment na vazbě, chyby s návodem, objekt window.mcad.motion → řádky příkazů.
  */
 import { describe, expect, it } from "vitest";
 import { parseMotionText } from "./agent-motion";
@@ -45,7 +45,7 @@ describe("pohyb dynamika – text", () => {
     expect(() => parseMotionText('pohyb hmotnost "A" -1')).toThrow(/kladná/);
   });
 
-  it("window.mncad.motion({...}) → řádky příkazů pohyb", () => {
+  it("window.mcad.motion({...}) → řádky příkazů pohyb", () => {
     expect(motionApiLines({ mode: "dynamic", duration: 0.5, dt: 0.0005, gravity: "-Z", damping: 0.05, masses: { "Stírací deska": 2.4 }, forces: [{ mate: 3, value: 120 }], run: "spustit" })).toEqual([
       'hmotnost "Stírací deska" 2.4',
       "síla vazba 3 120",

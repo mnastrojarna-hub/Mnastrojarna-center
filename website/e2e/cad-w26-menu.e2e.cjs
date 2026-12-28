@@ -1,6 +1,6 @@
 // Vlna 26, stopa menu – AU26-06 / AU26-07: zakázka, předání, zdroje kót, kontroly, předloha, seznamy děr a díry na kružnici
 // SKUTEČNÝM KLIKÁNÍM, PC (1440×900) i telefon (390×844). Stejný výsledek jako textový příkaz se ověřuje z dokumentu
-// (window.mncad.getDocument) a z panelu. Syntetická geometrie; nic nejde mimo testovaný server.
+// (window.mcad.getDocument) a z panelu. Syntetická geometrie; nic nejde mimo testovaný server.
 //   ZAKAZKA  Data › Zakázka → druh, název, Začít zakázku → zadání → doplněk → stav → deník do souboru
 //   KRUZNICE Tvorba › Díry na kružnici (chybějící průměr = výzva, pak 6 děr Ø9 na Ø60)
 //   KONTROLY Nástroje › Kontroly (těleso přesně), Nástroje › Díry a válce (výpis děr)
@@ -24,11 +24,11 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const net = { supabase: 0 };
 async function ctxOf(b, opts, lang) {
   const ctx = await b.newContext({ acceptDownloads: true, ...opts });
-  await ctx.addInitScript(([u]) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, [`${BASE}/__mncad_report`]);
+  await ctx.addInitScript(([u]) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, [`${BASE}/__mcad_report`]);
   ctx.lang = lang === 'cs' ? '' : lang;
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   await ctx.route(/supabase\.co/, (r) => { net.supabase++; return r.abort(); });
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   return ctx;
 }
 async function openCad(ctx) {
@@ -38,7 +38,7 @@ async function openCad(ctx) {
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 300)));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + (ctx.lang ? '/' + ctx.lang : '') + '/cad', { waitUntil: 'load', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1500);
   for (let i = 0; i < 10; i++) {
     const cont = p.getByRole('button', { name: /Pokračovat v práci|Continue working|Weiter arbeiten/ }).first();
@@ -48,9 +48,9 @@ async function openCad(ctx) {
   }
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(350); };
-const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(350); };
+const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), t)); await idle(p); return r; };
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const feats = async (p) => (await getDoc(p)).features || [];
 
 const step = async (name, p, fn) => {
@@ -228,7 +228,7 @@ async function flow(b, t, opts) {
     const d = await getDoc(p);
     ok(!!d.reference, `${t}: Překreslit načte předlohu do dokumentu`);
     ok(/40/.test(await text(p)) || /1\/3/.test(await text(p)), `${t}: vypíše soupis kót a další krok`);
-    ok(!/MNCAD\/1/.test(await text(p)), `${t}: panel neukazuje strojový protokol`);
+    ok(!/MCAD\/1/.test(await text(p)), `${t}: panel neukazuje strojový protokol`);
   });
   ok(p.errs.length === 0, `${t}: žádná chyba stránky ${p.errs[0] || ''}`);
   await ctx.close();

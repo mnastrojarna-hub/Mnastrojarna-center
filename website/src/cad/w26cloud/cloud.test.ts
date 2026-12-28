@@ -11,7 +11,7 @@ import { addRecord, cloudState, setCloudStore, updateCloudState } from "./state"
 import { fakeCloud } from "../../../e2e/lib/fake-cloud.cjs";
 
 type Fake = Awaited<ReturnType<typeof fakeCloud>>;
-const REAL = process.env.MNCAD_CLOUD_TEST_URL; // skutečné Storage API z supabase-cad/tests/cloud/stack.sh
+const REAL = process.env.MCAD_CLOUD_TEST_URL; // skutečné Storage API z supabase-cad/tests/cloud/stack.sh
 let srv: Fake;
 beforeAll(async () => void (srv = await fakeCloud()));
 afterAll(async () => {

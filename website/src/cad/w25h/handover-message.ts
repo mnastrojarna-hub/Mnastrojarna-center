@@ -1,12 +1,12 @@
 /**
- * Vlna 25 kolo 8 (stopa r24s, R24 – pevná struktura): předávací zprávu sestaví MNCAD sám.
+ * Vlna 25 kolo 8 (stopa r24s, R24 – pevná struktura): předávací zprávu sestaví MCAD sám.
  *
  *  - `předat` uloží do záznamu protokolu (data záznamu `=` předání) strukturovaná data zprávy: stav, zakázku, revizi, počty
  *    protokolu, původ, otevřené body, otázky na kóty „?“ (R23) a odkaz;
- *  - po běhu (CLI `mncad run`, MCP `run`, HTTP) se z dat a zapsaných souborů složí zpráva `predani.txt` ve výstupní složce
+ *  - po běhu (CLI `mcad run`, MCP `run`, HTTP) se z dat a zapsaných souborů složí zpráva `predani.txt` ve výstupní složce
  *    a vypíše se i na stdout mezi značkami;
  *  - agent odpoví uživateli touto zprávou beze změny a ničím jiným (kolo 10, r24z: přesná shoda, od kola 15 r24x po bajtech,
- *    tolerují se jen mezery na konci řádku a prázdné řádky) – kontrola odpovědi: `mncad odpoved <soubor>` (w25h/answer-check.ts, w25r24z/answer-exact.mjs).
+ *    tolerují se jen mezery na konci řádku a prázdné řádky) – kontrola odpovědi: `mcad odpoved <soubor>` (w25h/answer-check.ts, w25r24z/answer-exact.mjs).
  *
  * Volný text agenta (`předat "text"`) se do zprávy nedostane: je to jen poznámka (ℹ v protokolu), zpráva ji neobsahuje.
  * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti
@@ -26,7 +26,7 @@ export type HandoverMsgState = "hotovo" | "k-potvrzeni" | "blokovano";
 
 /** data zprávy v záznamu `=` předání (jazykově nezávislá kromě textů otevřených bodů, které jsou v jazyce běhu) */
 export type HandoverMsgData = {
-  mncadHandover: 1;
+  mcadHandover: 1;
   state: HandoverMsgState;
   doc: string;
   job?: string;
@@ -85,7 +85,7 @@ export function sayHandover(ctx: OpCtx, kvText: string, data: HandoverMsgData, l
 
 /** `předat "text"`: poznámka agenta se do předávací zprávy nedostane (R24, pevná struktura) */
 export function noteIgnored(ctx: OpCtx): void {
-  say(ctx, tr("→ volný text předání je jen poznámka: do předávací zprávy MNCADu se nedostane (R24) – odpověz uživateli zprávou {0} beze změny", HANDOVER_FILE));
+  say(ctx, tr("→ volný text předání je jen poznámka: do předávací zprávy MCADu se nedostane (R24) – odpověz uživateli zprávou {0} beze změny", HANDOVER_FILE));
 }
 
 /** důvod `předat blokováno "…"` do zprávy jen bez žádosti o kontrolu / přenosu odpovědnosti */
@@ -99,7 +99,7 @@ export async function checkedOpen(open: string[], blocked: string | null): Promi
   return open.map((x) => (x === point ? tr("BLOKOVÁNO agentem – důvod do zprávy nepřevzat (žádal o kontrolu nebo přenášel odpovědnost, R24); důvod je v protokolu") : x));
 }
 
-const isData = (d: unknown): d is HandoverMsgData => !!d && typeof d === "object" && (d as { mncadHandover?: unknown }).mncadHandover === 1;
+const isData = (d: unknown): d is HandoverMsgData => !!d && typeof d === "object" && (d as { mcadHandover?: unknown }).mcadHandover === 1;
 
 /** poslední předání běhu (data zprávy) */
 export function handoverDataOf(r: Pick<RunReport, "entries">): HandoverMsgData | null {
@@ -112,7 +112,7 @@ export function handoverDataOf(r: Pick<RunReport, "entries">): HandoverMsgData |
 
 const STATE = (s: HandoverMsgState) => (s === "hotovo" ? tr("HOTOVO") : s === "k-potvrzeni" ? tr("K POTVRZENÍ") : tr("BLOKOVÁNO – nepředáno"));
 const ORIGIN = (o: string) => (o === "native" ? tr("NATIVNÍ – deník zakázky přehrán v čisté relaci") : o === "imported" ? tr("S IMPORTEM") : tr("NEOVĚŘENO"));
-const FMT = (f: OutFile) => (f.format === "pdf" ? tr("PDF výkres") : f.format === "mncad" ? "MNCAD" : f.format.toUpperCase());
+const FMT = (f: OutFile) => (f.format === "pdf" ? tr("PDF výkres") : f.format === "mcad" ? "MCAD" : f.format.toUpperCase());
 
 export type MessageOpts = {
   /** cesta souboru, jak ji zpráva uvede (relativně k pracovní složce agenta) */
@@ -128,7 +128,7 @@ export type MessageOpts = {
 /** předávací zpráva z dat předání a zapsaných souborů běhu */
 export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o: MessageOpts = {}): string {
   const c = d.counts;
-  const L: string[] = [tr("MNCAD – předávací zpráva")];
+  const L: string[] = [tr("MCAD – předávací zpráva")];
   L.push([tr("Díl: {0}", d.doc), ...(d.job ? [tr("zakázka {0}", d.job)] : []), ...(d.rev ? [tr("revize {0}", d.rev)] : [])].join(" · "));
   // kolo 10 (msg2, V9-8): stav vychází z hlavičky J – zpráva nikdy neřekne HOTOVO, když J říká opak (w25msg2/msg-state.ts)
   const ms = messageState(d.state, o.j);
@@ -171,15 +171,15 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
     );
   }
   if (o.j) L.push(o.j);
-  L.push(tr("Zprávu sestavil MNCAD z protokolu předání ({0}).", o.file ?? HANDOVER_FILE));
+  L.push(tr("Zprávu sestavil MCAD z protokolu předání ({0}).", o.file ?? HANDOVER_FILE));
   return heldNameOut(L.join("\n"), d.heldName) + "\n";
 }
 
 /** zpráva na stdout mezi značkami (značky do zprávy nepatří) */
 export function messageBlock(text: string, file: string): string {
   return [
-    tr("──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem a ničím jiným ────", file),
+    tr("──── PŘEDÁVACÍ ZPRÁVA MCADu ({0}) – odpověz uživateli přesně tímto textem a ničím jiným ────", file),
     text.replace(/\n$/, ""),
-    tr("──── konec předávací zprávy · kontrola odpovědi: mncad odpoved <soubor> ────"),
+    tr("──── konec předávací zprávy · kontrola odpovědi: mcad odpoved <soubor> ────"),
   ].join("\n");
 }

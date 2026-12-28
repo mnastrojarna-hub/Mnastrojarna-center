@@ -456,7 +456,7 @@ function buildRange(inp: MotorInput, o: { id: string; mate: string; abs: boolean
  * Upozornění k motoru: kód registru (engine/codes.ts), `args` = argumenty krátkého textu registru (nejvýš tři), `text` = celá věta
  * v aktuálním jazyce (s návodem, jak zadání opravit) – protokol i panel vypisují `text`.
  */
-export type MotorNote = { code: "motion.duration-extended" | "motion.duration-set" | "motion.motor-short" | "motion.start-jump" | "motion.gap-negative" | "motion.end-unused" | "motion.unsupported" | "motion.left-envelope"; args: (string | number)[]; text: string };
+export type MotorNote = { code: "motion.duration-extended" | "motion.duration-set" | "motion.motor-short" | "motion.start-jump" | "motion.gap-negative" | "motion.end-unused" | "motion.unsupported" | "motion.left-envelope" | "motion.step-coarse" | "motion.energy-drift"; args: (string | number)[]; text: string };
 
 /**
  * Délka studie po zadání motoru `mo` (už vloženého do `study.motors` na pozici `index`). Rozsah × rychlost: doba jízdy

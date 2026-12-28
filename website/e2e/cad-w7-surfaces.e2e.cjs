@@ -20,21 +20,21 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
-  const status = () => p.evaluate(() => window.mncad.status());
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
+  const status = () => p.evaluate(() => window.mcad.status());
   const noErrors = async () => /, 0 ✗\)/.test(await status());
   const last = async () => (await doc()).features.slice(-1)[0];
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).click();
   const tab = (name) => p.getByRole('button', { name, exact: true }).click();
-  /** index hrany (od 1), jejíž střed je nejblíž bodu – přes window.mncad.measure */
+  /** index hrany (od 1), jejíž střed je nejblíž bodu – přes window.mcad.measure */
   const edgeNear = async (pt) => {
     const st = await status();
     const n = Number((/hran (\d+)/.exec(st) || [])[1] || 0);
     let best = 0; let bd = Infinity;
     for (let i = 1; i <= n; i++) {
-      const r = await p.evaluate((l) => window.mncad.measure(l), 'E' + i);
+      const r = await p.evaluate((l) => window.mcad.measure(l), 'E' + i);
       const e = r.report && r.report.entity;
       if (!e || !e.start) continue;
       const m = e.mid || [(e.start[0] + e.end[0]) / 2, (e.start[1] + e.end[1]) / 2, (e.start[2] + e.end[2]) / 2];
@@ -62,7 +62,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(!!spl && spl.points.length === 3, 'spline 3 body nakreslen v skicáři: ' + JSON.stringify(spl && spl.points));
   // výběr splinu klikem na jeho bod (mapování mm → px přes štítky bodů)
   const bx = await p.locator('[data-sketch-canvas]').boundingBox();
-  const hints = await p.evaluate(() => window.mncad.hints());
+  const hints = await p.evaluate(() => window.mcad.hints());
   const mmOf = (h) => { const m = /\[(-?[\d,.]+); (-?[\d,.]+)\]$/.exec(h.title); return m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : null; };
   const hp = hints.map((h) => ({ mm: mmOf(h), px: [bx.x + h.x, bx.y + h.y] })).filter((x) => x.mm);
   const h50 = hp.find((x) => Math.abs(x.mm[0] - 50) < 1e-6 && Math.abs(x.mm[1] - 20) < 1e-6);
@@ -140,7 +140,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const eA = await edgeNear([0, -50, 20]);
   const eB = await edgeNear([100, -50, 20]);
   ok(eA > 0 && eB > 0 && eA !== eB, `svislé hrany pásů: E${eA}, E${eB}`);
-  await p.evaluate((ids) => window.mncad.select(ids), ['E' + eA, 'E' + eB]); await p.waitForTimeout(300);
+  await p.evaluate((ids) => window.mcad.select(ids), ['E' + eA, 'E' + eB]); await p.waitForTimeout(300);
   await tab('Plochy'); await p.waitForTimeout(400);
   await p.getByRole('button', { name: /Přechodová plocha/ }).first().click(); await p.waitForTimeout(900);
   let f = await last();
@@ -189,7 +189,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ───────────── 6. řídicí body CV: formulář (síť, výběr bodu, posun) a text ─────────────
   await run('nový díl CV\nskica XY: obdélník 100 100 v 50 50\nprvek surf.planar sketchId=$last'); await idle();
-  await p.evaluate(() => window.mncad.select(['F1'])); await p.waitForTimeout(300);
+  await p.evaluate(() => window.mcad.select(['F1'])); await p.waitForTimeout(300);
   await tab('Plochy'); await p.waitForTimeout(300);
   await p.getByRole('button', { name: /Řídicí body plochy/ }).first().click(); await p.waitForTimeout(900);
   const cvf = p.locator('[data-cv-form]');

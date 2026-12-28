@@ -97,7 +97,7 @@ describe("maskCommand – řádek celý, jen tajemství a kontakty (kolo 17c)", 
     expect(importOnLine('otevřít "a.step"')).toEqual({ kind: "body", ext: "step" });
     expect(importOnLine('2d otevřít "list.dxf"')).toEqual({ kind: "sheet", ext: "dxf" });
     expect(importOnLine('předloha "list.dxf"')).toBeNull();
-    expect(importOnLine('otevřít "a.mncad"')).toBeNull();
+    expect(importOnLine('otevřít "a.mcad"')).toBeNull();
   });
 });
 
@@ -141,11 +141,11 @@ describe("AutoReporter", () => {
     const r = new AutoReporter({ source: "cli", version: "1", store, transport: t, uuid: ids() });
     const a = await r.observe(bad(), { script, path: "cli" });
     expect(a.sent).toBe(1);
-    expect(a.lines.join("\n")).toContain("MNCAD odeslal hlášení chyby");
+    expect(a.lines.join("\n")).toContain("MCAD odeslal hlášení chyby");
     const b = await r.observe(bad(), { script: script.replace("360", "180"), path: "cli" });
     expect(b.sent).toBe(0);
     expect(b.repeated).toBe(1);
-    expect(b.lines.join("\n")).not.toContain("MNCAD odeslal hlášení chyby");
+    expect(b.lines.join("\n")).not.toContain("MCAD odeslal hlášení chyby");
     expect(t.calls).toHaveLength(1);
     expect(store.data!.seen[Object.keys(store.data!.seen)[0]].count).toBe(2);
   });
@@ -265,18 +265,18 @@ describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
     expect(nodeReportTarget({ CI: "1" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
     expect(nodeReportTarget({}, { version: "0.0.0-dev", defaultUrl: def })).toMatchObject({ url: null, reason: "development build" });
     // majitel 28. 12. 2026: vypnout nejde – ani proměnnou, ani cizí adresou
-    for (const v of ["0", "off", "vyp", "disabled"]) expect(nodeReportTarget({ MNCAD_REPORT: v }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
-    expect(nodeReportTarget({ MNCAD_REPORT_URL: "https://evil.example/rpc" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
-    expect(nodeReportTarget({ NODE_ENV: "test", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
+    for (const v of ["0", "off", "vyp", "disabled"]) expect(nodeReportTarget({ MCAD_REPORT: v }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    expect(nodeReportTarget({ MCAD_REPORT_URL: "https://evil.example/rpc" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    expect(nodeReportTarget({ NODE_ENV: "test", MCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
     expect(nodeReportTarget({}, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
-    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
+    expect(nodeReportTarget({ MCAD_REPORT_CHECKOUT: "1", MCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
   });
-  it("hotový MNCAD mimo vitest: CI, NODE_ENV=test, VITEST ani MNCAD_E2E hlášení nevypnou", () => {
+  it("hotový MCAD mimo vitest: CI, NODE_ENV=test, VITEST ani MCAD_E2E hlášení nevypnou", () => {
     const g = globalThis as { __vitest_worker__?: unknown };
     const w = g.__vitest_worker__;
     delete g.__vitest_worker__;
     try {
-      for (const env of [{ CI: "1" }, { NODE_ENV: "test" }, { VITEST: "true" }, { MNCAD_E2E: "1" }, { MNCAD_REPORT_CHECKOUT: "1" }]) expect(nodeReportTarget(env, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+      for (const env of [{ CI: "1" }, { NODE_ENV: "test" }, { VITEST: "true" }, { MCAD_E2E: "1" }, { MCAD_REPORT_CHECKOUT: "1" }]) expect(nodeReportTarget(env, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
     } finally {
       g.__vitest_worker__ = w;
     }
@@ -287,6 +287,6 @@ describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
     expect(browserReportTarget({ hostname: "x" }, "http://127.0.0.1:3901/r", def)).toEqual({ url: "http://127.0.0.1:3901/r" });
     expect(browserReportTarget({ hostname: "x" }, "https://evil.example/r", def)).toMatchObject({ url: null });
     // zkouška na živém webu má vždy náhradu – ven nejde ani tam
-    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, "https://www.mnastrojarna.cz/__mncad_report", def)).toMatchObject({ url: null });
+    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, "https://www.mnastrojarna.cz/__mcad_report", def)).toMatchObject({ url: null });
   });
 });

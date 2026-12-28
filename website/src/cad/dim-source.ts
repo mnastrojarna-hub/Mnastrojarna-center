@@ -1,5 +1,5 @@
 /**
- * Zdroj každé kóty a předání protokolem (vlna 25, kap. 4d plánu – R23 chybějící kóta, R24 ověřuje MNCAD; A21, A22).
+ * Zdroj každé kóty a předání protokolem (vlna 25, kap. 4d plánu – R23 chybějící kóta, R24 ověřuje MCAD; A21, A22).
  *
  * Každá kóta listu (kóta i popis díry) má ZDROJ:
  *   orig     = originál – položka soupisu předlohy (R12: vazba na položku, totéž místo, nebo táž hodnota a tvar),
@@ -11,7 +11,7 @@
  *   change   = záměrná změna na pokyn (`kóta aN změna "50→45, důvod, kdo"`) – ZÁMĚRNÁ ZMĚNA.
  * Kóta bez zdroje (s předlohou není v soupisu; přepsaný text kóty R13) je NEZDŮVODNĚNÁ a výsledek nemůže být HOTOVO.
  *
- * Bez zapsaného souhlasu MNCAD odhad nepřijme (✗ `dim.estimate-consent`). Odhad ani chybějící kótu nejde schovat: list nese
+ * Bez zapsaného souhlasu MCAD odhad nepřijme (✗ `dim.estimate-consent`). Odhad ani chybějící kótu nejde schovat: list nese
  * otazník u hodnoty, legendu „? = rozměr nedodán, nutno potvrdit“ s tabulkou kót k potvrzení (patička nad razítkem),
  * STEP nese upozornění v hlavičce a výstup výkresu je K POTVRZENÍ, nikdy HOTOVO (otevřený bod R21).
  *
@@ -148,7 +148,7 @@ export function stepNotice(doc: Pick<CadDoc, "dimSources" | "drawings">): string
   const n = pendingDims(doc).length;
   const h = doc.dimSources?.held?.length ?? 0; // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ
   if (!n && !h) return null;
-  return `MNCAD R23 TO BE CONFIRMED: ${[...(n ? [`${n} dimension(s) marked ? (estimate or supplied by customer)`] : []), ...(h ? [heldStepNote(h)] : [])].join("; ")}`;
+  return `MCAD R23 TO BE CONFIRMED: ${[...(n ? [`${n} dimension(s) marked ? (estimate or supplied by customer)`] : []), ...(h ? [heldStepNote(h)] : [])].join("; ")}`;
 }
 
 /** STEP s upozorněním R23 v FILE_DESCRIPTION (jako revize modelu – engine/files.ts stampStepRev); bez kót k potvrzení beze změny */
@@ -159,7 +159,7 @@ export function stampStepR23(bytes: Uint8Array, doc: Pick<CadDoc, "dimSources" |
   const n = Math.min(bytes.length, 8192);
   for (let i = 0; i < n; i++) head += String.fromCharCode(bytes[i]);
   const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
-  if (!m || /MNCAD R23/.test(m[1])) return bytes;
+  if (!m || /MN?CAD R23/.test(m[1])) return bytes;
   const ins = (m[1].trim() ? "," : "") + `'${note}'`;
   const at = m.index + m[0].length - 1;
   const out = new Uint8Array(bytes.length + ins.length);
@@ -338,7 +338,7 @@ function bad(line: string): never {
 
 /* ───────────────────────── R24: předávací zpráva ───────────────────────── */
 
-/** žádost o kontrolu, kterou umí MNCAD (zakázáno vždy) */
+/** žádost o kontrolu, kterou umí MCAD (zakázáno vždy) */
 const ASK_CHECK = [
   /zkontroluj/, /prekontroluj/, /over(te)? si/, /prosim over/, /zkontrolovat (si|to)/, /podivej(te)? se na to/,
   /please (double[- ])?check/, /check it/, /(please )?verify (it|this|that)/, /double[- ]check/, /have a look/, /take a look/,

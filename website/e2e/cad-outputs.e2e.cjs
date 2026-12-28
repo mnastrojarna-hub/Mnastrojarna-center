@@ -1,18 +1,18 @@
-// E2E výstupů textem (balík B3 outputs, CAD-HEADLESS-NAVRH.md kap. 3.1, 3.4, 3.5) – v Node (SESTAVENÉ CLI mncad v izolované
-// složce) i v prohlížeči (window.mncad.run, stažení bez dialogu):
+// E2E výstupů textem (balík B3 outputs, CAD-HEADLESS-NAVRH.md kap. 3.1, 3.4, 3.5) – v Node (SESTAVENÉ CLI mcad v izolované
+// složce) i v prohlížeči (window.mcad.run, stažení bez dialogu):
 //  A) CLI: sestava se 2 díly s výkresy → `uložit`, `export step` (F … check=ok), `výkres export pdf dokument` (jedno PDF,
 //     stránek = listů = 3: sestava + každý díl jednou), `export step base64` (= … file, data v JSON), `sdílet úložiště`
-//     proti php -S (index.php) → O … mode=self, krátký odkaz; --formats auto = STEP + .mncad + PDF všech listů (3 stránky);
+//     proti php -S (index.php) → O … mode=self, krátký odkaz; --formats auto = STEP + .mcad + PDF všech listů (3 stránky);
 //     STEP se stejnými bajty mezi dvěma běhy (SHA-256); stručný protokol ≤ 2048 B a gramatika; úložiště vypnuté +
 //     `sdílet úložiště` → ✗ share.store-unavailable (exit 1); úložiště odmítne (403) → ✗ share.rejected bez náhradního odkazu (kolo 11)
-//  B) prohlížeč (E2E_BASE): tytéž příkazy textem → stažení Ulozeni.mncad / Ulozeni.step / Ulozeni_vykresy.pdf (3 stránky),
+//  B) prohlížeč (E2E_BASE): tytéž příkazy textem → stažení Ulozeni.mcad / Ulozeni.step / Ulozeni_vykresy.pdf (3 stránky),
 //     řádek BASE64 = bajty staženého STEP, `sdílet úložiště` bez úložiště = ✗ (žádný tichý dlouhý odkaz), `sdílet úložiště
 //     nebo odkaz` = ⚠ + odkaz, který v nové kartě otevře sestavu se 3 komponentami; konzole: „listů 3“, žádný dialog
 //
 // Spuštění:  node e2e/cad-outputs.e2e.cjs [pracovní složka]                 (jen CLI)
 //            E2E_BASE=http://localhost:3373 node e2e/cad-outputs.e2e.cjs      (CLI + prohlížeč)
 //            E2E_SKIP_CLI=1 E2E_BASE=… node e2e/cad-outputs.e2e.cjs           (jen prohlížeč)
-//   MNCAD_NODE=/opt/node24/bin/node … (CLI na jiné verzi Node) · MNCAD_DIST=public/cad/cli/<verze> (hotový svazek)
+//   MCAD_NODE=/opt/node24/bin/node … (CLI na jiné verzi Node) · MCAD_DIST=public/cad/cli/<verze> (hotový svazek)
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -21,14 +21,14 @@ const http = require('http');
 const crypto = require('crypto');
 
 const WEB = path.resolve(__dirname, '..');
-const WORK = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'mncad-out-e2e-')));
-const NODE = process.env.MNCAD_NODE || process.execPath;
+const WORK = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'mcad-out-e2e-')));
+const NODE = process.env.MCAD_NODE || process.execPath;
 fs.mkdirSync(WORK, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const pdfPages = (b) => (Buffer.from(b).toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
 const G = [
-  /^MNCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
+  /^MCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
   /^(✗|⚠|ℹ) (L-|L\d+-L\d+|L\d+(?:,L\d+)*)(?: ×(\d+))? ([a-z0-9]+(?:[.-][a-z0-9]+)*)(?: (.*))?$/,
   /^= (L-|L\d+) ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/, /^ {2}\S/,
   /^D "((?:[^"\\]|\\.)*)" (part|asm|draft) (.*)$/,
@@ -58,7 +58,7 @@ const OUTS = ['uložit', 'export step', 'výkres export pdf dokument', 'export s
 function cli(bin, args, o = {}) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const p = spawn(NODE, ['--max-old-space-size=2048', bin, ...args], { cwd: o.cwd || WORK, env: { ...process.env, MNCAD_LANG: '', MNCAD_WASM: '' } });
+    const p = spawn(NODE, ['--max-old-space-size=2048', bin, ...args], { cwd: o.cwd || WORK, env: { ...process.env, MCAD_LANG: '', MCAD_WASM: '' } });
     let out = '';
     let err = '';
     p.stdout.on('data', (d) => (out += d));
@@ -72,7 +72,7 @@ const json = (r) => { try { return JSON.parse(r.out); } catch { return null; } }
 const freePort = () => new Promise((res) => { const s = require('net').createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
 async function cliPart() {
-  let DIST = process.env.MNCAD_DIST && path.resolve(WEB, process.env.MNCAD_DIST);
+  let DIST = process.env.MCAD_DIST && path.resolve(WEB, process.env.MCAD_DIST);
   if (!DIST) {
     execFileSync(process.execPath, [path.join(WEB, 'scripts/cad-cli-build.mjs'), '--out', path.join(WORK, 'dist'), '--quiet'], { stdio: 'inherit' });
     const latest = JSON.parse(fs.readFileSync(path.join(WORK, 'dist', 'latest.json'), 'utf8'));
@@ -81,8 +81,8 @@ async function cliPart() {
   const ISO = path.join(WORK, 'iso');
   fs.rmSync(ISO, { recursive: true, force: true });
   fs.mkdirSync(path.join(ISO, 'fonts'), { recursive: true });
-  for (const f of ['mncad.mjs', 'replicad_single.wasm', 'package.json', 'fonts/Roboto-Regular.ttf', 'fonts/Roboto-Bold.ttf']) fs.copyFileSync(path.join(DIST, f), path.join(ISO, f));
-  const BIN = path.join(ISO, 'mncad.mjs');
+  for (const f of ['mcad.mjs', 'replicad_single.wasm', 'package.json', 'fonts/Roboto-Regular.ttf', 'fonts/Roboto-Bold.ttf']) fs.copyFileSync(path.join(DIST, f), path.join(ISO, f));
+  const BIN = path.join(ISO, 'mcad.mjs');
   console.log(`# CLI: ${execFileSync(NODE, ['--version']).toString().trim()} · ${DIST}`);
   const IN = path.join(WORK, 'in');
   fs.mkdirSync(IN, { recursive: true });
@@ -118,7 +118,7 @@ async function cliPart() {
   ok(bytes(P) <= 2048 && grammarOk(P), `stručný protokol ${bytes(P)} B ≤ 2048, gramatika OK`);
   const files = Object.fromEntries((j?.files || []).map((f) => [f.name, f]));
   const names = Object.keys(files).sort();
-  ok(['Ulozeni.mncad', 'Ulozeni.step', 'Ulozeni_vykresy.pdf', 'Uložení.mncad', 'Uložení.step', 'Uložení výkres.pdf'].every((n) => names.includes(n)), `soubory: ${names.join(', ')}`);
+  ok(['Ulozeni.mcad', 'Ulozeni.step', 'Ulozeni_vykresy.pdf', 'Uložení.mcad', 'Uložení.step', 'Uložení výkres.pdf'].every((n) => names.includes(n)), `soubory: ${names.join(', ')}`);
   const pdfText = fs.existsSync(path.join(o1, 'Ulozeni_vykresy.pdf')) ? fs.readFileSync(path.join(o1, 'Ulozeni_vykresy.pdf')) : Buffer.alloc(0);
   const pdfAuto = fs.existsSync(path.join(o1, 'Uložení výkres.pdf')) ? fs.readFileSync(path.join(o1, 'Uložení výkres.pdf')) : Buffer.alloc(0);
   ok(pdfPages(pdfText) === 3 && files['Ulozeni_vykresy.pdf']?.sheets === 3, `výkres export pdf dokument: stránek ${pdfPages(pdfText)} = listů ${files['Ulozeni_vykresy.pdf']?.sheets} (sestava + Deska + Čep jednou)`);
@@ -145,7 +145,7 @@ async function cliPart() {
       pg.on('pageerror', (e) => errs.push(e.message));
       await pg.goto(fl.data.url, { waitUntil: 'load', timeout: 60000 });
       await pg.waitForFunction(() => document.body.dataset.state === 'ready' || document.body.dataset.state === 'error', null, { timeout: 60000 });
-      const state = await pg.evaluate(() => ({ s: document.body.dataset.state, t: document.getElementById('st').textContent, f: window.mncadFile }));
+      const state = await pg.evaluate(() => ({ s: document.body.dataset.state, t: document.getElementById('st').textContent, f: window.mcadFile }));
       const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click('#dl')]);
       const fp = path.join(WORK, 'page-' + d.suggestedFilename());
       await d.saveAs(fp);
@@ -203,11 +203,11 @@ async function browserPart(BASE) {
     await page.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
     const c = page.getByText('Pokračovat v práci');
     if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-    await page.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+    await page.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
     await page.waitForTimeout(1000);
   };
   await ready(p, CAD);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
   let log = await run(SCRIPT);
   ok(!/^✗/m.test(log), 'prohlížeč: sestava se 2 díly a výkresy bez ✗');
   log = await run(OUTS.join('\n'));
@@ -215,16 +215,16 @@ async function browserPart(BASE) {
   while (dl.length < 3 && Date.now() - t0 < 120000) await p.waitForTimeout(250);
   const got = {};
   for (const d of dl) { const f = path.join(S, d.suggestedFilename()); await d.saveAs(f); got[d.suggestedFilename()] = fs.readFileSync(f); }
-  ok(['Ulozeni.mncad', 'Ulozeni.step', 'Ulozeni_vykresy.pdf'].every((n) => got[n]) && Object.keys(got).length === 3, `stažení bez dialogu: ${Object.keys(got).join(', ')} (base64 se nestahuje)`);
+  ok(['Ulozeni.mcad', 'Ulozeni.step', 'Ulozeni_vykresy.pdf'].every((n) => got[n]) && Object.keys(got).length === 3, `stažení bez dialogu: ${Object.keys(got).join(', ')} (base64 se nestahuje)`);
   ok(pdfPages(got['Ulozeni_vykresy.pdf'] || Buffer.alloc(0)) === 3 && /^✓ výkres PDF, listů 3: Ulozeni_vykresy\.pdf · /m.test(log), `výkres export pdf dokument: PDF ${pdfPages(got['Ulozeni_vykresy.pdf'] || Buffer.alloc(0))} stránky, konzole „listů 3“`);
   ok(/^ {2}✓ kontrola STEP: soubor znovu načten jádrem – těles: \d+, .* → věrná kopie modelu$/m.test(log), 'export step: kontrola znovunačtením v konzoli');
   const m = /^BASE64 "Ulozeni\.step" (\d+)B ([A-Za-z0-9+/=]+)$/m.exec(log);
   ok(m && got['Ulozeni.step'] && sha(Buffer.from(m[2], 'base64')) === sha(got['Ulozeni.step']) && Number(m[1]) === got['Ulozeni.step'].length, `řádek BASE64 = bajty staženého STEP (${m ? m[1] : '?'} B)`);
-  // window.mncad.exportFile('step') = stejné bajty jako textový `export step` (stableStep), i při opakování (recenze B3)
-  const api1 = await p.evaluate(() => window.mncad.exportFile('step'));
-  const api2 = await p.evaluate(() => window.mncad.exportFile('step'));
+  // window.mcad.exportFile('step') = stejné bajty jako textový `export step` (stableStep), i při opakování (recenze B3)
+  const api1 = await p.evaluate(() => window.mcad.exportFile('step'));
+  const api2 = await p.evaluate(() => window.mcad.exportFile('step'));
   const apiSha = [api1, api2].map((x) => sha(Buffer.from(x.base64, 'base64')));
-  ok(got['Ulozeni.step'] && apiSha[0] === apiSha[1] && apiSha[0] === sha(got['Ulozeni.step']) && /FILE_NAME\('[^']*','2000-01-01T00:00:00'/.test(Buffer.from(api1.base64, 'base64').toString('latin1')), `window.mncad.exportFile('step') 2× = SHA textového export step (${apiSha[0].slice(0, 12)}…)`);
+  ok(got['Ulozeni.step'] && apiSha[0] === apiSha[1] && apiSha[0] === sha(got['Ulozeni.step']) && /FILE_NAME\('[^']*','2000-01-01T00:00:00'/.test(Buffer.from(api1.base64, 'base64').toString('latin1')), `window.mcad.exportFile('step') 2× = SHA textového export step (${apiSha[0].slice(0, 12)}…)`);
   // text nedostupného úložiště uvádí adresu, na kterou se šlo (recenze B3)
   // server odpověděl HTTP 404 (skript úložiště chybí): „nefunguje – HTTP 404: …“, ne „neodpovídá“ – u `export … odkaz` i u `sdílet`
   // (vlna 22, bod 16: jedno pravidlo storeDownText; dřív sdílení dokumentu „nefunguje“, sdílení souboru „neodpovídá“)
@@ -239,7 +239,7 @@ async function browserPart(BASE) {
   const p2 = await ctx.newPage();
   p2.on('pageerror', (e) => errs.push(e.message));
   await ready(p2, url);
-  const st = await p2.evaluate(() => window.mncad.status());
+  const st = await p2.evaluate(() => window.mcad.status());
   ok(/3 komponent/.test(st), `odkaz otevře sestavu: ${(st.split('\n').find((l) => /komponent/.test(l)) || '').slice(0, 100)}`);
   // konzole: nápověda neříká „nic neodesílá data“ vedle příkazů, které soubor nahrají do úložiště (recenze B3)
   await p.bringToFront();

@@ -12,9 +12,9 @@
 //            both modes; today 40 steps with collisions exceed the machine, see bench-motion.mjs).
 //            --strict-build full|shape: "full" = the worker build (status + mesh, as probe P11), "shape" = status and
 //            validity only (buildShape, no tessellation) – the cheaper variant B4 can choose.
-// CLI mode (once package A2/B2/B4 deliver `mncad run … --strict`):
-//   node scripts/cad-harness/bench-strict.mjs --cli public/cad/cli/<ver>/mncad.mjs [--runs 3] [--script FILE]
-//            [--cli-args "--formats none"] – wall time and peak RSS of `mncad run` with and without --strict; the strict
+// CLI mode (once package A2/B2/B4 deliver `mcad run … --strict`):
+//   node scripts/cad-harness/bench-strict.mjs --cli public/cad/cli/<ver>/mcad.mjs [--runs 3] [--script FILE]
+//            [--cli-args "--formats none"] – wall time and peak RSS of `mcad run` with and without --strict; the strict
 //            run must exit 0 (B6: "strict run passes").
 // Verdict: overall overhead ≤ max and (loopback) the overhead without drawings and of the drawings alone ≤ max each.
 // Clean: every run without ✗ and without a line a strict engine run would stop on (⚠, !, ambiguous rule-based face pick);
@@ -113,7 +113,7 @@ async function cliMode(cli, runs, max) {
   const extra = String(opt("--cli-args", "--formats none")).split(/\s+/).filter(Boolean);
   for (let r = 0; r < runs; r++) {
     for (const mode of r % 2 ? ["strict", "normal"] : ["normal", "strict"]) {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-bench-"));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-bench-"));
       const a = [cli, "run", opt("--script", defaultScript), "--out", dir, "--json", ...extra, ...(mode === "strict" ? ["--strict"] : [])];
       const res = await runWatched(a, { maxRss: Number(opt("--max-rss", 3000)), timeoutS: Number(opt("--timeout", 1800)) });
       let report = null;

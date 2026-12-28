@@ -547,7 +547,7 @@ export function useFamily(env: FamilyEnv) {
     E.current.close(id);
   };
 
-  /** dokument právě otevřený ze souboru .mncad = uložený */
+  /** dokument právě otevřený ze souboru .mcad = uložený */
   const opened = () => void saved.current.set(E.current.key(), E.current.present());
 
   const title = tabs.find((t) => t.id === activeCard) ? doc.name : "";

@@ -59,7 +59,7 @@ blok „{0}“ ve výkresu není – bloky: {1}	block “{0}” is not in the dr
 Blok je vložený – nejdřív smažte vložení	The block is inserted – delete its references first
 blok ŠROUB 0,0 e1 e2 e3 | blok RÁM 10,10 okno 0,0 200,100 ponechat | blok ?	block BOLT 0,0 e1 e2 e3 | block FRAME 10,10 window 0,0 200,100 retain | block ?
 bloky	blocks
-Celý výkres jako .mncad	Whole drawing as .mncad
+Celý výkres jako .mcad	Whole drawing as .mcad
 Černobíle	Monochrome
 Čtyři	Four
 Definice atributu	Attribute definition
@@ -112,7 +112,7 @@ neupravujete žádný blok (UPRAVIT-BLOK název)	you are not editing any block (
 neviditelný	invisible
 Neviditelný	Invisible
 neznámé zadání „{0}“ – blok X, výběr, oddělovač ;, název soubor	unknown input “{0}” – block X, selection, separator ;, name file
-neznámé zadání „{0}“ – dxf, dwg, mncad, záložka, verze R2018, název X	unknown input “{0}” – dxf, dwg, mncad, tab, version R2018, name X
+neznámé zadání „{0}“ – dxf, dwg, mcad, záložka, verze R2018, název X	unknown input “{0}” – dxf, dwg, mcad, tab, version R2018, name X
 neznámé zadání „{0}“ – formát A4–A0, na-šířku, na-výšku, bez-razítka, bez-rámečku, bez-výřezu, měřítko 1:50, ZNAČKA=hodnota	unknown input “{0}” – format A4–A0, landscape, portrait, notitle, noframe, noviewport, scale 1:50, TAG=value
 neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X	unknown plot input “{0}” – layout X, model, all, pdf/png/svg, A4–A0, landscape, scale 1:1|fit, mono|color|gray, lineweights yes|no, window x,y x,y, dpi N, name X
 neznámý formát „{0}“ – A4, A3, A2, A1, A0 nebo šířka×výška v mm	unknown format “{0}” – A4, A3, A2, A1, A0 or width×height in mm
@@ -198,10 +198,10 @@ Tloušťky čar	Lineweights
 Tři	Three
 typy čar	linetypes
 ukončí úpravu bloku: Uložit (výchozí – všechna vložení se obnoví) nebo Zahodit (vrátí definici před UPRAVIT-BLOK)	ends block editing: Save (default – all references are refreshed) or Discard (restores the definition from before BEDIT)
-uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mncad, nebo nová záložka; bod vložení bloku = počátek 0,0	saves a block (or the selection, or the whole drawing “*”) as a separate drawing: DXF (default), DWG, .mncad, or a new tab; the block insertion point = origin 0,0
+uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mcad, nebo nová záložka; bod vložení bloku = počátek 0,0	saves a block (or the selection, or the whole drawing “*”) as a separate drawing: DXF (default), DWG, .mcad, or a new tab; the block insertion point = origin 0,0
 Uložit	Save
 Uložit blok jako soubor	Save block as file
-uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mncad | uložit-blok ŠROUB záložka	wblock BOLT | wblock BOLT dwg version R2013 | wblock selection dxf name detail | wblock * mncad | wblock BOLT tab
+uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mcad | uložit-blok ŠROUB záložka	wblock BOLT | wblock BOLT dwg version R2013 | wblock selection dxf name detail | wblock * mcad | wblock BOLT tab
 Úprava bloku „{0}“	Editing block “{0}”
 úprava definice bloku: přepne do prostoru bloku (kreslí se a upravuje obsah bloku, počátek = bod vložení); neexistující název založí nový blok; konec ZAVŘÍT-BLOK [Uložit/Zahodit]	edit a block definition: switches to the block space (you draw and modify the block contents, origin = insertion point); a name that does not exist creates a new block; finish with BCLOSE [Save/Discard]
 Upravit atributy	Edit attributes
@@ -307,7 +307,7 @@ zpět na list rozvržení (papírový prostor) z modelového prostoru výřezu	b
 Zpět na papír (PAPÍROVÝ-PROSTOR)	Back to paper (PSPACE)
 # kontrola balíku 3 (výřezy, okraje, PSLTSCALE, bloky)
 {0} není uzavřený objekt – ořez výřezu potřebuje uzavřenou křivku, spline, kružnici nebo celou elipsu	{0} is not a closed object – a viewport clip needs a closed polyline, spline, circle or full ellipse
-{0}: formát {1} zatím neumí zapsat {2} – použijte .mncad (uložit-blok {3} mncad) nebo záložku	{0}: the {1} format cannot write {2} yet – use .mncad (wblock {3} mncad) or a new tab
+{0}: formát {1} zatím neumí zapsat {2} – použijte .mcad (uložit-blok {3} mcad) nebo záložku	{0}: the {1} format cannot write {2} yet – use .mcad (wblock {3} mcad) or a new tab
 {0}: na zamčené hladině – nejdřív hladinu odemkněte	{0}: on a locked layer – unlock the layer first
 ⚠ nezapsáno (převodník je zatím nepodporuje): {0}	⚠ not written (not supported by the converter yet): {0}
 ⚠ výřezy mimo list: {0} – upravte je úchopy nebo vlastnostmi (c, w, h)	⚠ viewports off the sheet: {0} – adjust them with grips or properties (c, w, h)

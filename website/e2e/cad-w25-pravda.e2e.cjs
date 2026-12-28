@@ -8,8 +8,8 @@ const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const CAD = (process.env.E2E_BASE || 'http://localhost:4082') + '/cad';
-// jádro připravené: window.mncad a žádné „Načítám jádro“ (štítek OCCT na telefonu ve stavovém řádku není – jako cad-w25-drwm16)
-const coreReady = (page) => page.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 });
+// jádro připravené: window.mcad a žádné „Načítám jádro“ (štítek OCCT na telefonu ve stavovém řádku není – jako cad-w25-drwm16)
+const coreReady = (page) => page.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 });
 
 const NO_THICK = ['zakázka konec', 'nový díl "Destička"', 'zakázka začít model "Destička"', 'zadání "Destička 80 × 40, otvor Ø8 skrz v 15; 20. Materiál S235JR."', 'kvádr 80 40 6', 'díra 8 skrz v 15 20', 'materiál S235JR', 'výkres A4 měřítko 1:2 pohledy přední,horní', 'výkres dokótovat', 'předat'].join('\n');
 const FULL = ['zakázka konec', 'nový díl "Destička"', 'zakázka začít model "Destička"', 'zadání "Destička 80 × 40 × 6, otvor Ø8 skrz se středem v 15; 20. Materiál S235JR. Výkres A4."', 'kvádr 80 40 6', 'díra 8 skrz v 15 20', 'materiál S235JR', 'výkres A4 měřítko 1:2 pohledy přední,horní', 'výkres dokótovat', 'předat'].join('\n');
@@ -26,9 +26,9 @@ async function session(b, name, ctxOpts) {
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   const run = async (text) => {
-    return String(await p.evaluate((t) => window.mncad.run(t), text));
+    return String(await p.evaluate((t) => window.mcad.run(t), text));
   };
   // stav předání z protokolu
   const state = (t) => (/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav ([^\n]+)/.exec(t.slice(t.lastIndexOf('PROTOKOL PŘEDÁNÍ'))) || [])[1] || '?';
@@ -66,7 +66,7 @@ async function session(b, name, ctxOpts) {
     const o = (await p.locator('[data-agent-output]').textContent()) || '';
     fs.writeFileSync(S + `pravda-${name}-console.txt`, o);
     ok(/K POTVRZENÍ \(A21\): hodnota bez zdroje/.test(o), `${name}: konzole GUI ukazuje bod K POTVRZENÍ bez zdroje`);
-  } else ok(true, `${name}: konzole na tomto zařízení skrytá – ověřeno přes window.mncad`);
+  } else ok(true, `${name}: konzole na tomto zařízení skrytá – ověřeno přes window.mcad`);
   await p.screenshot({ path: S + `pravda-${name}.png` });
   ok(errs.length === 0, `${name}: bez JS chyb ` + errs.join(' | '));
   await ctx.close();

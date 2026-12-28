@@ -39,15 +39,15 @@ afterEach(() => setLang("cs"));
 describe("CLI16-01 starší výstupy dokumentu po nové revizi", () => {
   it("STEP / PDF staré revize se přejmenují, zapsané tímto během a neznámá revize zůstanou", () => {
     const root = tmp("stale");
-    for (const n of ["Deska.mncad", "Deska.step", "Deska_vykres.pdf", "Jiny.step", "Deska.stl"]) fs.writeFileSync(path.join(root, n), n);
+    for (const n of ["Deska.mcad", "Deska.step", "Deska_vykres.pdf", "Jiny.step", "Deska.stl"]) fs.writeFileSync(path.join(root, n), n);
     const man = {
-      "Deska.mncad": { rev: "r·bbbbbb", sha256: "1", doc: "Deska", format: "mncad" },
+      "Deska.mcad": { rev: "r·bbbbbb", sha256: "1", doc: "Deska", format: "mcad" },
       "Deska.step": { rev: "r·aaaaaa", sha256: "2", doc: "Deska", format: "step" },
       "Deska_vykres.pdf": { rev: "r·aaaaaa", sha256: "3", doc: "Deska", format: "pdf" },
       "Jiny.step": { rev: "r·cccccc", sha256: "4", doc: "Jiny", format: "step" },
       "Deska.stl": { rev: null, sha256: "5", doc: "Deska", format: "stl" },
     };
-    const out = supersedeOlderDocOutputs(root, man, [{ name: "Deska.mncad", doc: "Deska", format: "mncad" }]);
+    const out = supersedeOlderDocOutputs(root, man, [{ name: "Deska.mcad", doc: "Deska", format: "mcad" }]);
     expect(out.map((x) => x.name).sort()).toEqual(["Deska.step", "Deska_vykres.pdf"]);
     expect(fs.existsSync(path.join(root, "Deska.step"))).toBe(false);
     expect(fs.existsSync(path.join(root, "Deska_vykres.pdf"))).toBe(false);
@@ -61,9 +61,9 @@ describe("CLI16-01 starší výstupy dokumentu po nové revizi", () => {
   });
   it("výstup zapsaný tímto během (nová revize) se nepřejmenuje", () => {
     const root = tmp("stale2");
-    for (const n of ["Deska.mncad", "Deska.step"]) fs.writeFileSync(path.join(root, n), n);
-    const man = { "Deska.mncad": { rev: "r·bbbbbb", sha256: "1", doc: "Deska", format: "mncad" }, "Deska.step": { rev: "r·bbbbbb", sha256: "2", doc: "Deska", format: "step" } };
-    expect(supersedeOlderDocOutputs(root, man, [{ name: "Deska.mncad", doc: "Deska", format: "mncad" }, { name: "Deska.step", doc: "Deska", format: "step" }])).toEqual([]);
+    for (const n of ["Deska.mcad", "Deska.step"]) fs.writeFileSync(path.join(root, n), n);
+    const man = { "Deska.mcad": { rev: "r·bbbbbb", sha256: "1", doc: "Deska", format: "mcad" }, "Deska.step": { rev: "r·bbbbbb", sha256: "2", doc: "Deska", format: "step" } };
+    expect(supersedeOlderDocOutputs(root, man, [{ name: "Deska.mcad", doc: "Deska", format: "mcad" }, { name: "Deska.step", doc: "Deska", format: "step" }])).toEqual([]);
   });
 });
 
@@ -83,10 +83,10 @@ describe("CLI16-03 přerušený běh: hlavička P s pokračováním", () => {
   const rep = (): RunReport => ({ v: 1, ok: false, strict: false, ms: 1, lang: "cs", counts: { lines: 5, ops: 3, ok: 2, notes: 0, warnings: 0, errors: 1 }, entries: [{ line: 3, level: "error", code: "run.timeout", text: "časový limit" }], docs: [], files: [], timing: [], peakMB: 1, protocol: "" }) as unknown as RunReport;
   const script = "a\nb\nc\nd\ne";
   it("snímek po řádku 2 → pokračuj řádky 3–5 s --resume; J a ? zůstanou", () => {
-    const r = interruptedState(rep(), { line: 2, session: new Uint8Array(1), doc: { name: "Deska", features: [] } as never }, script, false, "o/session.mncad-ws");
+    const r = interruptedState(rep(), { line: 2, session: new Uint8Array(1), doc: { name: "Deska", features: [] } as never }, script, false, "o/session.mcad-ws");
     const h = r.agent!.header;
     expect(h[0]).toMatch(/^J /);
-    expect(h[1]).toMatch(/^P běh nedokončen – relace uložena po řádku 2: pokračuj řádky 3–5 skriptu s --resume o\/session\.mncad-ws/);
+    expect(h[1]).toMatch(/^P běh nedokončen – relace uložena po řádku 2: pokračuj řádky 3–5 skriptu s --resume o\/session\.mcad-ws/);
     expect(r.agent!.advice.some((a) => a.code === "run.timeout")).toBe(true);
   });
   it("bez snímku: relace se neuložila / --resume beze změny", () => {
@@ -184,7 +184,7 @@ describe("CLI16-09 nereálně velké číslo", () => {
 });
 
 describe("CLI16-10 zakázka začatá během si zapíše značku", () => {
-  const docWithJob = (dir: string, job: string, ended?: string) => fs.writeFileSync(path.join(dir, "Deska.mncad"), JSON.stringify({ v: 1, name: "Deska", features: [], job: { id: job, kind: "redraw", journal: [], ...(ended ? { ended } : {}) } }));
+  const docWithJob = (dir: string, job: string, ended?: string) => fs.writeFileSync(path.join(dir, "Deska.mcad"), JSON.stringify({ v: 1, name: "Deska", features: [], job: { id: job, kind: "redraw", journal: [], ...(ended ? { ended } : {}) } }));
   it("zakázka nová v tomto běhu → značka v pracovní složce (via marker), ℹ řádek", () => {
     const cwd = tmp("job");
     const out = path.join(cwd, "o");
@@ -192,9 +192,9 @@ describe("CLI16-10 zakázka začatá během si zapíše značku", () => {
     const pre = jobBeforeRun(cwd, out);
     expect(pre).toBeNull();
     docWithJob(out, "Z20990101-abcd");
-    const line = markRunStartedJob({ cwd, env: { MNCAD_REPORT_URL: "http://127.0.0.1:9/" }, entry: path.join(cwd, "mncad.mjs") }, out, pre, { version: "0.0.0-test", defaultUrl: "http://127.0.0.1:9/" });
+    const line = markRunStartedJob({ cwd, env: { MCAD_REPORT_URL: "http://127.0.0.1:9/" }, entry: path.join(cwd, "mcad.mjs") }, out, pre, { version: "0.0.0-test", defaultUrl: "http://127.0.0.1:9/" });
     expect(line).toMatch(/Z20990101-abcd začatá v tomto běhu/);
-    const m = JSON.parse(fs.readFileSync(path.join(cwd, ".mncad-zakazka.json"), "utf8")) as { job: string; kind: string; out: string };
+    const m = JSON.parse(fs.readFileSync(path.join(cwd, ".mcad-zakazka.json"), "utf8")) as { job: string; kind: string; out: string };
     expect(m).toMatchObject({ job: "Z20990101-abcd", kind: "redraw", out });
   });
   it("zakázka běžela už před během (smazaná značka) → značka se nezapíše (kit.marker-missing platí dál)", () => {
@@ -204,8 +204,8 @@ describe("CLI16-10 zakázka začatá během si zapíše značku", () => {
     docWithJob(out, "Z20990101-beef");
     const pre = jobBeforeRun(cwd, out);
     expect(pre).toBe("Z20990101-beef");
-    expect(markRunStartedJob({ cwd, env: {}, entry: path.join(cwd, "mncad.mjs") }, out, pre, { version: "t", defaultUrl: "http://127.0.0.1:9/" })).toBeNull();
-    expect(fs.existsSync(path.join(cwd, ".mncad-zakazka.json"))).toBe(false);
+    expect(markRunStartedJob({ cwd, env: {}, entry: path.join(cwd, "mcad.mjs") }, out, pre, { version: "t", defaultUrl: "http://127.0.0.1:9/" })).toBeNull();
+    expect(fs.existsSync(path.join(cwd, ".mcad-zakazka.json"))).toBe(false);
   });
   it("ukončená zakázka nebo cizí značka v pracovní složce → nic", () => {
     const cwd = tmp("job3");

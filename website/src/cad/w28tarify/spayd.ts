@@ -6,4 +6,4 @@ export function accountText(iban: string): string {
   return `${pre ? `${pre}-` : ""}${iban.slice(14).replace(/^0+/, "")}/${iban.slice(4, 8)}`;
 }
 /** částka v haléřích */
-export const spayd = (iban: string, amount: number, symbol: number): string => `SPD*1.0*ACC:${iban}*AM:${(amount / 100).toFixed(2)}*CC:CZK*X-VS:${symbol}*MSG:MNCAD ${symbol}`;
+export const spayd = (iban: string, amount: number, symbol: number): string => `SPD*1.0*ACC:${iban}*AM:${(amount / 100).toFixed(2)}*CC:CZK*X-VS:${symbol}*MSG:MCAD ${symbol}`;

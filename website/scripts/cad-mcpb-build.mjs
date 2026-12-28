@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Rozšíření pro Claude Desktop (vlna 26, PL26-02): balík `.mcpb` = zip s manifestem (public/cad/agent-kit/claude-desktop) a celým
- * MCP serverem MNCADu z distribuce CLI. Člověk na něj poklepe, nic dalšího neinstaluje: Node má Desktop vlastní a soubory jsou uvnitř.
- *   node scripts/cad-mcpb-build.mjs [složka distribuce] [výstup.mcpb]      (jinak nejnovější public/cad/cli/<verze> → public/cad/cli/mncad.mcpb)
+ * MCP serverem MCADu z distribuce CLI. Člověk na něj poklepe, nic dalšího neinstaluje: Node má Desktop vlastní a soubory jsou uvnitř.
+ *   node scripts/cad-mcpb-build.mjs [složka distribuce] [výstup.mcpb]      (jinak nejnovější public/cad/cli/<verze> → public/cad/cli/mcad.mcpb)
  * Balík není podepsaný (podpis chce certifikát vydaný firmě) – Desktop to při instalaci sám napíše.
  */
 import fs from "node:fs";
@@ -23,7 +23,7 @@ export function buildMcpb({ dist, out, log = console.log }) {
     "icon.png": read(path.join(KIT, "icon.png")),
     "server/index.mjs": read(path.join(KIT, "server", "index.mjs")),
   };
-  for (const f of ["mncad.mjs", "replicad_single.wasm", "fonts/Roboto-Regular.ttf", "fonts/Roboto-Bold.ttf", "package.json", "agent-kit/claude/hooks/mncad-guard.mjs", "agent-kit/claude/hooks/mncad-stop.mjs"]) files[`server/${f}`] = read(path.join(dist, f));
+  for (const f of ["mcad.mjs", "replicad_single.wasm", "fonts/Roboto-Regular.ttf", "fonts/Roboto-Bold.ttf", "package.json", "agent-kit/claude/hooks/mcad-guard.mjs", "agent-kit/claude/hooks/mcad-stop.mjs"]) files[`server/${f}`] = read(path.join(dist, f));
   for (const f of ["LICENSE.txt", "THIRD_PARTY_LICENSES.txt"]) files[f] = read(path.join(dist, f));
   const zip = zipSync(files, { level: 9, mtime: new Date("2026-01-01T00:00:00Z") });
   fs.writeFileSync(out, zip);
@@ -34,5 +34,5 @@ export function buildMcpb({ dist, out, log = console.log }) {
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.join(ROOT, "public", "cad", "cli");
   const dist = process.argv[2] ?? path.join(root, JSON.parse(fs.readFileSync(path.join(root, "latest.json"), "utf8")).version);
-  buildMcpb({ dist, out: process.argv[3] ?? path.join(root, "mncad.mcpb") });
+  buildMcpb({ dist, out: process.argv[3] ?? path.join(root, "mcad.mcpb") });
 }

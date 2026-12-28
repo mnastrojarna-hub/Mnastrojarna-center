@@ -2,11 +2,11 @@
   "ID": "ADV-12",
   "stav": "SELHAL",
   "rozsah": "Průnik kopule na jedné částečně vnořené geometrii. Tento běh nepokrývá více cílových ploch ani další číselné varianty.",
-  "vstup": "Archiv QA3_KOPULE_KUZELOVE_PASY.mncad. Nosné těleso je zkrut profilu 12×8 na výšku 40 mm, −180°, výchozí objem 3 840 mm³.",
+  "vstup": "Archiv QA3_KOPULE_KUZELOVE_PASY.mcad. Nosné těleso je zkrut profilu 12×8 na výšku 40 mm, −180°, výchozí objem 3 840 mm³.",
   "reprodukce": [
     "Kontext Kopule 1 → Upravit parametry, Horní pohled, Zrušit výběr. Klik uprostřed horní plochy [obrazový bod 895;700]. Dialog potvrdí jednu plochu.",
     "Vložit Poloměr základny 8 mm a Výška 2 mm. Průměr základny 16 mm překračuje horní obrys 12×8 mm. Vybrat Průnik, potvrdit a ověřit zavření panelu.",
-    "Uložit STEP AP214, spustit kontrola přesně, otevřít kopii kopule_prunik.mncad v další čisté relaci a zopakovat kontrola přesně."
+    "Uložit STEP AP214, spustit kontrola přesně, otevřít kopii kopule_prunik.mcad v další čisté relaci a zopakovat kontrola přesně."
   ],
   "ocekavani": "Výpočet částečného překryvu se skončenou operací poskytne geometricky platný model i odpovídající STEP, případně ohlásí problém přímo při potvrzení. Dokumentovaný režim Kopule → Průnik vyklenuje plochu dovnitř.",
   "skutecnost": "Historie ukázala úběr 30,13 mm³ (97 % nástroje) a rychlá kontrola platnost. STEP má 3 809,87353 mm³ a přesná kontrola v aplikaci i po obnovení odmítla platnost. Nezávislá přesná kontrola načteného STEP stanovila 6 vadných ploch z 23. Přenos objemu souhlasí.",
@@ -66,7 +66,7 @@
     "13_kopule_kontrola.protokol.txt",
     "15_kopule_obnovena.protokol.txt",
     "16_kopule_po_obnoveni.txt",
-    "kopule_prunik.mncad",
+    "kopule_prunik.mcad",
     "kopule_prunik.step"
   ],
   "poznamka": "CAD při výstupu varoval před přesnou neplatností. Uvádí, že přepočet tolerancí hran/vrcholů může STEP opravit. Výsledný protokol popisuje původní export bez následné opravy."

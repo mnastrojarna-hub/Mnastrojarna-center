@@ -197,7 +197,7 @@ export default {
     when: "You always move the view or the symbol as a whole.",
     steps: ["Select the objects.", "Click Group."],
     cmd: "seskupit e1 e2 e3",
-    note: "A group works only in MNCAD and is not written to DXF or DWG. Use a block there.",
+    note: "A group works only in MCAD and is not written to DXF or DWG. Use a block there.",
   },
   "draft/ungroup2d": {
     what: "Splits a group back into single objects.",
@@ -340,7 +340,7 @@ export default {
     when: "The shop and the customer need to see different things.",
     steps: ["Turn layers on and off as you need.", "Click Layer states and choose Save as it is now.", "Later pick the state name."],
     cmd: "stavy-vrstev Výroba",
-    note: "It also restores colours, widths and locks. States stay in the MNCAD project.",
+    note: "It also restores colours, widths and locks. States stay in the MCAD project.",
   },
   "draft/xref2d": {
     what: "Fills in the drawings the file only refers to.",

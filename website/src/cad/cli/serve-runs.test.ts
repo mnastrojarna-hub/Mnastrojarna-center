@@ -1,6 +1,6 @@
 /**
- * Vlna 22, bod 12 – úlohy `mncad serve` (kritik: „12 šlo dokázat během – souběžné požadavky, zrušení“; „HTTP bez zrušení
- * úlohy“): souběžné `POST /run` nad jedním vláknem se řadí (druhý čeká), každý má id úlohy (`x-mncad-run`, `report.run`),
+ * Vlna 22, bod 12 – úlohy `mcad serve` (kritik: „12 šlo dokázat během – souběžné požadavky, zrušení“; „HTTP bez zrušení
+ * úlohy“): souběžné `POST /run` nad jedním vláknem se řadí (druhý čeká), každý má id úlohy (`x-mcad-run`, `report.run`),
  * `GET /runs` ukáže stav, `DELETE /run/<id>` zruší čekající (nic se neprovede) i běžící úlohu (vlákno se přeruší,
  * ✗ run.cancelled). Vlákno běhu je falešné (stejný protokol zpráv jako job.ts, bez jádra) – skutečné jádro ověřuje
  * repro skript se svazkem CLI (S/w22/a/A3/serve-cancel.mjs) a e2e/cad-cli.e2e.cjs.
@@ -62,7 +62,7 @@ async function until(f: () => Promise<boolean>, ms = 5000) {
 const stateOf = async (id: string) => ((await req("GET", `/run/${id}`)).json.run?.state as string | undefined) ?? "?";
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-serve-runs-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-serve-runs-"));
   fs.writeFileSync(path.join(dir, "fake-job.mjs"), FAKE);
   fs.writeFileSync(path.join(dir, "token"), TOKEN, { mode: 0o600 });
   fs.chmodSync(path.join(dir, "token"), 0o600);
@@ -73,7 +73,7 @@ afterAll(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-describe("mncad serve – úlohy (id, stav, fronta, zrušení)", () => {
+describe("mcad serve – úlohy (id, stav, fronta, zrušení)", () => {
   it("dva souběžné požadavky nad jedním vláknem: druhý čeká, oba mají id (hlavička i report.run), stav v GET /runs", async () => {
     const p1 = req("POST", "/run", { script: "wait:400", id: "prvni" });
     await until(async () => (await stateOf("prvni")) === "running");
@@ -83,7 +83,7 @@ describe("mncad serve – úlohy (id, stav, fronta, zrušení)", () => {
     expect(list.map((r) => [r.id, r.state])).toEqual(expect.arrayContaining([["prvni", "running"], ["druhy", "queued"]]));
     const [r1, r2] = await Promise.all([p1, p2]);
     expect(r1.status).toBe(200);
-    expect(r1.headers["x-mncad-run"]).toBe("prvni");
+    expect(r1.headers["x-mcad-run"]).toBe("prvni");
     expect(r1.json.run).toMatchObject({ id: "prvni", state: "done" });
     expect(r2.json.run).toMatchObject({ id: "druhy", state: "done" });
     expect(String(r1.json.protocol)).toMatch(/\nΣ .* run=prvni$/);
@@ -122,7 +122,7 @@ describe("mncad serve – úlohy (id, stav, fronta, zrušení)", () => {
     expect(await stateOf("b1")).toBe("cancelled");
     const again = await req("POST", "/run", { script: "wait:1" }); // nové vlákno
     expect(again.json.run).toMatchObject({ state: "done" });
-    expect(String(again.headers["x-mncad-run"])).toMatch(/^j\d+$/);
+    expect(String(again.headers["x-mcad-run"])).toMatch(/^j\d+$/);
   });
 
   it("DELETE neznámé / hotové úlohy: 404 / 409 se stavem", async () => {

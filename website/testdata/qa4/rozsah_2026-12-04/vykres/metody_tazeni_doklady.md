@@ -11,7 +11,7 @@ Rozsah zahrnuje 8 variant ukončení Vysunutí a 18 scénářů Tažení. Jde o 
 Původní CHECKLIST.csv · PASS cp132 20mm=2000mm³; 0/−20/abc→0,001 U138. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
 ## EXT-END-02
 
@@ -22,9 +22,9 @@ Původní CHECKLIST.csv · PASS cp132 20mm=2000mm³; 0/−20/abc→0,001 U138. Q
 Původní CHECKLIST.csv · PASS cp132 Skrz vše4000mm³, STEP valid. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
-- [QA3_EXT132_SKRZ_VSE.mncad](QA3_EXT132_SKRZ_VSE.mncad)
+- [QA3_EXT132_SKRZ_VSE.mcad](QA3_EXT132_SKRZ_VSE.mcad)
 
 ## EXT-END-03
 
@@ -35,13 +35,13 @@ Původní CHECKLIST.csv · PASS cp132 Skrz vše4000mm³, STEP valid. QA3_EXT132_
 Původní CHECKLIST.csv · PASS cp132 K dalšímu4000mm³, potvrzenícelýJSON. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
 ## EXT-END-04
 
-**Nový přímý běh 4. 12. 2026.** Původní uložený model QA3_EXT132_SKRZ_VSE.mncad byl použit v nové kartě. Vysunutí 1 → Upravit parametry → Ukončení → K vrcholu → Vyberte bod. Přímým kliknutím na horní roh v izometrickém pohledu byl přijat Vrchol 3. Původní vzdálenost 20 mm je v zadání staré skici, ale skutečný úběr se opírá o vrchol. Kvádr ukázal 320 000 a poté 440 000 mm³. Vysunutí 1 po dokončení odebralo 4 000 a 5 500 mm³, výsledkem bylo 316,0 a 434,5 cm³. Návrhová plocha profilu je v obou exportech 100 mm². Revize r·bf3073 a r·eeea23.
+**Nový přímý běh 4. 12. 2026.** Původní uložený model QA3_EXT132_SKRZ_VSE.mcad byl použit v nové kartě. Vysunutí 1 → Upravit parametry → Ukončení → K vrcholu → Vyberte bod. Přímým kliknutím na horní roh v izometrickém pohledu byl přijat Vrchol 3. Původní vzdálenost 20 mm je v zadání staré skici, ale skutečný úběr se opírá o vrchol. Kvádr ukázal 320 000 a poté 440 000 mm³. Vysunutí 1 po dokončení odebralo 4 000 a 5 500 mm³, výsledkem bylo 316,0 a 434,5 cm³. Návrhová plocha profilu je v obou exportech 100 mm². Revize r·bf3073 a r·eeea23.
 
-[QA_EXT04_VRCHOL_Z40.mncad](QA_EXT04_VRCHOL_Z40.mncad) · [QA_EXT04_VRCHOL_Z55.mncad](QA_EXT04_VRCHOL_Z55.mncad)
+[QA_EXT04_VRCHOL_Z40.mcad](QA_EXT04_VRCHOL_Z40.mcad) · [QA_EXT04_VRCHOL_Z55.mcad](QA_EXT04_VRCHOL_Z55.mcad)
 
 **K vrcholu**. Převzatá zkouška QA3.
 
@@ -52,7 +52,7 @@ Původní CHECKLIST.csv · DÍLČÍ PRŮCHOD. DENIK.md.
 - DENIK.md ř. 11 · - REF-3PT: kvádr60×40×20. Rovina třemi body: počátek přes nabídku, druhý vrchol7 (60,40,20), třetí vrchol1 (0,0,20), výběr přímo v náhledu. Normála(0,5547;−0,8321;0), bez chyby. Záměrně třetí bod=vrchol7 správně hlásí kolinearitu; opravou vrcholu1 chyba odstraněna.
 - DENIK.md ř. 12 · - REF-ANGLE: rovina pod úhlem k ploše kolem hrany: klik horníF6, hranaE10, úhel30. Počátek(30,0,20), normála(0;−0,5;0,866). Skica na této pomocné rovině úspěšně založena. Samotná rovina není v softwarovém rendereru zobrazena (přiznané omezení prostředí).
 - DENIK.md ř. 13 · - EXT-VERTEX: kružniceØ12 v počátku šikmé roviny; odebrat, opačný směr, k vrcholu8(60,40,0) vybranému klikem. Úběr2279,3mm³,48→45,7cm³, rychle platné.
-- DENIK.md ř. 15 · Checkpoint QA-FULL-02_REFERENCE.mncad r·b34a4f uložen GUI. Poslední stav: tab8,dokumentQA-FULL-02REFERENCE, pohledSpodní, bez dialogu.
+- DENIK.md ř. 15 · Checkpoint QA-FULL-02_REFERENCE.mcad r·b34a4f uložen GUI. Poslední stav: tab8,dokumentQA-FULL-02REFERENCE, pohledSpodní, bez dialogu.
 
 ## EXT-END-05
 
@@ -63,13 +63,13 @@ Původní CHECKLIST.csv · DÍLČÍ PRŮCHOD. DENIK.md.
 Původní CHECKLIST.csv · PASS cp132 myšíF6,4000mm³. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
 ## EXT-END-06
 
 **Nový přímý běh 4. 12. 2026.** Ve stejném přípravku s profilem XY0 zvoleno Odsazeně od plochy, v izometrickém náhledu kliknuta horní plocha F6, při výšce 55 její střed (50,40,55). Odsazení změněno na +7 a potvrzeno. Při Z55 bylo odebráno 4 800 mm³, při výhradní změně základny na Z47 odebráno 4 000 mm³. Objem těles podle GUI 435,2 a 372,0 cm³. Zbývající stěna počítaná z ověřeného úběru a plochy profilu je 7 mm v obou případech. Revize r·42b3cf a r·bde9f5. Historická závada při kombinaci se šikmou skicovací rovinou se tímto výsledkem neuzavírá.
 
-[QA_EXT06_F6_PLUS7_Z55.mncad](QA_EXT06_F6_PLUS7_Z55.mncad) · [QA_EXT06_F6_PLUS7_Z47.mncad](QA_EXT06_F6_PLUS7_Z47.mncad)
+[QA_EXT06_F6_PLUS7_Z55.mcad](QA_EXT06_F6_PLUS7_Z55.mcad) · [QA_EXT06_F6_PLUS7_Z47.mcad](QA_EXT06_F6_PLUS7_Z47.mcad)
 
 **Odsazeně od plochy**. Převzatá zkouška QA3.
 
@@ -80,9 +80,9 @@ Původní CHECKLIST.csv · DÍLČÍ PRŮCHOD. DENIK.md.
 - DENIK.md ř. 11 · - REF-3PT: kvádr60×40×20. Rovina třemi body: počátek přes nabídku, druhý vrchol7 (60,40,20), třetí vrchol1 (0,0,20), výběr přímo v náhledu. Normála(0,5547;−0,8321;0), bez chyby. Záměrně třetí bod=vrchol7 správně hlásí kolinearitu; opravou vrcholu1 chyba odstraněna.
 - DENIK.md ř. 12 · - REF-ANGLE: rovina pod úhlem k ploše kolem hrany: klik horníF6, hranaE10, úhel30. Počátek(30,0,20), normála(0;−0,5;0,866). Skica na této pomocné rovině úspěšně založena. Samotná rovina není v softwarovém rendereru zobrazena (přiznané omezení prostředí).
 - DENIK.md ř. 14 · - EXT-OFFSET: změna stejného vysunutí na Odsazeně od plochy, klikem spodníF5 v pohleduSpodní, odsazení5. Výsledek46,4cm³, přesně platný8ploch. Ještě změřit skutečnou zbytkovou tloušťku a změnovou návaznost! Neoznačovat scénář plně dokončený.
-- DENIK.md ř. 15 · Checkpoint QA-FULL-02_REFERENCE.mncad r·b34a4f uložen GUI. Poslední stav: tab8,dokumentQA-FULL-02REFERENCE, pohledSpodní, bez dialogu.
+- DENIK.md ř. 15 · Checkpoint QA-FULL-02_REFERENCE.mcad r·b34a4f uložen GUI. Poslední stav: tab8,dokumentQA-FULL-02REFERENCE, pohledSpodní, bez dialogu.
 - DENIK.md ř. 18 · - EXT-OFFSET: měření v GUI F5–F8 potvrdilo5mm, ΔZ5, úhel180°. Cílový zbytek skutečně zachován.
-- DENIK.md ř. 19 · - REF-LINK závada: kvádrZ20→30 přes Upravit parametry. Rovina2 v panelu správněpočátekZ30, normála(0;−0,5;0,866), ale navazující odebrání zůstalo níže, horníplocha již celistvá. Před V46,4cm³/8ploch, po V70,3cm³/9ploch; oba přesněplatné. Repro soubor QA-FULL-02_REFERENCE_Z30_NAVAZNOST.mncad r85f9bd. Požadavek: skica musí následovat změnu pomocné roviny. Rozlišit případný záměr statické kopie od chybějící UX informace; GUI skicu označilo Rovina2, bez upozornění na ztrátu asociativity.
+- DENIK.md ř. 19 · - REF-LINK závada: kvádrZ20→30 přes Upravit parametry. Rovina2 v panelu správněpočátekZ30, normála(0;−0,5;0,866), ale navazující odebrání zůstalo níže, horníplocha již celistvá. Před V46,4cm³/8ploch, po V70,3cm³/9ploch; oba přesněplatné. Repro soubor QA-FULL-02_REFERENCE_Z30_NAVAZNOST.mcad r85f9bd. Požadavek: skica musí následovat změnu pomocné roviny. Rozlišit případný záměr statické kopie od chybějící UX informace; GUI skicu označilo Rovina2, bez upozornění na ztrátu asociativity.
 
 ## EXT-END-07
 
@@ -93,7 +93,7 @@ Původní CHECKLIST.csv · DÍLČÍ PRŮCHOD. DENIK.md.
 Původní CHECKLIST.csv · PASS cp132 K tělesu4000mm³. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
 ## EXT-END-08
 
@@ -104,7 +104,7 @@ Původní CHECKLIST.csv · PASS cp132 K tělesu4000mm³. QA3_EXT132_DUKAZY.zip; 
 Původní CHECKLIST.csv · PASS cp132 symetricky20,1000mm³ uvnitřzákladu. QA3_EXT132_DUKAZY.zip; protokolcp132.
 
 - DENIK.md ř. 2155 · ### Checkpoint132 – 2026-12-02
-- DENIK.md ř. 2156 · 59exportů38MNCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
+- DENIK.md ř. 2156 · 59exportů38MCAD21STEP,21platnýchsolidů,7celýchJSONpřesně. Ukončení/4počátky/8způsobůsměru včetněúhlových±X±Y±Z, délka/výška;nulový/rovnoběžnýsměrsprávněchyba. U138tiché0/−20/abc→0,001. Osa válce/zakřivenátečna/druhýsměr/tenkéstěnyzbývají.
 
 ## SWEEP-01
 
@@ -138,7 +138,7 @@ Původní CHECKLIST.csv · PROŠLO, 9474,8 a7680 mm³. QA3, DENIK; modely QA-FUL
 
 - DENIK.md ř. 295 · QA-FULL-22: kružniceØ8 XY v počátku myší; oblouk středem XZ střed40,0, začátek0,0, konec40,40. Výsledek CCW270° (ne kratší90°). Přidat/Sledovat dráhu r17fb45 V9474,8. Frenet r174487 stejný obal88×8×88,4 přesně platné plochy. Vestavěná kružniceØ10 r539dc2 V14804,4,obal90×10×90.
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
-- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mncad.
+- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mcad.
 
 ## SWEEP-04
 
@@ -159,12 +159,12 @@ Původní CHECKLIST.csv · PROŠLO; 4 plochy; prostorová dráha ZBÝVÁ. QA3, D
 Původní CHECKLIST.csv · DÍLČÍ: oblouk r d8ba60 3 plochy platné, V3141,6; geometrický přehyb potřebuje došetření. Přímá +kroucení platná. QA3, DENIK; modely QA-FULL-22/23.
 
 - DENIK.md ř. 295 · QA-FULL-22: kružniceØ8 XY v počátku myší; oblouk středem XZ střed40,0, začátek0,0, konec40,40. Výsledek CCW270° (ne kratší90°). Přidat/Sledovat dráhu r17fb45 V9474,8. Frenet r174487 stejný obal88×8×88,4 přesně platné plochy. Vestavěná kružniceØ10 r539dc2 V14804,4,obal90×10×90.
-- DENIK.md ř. 297 · Pevná orientace, plnýØ10, oblouk270: rd8ba60,90×10×80,V3,1cm³,3 plochy přesně platné; vizuálně přehnuté v místě, kde tečna dráhy leží v rovině profilu. Uloženo QA3_TAZENI_PEVNA_ORIENTACE_270.mncad jako technicky hraniční případ k došetření, ne automaticky výrobně správný model.
+- DENIK.md ř. 297 · Pevná orientace, plnýØ10, oblouk270: rd8ba60,90×10×80,V3,1cm³,3 plochy přesně platné; vizuálně přehnuté v místě, kde tečna dráhy leží v rovině profilu. Uloženo QA3_TAZENI_PEVNA_ORIENTACE_270.mcad jako technicky hraniční případ k došetření, ne automaticky výrobně správný model.
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
 - DENIK.md ř. 300 · Přidána Skica3: přímá XZ (0,0)→(0,60), myší; kontextové Posunout výš ji správně přesune před Tažení1. ProfilSkica2,dráhaSkica3,Transformovaný,kroucení90°,měřítko0,5: r5f81b6,12,5×10,8×60,V3360,6 přesně platných ploch. Analyticky96×60×(1+0,5+0,25)/3=3360.
-- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
+- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
 
-- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad)
+- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad)
 
 ## SWEEP-06
 
@@ -198,9 +198,9 @@ Původní CHECKLIST.csv · PROŠLO; V3360,6 ploch, ra212eb. QA3, DENIK; modely Q
 
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
 - DENIK.md ř. 300 · Přidána Skica3: přímá XZ (0,0)→(0,60), myší; kontextové Posunout výš ji správně přesune před Tažení1. ProfilSkica2,dráhaSkica3,Transformovaný,kroucení90°,měřítko0,5: r5f81b6,12,5×10,8×60,V3360,6 přesně platných ploch. Analyticky96×60×(1+0,5+0,25)/3=3360.
-- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
+- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
 
-- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad)
+- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad)
 
 ## SWEEP-09
 
@@ -212,9 +212,9 @@ Původní CHECKLIST.csv · PROŠLO s kroucením; nula/záporné ZBÝVÁ. QA3, DE
 
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
 - DENIK.md ř. 300 · Přidána Skica3: přímá XZ (0,0)→(0,60), myší; kontextové Posunout výš ji správně přesune před Tažení1. ProfilSkica2,dráhaSkica3,Transformovaný,kroucení90°,měřítko0,5: r5f81b6,12,5×10,8×60,V3360,6 přesně platných ploch. Analyticky96×60×(1+0,5+0,25)/3=3360.
-- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
+- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
 
-- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad)
+- [QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad](QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad)
 
 ## SWEEP-10
 
@@ -225,7 +225,7 @@ Původní CHECKLIST.csv · PROŠLO s kroucením; nula/záporné ZBÝVÁ. QA3, DE
 Původní CHECKLIST.csv · PROŠLO; obal46×8×46, V7680,10 ploch, re78418. QA3, DENIK; modely QA-FULL-22/23.
 
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
-- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mncad.
+- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mcad.
 
 ## SWEEP-11
 
@@ -236,7 +236,7 @@ Původní CHECKLIST.csv · PROŠLO; obal46×8×46, V7680,10 ploch, re78418. QA3,
 Původní CHECKLIST.csv · PROŠLO; V7618,2,13 ploch, rc147da. QA3, DENIK; modely QA-FULL-22/23.
 
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
-- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mncad.
+- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mcad.
 
 ## SWEEP-12
 
@@ -247,7 +247,7 @@ Původní CHECKLIST.csv · PROŠLO; V7618,2,13 ploch, rc147da. QA3, DENIK; model
 Původní CHECKLIST.csv · Roh: neplatné F5/F7, UI správně hlásí; přímá s kroucením platná. QA3, DENIK; modely QA-FULL-22/23.
 
 - DENIK.md ř. 298 · QA-FULL-23: nejprve jediná skica lomené dráhy XZ (0,0)→(0,40)→(40,40). Tlačítko Tažení odmítá otevření: „Tažení potřebuje dvě skici: profil a dráhu.“ Nelze zvolit Kružnice bez skici: QA3-B16. Přidána XY skica obdélníku ze středu12×8 myší. Tažení předvolí otevřenou Skicu1 jako profil a uzavřenou Skicu2 jako dráhu; nutno v obou seznamech prohodit.
-- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mncad.
+- DENIK.md ř. 299 · Pravoúhlý roh re78418:46×8×46,V7680,10 přesně platných ploch. Zaoblený rc147da:stejný obal,V7618,2,13 platných. Transformovaný r9cb02c:52×8×40,V3,1cm³,neplatné F5/F7,UI upozorní (nápověda říká pro hladké dráhy). Obnoveno Zaoblený a uloženo QA3_TAZENI_ZAOBLENY_ROH.mcad.
 - DENIK.md ř. 300 · Přidána Skica3: přímá XZ (0,0)→(0,60), myší; kontextové Posunout výš ji správně přesune před Tažení1. ProfilSkica2,dráhaSkica3,Transformovaný,kroucení90°,měřítko0,5: r5f81b6,12,5×10,8×60,V3360,6 přesně platných ploch. Analyticky96×60×(1+0,5+0,25)/3=3360.
 
 ## SWEEP-13
@@ -300,7 +300,7 @@ Původní CHECKLIST.csv · PROŠLO; Ø14/8,V19541,8,4 plochy,r1dd851. QA3, DENIK
 
 **Výsledek.** Nepomocná otevřená úsečka XY (−6,0)→(6,0), dráha Z60, stěna Na střed 1 mm, kroucení nula. Místo hranolu 12×1×60 mm o objemu 720 mm³ vznikl prázdný model s chybou r·847c26 (B17).
 
-Původní CHECKLIST.csv · CHYBA QA3-B17. QA3_TAZENI_OTEVRENY_PROFIL_CHYBA.mncad; DENIK.
+Původní CHECKLIST.csv · CHYBA QA3-B17. QA3_TAZENI_OTEVRENY_PROFIL_CHYBA.mcad; DENIK.
 
 - DENIK.md ř. 309 · 2026-12-01 pokračování: dokončen SWEEP17, QA3-B17 r847c26. Úsečka má v GUI X−6/Y0 a X6/Y0, délka12, pomocná vypnuta. Na střed1mm podél přímé dráhyZ60 selže prázdným tělesem. Uložen nativní soubor. Dva timeouty u ukládání byly ovládací vrstva (nesprávný název lokátoru a čekání před potvrzením dialogu názvu), nejsou chybou CAD. Další loft a neotestované operace.
 
@@ -313,11 +313,11 @@ Původní CHECKLIST.csv · CHYBA QA3-B17. QA3_TAZENI_OTEVRENY_PROFIL_CHYBA.mncad
 Původní CHECKLIST.csv · První Přidat PROŠLO; spojení s tělesem, Odebrat a Průnik ZBÝVÁ. QA3, DENIK; modely QA-FULL-22/23.
 
 - DENIK.md ř. 295 · QA-FULL-22: kružniceØ8 XY v počátku myší; oblouk středem XZ střed40,0, začátek0,0, konec40,40. Výsledek CCW270° (ne kratší90°). Přidat/Sledovat dráhu r17fb45 V9474,8. Frenet r174487 stejný obal88×8×88,4 přesně platné plochy. Vestavěná kružniceØ10 r539dc2 V14804,4,obal90×10×90.
-- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mncad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
+- DENIK.md ř. 301 · Kroucení0°,Otáčky−0,5,Pevná orientace: ra212eb,13,3×12,4×60,V3360,6 přesně platných. Undo vrací pouze poslední změnu orientace r179796; Redo ra212eb. Uloženo QA3_TAZENI_KROUCENI_MINUS180_MERITKO05.mcad. Vodicí křivka a booleovské operace nad existujícím tělesem zbývají.
 
-- [QA_SWEEP18_PRIDAT.mncad](QA_SWEEP18_PRIDAT.mncad)
-- [QA_SWEEP18_ODEBRAT.mncad](QA_SWEEP18_ODEBRAT.mncad)
-- [QA_SWEEP18_PRUNIK.mncad](QA_SWEEP18_PRUNIK.mncad)
+- [QA_SWEEP18_PRIDAT.mcad](QA_SWEEP18_PRIDAT.mcad)
+- [QA_SWEEP18_ODEBRAT.mcad](QA_SWEEP18_ODEBRAT.mcad)
+- [QA_SWEEP18_PRUNIK.mcad](QA_SWEEP18_PRUNIK.mcad)
 
 ### Přímé měření po potvrzení příkazu dne 4. 12. 2026
 

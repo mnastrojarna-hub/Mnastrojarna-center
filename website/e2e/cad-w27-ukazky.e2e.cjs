@@ -45,13 +45,13 @@ const UK = [
       if (process.env.UK && process.env.UK !== u.id) continue;
       const b = await launch();
       const p = await open(b, o);
-      await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       ok(!p.mnu.length, `${name} ${u.id}: před kliknutím se nestahuje žádná ukázka`);
       const card = p.locator(`[data-start-example="${u.id}"]`);
       await card.scrollIntoViewIfNeeded();
       if (o.hasTouch) await card.tap(); else await card.click();
       const t0 = Date.now();
-      const hotovo = await p.waitForFunction(() => { const d = window.mncad.getDocument(); return d.components?.length || d.features?.length; }, null, { timeout: 120000 }).then(() => true, () => false);
+      const hotovo = await p.waitForFunction(() => { const d = window.mcad.getDocument(); return d.components?.length || d.features?.length; }, null, { timeout: 120000 }).then(() => true, () => false);
       const tDoc = (Date.now() - t0) / 1000;
       // první obraz: pozadí je svislý přechod – řádek snímku, ve kterém se jas mění, patří modelu
       const obraz = await p.waitForFunction(() => {
@@ -66,15 +66,15 @@ const UK = [
         return false;
       }, null, { timeout: 60000, polling: 200 }).then(() => true, () => false);
       const tObr = (Date.now() - t0) / 1000;
-      const klid = await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 400000 }).then(() => true, () => false);
+      const klid = await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 400000 }).then(() => true, () => false);
       const tHot = (Date.now() - t0) / 1000;
-      const st = await p.evaluate(async () => { const d = window.mncad.getDocument(); return { kind: d.kind, vazeb: d.mates?.length ?? 0, motoru: d.motion?.motors?.length ?? 0, stav: String(await window.mncad.run('stav')) }; });
+      const st = await p.evaluate(async () => { const d = window.mcad.getDocument(); return { kind: d.kind, vazeb: d.mates?.length ?? 0, motoru: d.motion?.motors?.length ?? 0, stav: String(await window.mcad.run('stav')) }; });
       ok(hotovo && klid, `${name} ${u.id}: dokument ${tDoc.toFixed(1)} s, první obraz ${tObr.toFixed(1)} s, hotovo ${tHot.toFixed(1)} s`);
       ok(obraz, `${name} ${u.id}: model je vidět`);
       ok(!/[✗⚠]/.test(st.stav.replace(/0 ✗/g, '')), `${name} ${u.id}: bez chyb a varování (${(st.stav.split('\n').find((l) => /[✗⚠]/.test(l.replace(/0 ✗/g, ''))) || '').slice(0, 160)})`);
       ok(p.mnu.join() === (u.file ? `${u.file}.mnu` : ''), `${name} ${u.id}: stáhl se jen její soubor (${p.mnu.join() || 'žádný'})`);
       if (u.dilu) {
-        const n = Number(/kusů (\d+)/.exec(String(await p.evaluate(() => window.mncad.run('kusovník'))))?.[1] ?? 0);
+        const n = Number(/kusů (\d+)/.exec(String(await p.evaluate(() => window.mcad.run('kusovník'))))?.[1] ?? 0);
         ok(n > u.dilu && st.vazeb >= u.vazeb && st.motoru === u.motoru, `${name} ${u.id}: ${n} kusů, ${st.vazeb} vazeb, ${st.motoru} motorů`);
       }
       await p.screenshot({ path: `${S}${name}-${u.id}.png` });
@@ -90,8 +90,8 @@ const UK = [
         await p.screenshot({ path: `${S}${name}-${u.id}-vykres.png` });
         await p.locator('[data-drawing-workspace] button', { hasText: /^Zavřít$/ }).first()[o.hasTouch ? 'tap' : 'click']();
         // změna modelu: hotové pohledy už neplatí
-        const posledni = await p.evaluate(() => { const c = window.mncad.getDocument().components; return c[c.length - 1].name; });
-        const zm = String(await p.evaluate((n) => window.mncad.run(`sestava komponenta "${n}" skrýt`), posledni));
+        const posledni = await p.evaluate(() => { const c = window.mcad.getDocument().components; return c[c.length - 1].name; });
+        const zm = String(await p.evaluate((n) => window.mcad.run(`sestava komponenta "${n}" skrýt`), posledni));
         ok(!/✗/.test(zm.split('\n')[0]), `${name} ${u.id}: díl „${posledni}“ skrytý`);
         await p.locator('button:has-text("1 list")').first()[o.hasTouch ? 'tap' : 'click']();
         const pct = await p.waitForFunction(() => { const e = document.querySelector('[data-compute-pct]'); return e && /\d+\s%/.test(e.textContent) ? e.textContent : ''; }, null, { timeout: 60000, polling: 50 }).then((h) => h.jsonValue(), () => '');
@@ -99,7 +99,7 @@ const UK = [
         await p.screenshot({ path: `${S}${name}-${u.id}-vykres-prepocet.png` });
       }
       if (u.id === 'bolt') {
-        const log = String(await p.evaluate(() => window.mncad.run('ukázka příruba')));
+        const log = String(await p.evaluate(() => window.mcad.run('ukázka příruba')));
         ok(/✓ ukázka „Příruba DN50“/.test(log), `${name}: starší název „ukázka příruba“ funguje`);
       }
       await b.close();
@@ -108,7 +108,7 @@ const UK = [
   if (!ONLY || ONLY.test('chyba')) {
     const b = await launch();
     const p = await open(b, { viewport: { width: 1366, height: 768 } });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     await p.route('**/cad/ukazky/*.mnu', (r) => r.fulfill({ status: 404, body: 'nenalezeno' }));
     await p.locator('[data-start-example="gearbox"]').click();
     ok(await p.getByText(/Ukázku se nepodařilo stáhnout/).first().waitFor({ timeout: 20000 }).then(() => true, () => false), 'nedostupný soubor: srozumitelná hláška');

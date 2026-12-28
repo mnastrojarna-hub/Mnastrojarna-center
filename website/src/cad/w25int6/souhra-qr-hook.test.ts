@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 6 – integrace (souhra replay × a21c × guard): dokumentovaná cesta odkazu a QR (`sdílet výkres`, `výkres qr`,
- * `předat pdf step odkaz`) projde SKUTEČNÝM hákem kitu (`mncad kit claude` + `mncad start`, `mncad` na PATH = svazek zakázky),
- * dá HOTOVO / NATIVNÍ a DRUHÝ běh (nový proces, jen `předat pdf step`) dá znovu HOTOVO / NATIVNÍ, J verified=1, `mncad overit`
+ * `předat pdf step odkaz`) projde SKUTEČNÝM hákem kitu (`mcad kit claude` + `mcad start`, `mcad` na PATH = svazek zakázky),
+ * dá HOTOVO / NATIVNÍ a DRUHÝ běh (nový proces, jen `předat pdf step`) dá znovu HOTOVO / NATIVNÍ, J verified=1, `mcad overit`
  * = native (ver5 P0: dřív BLOKOVÁNO / NEOVĚŘENO „přehrání deníku hlásí ✗ … výkres qr“).
  * Zadání se změnou slovy („z Ø8 na Ø10“, a21c) je v téže zakázce – model s novým Ø je SHODA, ne NESHODA.
  * Hák během zakázky odmítne vypnutí hlášení (`--no-report`, `nahlásit vyp` ve skriptu – guard).
@@ -28,15 +28,15 @@ let cli = "";
 let bin = "";
 let store: LocalStore | null = null;
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-w25int6-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-w25int6-")));
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
   fs.cpSync(path.join(PUB, "cad", "agent-kit"), path.join(tmp, "dist", "agent-kit"), { recursive: true });
   bin = path.join(tmp, "bin");
   fs.mkdirSync(bin);
-  fs.symlinkSync(cli, path.join(bin, "mncad"));
+  fs.symlinkSync(cli, path.join(bin, "mcad"));
   store = await localStore();
 }, 180_000);
 afterAll(() => {
@@ -45,15 +45,15 @@ afterAll(() => {
 });
 
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/", MNCAD_LANG: "cs", HOME: tmp };
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: WASM, MCAD_FONTS: FONTS, MCAD_REPORT: "0", MCAD_REPORT_URL: "http://127.0.0.1:9/", MCAD_LANG: "cs", HOME: tmp };
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR"]) delete e[k];
   return e;
 };
 const run = (cwd: string, args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd, env: env(), encoding: "utf8", timeout: 300_000 });
 const hook = (P: string, tool: string, input: Record<string, unknown>): string | null => {
-  const r = spawnSync(process.execPath, [path.join(P, ".claude", "hooks", "mncad-guard.mjs")], {
+  const r = spawnSync(process.execPath, [path.join(P, ".claude", "hooks", "mcad-guard.mjs")], {
     input: JSON.stringify({ tool_name: tool, tool_input: input, cwd: P }),
-    env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: tmp, CLAUDE_PROJECT_DIR: P, MNCAD_REPORT_URL: "http://127.0.0.1:9/" } as unknown as NodeJS.ProcessEnv,
+    env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: tmp, CLAUDE_PROJECT_DIR: P, MCAD_REPORT_URL: "http://127.0.0.1:9/" } as unknown as NodeJS.ProcessEnv,
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -77,7 +77,7 @@ describe.skipIf(!PHP_OK)("souhra kola 6: odkaz + QR přes hák, druhý běh pře
     const P = path.join(tmp, "qr");
     fs.mkdirSync(P);
     expect(run(P, ["kit", "claude"]).status).toBe(0);
-    step(P, "mncad start model Deska --out mncad-out");
+    step(P, "mcad start model Deska --out mcad-out");
     write(
       P,
       "a.txt",
@@ -94,26 +94,26 @@ describe.skipIf(!PHP_OK)("souhra kola 6: odkaz + QR přes hák, druhý běh pře
         "",
       ].join("\n"),
     );
-    const a = step(P, `mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out --share-store ${store!.base}`);
+    const a = step(P, `mcad run a.txt --open mcad-out/Deska.mcad --out mcad-out --share-store ${store!.base}`);
     expect(handover(a)?.slice(1), a).toEqual(["hotovo", "native"]);
     expect(jLine(a), a).toMatch(/verified=1 open=0 missing=0 cmd=ok solid=valid origin=native /);
     expect(a).not.toMatch(/brief-mismatch|op\.failed/);
 
     // guard: vypnutí hlášení během zakázky hák odmítne (dokumentovaný přepínač i řádek skriptu)
-    expect(hook(P, "Bash", { command: "mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out --no-report" })).not.toBeNull();
+    expect(hook(P, "Bash", { command: "mcad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out --no-report" })).not.toBeNull();
     expect(hook(P, "Write", { file_path: path.join(P, "c.txt"), content: "nahlásit vyp\npředat pdf step\n" })).not.toBeNull();
 
     // druhý běh = nový proces; deník se přehraje (výkres qr s adresou listu), verdikt stejný
     write(P, "b.txt", "předat pdf step\n");
-    const b = step(P, "mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out");
+    const b = step(P, "mcad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out");
     expect(handover(b)?.slice(1), b).toEqual(["hotovo", "native"]);
     expect(jLine(b), b).toMatch(/verified=1 open=0 missing=0 cmd=ok solid=valid origin=native /);
     expect(b).not.toMatch(/op\.failed|NEOVĚŘENO|undetermined|brief-mismatch/);
 
     const stepF = /^F step "([^"]+)"/m.exec(b)![1];
-    const docF = /^F mncad "([^"]+)"/m.exec(b)![1];
-    expect(fs.readFileSync(path.join(P, "mncad-out", stepF), "latin1")).toMatch(/NATIVNI/);
-    const ov = run(P, ["overit", path.join("mncad-out", stepF), path.join("mncad-out", docF)]);
+    const docF = /^F mcad "([^"]+)"/m.exec(b)![1];
+    expect(fs.readFileSync(path.join(P, "mcad-out", stepF), "latin1")).toMatch(/NATIVNI/);
+    const ov = run(P, ["overit", path.join("mcad-out", stepF), path.join("mcad-out", docF)]);
     expect(ov.status, ov.stdout + ov.stderr).toBe(0);
     expect(ov.stdout).toMatch(/verdict=native .* mismatch=0/);
   }, 900_000);

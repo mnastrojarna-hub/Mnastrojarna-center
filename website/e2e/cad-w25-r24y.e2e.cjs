@@ -24,11 +24,11 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── veřejné soubory (stejný server) ──
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
-  const stop = await get('/cad/agent-kit/claude/hooks/mncad-stop.mjs');
+  const stop = await get('/cad/agent-kit/claude/hooks/mcad-stop.mjs');
   ok(stop.st === 200 && /fired/.test(stop.t) && /turn/.test(stop.t) && /kit\.answer-claim/.test(stop.t), 'kit: hák Stop – pojistka jen pro tah, tvrzení stavu kit.answer-claim');
-  const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
+  const guard = await get('/cad/agent-kit/claude/hooks/mcad-guard.mjs');
   ok(guard.st === 200 && /out-outside-job/.test(guard.t), 'kit: hák PreToolUse – --out mimo složku zakázky (out-outside-job)');
-  const skill = await get('/cad/agent-kit/claude/skills/mncad/SKILL.md');
+  const skill = await get('/cad/agent-kit/claude/skills/mcad/SKILL.md');
   ok(skill.st === 200 && /WebFetch/.test(skill.t) && /Task/.test(skill.t) && /out-outside-job/.test(skill.t), 'SKILL.md: povolené nástroje odpovídají háku (WebFetch, Task …) a --out jen do zakázky');
   const guide = await get('/cad/schema-pro-ai.md');
   ok(/kit\.answer-claim/.test(guide.t) && /Pojistka platí jen pro daný tah/.test(guide.t), 'návod: kit.answer-claim a pojistka jen pro tah');
@@ -39,7 +39,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
   const out = p.locator('[data-agent-output]');
@@ -51,7 +51,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     await p.waitForTimeout(300);
     return out.textContent();
   };
-  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
 
   // bod 4: poznámka výkresu se žádostí o kontrolu
   let log = await run('zakázka začít model "Deska"\nnový díl "Deska"\nkvádr 80 50 10\nvýkres A4\nvýkres poznámka "Rozměry zkontrolujte před výrobou"\npředat');

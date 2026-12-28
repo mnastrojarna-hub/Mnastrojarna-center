@@ -396,7 +396,7 @@ describe("A18 metamorfní zkoušky – šablonovat, tažení", () => {
 
 describe("A18 metamorfní zkoušky – uložení, STEP, sestava", () => {
   const PART = `${P}\nválec 60 10\ndíra 6 skrz v 20 0\npole kruhové 5\nzaoblit 1 hrany horní kruhové`;
-  check("S01", "uložit / načíst", "uložení (JSON .mncad) a načtení = stejný model", async () => {
+  check("S01", "uložit / načíst", "uložení (JSON .mcad) a načtení = stejný model", async () => {
     const a = await shot(PART);
     clean(a, 1);
     const b = await shot(a.json);

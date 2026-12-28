@@ -2,7 +2,7 @@
  * Pravidla textu výkresu pro agenty (vlna 23 – požadavek majitele „strojařsky, ne slohové cvičení“, R1–R7).
  *
  * Čistý modul bez jádra a bez Reactu (testovatelný v Node). Kdo pravidla vynucuje: textová cesta = agent (engine – jazyk
- * mncad v konzoli, CLI, HTTP, `window.mncad.run`, JSON dokument v běhu, `setDocument`, `otevřít` / `--open`; cad/drawing-agent.ts
+ * mcad v konzoli, CLI, HTTP, `window.mcad.run`, JSON dokument v běhu, `setDocument`, `otevřít` / `--open`; cad/drawing-agent.ts
  * `applyDrawingCmd`, model engine/ops/functional.ts, 2D cad/draft/agent.ts). GUI výkresu (cad/components/cad/drawing-workspace.tsx
  * – nástroje Text / Poznámka / Kóta, panel Razítko, tabulka revizí) jde mimo engine – člověk omezen není, dostane nanejvýš
  * nenápadnou radu. **Rozlišení = cesta, ne prohlášení:** co zapíše engine, dostane razítko původu `by: "agent"`
@@ -23,6 +23,7 @@
  */
 import { tr } from "./i18n";
 import { withoutPosRanges } from "./w25vstup19/pos-range";
+import { withoutBrakeAbs } from "./w28motor/brake-abs";
 import { endsWithSheetNumber } from "./w25pravda18/title-context";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
@@ -32,7 +33,7 @@ import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 1
 import { bomCellLimits } from "./w25vykres19/bom-name"; // vlna 25 kolo 19 (N19-06)
 import { localTolRef } from "./w25vykres19/local-tol"; // vlna 25 kolo 19 (N19-19b)
 import { defectCellHint, defectProhibition } from "./w25vykres19/tech-cond"; // vlna 25 kolo 19 (N19-19a)
-import { isPosDesignation, posDesignations, withoutDesignations } from "./w26vystup/pos-designation"; // vlna 26 (Q26-04)
+import { isPartCode, isPosDesignation, posDesignations, withoutDesignations } from "./w26vystup/pos-designation"; // vlna 26 (Q26-04)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -461,7 +462,8 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
   const t = stripEnum(vis(text).trim());
   if (!t) return null;
   if (t.length > max) return tr("řádek má {0} znaků (nejvýš {1})", t.length, max);
-  const ws = t.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  // hesla oddělená tečkou uprostřed („STUDIE · Tvar dle 3D modelu“) se počítají každé zvlášť, délku řádku hlídá `max`
+  const ws = t.split(/\s·\s/).map((x) => x.split(/\s+/).filter((w) => /\p{L}/u.test(w))).reduce((m, x) => (x.length > m.length ? x : m), []);
   if (ws.length > maxWords) return tr("{0} slov – heslovitě nejvýš {1}", ws.length, maxWords);
   // víc vět = konec věty (slovo aspoň 3 písmen, ne zkratka „Ing.“, „s.r.o.“, „max.“) a za ním další slovo
   if ([...t.matchAll(/(\p{L}+)[.!?]\s+\p{L}/gu)].some((m) => m[1].length >= 3 && !ABBR.has(fold(m[1])))) return tr("víc vět na řádku");
@@ -481,8 +483,8 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
 export type By = "agent" | "user";
 /**
  * Původ textu (vlna 23, D1): agent = vytvořil / změnil ho agent v TOMTO běhu (příkaz textového jazyka, JSON dokument na řádku
- * skriptu, setDocument, mncad.run s dokumentem) → porušení ✗ a export listu se odmítne; loaded = byl v souboru otevřeném
- * z disku (CLI --open, `otevřít` uloženého .mncad / .json, HTTP open) a tento běh ho nezměnil → nikdy ✗, export neblokuje
+ * skriptu, setDocument, mcad.run s dokumentem) → porušení ✗ a export listu se odmítne; loaded = byl v souboru otevřeném
+ * z disku (CLI --open, `otevřít` uloženého .mcad / .json, HTTP open) a tento běh ho nezměnil → nikdy ✗, export neblokuje
  * (výkres člověka z archivu musí jít agentem exportovat), ale list dostane ⚠ drawing.notes-loaded místo ✓; user = GUI (ℹ rada).
  */
 export type Src = By | "loaded";
@@ -590,7 +592,7 @@ const sheetSig = (s: DrawingDoc): string => {
 };
 
 /**
- * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mncad.setDocument`, mncad.run
+ * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mcad.setDocument`, mcad.run
  * s dokumentem (obsah vytváří agent v tomto běhu); `by = "loaded"` – soubor otevřený z disku (`otevřít`, CLI `--open`, HTTP
  * open). Všechny texty listů, buňky razítka, revize, název listu / výkresu / dokumentu, popisy a úpravy v modelu a materiál
  * dostanou tento původ – **ať JSON tvrdí cokoli** (`"by":"user"` v souboru nekoupí víc než ⚠ drawing.notes-loaded). Texty
@@ -896,7 +898,7 @@ const WORD_KEYS = new Set<TitleDataKey>(["heatTreatment", "surfaceTreatment", "e
  * `allow` = pole, která v tomto kanálu smí být; `words: false` = i tepelné / povrch / hrany jen hodnotou (popis změny v revizi).
  */
 export function titleDataIn(text: string, allow: TitleDataKey[] = [], words = true): NoteClass["parts"] {
-  text = withoutPosRanges(text); // kolo 19 (N19-07): „C11–C13“ = rozsah pozic, ne ocel C11
+  text = withoutBrakeAbs(withoutPosRanges(text)); // kolo 19 (N19-07): „C11–C13“ = rozsah pozic, ne ocel C11
   const c = classifyNote(text);
   return c ? c.parts.filter((p) => !allow.includes(p.key) && ((words && WORD_KEYS.has(p.key)) || (STRONG[p.key] ?? []).some((re) => re.test(text)))) : [];
 }
@@ -1151,6 +1153,7 @@ const roughCtx = (t: string): boolean => RA_RE.test(t) || /√/.test(t) || words
 export function docNameIssue(name: string): { code: "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet"; text: string } | null {
   const t = name.trim();
   if (!t) return null;
+  if (isPartCode(t)) return null; // KT28: celý název „C12“ je číslo dílu, ne ocel ani sražení
   // D4: díl „MN-1 poznámky“ / „Technické požadavky“ = nosič poznámek k jinému dílu
   if (NOTES_TITLE_RE.test(t) || endsWithSheetNumber(t)) return { code: "drawing.notes-sheet", text: tr("název dílu „{0}“ – díl / výkres poznámek nebo požadavků k jinému dílu nevzniká: požadavky patří do razítka a k ploše na výkres dílu", cut(t)) };
   const ni = nameIssue(t);
@@ -1445,7 +1448,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
       // listu a příkazu znovu; vlastní název v razítku = jmenná fráze (nameIssue)
       if (k === "name") {
         if (v === doc.name?.trim()) continue;
-        const ni = nameIssue(v);
+        const ni = k === "name" && isPartCode(v) ? null : nameIssue(v);
         if (ni) push({ code: ni.code, by, sheet: si, key: `meta:${k}`, item: v, text: ni.why ? tr("buňka razítka {0} „{1}“: {2} – hodnota buňky heslovitě (např. tepelné=\"kalit a popustit\", tvrdost=\"58-60 HRC\")", k, cut(v), ni.why) : ni.data ? tr("buňka razítka {0} „{1}“ obsahuje údaj jiného pole ({2}) – zapište ho do jeho buňky: {3}", k, cut(v), ni.data.map((p) => titleDataLabel(p.key)).join(", "), titleHint(ni.data)) : tr("buňka razítka {0} „{1}“ je pokyn („{2}“), ne jméno / číslo – pokyny na výkres nepatří, údaje razítka do jejich buněk", k, cut(v), ni.word ?? "") });
         continue;
       }
@@ -1468,7 +1471,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
       if (!t) continue;
       const by = metaBy(m, k);
       // kolo 5 (correct-F6): název listu / výkresu je jmenná fráze – jen věta, údaj s hodnotou nebo pokyn ✗ („Povrchová deska“ projde)
-      const ni = nameIssue(t);
+      const ni = isPartCode(t) ? null : nameIssue(t);
       const why = ni?.why;
       const bad = ni?.data ?? [];
       const pw = ni?.word ? [ni.word] : [];

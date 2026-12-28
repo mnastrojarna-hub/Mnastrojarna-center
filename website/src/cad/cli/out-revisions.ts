@@ -1,17 +1,17 @@
 /**
  * Výstupy CLI bez „(2)“, „(3)“ (vlna 25 kolo 4, A13 bod 4 – nález T01 a ver3 1d): jeden běh dřív zapsal tentýž PDF třikrát
- * (`výkres export pdf`, `předat pdf`, závěr `--formats`) a další běhy přidávaly „Deska (2).step“, „Deska (3).mncad“ – agent
- * nevěděl, který soubor je aktuální, a `mncad overit` starého mezikroku prošel bez upozornění.
+ * (`výkres export pdf`, `předat pdf`, závěr `--formats`) a další běhy přidávaly „Deska (2).step“, „Deska (3).mcad“ – agent
+ * nevěděl, který soubor je aktuální, a `mcad overit` starého mezikroku prošel bez upozornění.
  *
  * Pravidla (cli/file-sink.ts `CliFileSink`, závěr běhu cli/job.ts):
  *  1. **V jednom běhu** = jeden soubor na název: další zápis téhož názvu soubor nahradí (poslední stav běhu vyhrává), stejný
- *     obsah se nezapisuje znovu; závěr `--formats` zapíše PDF / STEP / STL / .mncad dokumentu pod názvem, který běh už použil
+ *     obsah se nezapisuje znovu; závěr `--formats` zapíše PDF / STEP / STL / .mcad dokumentu pod názvem, který běh už použil
  *     (cli/out-dedupe.ts `runAliasSink`), STEP téže revize vůbec ne.
  *  2. **Napříč běhy**, táž revize modelu (`r·…` – řádek F `rev=`) = soubor se přepíše (ℹ `out.replaced`).
  *  3. **Napříč běhy**, jiná (nebo neznámá) revize: aktuální soubor má VŽDY základní název (`Deska.step` – stálá cesta pro
- *     `--open`, `mncad overit`, předání), starý se přejmenuje na `Deska (stará revize r-1a2b3c).step` (ℹ `out.superseded`)
+ *     `--open`, `mcad overit`, předání), starý se přejmenuje na `Deska (stará revize r-1a2b3c).step` (ℹ `out.superseded`)
  *     – revize je v názvu staré kopie, nový soubor ji nese v řádku F a v evidenci výstupů.
- *  4. Evidence výstupů složky `.mncad-out.json` (název → revize, SHA-256, dokument, formát) – zapisuje ji CLI na konci běhu;
+ *  4. Evidence výstupů složky `.mcad-out.json` (název → revize, SHA-256, dokument, formát) – zapisuje ji CLI na konci běhu;
  *     soubor bez záznamu (cizí, starší verze CLI) se porovná obsahem (SHA-256), jinak je to „neznámá revize“ (bod 3).
  *  5. Symbolický odkaz nebo jiný než běžný soubor se nikdy nepřepíše ani nenásleduje – nový soubor dostane „ (2)“ jako dřív.
  *
@@ -25,14 +25,14 @@ import { tr } from "../i18n";
 import { uniqueFileName } from "../engine/host";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const OUT_MANIFEST = ".mncad-out.json";
+export const OUT_MANIFEST = ".mcad-out.json";
 export type ManifestRow = {
   rev: string | null;
   sha256: string;
   doc: string;
   format: string;
   superseded?: true;
-  /** vlna 25 kolo 5 (job): dokument zakázky zapsaný `mncad start` (prázdný díl / znovu otevřená zakázka) – další běh ho nahradí */
+  /** vlna 25 kolo 5 (job): dokument zakázky zapsaný `mcad start` (prázdný díl / znovu otevřená zakázka) – další běh ho nahradí */
   start?: true;
 };
 export type Manifest = Record<string, ManifestRow>;
@@ -98,8 +98,8 @@ export function recoverPrev(root: string, man: Manifest): { from: string; to: st
 }
 
 /**
- * Vlna 25 kolo 5 (job): `mncad start` zapsal dokument zakázky – evidence `.mncad-out.json` ho zná jako `start`, takže další
- * běh `--open` ho nahradí bez „(stará revize …)“ (dřív každý start nechal „Deska (stará revize ?).mncad“). Znovu otevřená
+ * Vlna 25 kolo 5 (job): `mcad start` zapsal dokument zakázky – evidence `.mcad-out.json` ho zná jako `start`, takže další
+ * běh `--open` ho nahradí bez „(stará revize …)“ (dřív každý start nechal „Deska (stará revize ?).mcad“). Znovu otevřená
  * zakázka (`start --open`) si ponechá revizi z evidence – změna modelu pak starou revizi odloží s jejím číslem.
  */
 export function markStartFile(root: string, file: string, sha256: string, doc: string): void {
@@ -107,7 +107,7 @@ export function markStartFile(root: string, file: string, sha256: string, doc: s
     const man = readManifest(root);
     const name = path.basename(file);
     const prev = man[name];
-    man[name] = { rev: prev && !prev.superseded ? prev.rev : null, sha256, doc, format: "mncad", start: true };
+    man[name] = { rev: prev && !prev.superseded ? prev.rev : null, sha256, doc, format: "mcad", start: true };
     const p = path.join(root, OUT_MANIFEST);
     try {
       if (!fs.lstatSync(p).isFile()) return; // odkaz se nepřepisuje

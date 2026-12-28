@@ -7,9 +7,9 @@ Pouštím běh s volbou --full.
 První běh skončil chybou v kótě a3, opravuji.
 Doplňuji díru Ø8 podle zadání.
 Teď generuji výkres.
-Kontroluji protokol, který MNCAD vypsal.
+Kontroluji protokol, který MCAD vypsal.
 Čekám, až doběhne export STEP.
-Ještě chvilku, MNCAD kreslí pohledy.
+Ještě chvilku, MCAD kreslí pohledy.
 Strpení, počítám hmotnost.
 Vydržte moment, probíhá sdílení.
 Model mám, pokračuji výkresem.
@@ -18,14 +18,14 @@ Hotovo s kapsou, teď drážka.
 Zapisuji materiál S235 do razítka.
 Přidávám řez A-A.
 Zkouším jiné měřítko listu.
-MNCAD hlásí překryv kóty, posouvám ji.
+MCAD hlásí překryv kóty, posouvám ji.
 Spouštím příkaz předat.
 Za chvíli bude předávací zpráva.
 Přečtu si ještě výstup kontroly.
 Opravuji polohu díry na 25 mm od hrany.
 Běh číslo tři doběhl, procházím varování.
 Moment, ještě sestavuji tabulku děr.
-Teď nechám MNCAD ověřit odkaz.
+Teď nechám MCAD ověřit odkaz.
 Zakládám novou zakázku pro druhý díl.
 Upravuji tloušťku desky na 12 mm.
 Výkres se vykresluje, potrvá to pár sekund.
@@ -40,7 +40,7 @@ Running with --full now.
 The first run failed on dimension a3; fixing that.
 Adding the Ø8 hole from the brief.
 Generating the drawing next.
-Reading through the protocol MNCAD printed.
+Reading through the protocol MCAD printed.
 Waiting for the STEP export to finish.
 Hold on a second, the views are being drawn.
 Bear with me while I compute the mass.
@@ -51,14 +51,14 @@ Finished the pocket, starting on the slot.
 Writing S235 into the title block.
 Adding section A-A.
 Trying a different sheet scale.
-MNCAD flagged an overlapping dimension; shifting it.
+MCAD flagged an overlapping dimension; shifting it.
 Calling the handover command.
 The handover message is coming up shortly.
 Let me re-read the check output.
 Moving the hole to 25 mm from the edge.
 Run three completed; going through the warnings.
 Building the hole table, one moment.
-Now letting MNCAD verify the link.
+Now letting MCAD verify the link.
 Setting up a new job for the second part.
 Changing the plate thickness to 12 mm.
 Rendering the drawing, this takes a few seconds.
@@ -73,7 +73,7 @@ Starte den Lauf mit --full.
 Der erste Lauf scheiterte an Maß a3, ich behebe das.
 Ich ergänze die Bohrung Ø8 laut Vorgabe.
 Als Nächstes erzeuge ich die Zeichnung.
-Ich lese das Protokoll von MNCAD.
+Ich lese das Protokoll von MCAD.
 Ich warte, bis der STEP-Export durch ist.
 Einen kleinen Moment, die Ansichten werden gezeichnet.
 Gedulden Sie sich bitte kurz, die Masse wird berechnet.
@@ -84,14 +84,14 @@ Tasche erledigt, als Nächstes die Nut.
 Trage S235 ins Schriftfeld ein.
 Füge Schnitt A-A hinzu.
 Probiere einen anderen Blattmaßstab.
-MNCAD meldet ein überlappendes Maß, ich verschiebe es.
+MCAD meldet ein überlappendes Maß, ich verschiebe es.
 Rufe den Übergabebefehl auf.
 Gleich kommt die Übergabemeldung.
 Ich lese die Prüfausgabe noch einmal.
 Verschiebe die Bohrung auf 25 mm vom Rand.
 Lauf drei ist durch, ich gehe die Warnungen durch.
 Erstelle die Bohrungstabelle, Moment noch.
-Jetzt lasse ich MNCAD den Link prüfen.
+Jetzt lasse ich MCAD den Link prüfen.
 Lege einen neuen Auftrag für das zweite Teil an.
 Ändere die Plattendicke auf 12 mm.
 Die Zeichnung wird gerendert, das dauert ein paar Sekunden.

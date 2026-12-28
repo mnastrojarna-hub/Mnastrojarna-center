@@ -1,5 +1,5 @@
 /**
- * Integrace kola 12 – síťová pojistka brány zachytila e2e `cad-cli` (`mncad selftest` přehrává ukázky návodu), jak
+ * Integrace kola 12 – síťová pojistka brány zachytila e2e `cad-cli` (`mcad selftest` přehrává ukázky návodu), jak
  * `odkaz ověřit https://mnastrojarna.cz/s#…` sahá na produkční web, přestože ukázky běží bez úložiště (`store: null`).
  * Test: jádro s vypnutým úložištěm a podvrženým fetch – žádný požadavek mimo 127.0.0.1, ✗ s důvodem; s úložištěm beze změny.
  */

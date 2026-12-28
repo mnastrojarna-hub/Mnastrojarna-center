@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 3 – integrace, souhra (4) / R14: pravidla výkresu R8–R22 jsou v návodu pro AI (přehled s kódy hlášek),
- * v taháku (odkaz na hledání) a v nápovědě CLI (`mncad help commands` = AGENT_COMMANDS, `mncad help guide` = návod);
+ * v taháku (odkaz na hledání) a v nápovědě CLI (`mcad help commands` = AGENT_COMMANDS, `mcad help guide` = návod);
  * hledání „pravidla výkresu“ (EN / DE) najde přehled jako první.
  */
 import { afterAll, describe, expect, it } from "vitest";

@@ -25,8 +25,8 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 }); await start(p);
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const hoverText = () => p.evaluate(() => document.querySelector('[data-dim-hover]')?.textContent || '');
   const waitText = (s) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === s), s, { timeout: 15000 }).then(() => true, () => false);

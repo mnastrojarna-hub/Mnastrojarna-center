@@ -404,18 +404,18 @@ describe("základ a délka odkazu", () => {
   });
 
   it("NEXT_PUBLIC_CAD_SHARE_SHORT: kratší doména zkrátí odkaz (≤ 20 znaků bez https:// u domény do 8 znaků); EN/DE mají vlastní proměnné", () => {
-    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT = "https://mncad.cz/";
+    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT = "https://mcad.cz/";
     const u = `${shareShortBase("https://www.mnastrojarna.cz/cad")}#${CODE}`;
-    expect(u).toBe("https://mncad.cz/#Ab3kZ9xQ2m");
-    expect(u.replace(/^https:\/\//, "").length).toBe(20);
+    expect(u).toBe("https://mcad.cz/#Ab3kZ9xQ2m");
+    expect(u.replace(/^https:\/\//, "").length).toBe(19);
     // jazykové verze bez vlastní proměnné zůstávají na webu (příjemce dostane rozhraní ve stejném jazyce)
     expect(shareShortBase("https://www.mnastrojarna.cz/en/cad")).toBe("https://mnastrojarna.cz/en/s");
-    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT_EN = " https://mncad.cz/en ";
-    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT_DE = "https://mncad.cz/de#";
-    expect(shareShortBase("https://www.mnastrojarna.cz/en/cad")).toBe("https://mncad.cz/en");
-    expect(shareShortBase("https://www.mnastrojarna.cz/de/cad")).toBe("https://mncad.cz/de");
+    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT_EN = " https://mcad.cz/en ";
+    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT_DE = "https://mcad.cz/de#";
+    expect(shareShortBase("https://www.mnastrojarna.cz/en/cad")).toBe("https://mcad.cz/en");
+    expect(shareShortBase("https://www.mnastrojarna.cz/de/cad")).toBe("https://mcad.cz/de");
     // neplatná hodnota (není http/https adresa) se ignoruje
-    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT = "mncad.cz/s";
+    process.env.NEXT_PUBLIC_CAD_SHARE_SHORT = "mcad.cz/s";
     expect(shareShortBase("https://www.mnastrojarna.cz/cad")).toBe("https://mnastrojarna.cz/s");
   });
 });

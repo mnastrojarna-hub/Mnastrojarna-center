@@ -203,9 +203,9 @@ describe("22i – načtený dokument (JSON na řádku, otevřít): přijetí ℹ
     expect(r.entries.some((e) => e.level === "ok" && /postaven/.test(e.text))).toBe(false);
   });
   it("otevřít \"soubor\": ℹ přijetí, ✗ prvku na řádku otevření (dřív ✓ otevřeno a ✗ bez řádku)", { timeout: 120_000 }, async () => {
-    const files = { "deska.mncad": new TextEncoder().encode(await docJson(15)) };
+    const files = { "deska.mcad": new TextEncoder().encode(await docJson(15)) };
     const h = { ...host(), inputs: memoryFileSource(files) };
-    const r = await runScript(new MemoryWorkspace(), '# soubor s vadným prvkem\notevřít "deska.mncad"\nstav', h);
+    const r = await runScript(new MemoryWorkspace(), '# soubor s vadným prvkem\notevřít "deska.mcad"\nstav', h);
     expect(at(r.entries, 2).map((e) => `${e.level}:${e.code ?? ""}`)).toEqual(["note:op.accepted", "error:feature.failed"]);
     expect(greenThenRed(r.entries)).toEqual([]);
   });

@@ -68,8 +68,8 @@ describe("DWG a DXF jako 2D výkres", () => {
     expect(openAsSketch('otevřít "jako skicu.dxf"')).toBe(false);
     for (const l of ['otevřít "deska.dwg"', 'otevřít "deska.dxf" jako skicu', '2d import "deska.dwg"']) expect(lineImports(l), l).toHaveLength(1);
   });
-  it("start --open a MCP start: DWG i DXF se uloží jako .mncad s 2D výkresem", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "mncad-open-"));
+  it("start --open a MCP start: DWG i DXF se uloží jako .mcad s 2D výkresem", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "mcad-open-"));
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
     for (const f of ["dxf", "dwg"]) {
       writeFileSync(path.join(dir, `deska.${f}`), files[`deska.${f}`]);

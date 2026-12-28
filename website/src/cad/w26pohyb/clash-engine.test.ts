@@ -56,7 +56,7 @@ describe("N22-03 kolize po částech", () => {
     expect(csv2.trim().split("\r\n")).toHaveLength(9);
   }, 180_000);
   it("CLI: dvojice uložené ve výstupní složce – další běh po ukončení nepočítá hotové; upravený soubor se zahodí", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-kol-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-kol-"));
     try {
       await run([...ASM, "kolize"], undefined, { pairs: pairStoreIn(dir) });
       const n = Object.keys(pairStoreIn(dir).load()).length;

@@ -137,7 +137,7 @@ describe("díra skrz: jen ve směru vrtání, „obousměrně“ na obě strany"
 });
 
 describe("JSON vstup", () => {
-  it("celý dokument .mncad → op doc; pole prvků → op features s doplněnými id, názvy a výchozími poli", () => {
+  it("celý dokument .mcad → op doc; pole prvků → op features s doplněnými id, názvy a výchozími poli", () => {
     const doc = { app: "mnastrojarna-cad", version: 2, name: "Deska", material: "ocel", features: [{ type: "box", size: [10, 20, 5] }] };
     const p = parseAgentText(JSON.stringify(doc));
     expect(p.errors).toEqual([]);

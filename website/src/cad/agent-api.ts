@@ -12,7 +12,7 @@
  *   smrštění 0,5 | ABS                                        měřítko dutiny formy
  *
  * Dále: textové výsledky analýz (úkosy, tloušťka, křivost, dělicí rovina, vyhazovače, chlazení), kontrola nastavení
- * pro `window.mncad.setSettings`, rozbor id výběru (`F3`, `comp:Čep`, `feature:Díra 1`), volby snímku a zachytávací
+ * pro `window.mcad.setSettings`, rozbor id výběru (`F3`, `comp:Čep`, `feature:Díra 1`), volby snímku a zachytávací
  * API akcí rozšíření (text okna → protokol, stažené soubory → base64). Provedení se stavem aplikace je
  * v components/cad/agent-api-host.ts.
  */
@@ -282,7 +282,7 @@ const ACTION_ALIASES: Record<string, string> = {
   tloustkasten: "adv.wallThickness", tloustka: "adv.wallThickness", wallthickness: "adv.wallThickness", thickness: "adv.wallThickness", wandstarke: "adv.wallThickness", wanddicke: "adv.wallThickness",
   skicadxf: "sketch.dxf", exportskicidxf: "sketch.dxf", exportsketchtodxf: "sketch.dxf", skizzealsdxfexportieren: "sketch.dxf", schweisstabelle: "weld.weldTable", exportskici: "sketch.dxf", dxfskici: "sketch.dxf", sketchdxf: "sketch.dxf", exportsketch: "sketch.dxf", exportsketchdxf: "sketch.dxf", skizzedxf: "sketch.dxf", skizzeexportieren: "sketch.dxf", skizzenexport: "sketch.dxf",
 };
-/** Všechny akce, které jde spustit příkazem `akce` / `window.mncad.action()`. */
+/** Všechny akce, které jde spustit příkazem `akce` / `window.mcad.action()`. */
 export function apiActions(): ApiAction[] {
   return [...allExt().filter((d) => d.action).map((d) => ({ id: d.ext, label: d.label })), { id: "sketch.dxf", label: tr("Export skici DXF") }];
 }
@@ -634,7 +634,7 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
   return s.normal ? tr("✓ řez obecnou rovinou s normálou {0} v {1} mm{2}", vecText(s.normal), fmtN(s.offset, 2), s.flip ? tr(", obráceně") : "") : tr("✓ řez kolmo na {0} v {1} mm{2}{3}", s.axis, fmtN(s.offset, 2), s.flip ? tr(", obráceně") : "", range);
 }
 
-/* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
+/* ───────────────────────── nastavení (window.mcad.setSettings) ───────────────────────── */
 // vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
 // `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
 export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute", "theme", "familyAuto", "familyParts"] as const;
@@ -699,7 +699,7 @@ export function applySettingsPatch(cur: Settings, patch: unknown): Settings {
   return next as Settings;
 }
 
-/* ───────────────────────── výběr (window.mncad.select) ───────────────────────── */
+/* ───────────────────────── výběr (window.mcad.select) ───────────────────────── */
 export type SelectionId =
   | { kind: "face" | "edge" | "vertex"; index: number; comp?: string }
   | { kind: "body"; comp?: string }
@@ -727,7 +727,7 @@ export function parseSelectionId(id: string): SelectionId {
   throw new Error(tr("neznámé id výběru „{0}“ – F3, E2, V5, těleso, comp:Název, feature:Název, v sestavě Komponenta:F3", t));
 }
 
-/* ───────────────────────── snímek (window.mncad.screenshot) ───────────────────────── */
+/* ───────────────────────── snímek (window.mcad.screenshot) ───────────────────────── */
 export type ScreenshotView = "iso" | "front" | "top" | "right" | "back" | "bottom" | "left" | "current";
 export type ScreenshotOptions = {
   view?: ScreenshotView;
@@ -811,9 +811,9 @@ export function captureActionApi<B extends object>(base: B): ActionCapture<B> {
   };
 }
 /** Řádek protokolu o zachyceném souboru. */
-export const fileLine = (f: CapturedFile) => tr("soubor {0} ({1} B, {2}) – data vrací window.mncad.action()", f.name, f.bytes, f.mime);
+export const fileLine = (f: CapturedFile) => tr("soubor {0} ({1} B, {2}) – data vrací window.mcad.action()", f.name, f.bytes, f.mime);
 
-/* ───────────────────────── typy rozšíření window.mncad ───────────────────────── */
+/* ───────────────────────── typy rozšíření window.mcad ───────────────────────── */
 export type ImportFileInput = { name: string; base64: string } | { name: string; text: string } | File;
 export type CompareApiOptions = {
   tolerance?: number;
@@ -837,11 +837,11 @@ export type ShareApiOptions = { days?: number | null; password?: string; from?: 
  */
 export type ShareApiResult = { url: string; mode: "link" | "store" | "self"; bytes: number; exp: number | null; message: string; chars: number; code?: string; note?: string };
 export type SelectionEntry = { id: string; kind: "face" | "edge" | "vertex" | "body" | "component" | "feature"; index?: number; compId?: string; title?: string };
-/** Metody `window.mncad` z tohoto modulu (provedení: components/cad/agent-api-host.ts). */
-export type MncadApiExt = {
+/** Metody `window.mcad` z tohoto modulu (provedení: components/cad/agent-api-host.ts). */
+export type McadApiExt = {
   /**
    * otevře / importuje soubor stejnou cestou jako Otevřít a přetažení (STEP, IGES, BREP, STL, OBJ, 3MF, glTF/GLB, PLY, OFF,
-   * DXF, .mncad); `as`: auto = jako Otevřít, tab = samostatný dokument v záložce (nikdy do sestavy ani do dílu), component = do otevřené sestavy, sketch = DXF do skici.
+   * DXF, .mcad); `as`: auto = jako Otevřít, tab = samostatný dokument v záložce (nikdy do sestavy ani do dílu), component = do otevřené sestavy, sketch = DXF do skici.
    * Slib se splní po dokončení importu a stavby – vrátí protokol + stav dokumentu; chyba = výjimka s důvodem.
    */
   importFile: (file: ImportFileInput, opts?: { as?: "auto" | "tab" | "component" | "sketch" }) => Promise<string>;
@@ -850,7 +850,7 @@ export type MncadApiExt = {
   /** porovnání s referenčním modelem (STEP / BREP / IGES / STL…) – text, CSV a seznam rozdílových oblastí */
   compare: (ref: { name: string; base64: string }, opts?: CompareApiOptions) => Promise<CompareApiResult>;
   /**
-   * připojí soubor pro textové příkazy, které berou soubor podle názvu (`porovnat "ref.step"`, `otevřít "díl.mncad"`,
+   * připojí soubor pro textové příkazy, které berou soubor podle názvu (`porovnat "ref.step"`, `otevřít "díl.mcad"`,
    * `předloha "výkres.dwg"`, logo razítka) – jako tlačítko „Připojit soubor…“ v konzoli; stejný název nahradí předchozí.
    * Jen paměť stránky (po obnovení připojit znovu). Dva zápisy: `attach({ name, base64 | text | data })` vrátí všechny
    * připojené soubory; `attach("název", base64 | data URL | bajty, mime?)` vrátí připojený soubor.

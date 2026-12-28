@@ -1,13 +1,13 @@
 /**
  * Otevřené body výstupu výkresu, které nejsou varováním jádra listu (vlna 24 kolo 4, R21 – VER-R21, REG-1-2, REG-2-3,
  * OPP2-9). JEDNO místo pro všechny cesty k souboru výkresu (`výkres export`, `výkres ověřit výstup`, CLI `--formats`, HTTP,
- * `window.mncad.exportDrawing`, export z GUI):
+ * `window.mcad.exportDrawing`, export z GUI):
  *
  *  - **vynechané Chytré kóty** listu („vynecháno: …“) – `výkres stav` je hlásil ⚠, výstup přesto „HOTOVO“;
  *  - **označení materiálu jiné třídy než hustota** (⚠ material.class-conflict) – hmotnost v razítku neodpovídá označení;
  *  - **výkres podle předlohy neověřený protokolem 1 : 1** (R12) – i u listu bez razítka původu (soubor bez polí „by“) nebo
  *    listu člověka: výstup je „pracovní – neověřeno“, ne hotový. Protokol se přepočítá z dokumentu (`refStateDeep`) –
- *    podvržené počty v uloženém protokolu (.mncad / JSON) ho neověří;
+ *    podvržené počty v uloženém protokolu (.mcad / JSON) ho neověří;
  *  - **prvek historie, který se nepostavil** (✗ feature.failed – kolo 6, R4O1-17): model ani list ho nenesou (svar chybí),
  *    výstup nesmí být „HOTOVO – audit bez ✗“; seznam z výsledku stavby (`DrawingExtras.failed` – jádro hostitele i GUI);
  *  - **vyráběný díl sestavy bez výkresu nebo bez čísla výkresu** (⚠ bom.make-incomplete – kolo 6, R4O1-18): kusovník listu

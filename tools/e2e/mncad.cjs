@@ -1,4 +1,4 @@
-// Záložka MNCAD v CRM (AD28-01 až 04, 07) klikáním na PC i telefonu proti skutečné migraci databáze licencí a sestavenému CRM.
+// Záložka MCAD v CRM (AD28-01 až 04, 07) klikáním na PC i telefonu proti skutečné migraci databáze licencí a sestavenému CRM.
 // Databázi CRM nahrazuje malá brána, která zná jen profily tří umělých lidí (správce, obchodník, plný přístup).
 //   npx next build && node tools/e2e/mncad.cjs [složka na snímky]      (sestavit s NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3531)
 const http = require("node:http");
@@ -120,7 +120,7 @@ const cookie = (p) => {
       await p.reload(); await p.locator("[data-mncad]").waitFor();
       ok(!(await p.content()).includes(klic) && !(await p.content()).includes(srv.adminKey()), `${kind}: firemní klíč se podruhé neukáže a klíč správy ve stránce není`);
 
-      // člověk se připojí klíčem stejnou cestou jako v MNCADu
+      // člověk se připojí klíčem stejnou cestou jako v MCADu
       const user = `${kind}@example.test`;
       const uid = srv.sql(`insert into auth.users values (gen_random_uuid(), '${user}', now(), 'x') returning id`);
       srv.sql("update cad_billing_private.settings set enabled = true");

@@ -13,13 +13,23 @@ import type { Workspace } from "./workspace";
 type Entry = { sig: string; v: ValidityResult };
 /** výsledky visí na mezipamětech sestavy pracovního prostoru (`ws.asm` – stejný objekt i za obalem prostoru v CLI / serve) */
 const stores = new WeakMap<object, Map<string, Entry>>();
+/**
+ * KT28-08: přesný výsledek podle samotné geometrie. `kontrola přesně` velkého modelu (nad `EXACT_AUTO_FACES` ploch) prošla,
+ * ale export hned po ní soubor označil za nezkontrolovaný, protože se ptal jádra znovu s mezí pro automatickou kontrolu.
+ */
+const bySig = new Map<string, ValidityResult>();
+const BY_SIG_MAX = 500;
 
 /** zapamatuje výsledek přesné kontroly dokumentu `doc` pod klíčem `key` (jen proběhlá přesná kontrola) */
 export function noteValidity(ws: Workspace, key: string, doc: CadDoc, v: ValidityResult): void {
   if (v.method !== "exact" || v.valid === null) return;
+  const sig = geometrySig(doc);
+  bySig.delete(sig);
+  bySig.set(sig, v);
+  if (bySig.size > BY_SIG_MAX) bySig.delete(bySig.keys().next().value!);
   let m = stores.get(ws.asm);
   if (!m) stores.set(ws.asm, (m = new Map()));
-  m.set(key, { sig: geometrySig(doc), v });
+  m.set(key, { sig, v });
 }
 
 /** přesná kontrola pro NYNĚJŠÍ geometrii dokumentu, nebo undefined (žádná / z jiné revize modelu) */
@@ -45,7 +55,10 @@ export function withValidity(ws: Workspace, key: string, doc: CadDoc, res: Build
  * Model se nemění (žádné SameParameter / opravy tolerancí – export = model; vlna 22, kritik „SameParameter před STEP“).
  */
 export async function exactBeforeExport(kernel: Pick<KernelApi, "validity" | "build">, ws: Workspace | null, key: string | undefined, d: CadDoc): Promise<{ level: "ok" | "warn" | "note"; text: string; v: ValidityResult }> {
-  const v = await kernel.validity(d, EXACT_AUTO_FACES);
+  let v = await kernel.validity(d, EXACT_AUTO_FACES);
+  // jádro velký model samo nekontroluje – platí výslovná kontrola téže geometrie
+  const kept = v.method === "exact" ? undefined : bySig.get(geometrySig(d));
+  if (kept) v = { ...kept, cached: true };
   if (v.method === "exact") {
     if (ws && key !== undefined) noteValidity(ws, key, d, v);
     return { level: v.valid ? "ok" : "warn", text: tr("těleso: {0}", validityText(v)), v };

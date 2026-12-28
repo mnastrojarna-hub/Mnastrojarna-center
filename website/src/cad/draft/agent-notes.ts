@@ -1,8 +1,8 @@
 /**
  * Pravidla textu 2D výkresu pro agenty (vlna 23, R1/R2/R4/R6 – stejná jako u výkresu dílu, cad/drawing-notes-rules.ts).
  *
- * Kdo je agent: textová cesta 2D výkresu = `applyDraftText` (příkazy `2d …` v enginu – konzole, CLI, HTTP, `window.mncad.run`
- * a `window.mncad.draft`) a 2D dokument z JSON řádku skriptu / setDocument. Příkazový řádek 2D editoru v GUI jde přímo přes
+ * Kdo je agent: textová cesta 2D výkresu = `applyDraftText` (příkazy `2d …` v enginu – konzole, CLI, HTTP, `window.mcad.run`
+ * a `window.mcad.draft`) a 2D dokument z JSON řádku skriptu / setDocument. Příkazový řádek 2D editoru v GUI jde přímo přes
  * `runScriptAsync` (draft-cmdline.tsx) – člověk omezen není. Dokument otevřený ze souboru z disku (`otevřít`, CLI `--open`)
  * má text „loaded“ (D1): nikdy ✗, export neblokuje, ale export / načtení ohlásí ⚠ drawing.notes-loaded.
  *
@@ -21,6 +21,7 @@ import { dictOf, tr } from "../i18n";
 import { cellValueProblem, classifyNote, DIM_TEXT_MAX, DRAFT_TEXT_TYPES, LEADER_MAX_CHARS, lineCount, NOTE_MAX_CHARS, NOTE_MAX_LEADERS, NOTE_MAX_LINES, noteStyle, processWords, TITLE_FREE_MAX, TITLE_VALUE_MAX, titleDataIn, titleDataLabel, type Origin, type TitleDataKey } from "../drawing-notes-rules";
 import { TITLE_BLOCK_LABEL_KEYS, TITLE_BLOCK_LITERALS } from "./layout/sheets";
 import type { DraftEntity, DraftModel } from "./model";
+import { isBuilding, machineData } from "../w28stavba/building";
 import { isSheetLabel } from "../w27rucne/sheet-labels";
 import { addSheets, sheetName, sheetsOfSpace, MODEL_SHEET, type OnSheets } from "../w26pohyb/draft-sheets";
 
@@ -239,6 +240,14 @@ const sheetWord = (m: DraftModel, key: string): string => {
 export function draftNotesAudit(m: DraftModel): DraftNotesFinding[] {
   const items = itemsOf(m);
   const out: DraftNotesFinding[] = [];
+  // ST28-02/03: na stavebním listu jsou popisky místností, legendy a výpisy obsah výkresu – hlídá se jen údaj strojního dílu
+  if (isBuilding(m)) {
+    for (const i of items) {
+      const bad = machineData(i.text);
+      if (bad) out.push({ key: i.key, by: i.by, kind: i.kind, code: "drawing.note-title-data", text: tr("„{0}“ na stavebním výkresu nemá co dělat („{1}“ je údaj strojního dílu) – strojní díl patří na vlastní výkres z modelu", i.text.replace(/\s+/g, " ").slice(0, 60), bad) });
+    }
+    return out;
+  }
   // Q26-10: text tvaru kóty („-76,9 mm“, „R3“) není poznámka nad razítkem a odkaz jen s kótou není místní popis
   // N21-03: limity platí pro list (rozvržení), ne pro celý projekt – sada se 7 formáty má na každém své poznámky
   const b = budgetOf(items);
@@ -377,6 +386,7 @@ export function draftNotesLine(m: DraftModel): string {
   const ld = all.filter((f) => f.by === "loaded").length;
   const tail = [ag ? tr("✗ porušení agenta {0}", ag) : "", ld ? tr("⚠ ze souboru {0}", ld) : ""].filter(Boolean).join(", ");
   const b = budgetOf(items);
+  if (isBuilding(m)) return tr("Texty stavebního výkresu: {0} (bez limitu řádků)", items.filter((i) => i.kind === "free").length) + (tail ? ` · ${tail}` : "");
   const top = (o: OnSheets) => [...o].reduce<[string, number]>((x, y) => (y[1] > x[1] ? y : x), ["", 0]);
   const [t, l] = [top(b.lines), top(b.leaders)];
   const where = b.lines.size > 1 && sheetName(m, t[0]) ? tr(" (nejvíc list „{0}“, limit platí pro každý list)", sheetName(m, t[0])!) : "";

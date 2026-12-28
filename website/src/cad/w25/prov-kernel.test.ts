@@ -46,10 +46,10 @@ describe("doklad původu se skutečným jádrem (A10)", async () => {
     }, journal: fileOf(h, ".txt") };
   }
 
-  it("nativní model: STEP nese NATIVNÍ (hlavička FILE_DESCRIPTION), zakázka ověřit = native, mncad overit = native", async () => {
+  it("nativní model: STEP nese NATIVNÍ (hlavička FILE_DESCRIPTION), zakázka ověřit = native, mcad overit = native", async () => {
     const n = await native();
     expect(stepOriginOf(n.step)?.kind).toBe("native");
-    expect(text(n.step.subarray(0, 800))).toMatch(/FILE_DESCRIPTION\(\(.*'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=Z\S+ journal=[0-9a-f]{8} n=4 /s);
+    expect(text(n.step.subarray(0, 800))).toMatch(/FILE_DESCRIPTION\(\(.*'MCAD origin: NATIVNI - overeno prehranim; origin=native job=Z\S+ journal=[0-9a-f]{8} n=4 /s);
     const r2 = await runScript(n.ws, "zakázka ověřit", n.h, {});
     expect(formatShort(r2, { budget: Infinity })).toMatch(/^= L1 \S+ "Deska" verdict=native job=\S+ journal=[0-9a-f]{8} geo=([0-9a-f]{8}) replay=\1 /m);
     // ověření u příjemce: jen výstup a deník, čistá relace (bez dokladů z této relace)
@@ -109,7 +109,7 @@ describe("doklad původu se skutečným jádrem (A10)", async () => {
     const pdf = fileOf(n.h, ".pdf");
     const dxf = fileOf(n.h, ".dxf");
     expect(dxfOriginOf(text(dxf))?.kind).toBe("native");
-    expect(text(dxf)).toMatch(/Původ MNCAD|P.vod MNCAD|\[N:Z\S+:[0-9a-f]{8}:\d+:/);
+    expect(text(dxf)).toMatch(/Původ MCAD|P.vod MCAD|\[N:Z\S+:[0-9a-f]{8}:\d+:/);
     clearProofs();
     for (const [name, data] of [["v.pdf", pdf], ["v.dxf", dxf]] as const) {
       const v = await verifyOutputFile(hostOf({ [name]: data, "d.txt": n.journal }), name, "d.txt");

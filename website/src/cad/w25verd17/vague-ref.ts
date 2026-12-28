@@ -1,9 +1,9 @@
 /**
- * Vlna 25 kolo 17 (stopa verd – zbytek kola 16b, odložená sada W `wu1`): VĚTA S ODKAZEM NA PODKLAD, KTERÝ MNCAD NEMÁ.
+ * Vlna 25 kolo 17 (stopa verd – zbytek kola 16b, odložená sada W `wu1`): VĚTA S ODKAZEM NA PODKLAD, KTERÝ MCAD NEMÁ.
  *
  * „Prosím upravit podle náčrtu z porady.“ prošla jako HOTOVO: pojistka kola 15 (w25a21m/brief-vague.ts) znala „minule“,
  * „telefonát“, „jak jsme se domluvili“, ale ne odkaz na náčrt / přílohu / poradu / dřívější zakázku. Taková věta bez čísla
- * říká, že rozhodující údaj je MIMO zadání – MNCAD ho nezná, model ho nemůže splnit jinak než odhadem. Je to otevřený bod
+ * říká, že rozhodující údaj je MIMO zadání – MCAD ho nezná, model ho nemůže splnit jinak než odhadem. Je to otevřený bod
  * K POTVRZENÍ s doslovnou citací (R23), nikdy tiché HOTOVO ani NESHODA.
  *
  * Odkaz na podklad (náčrt, příloha, foto, výkres, e-mail) platí jen tehdy, když dokument žádnou předlohu nemá
@@ -18,7 +18,7 @@ const OUTSIDE = /(?<![\p{L}])(?:z\s+(?:porady|jednani|navstevy|prohlidky)|na\s+p
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
-/** věta (bez čísla) odkazuje na podklad mimo zadání, který MNCAD nemá */
+/** věta (bez čísla) odkazuje na podklad mimo zadání, který MCAD nemá */
 export function refersOutside(sentence: string, attached = false): boolean {
   const f = fold(sentence).replace(/[„“”"]/g, "");
   if (OUTSIDE.test(f)) return true;

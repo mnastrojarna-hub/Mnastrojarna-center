@@ -3,12 +3,12 @@
 //     i·33,3 ms, snímky se liší (otisky dat bloků) – ve WebGL i bez WebGL (oba průchody v každém výchozím volání, viz níže) i v řezu; 0,25× → 2,6 s; hláška uvádí délku
 //     a poměr; zpráva exportu (data-video-*) = kontrola souboru a obrazu;
 //  2. bod 14: lišta přehrávání ukotvená dole (▶, časová osa, čas a krok, rychlost), kompaktní režim skryje panel studie, panel
-//     Řez modelem nepadne pod panel studie, „Uložit pohled“ uloží kameru a řez do studie (window.mncad.getDocument), výběr pohledu
+//     Řez modelem nepadne pod panel studie, „Uložit pohled“ uloží kameru a řez do studie (window.mcad.getDocument), výběr pohledu
 //     ho použije, anotace v okně (data-motion-hud) a vypálené v PNG (tmavý podklad anotace v levém horním rohu snímku), dva pohledy
 //     ve videu = dlaždice vedle sebe (šířka videa ≈ 2 × výška dlaždice).
 //  3. V2 (zpráva 20. 11. „v sestavě, když dám řez ručně, nevidím čela samotných těles, jen povrchy“): sestava dvou kvádrů,
 //     `řez Y` → každá komponenta má čelo v rovině řezu (vzorek pixelu = barva čela / šrafa z data-section-cap-*, ne pozadí, ne
-//     vnitřek tělesa), čela sousedních komponent se liší, čelo je i ve snímku window.mncad.screenshot a v PNG snímcích pohybové
+//     vnitřek tělesa), čela sousedních komponent se liší, čelo je i ve snímku window.mcad.screenshot a v PNG snímcích pohybové
 //     studie (uložený pohled studie s řezem) a hýbe se s komponentou; najetí myší na čelo nic nezvýrazní (kurzor) a klik na čelo
 //     nic nevybere (kontrola: bez řezu tentýž klik vybere komponentu); text `řez` v sestavě uvádí čela řezu.
 // Spuštění: E2E_BASE=http://localhost:3536 node e2e/cad-w22-v.e2e.cjs [výstupní složka]   – výchozí = OBA průchody v jednom
@@ -126,7 +126,7 @@ async function open(b, p0) {
     const c0 = p.getByText(t);
     if (await c0.isVisible({ timeout: 1500 }).catch(() => false)) await c0.click();
   }
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
   await p.waitForFunction(() => !/Načítám (CAD )?jádro|Loading the (CAD )?kernel|Kern wird geladen/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   return { ctx, p };
 }
@@ -135,8 +135,8 @@ async function v1(b) {
   const { p } = await open(b, '/cad');
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = async (text) => String(await p.evaluate((t) => window.mncad.run(t), text));
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = async (text) => String(await p.evaluate((t) => window.mcad.run(t), text));
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const player = p.locator('[data-motion-player]');
   const panel = p.locator('[data-motion-panel]');
   const report = p.locator('[data-video-report]');
@@ -164,10 +164,10 @@ async function v1(b) {
   ok(pb && vb && pb.y + pb.height > vb.y + vb.height - 40, `lišta ukotvená u dolního okraje 3D okna (${pb && Math.round(pb.y)} / ${vb && Math.round(vb.y + vb.height)})`);
   ok(await p.locator('[data-motion-hud]').isVisible(), 'anotace polohy v okně: ' + (await p.locator('[data-motion-hud]').innerText().catch(() => '')).replace(/\n/g, ' | '));
 
-  // ── kolo 7, bod 21: window.mncad.status() uvádí zobrazení (view=…) ──
-  const stView = await p.evaluate(() => window.mncad.status());
+  // ── kolo 7, bod 21: window.mcad.status() uvádí zobrazení (view=…) ──
+  const stView = await p.evaluate(() => window.mcad.status());
   const viewLine = (stView.split('\n').find((l) => /view=/.test(l)) || '').trim();
-  ok(NOGL ? /view=soft projection=ortho/.test(viewLine) && /Softwarové zobrazení – WebGL není dostupné/.test(viewLine) : /view=webgl projection=persp/.test(viewLine) && /3D okno \(WebGL\)/.test(viewLine), `bod 21: window.mncad.status() – ${viewLine}`);
+  ok(NOGL ? /view=soft projection=ortho/.test(viewLine) && /Softwarové zobrazení – WebGL není dostupné/.test(viewLine) : /view=webgl projection=persp/.test(viewLine) && /3D okno \(WebGL\)/.test(viewLine), `bod 21: window.mcad.status() – ${viewLine}`);
 
   // ── kolo 7, bod 13: skutečná rychlost přehrávání v panelu (stopky v prohlížeči: doba přehrání ≈ délka studie / rychlost) ──
   const measurePlay = async (speed) => {
@@ -230,7 +230,7 @@ async function v1(b) {
   } else ok(false, '0,25×: soubor nestažen');
 
   // ── kolo 7, bod 13: export videa bez WebCodecs (WebM z WebP → VP8) a bez WebCodecs i WebP (jako Safari → animované PNG) ──
-  await p.evaluate(() => { window.__mncadVE = window.VideoEncoder; window.__mncadVF = window.VideoFrame; delete window.VideoEncoder; delete window.VideoFrame; });
+  await p.evaluate(() => { window.__mcadVE = window.VideoEncoder; window.__mcadVF = window.VideoFrame; delete window.VideoEncoder; delete window.VideoFrame; });
   r = await exportVia('pohyb export webm', 'video-bez-webcodecs');
   if (r.file && /\.webm$/.test(r.file)) {
     const w = readWebm(fs.readFileSync(r.file));
@@ -238,7 +238,7 @@ async function v1(b) {
   } else ok(false, `bez WebCodecs: WebM nevzniklo – ${(r.rep && r.rep.text) || r.log.trim().split('\n').pop()}`);
   await p.evaluate(() => {
     const orig = HTMLCanvasElement.prototype.toBlob;
-    window.__mncadToBlob = orig;
+    window.__mcadToBlob = orig;
     // jako Safari: neznámý typ (image/webp) vrátí PNG
     HTMLCanvasElement.prototype.toBlob = function (cb, type, q) { return orig.call(this, cb, type === 'image/webp' ? 'image/png' : type, q); };
   });
@@ -247,7 +247,7 @@ async function v1(b) {
     const a = readApng(fs.readFileSync(r.file));
     ok(r.rep && r.rep.videoEncoder === 'apng' && r.rep.videoLevel === 'warn' && /^⚠/.test(r.rep.text) && a.frames === 20 && a.delays.length === 20 && Math.abs(a.seconds - 0.65) <= 1 / 30 + 1e-6, `bez WebCodecs i WebP: animované PNG (${r.rep && r.rep.videoEncoder}, ${r.rep && r.rep.videoLevel}) ${a.seconds.toFixed(3)} s, ${a.frames} snímků ${a.w}×${a.h} – „${(r.rep && r.rep.text || '').slice(0, 90)}…“`);
   } else ok(false, `bez WebCodecs i WebP: animované PNG nevzniklo – ${(r.rep && r.rep.text) || r.log.trim().split('\n').pop()}`);
-  await p.evaluate(() => { HTMLCanvasElement.prototype.toBlob = window.__mncadToBlob; if (window.__mncadVE) window.VideoEncoder = window.__mncadVE; if (window.__mncadVF) window.VideoFrame = window.__mncadVF; });
+  await p.evaluate(() => { HTMLCanvasElement.prototype.toBlob = window.__mcadToBlob; if (window.__mcadVE) window.VideoEncoder = window.__mcadVE; if (window.__mcadVF) window.VideoFrame = window.__mcadVF; });
 
   // ── bod 14: kompaktní lišta a panel řezu ──
   await p.locator('[data-player-compact]').click();
@@ -268,9 +268,9 @@ async function v1(b) {
   const main0 = await p.locator('main').boundingBox();
   await p.locator('[data-motion-dock]').click();
   await p.waitForTimeout(700);
-  const dockedN = await p.locator('#mncad-motion-dock [data-float-docked] [data-motion-panel]').count();
+  const dockedN = await p.locator('#mcad-motion-dock [data-float-docked] [data-motion-panel]').count();
   const main1 = await p.locator('main').boundingBox();
-  const slotB = await p.locator('#mncad-motion-dock').boundingBox();
+  const slotB = await p.locator('#mcad-motion-dock').boundingBox();
   const cvB = await p.locator(NOGL ? '[data-soft-canvas]' : '[data-gl-host] canvas').first().boundingBox();
   const plB = await player.boundingBox();
   ok(dockedN === 1 && main1 && main0 && slotB && main1.width < main0.width - 300 && slotB.x >= main1.x + main1.width - 1 && slotB.height > main1.height * 0.9, `bod 14: panel ukotvený vpravo (3D okno ${main0 && Math.round(main0.width)} → ${main1 && Math.round(main1.width)} px, sloupec x ${slotB && Math.round(slotB.x)}, výška ${slotB && Math.round(slotB.height)})`);
@@ -285,11 +285,11 @@ async function v1(b) {
   await p.waitForTimeout(700);
   const narrowDocked = await p.locator('[data-float-docked]').count();
   // sloupec ukotvení zůstává v rozvržení prázdný (bez panelu má nulovou šířku – `empty:hidden`)
-  const narrowSlot = await p.locator('#mncad-motion-dock > *').count();
+  const narrowSlot = await p.locator('#mcad-motion-dock > *').count();
   ok(narrowDocked === 0 && narrowSlot === 0 && (await panel.isVisible()), `bod 14: úzké okno 700 px – panel plovoucí (ukotvených ${narrowDocked}, sloupců ${narrowSlot}), viditelný`);
   await p.setViewportSize(vp0);
   await p.waitForTimeout(700);
-  ok((await p.locator('#mncad-motion-dock [data-float-docked] [data-motion-panel]').count()) === 1, 'bod 14: po rozšíření okna je panel zase ukotvený (uložená volba)');
+  ok((await p.locator('#mcad-motion-dock [data-float-docked] [data-motion-panel]').count()) === 1, 'bod 14: po rozšíření okna je panel zase ukotvený (uložená volba)');
   await p.locator('[data-motion-dock]').click();
   await p.waitForTimeout(700);
   const main2 = await p.locator('main').boundingBox();
@@ -392,8 +392,8 @@ async function v1(b) {
   await run('pohyb vůle smazat');
 
   // ── API: plán videa ──
-  const api = await p.evaluate(() => window.mncad.motion().then((m) => m.video));
-  ok(api && Math.abs(api.seconds - 0.6667) < 0.001 && api.frames === 20, `window.mncad.motion().video = ${JSON.stringify(api)}`);
+  const api = await p.evaluate(() => window.mcad.motion().then((m) => m.video));
+  ok(api && Math.abs(api.seconds - 0.6667) < 0.001 && api.frames === 20, `window.mcad.motion().video = ${JSON.stringify(api)}`);
   ok(errs.length === 0, `bez chyb stránky ${errs.slice(0, 3).join(' | ')}`);
   await p.context().close();
 }
@@ -508,7 +508,7 @@ async function v2(b) {
   const { p } = await open(b, '/cad');
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = async (text) => String(await p.evaluate((t) => window.mncad.run(t), text));
+  const run = async (text) => String(await p.evaluate((t) => window.mcad.run(t), text));
   // dvě desky nad sebou (B se při studii zvedá), řez Y = 15 prochází oběma; B má vlastní barvu
   let log = await run(['nový díl "Deska A"', 'kvádr 40 30 20', 'nový díl "Deska B"', 'kvádr 40 30 20'].join('\n'));
   log += await run(['nová sestava "Řez V2"', 'vložit "Deska A" ukotvit', 'vložit "Deska B" v 0 0 30', 'sestava komponenta "Deska B" barva #4678c8', 'sestava vazba vzdálenost "Deska B" spodní "Deska A" horní hodnota 10 název "ZDVIH"', 'sestava vazba rovnoběžně "Deska B" +X "Deska A" +X', 'sestava vazba rovnoběžně "Deska B" +Y "Deska A" +Y'].join('\n'));
@@ -534,7 +534,7 @@ async function v2(b) {
   const Hh = caps.hatch.map(hexRgb);
 
   // ── 1) snímek pro agenta (PNG) – čela v rovině řezu ──
-  const shot = await p.evaluate(() => window.mncad.screenshot({ view: 'front', background: 'white' }));
+  const shot = await p.evaluate(() => window.mcad.screenshot({ view: 'front', background: 'white' }));
   const im = readPng(Buffer.from(shot.base64, 'base64'));
   fs.writeFileSync(OUT + `v2-screenshot${NOGL ? '-nogl' : ''}.png`, Buffer.from(shot.base64, 'base64'));
   for (const k of [0, 1]) {
@@ -558,7 +558,7 @@ async function v2(b) {
   // přebarvilo přední stěny zachované části (podíl barvy čela v siluetě ~1). Kvádr 40 × 15 × 20 (zachovaná část) v izometrii:
   // plocha řezu 40 × 20 je asi polovina siluety. ──
   {
-    const isoShot = await p.evaluate(() => window.mncad.screenshot({ view: 'iso', background: 'white' }));
+    const isoShot = await p.evaluate(() => window.mcad.screenshot({ view: 'iso', background: 'white' }));
     const iso = readPng(Buffer.from(isoShot.base64, 'base64'));
     fs.writeFileSync(OUT + `v2-iso${NOGL ? '-nogl' : ''}.png`, Buffer.from(isoShot.base64, 'base64'));
     let sil = 0, capN = 0;
@@ -585,23 +585,23 @@ async function v2(b) {
     const pa = capPatch(live, la.x, la.y, F[0], Hh[0], bg);
     ok(pa.cap >= 0.9 && pa.back === 0, `V2 okno: v rovině řezu je čelo, ne pozadí ani vnitřek tělesa (${Math.round(pa.cap * 100)} % čelo)`);
     const X = box.x + la.x, Y = box.y + la.y;
-    await p.evaluate(() => window.mncad.clearSelection());
+    await p.evaluate(() => window.mcad.clearSelection());
     await p.mouse.move(X, Y);
     await p.waitForTimeout(400);
     const cursor = await cv.evaluate((el) => el.style.cursor);
     ok(cursor !== 'pointer', `V2 okno: najetí myší na čelo nic nezvýrazní (kurzor „${cursor}“)`);
     await p.mouse.click(X, Y);
     await p.waitForTimeout(500);
-    const sel = await p.evaluate(() => window.mncad.selection());
+    const sel = await p.evaluate(() => window.mcad.selection());
     ok(sel.length === 0, `V2 okno: klik na čelo nic nevybere (${JSON.stringify(sel)})`);
     // kontrola: bez řezu tentýž klik trefí přední plochu komponenty A
     await run('řez vyp');
     await p.waitForTimeout(700);
     await p.mouse.click(X, Y);
     await p.waitForTimeout(500);
-    const sel2 = await p.evaluate(() => window.mncad.selection());
+    const sel2 = await p.evaluate(() => window.mcad.selection());
     ok(sel2.length > 0, `V2 okno (kontrola): bez řezu tentýž klik vybere ${JSON.stringify(sel2.map((x) => x.id || x.kind))}`);
-    await p.evaluate(() => window.mncad.clearSelection());
+    await p.evaluate(() => window.mcad.clearSelection());
     await run('řez Y');
     await p.waitForTimeout(700);
   }

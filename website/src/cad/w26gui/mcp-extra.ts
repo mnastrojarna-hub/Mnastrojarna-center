@@ -1,7 +1,7 @@
 /**
  * MCP server – celá zakázka jako nástroje (vlna 26, PL26-05 a M26-01). Dřív jen start / run / stav / export / nahlasit;
  * výkres, kontrolu, předání, odkaz s QR, kontrolu odpovědi a živou relaci musel agent skládat z textu návodu.
- * Každý nástroj je tenký: textový příkaz MNCADu nebo tatáž funkce jako v CLI – pravidla vynucuje jádro, ne popis nástroje.
+ * Každý nástroj je tenký: textový příkaz MCADu nebo tatáž funkce jako v CLI – pravidla vynucuje jádro, ne popis nástroje.
  */
 import path from "node:path";
 import { tr } from "../i18n";
@@ -38,7 +38,7 @@ export function mcpExtraDefs(): Json[] {
     {
       name: "predat",
       title: "předat / deliver",
-      description: "Předá zakázku: ověří původ, těleso a zadání, zapíše výstupy (STEP, .mncad, PDF) a vrátí předávací zprávu – tu pošli člověku beze změny. share = rovnou krátký odkaz a QR.",
+      description: "Předá zakázku: ověří původ, těleso a zadání, zapíše výstupy (STEP, .mcad, PDF) a vrátí předávací zprávu – tu pošli člověku beze změny. share = rovnou krátký odkaz a QR.",
       inputSchema: { type: "object", properties: { share: { type: "string", enum: ["model", "drawing"], description: "k předání přidat sdílený odkaz s QR (nepovinné)" } }, additionalProperties: false },
     },
     {
@@ -50,7 +50,7 @@ export function mcpExtraDefs(): Json[] {
     {
       name: "odpoved",
       title: "kontrola odpovědi / answer check",
-      description: "Zkontroluje text, který chceš poslat člověku, proti předávací zprávě MNCADu (pravidlo R24). Volej před odesláním odpovědi po předání.",
+      description: "Zkontroluje text, který chceš poslat člověku, proti předávací zprávě MCADu (pravidlo R24). Volej před odesláním odpovědi po předání.",
       inputSchema: { type: "object", properties: { text: str("celá odpověď člověku") }, required: ["text"], additionalProperties: false },
     },
     {
@@ -140,7 +140,7 @@ export function runStructured(report: RunReport, agent: AgentState | null | unde
 }
 
 type EngIo = { cwd: string; env: Record<string, string | undefined>; entry: string; stdout(s: string): void; stderr(s: string): void };
-/** nástroj live nad týmiž funkcemi jako `mncad live …` */
+/** nástroj live nad týmiž funkcemi jako `mcad live …` */
 export async function mcpLive(a: McpLiveArgs, io: EngIo, out: string): Promise<ToolResult> {
   const m = await import("./live-cmd");
   const base = { name: a.name || "Agent", edit: !!a.edit, hours: 24, fresh: false };
@@ -151,7 +151,7 @@ export async function mcpLive(a: McpLiveArgs, io: EngIo, out: string): Promise<T
     return { text: (e as Error).message, isError: true };
   }
 }
-/** nástroj odpoved = `mncad odpoved` (R24) */
+/** nástroj odpoved = `mcad odpoved` (R24) */
 export async function mcpAnswer(text: string, io: EngIo, out: string, version: string): Promise<ToolResult> {
   const { runGate } = await import("../w25r24m/answer-gate");
   const r = await runGate({ answer: "-", out: path.relative(io.cwd, out) || ".", json: false }, { ...io, stdout: () => undefined, stderr: () => undefined, version, readStdin: async () => text });

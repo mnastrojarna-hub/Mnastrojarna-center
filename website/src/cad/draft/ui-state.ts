@@ -4,7 +4,7 @@
  * (otevřít panel, rozbalit historii příkazového řádku F2).
  *
  * Jedno místo pro tlačítka, klávesy F i textové příkazy (`2d režimy …`, `2d panel …`, `2d historie`) – ve všech
- * cestách agenta (konzole, CLI, HTTP, window.mncad.draft). Pracovní plocha (draft-workspace.tsx) se připojí
+ * cestách agenta (konzole, CLI, HTTP, window.mcad.draft). Pracovní plocha (draft-workspace.tsx) se připojí
  * (`attachDraftView`) a stav čte odsud; bez připojeného okna (CLI) příkazy jen vypíšou stav a ohlásí ℹ, nic tiše nemění.
  */
 import type { SnapKind } from "./kinds";

@@ -9,7 +9,7 @@
  *
  * Teď `předat` s verdiktem K POTVRZENÍ uloží své body A21 do dokumentu (`dimSources.held`); stav výstupu je přidá ke kótám
  * k potvrzení (drawing-openpoints.ts → dim-source.ts): výkres K POTVRZENÍ s razítkem PRACOVNÍ (drawing-confirm.ts), STEP
- * s upozorněním „MNCAD R23“ v hlavičce. Body platí do dalšího `předat` (ten je na začátku smaže a spočítá znovu). Čisté funkce.
+ * s upozorněním „MCAD R23“ v hlavičce. Body platí do dalšího `předat` (ten je na začátku smaže a spočítá znovu). Čisté funkce.
  */
 import type { CadDoc } from "../types";
 

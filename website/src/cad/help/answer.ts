@@ -1,5 +1,5 @@
 /**
- * Odpověď na `nápověda hledat …` a `nápověda tahák` (engine – prohlížeč i CLI – a `mncad help search|cheat`):
+ * Odpověď na `nápověda hledat …` a `nápověda tahák` (engine – prohlížeč i CLI – a `mcad help search|cheat`):
  *
  *   hledání: 5–8 nejlepších oddílů (návod pro AI, tabulka příkazů, příručka, tahák), každý na jednom řádku = název oddílu
  *   + odpovídající příkazy + 1–2 věty; celkem ≤ 1,5 kB (UTF-8), v jazyce běhu. Strojová část výpisu `=`:
@@ -178,7 +178,7 @@ export const CHEAT_SHORT_BUDGET = 1200;
 const CHEAT_FILE: Record<CadLang, string> = { cs: "tahak.md", en: "tahak.en.md", de: "tahak.de.md" };
 
 /**
- * tahák v jazyce běhu: konzole prohlížeče a `mncad help cheat` celý (`lines`), stručný protokol CLI jen začátek po celých
+ * tahák v jazyce běhu: konzole prohlížeče a `mcad help cheat` celý (`lines`), stručný protokol CLI jen začátek po celých
  * řádcích (≤ CHEAT_SHORT_BUDGET – úvod, protokol, záložky) a řádek, kde je celý (`short`; celý text je v `detail`)
  */
 export function cheatAnswer(lang: CadLang): HelpAnswer {
@@ -191,8 +191,8 @@ export function cheatAnswer(lang: CadLang): HelpAnswer {
     short.push(l);
     n += utf8Len(l) + 1;
   }
-  // `mncad help cheat` bez --lang vypíše český tahák – odkaz proto nese jazyk běhu
-  if (short.length < lines.length) short.push(tr("… celý tahák ({0} B): mncad help cheat{2} · https://www.mnastrojarna.cz/cad/{1} · plný protokol (--full, --json)", utf8Len(text), CHEAT_FILE[lang], lang === "cs" ? "" : ` --lang ${lang}`));
+  // `mcad help cheat` bez --lang vypíše český tahák – odkaz proto nese jazyk běhu
+  if (short.length < lines.length) short.push(tr("… celý tahák ({0} B): mcad help cheat{2} · https://www.mnastrojarna.cz/cad/{1} · plný protokol (--full, --json)", utf8Len(text), CHEAT_FILE[lang], lang === "cs" ? "" : ` --lang ${lang}`));
   return { kv: `cheat=${lang} bytes=${utf8Len(text)}`, lines, sections: [], short };
 }
 

@@ -125,12 +125,12 @@ describe("ztracená dosedací plocha pružiny po změně dílu (skutečné jádr
   }, 300_000);
 
   // kolo 5 (oponent): jen pružina, bez vazby – dřív řádky D / = status / Σ / kontrola sestava bez jakékoli značky (`D "Sestava A" asm
-  // comp=3 parts=3 V.sum=…`) a po uložení a novém otevření `MNCAD/1 OK … err=0` s čistým řádkem D: agent četl zelenou sestavu
+  // comp=3 parts=3 V.sum=…`) a po uložení a novém otevření `MCAD/1 OK … err=0` s čistým řádkem D: agent četl zelenou sestavu
   it("strojové řádky: ztracená dosedací plocha pružiny = springs.lost=1 v = status, D, Σ a kontrola sestava – i po novém otevření dokumentu", async () => {
     const lines = [...BASE.filter((l) => !l.startsWith("sestava vazba")), 'sestava upravit "Deska A"', 'smazat "Kvádr 2"', "sestava hotovo", "kontrola sestava", "stav"];
     const n = lines.length;
     const ws = new MemoryWorkspace();
-    const r = await runReport(ws, lines.join("\n"), host()); // závěr běhu jako CLI / window.mncad.run (řádky D, Σ)
+    const r = await runReport(ws, lines.join("\n"), host()); // závěr běhu jako CLI / window.mcad.run (řádky D, Σ)
     const full = formatFull(r);
     const short = shortProtocol(r, { budget: Infinity }).text;
     const dLine = short.split("\n").find((l) => l.startsWith('D "Sestava A" '))!;
@@ -141,7 +141,7 @@ describe("ztracená dosedací plocha pružiny po změně dílu (skutečné jádr
     expect(short).toMatch(/^Σ docs=\d+ comp=3 .*\bsprings\.lost=1 files=/m);
     expect(block(full, n - 1)).toMatch(/^= L\d+ check "Sestava A" asm comp=3 parts=3 .* springs\.lost=1 clash=/);
     expect(block(full, n - 1)).toContain("· pružiny se ztracenou dosedací plochou: 1");
-    // uložený dokument otevřený znovu (jako `mncad run stav.txt --open "Sestava A.mncad"`): značka je vlastnost dokumentu
+    // uložený dokument otevřený znovu (jako `mcad run stav.txt --open "Sestava A.mcad"`): značka je vlastnost dokumentu
     const asm = ws.listDocs().find((x) => x.doc.name === "Sestava A")!.doc;
     const ws2 = new MemoryWorkspace();
     await ws2.openInTab(JSON.parse(JSON.stringify(asm)) as CadDoc);

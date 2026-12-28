@@ -1,4 +1,4 @@
-// E2E vlna 25 kolo 5 (stopa job): v aplikaci (konzole Textové příkazy + window.mncad) – stálá id kót po `výkres smazat`
+// E2E vlna 25 kolo 5 (stopa job): v aplikaci (konzole Textové příkazy + window.mcad) – stálá id kót po `výkres smazat`
 // a změně měřítka, bez falešného „kótujte ručně“ u kapsy okótované dokótovat / ruční kótou v řezu, `předat blokováno "důvod"`
 // a předávací zpráva, která neotráví zakázku. Syntetická geometrie, neutrální názvy, bez sítě.
 // Spuštění (server na :3941): E2E_BASE=http://localhost:3941 node e2e/cad-w25-job.e2e.cjs <složka>
@@ -23,7 +23,7 @@ const idMap = (log) => {
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -67,10 +67,10 @@ const idMap = (log) => {
   ok(!!newId && Number(newId.slice(1)) > Math.max(...[...ids0.keys()].map((x) => Number(x.slice(1)))), 'nová kóta dostane další volné id ' + newId);
 
   // ── předat blokováno "důvod"; zpráva s názvy souborů zakázku neotráví ──
-  log = await run('předat blokováno "pevnostní výpočet MNCAD neumí"');
+  log = await run('předat blokováno "pevnostní výpočet MCAD neumí"');
   fs.writeFileSync(S + 'w25-job-4.txt', log);
   // integrace kola 5: s kontrolou A21 je protokol delší a řádek hodnot se do krátkého výstupu konzole nevejde – stav z hlavičky protokolu + J verified=0
-  ok((/state=blokovano/.test(log) || (/PROTOKOL PŘEDÁNÍ \(R24\) · \S+ – stav BLOKOVÁNO/.test(log) && /(^|\n)J job=\S+ verified=0/.test(log))) && /BLOKOVÁNO agentem: pevnostní výpočet MNCAD neumí/.test(log), 'předat blokováno: stav BLOKOVÁNO, důvod v otevřených bodech');
+  ok((/state=blokovano/.test(log) || (/PROTOKOL PŘEDÁNÍ \(R24\) · \S+ – stav BLOKOVÁNO/.test(log) && /(^|\n)J job=\S+ verified=0/.test(log))) && /BLOKOVÁNO agentem: pevnostní výpočet MCAD neumí/.test(log), 'předat blokováno: stav BLOKOVÁNO, důvod v otevřených bodech');
   ok(/J job=\S+ verified=0 /.test(log) && /origin=native/.test(log), 'J verified=0, původ NATIVNÍ');
   await run('předat "Soubory: Deska.step"');
   log = await run('předat');

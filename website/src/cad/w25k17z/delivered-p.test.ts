@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 4): řádek P běhu, který SÁM provedl `předat` s výsledkem HOTOVO, říká
- * „předáno / delivered / übergeben“ – v CLI (`mncad run … předat`) i v MCP (`run` se `předat`), cs/en/de. Dřív zůstalo
+ * „předáno / delivered / übergeben“ – v CLI (`mcad run … předat`) i v MCP (`run` se `předat`), cs/en/de. Dřív zůstalo
  * „předej příkazem předat“ až do následného `stav`. Kontroly: K POTVRZENÍ (otevřená „?“) dál radí `předat`
  * (zpráva ještě čeká na potvrzení – P „předáno“ jen u HOTOVO) a jednotka `deliveredInRun`.
  * Síť: hlášení na zavřený místní port, stránka odkazů 127.0.0.1:9, bez úložiště (předání jen místně). Syntetická deska.
@@ -40,13 +40,13 @@ async function freePort(): Promise<number> {
   return port;
 }
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-k17z-p-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-k17z-p-")));
   dead = `http://127.0.0.1:${await freePort()}`;
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-k17z" }));
+  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-k17z" }));
 }, 240_000);
 afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
@@ -55,14 +55,14 @@ afterAll(() => {
 const env = (lang: Lang): NodeJS.ProcessEnv => {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
-    MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
-    MNCAD_FONTS: path.join(PUB, "fonts"),
-    MNCAD_REPORT_URL: `${dead}/`,
-    MNCAD_ORIGIN: "http://127.0.0.1:9",
-    MNCAD_LANG: lang,
+    MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
+    MCAD_FONTS: path.join(PUB, "fonts"),
+    MCAD_REPORT_URL: `${dead}/`,
+    MCAD_ORIGIN: "http://127.0.0.1:9",
+    MCAD_LANG: lang,
     HOME: path.join(tmp, "home"),
   };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MNCAD_REPORT", "CI", "NODE_ENV", "MNCAD_E2E"]) delete e[k];
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MCAD_REPORT", "CI", "NODE_ENV", "MCAD_E2E"]) delete e[k];
   return e;
 };
 let n = 0;
@@ -71,21 +71,21 @@ const dir = (name: string) => {
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
-const mncad = (cwd: string, lang: Lang, args: string[]) => {
+const mcad = (cwd: string, lang: Lang, args: string[]) => {
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, env: env(lang), encoding: "utf8", timeout: 300_000 });
   return { status: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
 const cliRun = (lang: Lang, lines: string[]) => {
   const P = dir(`cli-${lang}`);
-  expect(mncad(P, lang, ["start", "model", "Deska", "--out", "o"]).status).toBe(0);
+  expect(mcad(P, lang, ["start", "model", "Deska", "--out", "o"]).status).toBe(0);
   fs.writeFileSync(path.join(P, "s.txt"), lines.join("\n") + "\n");
-  const r = mncad(P, lang, ["run", "s.txt", "--open", "o/Deska.mncad", "--out", "o"]);
+  const r = mcad(P, lang, ["run", "s.txt", "--open", "o/Deska.mcad", "--out", "o"]);
   return { ...r, msg: fs.existsSync(path.join(P, "o", "predani.txt")) ? fs.readFileSync(path.join(P, "o", "predani.txt"), "utf8") : "", P };
 };
 
 type Res = { text: string; isError: boolean };
 async function mcp(cwd: string, lang: Lang, calls: { name: string; arguments: Record<string, unknown> }[]): Promise<Res[]> {
-  const ch = spawn(process.execPath, [cli, "mcp", "--out", "mncad-out"], { cwd, env: env(lang), stdio: ["pipe", "pipe", "pipe"] });
+  const ch = spawn(process.execPath, [cli, "mcp", "--out", "mcad-out"], { cwd, env: env(lang), stdio: ["pipe", "pipe", "pipe"] });
   let buf = "";
   const waiting = new Map<number, (m: { result?: { content: { text: string }[]; isError?: boolean } }) => void>();
   ch.stdout.setEncoding("utf8");
@@ -119,7 +119,7 @@ async function mcp(cwd: string, lang: Lang, calls: { name: string; arguments: Re
 
 describe("bod 4: P v běhu, který sám předal HOTOVO – CLI", () => {
   for (const lang of LANGS)
-    it(`${lang}: mncad run … předat → HOTOVO a poslední P „předáno“`, () => {
+    it(`${lang}: mcad run … předat → HOTOVO a poslední P „předáno“`, () => {
       const r = cliRun(lang, HOTOVO);
       expect(r.status, r.out.slice(-3000)).toBe(0);
       expect(r.msg).toMatch(/^\S+: (HOTOVO|DONE|FERTIG|ERLEDIGT|COMPLETE)$/m);
@@ -127,7 +127,7 @@ describe("bod 4: P v běhu, který sám předal HOTOVO – CLI", () => {
       expect(pLine(r.out)).not.toMatch(NOT_YET);
       // týž text jako následný `zakázka stav`
       fs.writeFileSync(path.join(r.P, "s2.txt"), "zakázka stav\n");
-      const s = mncad(r.P, lang, ["run", "s2.txt", "--resume", "o/session.mncad-ws", "--out", "o"]);
+      const s = mcad(r.P, lang, ["run", "s2.txt", "--resume", "o/session.mcad-ws", "--out", "o"]);
       expect(pLine(s.out)).toBe(pLine(r.out));
     });
 

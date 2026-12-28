@@ -9,7 +9,7 @@
  * | „Kolize: žádné ve všech krocích“ | souhrn studie | kolize se nepočítaly (vypnuté, nebo je jádro nespočítalo), výsledek neplatí |
  * | „Pohyb: výsledek platí … vazby splněny“, `motion=ok` | `stav` | jiný dokument, změněný díl / poloha / studie, nespočítáno, nesplněné vazby, kolize nekontrolované (`mates-ok`), ⚠ k motorům (`warn`) |
  * | „bez průniku těles v kontrolovaných krocích“ | `stav` | kolize nekontrolovány → „kolize nekontrolovány“ |
- * | platný výsledek z `motionCached` (panel „Výsledek platí“, export, `window.mncad.motion`) | panel / API | jiný dokument, jiný otisk |
+ * | platný výsledek z `motionCached` (panel „Výsledek platí“, export, `window.mcad.motion`) | panel / API | jiný dokument, jiný otisk |
  * | ✓ motor … bez varování | `pohyb motor` | začátek ≠ aktuální hodnota, motor nedojede, záporná mezera bez kontroly kolizí |
  *
  * GUI část (panel `data-motion-state`, přepnutí záložky, dávka motorů + přehrát) je v e2e `cad-w22-m.e2e.cjs`.
@@ -113,7 +113,7 @@ describe("zelené texty pohybové studie – kdy se nesmí vypsat", () => {
     expect(motionCached(a.doc, envB)).toBeNull();
     const changed = resizePart(a.doc, "Rám", [100, 100, 15]);
     expect(motionCached(changed, envA)).toBeNull();
-    const res = await motionRun(changed, envA); // window.mncad.motion() jde touto cestou
+    const res = await motionRun(changed, envA); // window.mcad.motion() jde touto cestou
     expect(res.steps[4].place["deska-a"].position[2]).toBeCloseTo(42.15, 6);
   });
   it("✓ motor bez varování jen u zadání bez skoku, s dojezdem a s nezápornou mezerou", async () => {

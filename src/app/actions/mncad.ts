@@ -6,7 +6,7 @@ import { mncadRpc } from "@/lib/mncad/server";
 import type { Result } from "@/lib/mncad/types";
 import type { Move } from "@/lib/mncad/bank";
 
-/** Správa licencí MNCADu — jen skutečný super admin. Každý zásah zapíše databáze MNCADu: kdo (e-mail), kdy a co. */
+/** Správa licencí MCADu — jen skutečný super admin. Každý zásah zapíše databáze MCADu: kdo (e-mail), kdy a co. */
 async function change<T = null>(fn: string, args: Record<string, unknown>): Promise<Result<T>> {
   const access = await checkFeature("mncad");
   if ("error" in access) return { ok: false, error: access.error };

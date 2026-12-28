@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 13 (stopa msg4, cizí agent kola 12 nález 7): maskování hlášení nahradilo neutrální slovo „CHYBÍ“ hvězdičkou
  * („ODHAD 0, * 1, BEZ ZDROJE 1“) – hlášení bylo hůř čitelné, přitom slovo nic neprozradí. Slova stavů a souhrnu protokolu
- * MNCADu (cs / en / de) jsou pevná slova aplikace, ne data zákazníka: projdou maskováním jako slova příkazů.
+ * MCADu (cs / en / de) jsou pevná slova aplikace, ne data zákazníka: projdou maskováním jako slova příkazů.
  * Napojení: auto-report.ts `commandVocabulary` (jeden řádek).
  */
 export const PROTOCOL_WORDS: readonly string[] = [

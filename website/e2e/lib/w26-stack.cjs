@@ -48,9 +48,9 @@ async function startStack({ next = process.env.E2E_NEXT || 'http://127.0.0.1:396
     dir,
     rt,
     /** prostředí pro CLI / MCP agenta */
-    env: { ...process.env, NEXT_PUBLIC_CAD_LIVE_URL: rt.url, NEXT_PUBLIC_CAD_LIVE_KEY: 'e2e', MNCAD_ORIGIN: BASE, MNCAD_SHARE_STORE: `${BASE}/cad/share/`, MNCAD_REPORT_URL: 'http://127.0.0.1:9/' },
+    env: { ...process.env, NEXT_PUBLIC_CAD_LIVE_URL: rt.url, NEXT_PUBLIC_CAD_LIVE_KEY: 'e2e', MCAD_ORIGIN: BASE, MCAD_SHARE_STORE: `${BASE}/cad/share/`, MCAD_REPORT_URL: 'http://127.0.0.1:9/' },
     /** nejnovější svazek CLI (node scripts/cad-cli-build.mjs) */
-    cli: path.join(WEB, 'public/cad/cli', JSON.parse(fs.readFileSync(path.join(WEB, 'public/cad/cli/latest.json'), 'utf8')).version, 'mncad.mjs'),
+    cli: path.join(WEB, 'public/cad/cli', JSON.parse(fs.readFileSync(path.join(WEB, 'public/cad/cli/latest.json'), 'utf8')).version, 'mcad.mjs'),
     close() {
       php.kill();
       rt.close();

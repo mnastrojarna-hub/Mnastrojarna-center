@@ -1,5 +1,5 @@
 // Vlna 24 kolo 6 (sa) – RPL-G_06_11: ✗ run.memory 2048 MB v sadě ozubení (CLI, 5. soukolí). Příčina: in-process transport
-// jádra (vlákno běhu CLI, `mncad serve`, testy) doručoval odpovědi v mikroúloze, takže se běh mezi požadavky nikdy nedostal
+// jádra (vlákno běhu CLI, `mcad serve`, testy) doručoval odpovědi v mikroúloze, takže se běh mezi požadavky nikdy nedostal
 // k makroúloze – úklid FinalizationRegistry (replicad v něm maže objekty OCCT) neproběhl ani jednou a obaly i objekty OCCT
 // všech operací zůstaly v paměti (halda JS 1,5 GB + WASM 0,8 GB). Odpověď se teď doručí v makroúloze jako postMessage workeru.
 import path from "node:path";

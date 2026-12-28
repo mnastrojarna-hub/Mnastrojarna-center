@@ -12,8 +12,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 
 const part = (id, name, feat) => ({ app: 'mnastrojarna-cad', version: 2, name, material: 'ocel', kind: 'part', features: [{ id: id + 'f', name: 'Těleso 1', mode: 'new', position: [0, 0, 0], ...feat }] });
 const P = (position, rotation = [0, 0, 0]) => ({ position, rotation });
@@ -144,7 +144,7 @@ const DOC = {
   ok(/Komponenta · Kolo hnací/.test(await card()), `U150: karta se obnoví po přejmenování (${await card()})`);
 
   // ── U116: seznam exportů se sbalí ──
-  await p.evaluate(() => window.mncad.exportFile('stl')).catch(() => null);
+  await p.evaluate(() => window.mcad.exportFile('stl')).catch(() => null);
   ok(await p.locator('[data-export-list]').isVisible().catch(() => false), 'U116: po exportu seznam Exporty viditelný');
   await p.waitForTimeout(7000);
   ok((await p.locator('[data-export-list]').count()) === 0 && (await p.locator('[data-outputs-chip]').first().isVisible()), 'U116: dokončené exporty sbalené (nezakrývají panel)');

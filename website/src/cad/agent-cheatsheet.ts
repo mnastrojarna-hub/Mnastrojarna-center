@@ -1,7 +1,7 @@
 /**
  * Tahák pro AI agenty (≤ 5 kB na jazyk): nejčastější příkazy jako hotové řádky, které jdou rovnou do skriptu. Bez importů –
  * čte ho i Node skript scripts/cad-docs-text.mjs (public/cad/tahak.md, tahak.en.md, tahak.de.md a začátek
- * public/cad/schema-pro-ai.md). V konzoli `nápověda tahák` (EN `help cheatsheet`, DE `hilfe spickzettel`), v CLI `mncad help cheat`.
+ * public/cad/schema-pro-ai.md). V konzoli `nápověda tahák` (EN `help cheatsheet`, DE `hilfe spickzettel`), v CLI `mcad help cheat`.
  *
  * Tahák je jeden souvislý příklad: příkazy v `…` jdou za sebou jako jeden skript (deska s dírami → čep → sestava
  * s pružinou a pohybem → výkres → výstupy → kontrola) a každý oddíl říká, ve které záložce pracuje. Mimo pořadí jsou jen
@@ -15,7 +15,7 @@ export type CheatLang = "cs" | "en" | "de";
 const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: /cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
-CLI: \`mncad start model "Deska" --out o\` → \`mncad run a.txt --open o/Deska.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mncad.run(text)\`
+CLI: \`mcad start model "Deska" --out o\` → \`mcad run a.txt --open o/Deska.mcad --out o\` → \`mcad run b.txt --resume o/session.mcad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mcad.run(text)\`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
 „Jinde:“ = příklady zvlášť.
 
@@ -55,13 +55,13 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 Jinde (--files): \`otevřít "z.dwg"\` · \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`kóta a2 doplní zákazník poloha\` · \`zadání doplnit "…"\` · \`předat\` (= predani.txt) · \`předat blokováno "…"\` · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
-\`přísně\` (⚠ = STOP) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MNCAD)
+\`přísně\` (⚠ = STOP) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MCAD)
 `;
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
 
 Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: /cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
-CLI: \`mncad start model "Plate" --out o\` → \`mncad run a.txt --open o/Plate.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mncad.run(text)\`
+CLI: \`mcad start model "Plate" --out o\` → \`mcad run a.txt --open o/Plate.mcad --out o\` → \`mcad run b.txt --resume o/session.mcad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mcad.run(text)\`
 Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, \`#\` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
@@ -101,13 +101,13 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (--files): \`open "z.dwg"\` · \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`
 
 ## Strict mode and help
-\`strict\` (⚠ = STOP) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ itself)
+\`strict\` (⚠ = STOP) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MCAD reports ✗ ⚠ itself)
 `;
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 
 Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: /cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
-CLI: \`mncad start model "Platte" --out o\` → \`mncad run a.txt --open o/Platte.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mncad.run(text)\`
+CLI: \`mcad start model "Platte" --out o\` → \`mcad run a.txt --open o/Platte.mcad --out o\` → \`mcad run b.txt --resume o/session.mcad-ws --out o\` \`--timeout\` \`--max-mem 2048\` · MCP www.mnastrojarna.cz/mcp · \`await window.mcad.run(text)\`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
 Ein Skript. „Sonst:“ = Einzelbeispiele.
 
@@ -147,13 +147,13 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (--files): \`öffnen "z.dwg"\` · \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD)
+\`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MCAD)
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };
 
 /** úseky v `…`, které nejsou řádky skriptu (příkazová řádka, API, volby CLI, symboly protokolu) */
-export const CHEATSHEET_NON_COMMAND = /^(mncad |node |npx |await |window\.|--|#$|https?:)/;
+export const CHEATSHEET_NON_COMMAND = /^(mcad |node |npx |await |window\.|--|#$|https?:)/;
 /** slovo, za kterým jsou na řádku samostatné ukázky mimo souvislý příklad */
 export const CHEATSHEET_ELSEWHERE = /\b(?:Jinde|Elsewhere|Sonst)\b[^:`]*:/;
 

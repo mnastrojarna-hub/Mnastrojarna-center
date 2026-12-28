@@ -1,9 +1,9 @@
-// E2E (vlna 19, balík text): kola a ozubení TEXTEM na produkčním sestavení (window.mncad.run = konzole Textové příkazy):
+// E2E (vlna 19, balík text): kola a ozubení TEXTEM na produkčním sestavení (window.mcad.run = konzole Textové příkazy):
 //  – všechny řádky ze zadání: kolo čelní … díra 20 pero náboj 40 15 [polotovar], kolo šikmé … beta 15 pravé, kolo hřeben,
 //    kolo řetězové 08B z 19 řady 2, kolo cykloidní, kolo hypoidní, soukolí čelní m 2 z1 20 z2 60 a 81 (3 záložky, vazba ok),
 //  – anglicky (gear spur …) a německy (rad stirnrad …) stejná data, kolo tabulka (15,433 a 52,951), kolo nápověda čelní,
 //  – výkres tabulka ozubení ano → SVG / DXF / PDF obsahují tabulku (PDF text přes pdf.js), přepínač „Tabulka ozubení“ ve výkrese,
-//  – dokument → skript (window.mncad.script) zapíše `kolo …` a skript postaví stejná data a stejný objem.
+//  – dokument → skript (window.mcad.script) zapíše `kolo …` a skript postaví stejná data a stejný objem.
 // Spuštění (produkční build): E2E_BASE=http://localhost:3463 node e2e/cad-w19-text.e2e.cjs <složka pro snímky>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -21,7 +21,7 @@ async function open(b, p0 = '/cad') {
   await p.goto(BASE + p0, { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci|Continue working/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám jádro|Loading kernel/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám jádro|Loading kernel/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return { p, ctx, errs };
@@ -43,10 +43,10 @@ async function pdfText(base64) {
     const pageErrs = [];
     // nová stránka mezi oddíly – desítky záložek s koly by na sdíleném stroji vyčerpaly paměť prohlížeče
     const fresh = async () => { pageErrs.push(...errs); await p.context().close(); ({ p, errs } = await open(b)); };
-    const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-    const status = () => p.evaluate(() => window.mncad.status());
-    const doc = () => p.evaluate(() => window.mncad.getDocument());
+    const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+    const status = () => p.evaluate(() => window.mcad.status());
+    const doc = () => p.evaluate(() => window.mcad.getDocument());
     const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
     const one = async (label, text, re) => {
       const t0 = Date.now();
@@ -81,7 +81,7 @@ async function pdfText(base64) {
     await idle();
     let st = await status();
     ok(/Vazby: 1 \(1 ok\)/.test(st) && /2 komponent/.test(st) && /x₁ 0,3668/.test(out) && /ε_α 1,5199/.test(out), `soukolí čelní m 2 z1 20 z2 60 a 81: sestava 2 komponenty, vazba ozubení ok, x₁ 0,3668, ε_α 1,5199 (${Date.now() - t0} ms)`);
-    const tabs = await p.evaluate(() => window.mncad.tabs());
+    const tabs = await p.evaluate(() => window.mcad.tabs());
     ok(['Pastorek m2 z20', 'Kolo m2 z60', 'Soukolí m2 z20/z60'].every((n) => JSON.stringify(tabs).includes(n)), 'záložky „Pastorek m2 z20“, „Kolo m2 z60“, „Soukolí m2 z20/z60“');
     const asm = await doc();
     ok(asm.kind === 'assembly' && asm.components.length === 2 && asm.mates[0].type === 'gear', 'sestava: 2 komponenty a vazba typu gear');
@@ -119,7 +119,7 @@ async function pdfText(base64) {
     out = String(await run('výkres A3 tabulka ozubení ano\nkótovat\nvýkres doplnit kóty'));
     ok(!/^\s*✗/m.test(out) && /doplněno kót: \d+/.test(out), 'výkres kola: kótovat + doplnit kóty bez ✗ (R8)' + (/^\s*✗/m.test(out) ? ' – ' + out.split('\n').filter((l) => /✗/.test(l)).join(' | ').slice(0, 300) : ''));
     await idle();
-    const ex = (fmt) => p.evaluate((fmt) => window.mncad.exportDrawing(fmt).then((r) => ({ ...r, text: fmt === 'svg' || fmt === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), fmt);
+    const ex = (fmt) => p.evaluate((fmt) => window.mcad.exportDrawing(fmt).then((r) => ({ ...r, text: fmt === 'svg' || fmt === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), fmt);
     const svg = await ex('svg');
     ok(svg.text.includes('Tabulka ozubení – Ozubené kolo m2 z24') && svg.text.includes('15,433 mm') && svg.text.includes('52,951 mm'), `výkres tabulka ozubení ano → SVG obsahuje tabulku (${Date.now() - t0} ms)`);
     const dxf = await ex('dxf');
@@ -127,7 +127,7 @@ async function pdfText(base64) {
     const pdf = await ex('pdf');
     const ptxt = await pdfText(pdf.base64);
     ok(/Tabulka ozubení – Ozubené kolo m2 z24/.test(ptxt) && /15,433 mm/.test(ptxt), 'PDF obsahuje tabulku ozubení s řádkem W (text přes pdf.js)');
-    const dst = await p.evaluate(() => window.mncad.drawingStatus());
+    const dst = await p.evaluate(() => window.mcad.drawingStatus());
     ok(/Tabulka ozubení: Ozubené kolo m2 z24 – mₙ 2 mm, z 24/.test(dst), 'výkres stav: řádek „Tabulka ozubení: …“');
     // výkres v aplikaci: přepínač „Tabulka ozubení“ (jen díl s kolem)
     const chk = p.getByText('Tabulka ozubení (modul, z, průměry, W, M)').first();
@@ -152,17 +152,17 @@ async function pdfText(base64) {
   {
     // ── 7. dokument → skript → stejný model (nová stránka – předchozí záložky zabírají paměť sdíleného stroje) ──
     const { p, errs } = await open(b);
-    const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-    const status = () => p.evaluate(() => window.mncad.status());
-    const doc = () => p.evaluate(() => window.mncad.getDocument());
+    const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+    const status = () => p.evaluate(() => window.mcad.status());
+    const doc = () => p.evaluate(() => window.mcad.getDocument());
     const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
     let out;
     await run('nový díl "Skript kol"\nkolo šikmé m 1,5 z 30 b 12 beta 15 levé díra 10\nkolo řetězové 08B z 17 v 70 0 0'); await idle();
     const orig = await doc();
     const v0 = await vol();
-    const script = await p.evaluate(() => window.mncad.script());
-    ok(/^kolo šikmé m 1.5 z 30 b 12 beta 15 levé díra 10$/m.test(script) && /^kolo řetězové 08B z 17 v 70 0 0$/m.test(script) && !/prvek gear\./.test(script), 'window.mncad.script(): kola zapsaná vlastním příkazem „kolo …“');
+    const script = await p.evaluate(() => window.mcad.script());
+    ok(/^kolo šikmé m 1.5 z 30 b 12 beta 15 levé díra 10$/m.test(script) && /^kolo řetězové 08B z 17 v 70 0 0$/m.test(script) && !/prvek gear\./.test(script), 'window.mcad.script(): kola zapsaná vlastním příkazem „kolo …“');
     out = String(await run(script));
     await idle();
     const back = await doc();

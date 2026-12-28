@@ -22,7 +22,7 @@
  *     `mates=0/1(lost=1)` ve `stav` i v řádku D, komponenta stojí (GUI „Zpět do sestavy“ = táž funkce – e2e cad-w22-a2.e2e.cjs)
  *
  * Etapa A3 (bod 12 – identita a zrušení běhů, 22h – export jako úloha):
- * 10. ✓ řádků skriptu / `MNCAD/1 OK` / stav běhu „dokončeno“ – nikdy u zrušeného běhu: zrušený běh = ✗ run.cancelled,
+ * 10. ✓ řádků skriptu / `MCAD/1 OK` / stav běhu „dokončeno“ – nikdy u zrušeného běhu: zrušený běh = ✗ run.cancelled,
  *     žádné ✓ za neprovedené řádky, `run.state` „cancelled“, dokument beze změny
  * 11. `✓ kontrola STEP …` / F `check=ok` – jen když kontrola zpětným načtením opravdu proběhla nad TÍMTO souborem (export
  *     `bez kontroly` = žádné ✓ kontroly ani `check=`); i export z menu ukazuje ✓ jen s výsledkem kontroly (export-run.test.ts)
@@ -320,7 +320,7 @@ sestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20`,
     expect(saved).toMatch(/"lost":/);
     // otevřený dokument + stav
     const out = await short(new MemoryWorkspace(), `${saved}\nstav`);
-    expect(out).not.toMatch(/^MNCAD\/1 OK .* warn=0 /);
+    expect(out).not.toMatch(/^MCAD\/1 OK .* warn=0 /);
     expect(out).toMatch(/^⚠ L2 mate\.lost "Sestava A": vazba 1 Kontakt „Přidržovač“ F5 → „Deska A“ F3 – ztracená reference/m);
     expect(out.match(/mate\.lost/g)?.length).toBe(1); // jednou za běh (konec běhu ji neopakuje)
     expect(statusLines(out)[0]).toMatch(/ mates=0\/1\(lost=1\) /);
@@ -330,7 +330,7 @@ sestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20`,
     // přísný režim: STOP
     const rep = await runReport(new MemoryWorkspace(), `${saved}\nstav`, hostOf(), { strict: true });
     const strict = formatShort(rep, { budget: Infinity });
-    expect(strict).toMatch(/^MNCAD\/1 (STOP|FAIL) /);
+    expect(strict).toMatch(/^MCAD\/1 (STOP|FAIL) /);
     // další běh nad týmž prostorem bez změny: znovu jen se `stav`, ne na konci každého běhu
     const ws = new MemoryWorkspace();
     await runReport(ws, saved, hostOf());
@@ -360,7 +360,7 @@ sestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20`,
     expect(after).toContain("phase:export:step:convert");
   }, 240_000);
 
-  it("10. zrušený běh (signál po 1. řádku): žádné ✓ za další řádky, MNCAD/1 FAIL, run.state cancelled, dokument beze změny", async () => {
+  it("10. zrušený běh (signál po 1. řádku): žádné ✓ za další řádky, MCAD/1 FAIL, run.state cancelled, dokument beze změny", async () => {
     const ws = new MemoryWorkspace();
     await runReport(ws, 'nový díl "Zrušený"\nkvádr 30 30 5', hostOf());
     const before = JSON.stringify(ws.present());
@@ -369,7 +369,7 @@ sestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20`,
     const rep = await runReport(ws, 'kvádr 20 10 10\nválec 5 10\nkvádr 1 1 1\nstav', hostOf(), { signal: ac.signal, hooks: { opEnd: () => ac.abort() } });
     rep.run = { id: "r1", inputRev: "-@r·000000", state: rep.entries.some((e) => e.code === "run.cancelled") ? "cancelled" : "done" };
     const out = formatShort(rep, { budget: Infinity, notes: true });
-    expect(out).toMatch(/^MNCAD\/1 FAIL /);
+    expect(out).toMatch(/^MCAD\/1 FAIL /);
     expect(out).toMatch(/^✗ L- run\.cancelled/m);
     expect(out).not.toMatch(/^✓ L[234] /m);
     expect(rep.run.state).toBe("cancelled");

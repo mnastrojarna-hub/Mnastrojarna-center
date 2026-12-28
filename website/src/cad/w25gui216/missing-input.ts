@@ -2,12 +2,12 @@
  * Vlna 25 kolo 16 (stopa gui2, GUI16-08): chybějící vstup uživatele ve formuláři prvku.
  *
  * Zaoblení šlo potvrdit OK bez vybraných hran: v historii vznikl vadný prvek (❗ „Vyberte hrany v modelu.“) a GUI ho
- * automaticky nahlásilo jako `kind=bug, code=feature.failed` – chybějící výběr uživatele se tak tvářil jako chyba MNCADu.
+ * automaticky nahlásilo jako `kind=bug, code=feature.failed` – chybějící výběr uživatele se tak tvářil jako chyba MCADu.
  *
  * Tato čistá funkce (bez jádra, použitelná v UI i v hlášení) řekne, že prvku chybí POVINNÝ výběr uživatele – pole výběru
  * je doslova prázdné (ne „výběr se po změně modelu ztratil“: neprázdný seznam s nenalezenou hranou je dál ✗ a hlásí se).
  *  - formulář: OK se zablokuje s hláškou (formulář zůstane otevřený, žádný vadný prvek v historii),
- *  - automatické hlášení z GUI (gui-auto-report.ts): takový prvek se nehlásí – není to chyba MNCADu.
+ *  - automatické hlášení z GUI (gui-auto-report.ts): takový prvek se nehlásí – není to chyba MCADu.
  * Stejný vzor (povinný výběr ploch / hran / vrcholů / prvků) mají: zaoblení, sražení, skořepina, úkos, vytáhnout/zatlačit,
  * odstranit / odsadit plochu, zesílení, pole (zdrojový prvek), zrcadlení „Vybrané prvky“ a kombinace těles (nástroj).
  * Texty jsou tytéž, které hlásí stavba (build.ts, feat/fillet.ts) – uživatel vidí jednu hlášku.

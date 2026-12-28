@@ -32,8 +32,10 @@ import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
-import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
+import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
+import { angleRoom } from "./w28motor/angle-room";
 import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
+import { overlapsAll } from "./w26vykres/frame-gap";
 import { crowdDetails } from "./w27vykres/detail-crowd";
 import { shaftCut } from "./w27vykres/shaft-cut";
 import { laidText, layoutRows, repackScaled } from "./w27vykres/rows-pack";
@@ -42,8 +44,8 @@ import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, set
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, isMissing, itemText, missingItems, type DimReq } from "./dim-complete";
-import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
-import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
+import { freeformTexts, agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
+import { asmOverallCheck, asmSheetCheck, detailIssues, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
 import { filledTwice } from "./w27vykres/fill-twice";
@@ -839,7 +841,7 @@ export function loadedText(doc: CadDoc, loaded: readonly AuditFinding[]): string
 }
 
 /**
- * Export výkresu textovou cestou (výkres export, window.mncad.exportDrawing, CLI --formats): list, na kterém agent porušil
+ * Export výkresu textovou cestou (výkres export, window.mcad.exportDrawing, CLI --formats): list, na kterém agent porušil
  * pravidla textu, se neexportuje – výkres s 10 větami nad razítkem ani „list poznámek“ nevznikne ani jako soubor (R4, R5).
  */
 export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
@@ -1036,14 +1038,20 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     return res;
   };
+  /** náhled, který dřív umístil `výkres auto`, uhne novému pohledu, řezu nebo rozvržení */
+  const isoAway = async (): Promise<boolean> => {
+    const o0 = sheetOptions(sheet());
+    if (!o0.isoAt) return false;
+    const r0 = await computeSheet();
+    if (!shapeClashes(r0).some((k) => k.includes("iso")) && !dimsOverIso(withAnnotations(r0, sheet().annotations))) return false;
+    put({ ...sheet(), options: { ...o0, isoAt: undefined } as unknown as Record<string, unknown> });
+    log.push(tr("ℹ názorný pohled přesunut na volné místo"));
+    return true;
+  };
   /** vlna 27: značky, které nový pohled, formát nebo měřítko zakryly, na volné místo (ručně posunuté zůstanou) */
   const spread = async (): Promise<boolean> => {
     // náhled, který dřív umístil `výkres auto`, uhne novému pohledu nebo řezu (místa zadaná v příkazu zůstanou)
-    const o0 = sheetOptions(sheet());
-    if (o0.isoAt && shapeClashes(await computeSheet()).some((k) => k.includes("iso"))) {
-      put({ ...sheet(), options: { ...o0, isoAt: undefined } as unknown as Record<string, unknown> });
-      log.push(tr("ℹ názorný pohled přesunut na volné místo"));
-    }
+    await isoAway();
     if (!sheet().annotations.some((a) => ["note", "roughness", "gdt", "datum"].includes(a.type))) return false;
     const res = await computeSheet();
     const r = tidyMarks(res, sheet().annotations);
@@ -1489,7 +1497,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         put({ ...prev, annotations: f.anns, ...(offKeys.length ? { options: { ...prev.options, smartOff: [...new Set([...((prev.options as { smartOff?: string[] }).smartOff ?? []), ...offKeys])] } as Record<string, unknown> } : {}) });
       }
       let laid: string | null = null;
-      if (cmd.full && added.length) {
+      // KT28-10: překryv, který na listu zůstal po `výkres auto`, se uklidí i bez doplněné kóty
+      let tidied = false;
+      if (cmd.full && (added.length || overlapsAll(withAnnotations(res, sheet().annotations)))) {
         const o1 = sheetOptions(sheet());
         const l = await layoutRows((x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), x), res, o1, sheet().annotations);
         const after = l && sheetDimCheck(doc, withAnnotations(l.res, l.anns), l.anns, l.opts);
@@ -1499,6 +1509,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           f.anns = sheet().annotations;
           for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
           laid = laidText(l);
+          tidied = true;
         }
         // víc místa kolem pohledů: popis, který se předtím nevešel, vygenerovaly Chytré kóty samy – doplněná náhrada je druhá
         const twice = filledTwice(res.views, sheet().annotations, new Set(f.added.map((x) => x.ann.id)));
@@ -1516,6 +1527,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const clear = clearHits(res, sheet().annotations);
         if (clear.some((a, i) => a !== sheet().annotations[i])) {
           put({ ...sheet(), annotations: clear });
+          tidied = true;
           res = await computeSheet();
           f.anns = sheet().annotations;
           for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
@@ -1553,6 +1565,41 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           if (f.moved) f.moved = f.moved.filter((m) => f.anns.some((a) => a.id === m.id && a.view !== "sheet"));
         }
       }
+      // KT28-10: detail, který si program založil a kóta z něj po dokótování zmizela, nic neříká – odebere se
+      if (cmd.full && sheetOptions(sheet()).details?.some((d) => d.auto)) {
+        const gone = new Set(detailIssues(res, sheet().annotations).flatMap((q) => ((q.data as { details?: string[] } | undefined)?.details ?? [])));
+        const o1 = sheetOptions(sheet());
+        const left = (o1.details ?? []).filter((d) => !d.auto || !gone.has(d.label));
+        if (left.length < (o1.details ?? []).length) {
+          put({ ...sheet(), options: { ...o1, details: left } as unknown as Record<string, unknown> });
+          tidied = true;
+          res = await computeSheet();
+        }
+      }
+      // KT28-10: plochy volného tvaru délkovou kótou určit nejde – určuje je 3D model, který jde s výkresem (ISO 16792)
+      let shapeNoted = false;
+      if (cmd.full && doc.kind !== "assembly" && idx === 0) {
+        const fr = sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet()));
+        if (fr && freeformTexts(fr).length) {
+          const m = (sheet().meta ?? {}) as { note?: string };
+          put({ ...sheet(), meta: { ...m, note: [m.note?.trim(), tr("Tvar dle 3D modelu")].filter(Boolean).join(" · ") } } as DrawingDoc);
+          log.push(tr("✓ poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model předaný s výkresem"));
+          shapeNoted = true;
+          res = await computeSheet();
+          if (f.after) f.after = sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet())) ?? f.after;
+        }
+      }
+      if (added.length || tidied) {
+        // KT28-10: zvětšený formát nebo nové řady posunou pohledy – náhled a hodnoty úhlů uhnou, ať list nezůstane s překryvy
+        await isoAway();
+        res = await computeSheet();
+        const room = angleRoom(res, sheet().annotations);
+        if (room.after < room.before) {
+          put({ ...sheet(), annotations: room.anns });
+          f.anns = sheet().annotations;
+          res = await computeSheet();
+        }
+      }
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
       if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
       if (f.aux?.length) log.push(tr("  do závorky (rozměr určují i jiné kóty, R18b): {0}", f.aux.map((a) => annLabel(res.views, a)).join(" · ")));
@@ -1567,7 +1614,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const fr = (await import("./w25pravda18/fill-repeat")).fillRepeat((sheet().options as { fillTried?: string }).fillTried, f.failed.map((x) => x.item.label), (f.after?.items ?? []).filter((q) => isMissing(q)).map((q) => q.label), added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade);
         if (fr.silent.length) issue("other", tr("! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)", fr.silent.join("; ")));
         if (fr.repeat) {
-          const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mncad report)", fr.key);
+          const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mcad report)", fr.key);
           log.push(`! ${t}`);
           issues.push({ level: "warn", code: "drawing.fill-repeat", kind: "other", text: t, sheetId: sheet().id });
         }
@@ -1575,7 +1622,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if ((fr.key || prevTried !== undefined) && prevTried !== fr.key) put({ ...sheet(), options: { ...sheet().options, fillTried: fr.key } as Record<string, unknown> });
       }
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0 });
+      return done({ changed: tidied || shapeNoted || added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0, open: tidied || shapeNoted || added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0 });
     }
     case "tolcheck": {
       const res = await computeSheet();
@@ -1954,7 +2001,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       break;
     }
     case "export": {
-      // soubor výkresu jako window.mncad.exportDrawing – aplikace ho uloží (stáhne); bez listu = list se nezakládá
+      // soubor výkresu jako window.mcad.exportDrawing – aplikace ho uloží (stáhne); bez listu = list se nezakládá
       const { exportDrawing } = await import("./drawing-export");
       const r = await exportDrawing(doc0, cmd.format, { sheet: cmd.sheet, ...(cmd.dwgVersion ? { dwgVersion: cmd.dwgVersion as never } : {}) }, compute, extras);
       log.push(tr("✓ výkres export {0}: {1} ({2} kB{3})", cmd.format.toUpperCase(), r.name, Math.max(1, Math.round(r.bytes / 1024)), r.sheets && r.sheets > 1 ? tr(", listů {0}", r.sheets) : ""));

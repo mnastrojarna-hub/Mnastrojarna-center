@@ -49,7 +49,7 @@ async function pick(p) {
     // celé otevření
     peak = 0;
     const t = await pick(p);
-    await p.waitForFunction(() => { const s = window.__mncadRender?.stats(); return s && s.objects > 0; }, null, { timeout: LIMIT, polling: 200 });
+    await p.waitForFunction(() => { const s = window.__mcadRender?.stats(); return s && s.objects > 0; }, null, { timeout: LIMIT, polling: 200 });
     Object.assign(out, { firstImageMs: Date.now() - t, firstImagePeakMB: peak });
     save();
     console.log(JSON.stringify(out));

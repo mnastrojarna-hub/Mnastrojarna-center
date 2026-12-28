@@ -36,7 +36,7 @@ const CENTER_LAYER = /^(am_7n?|osy|osa|axes?|axis|center(lines?)?|centre(lines?)
 /**
  * Hladiny anotací a pomocné geometrie – do obrysu tělesa nepatří: kóty, šrafy, konstrukční a tenké čáry (AutoCAD
  * Mechanical AM_4 tenké čáry / závit, AM_5 kóty a tenké značky, AM_8 šrafy, AM_9 konstrukční značky normálií),
- * rámečky a razítka, kóty a šrafy výkresů MN CAD (KOTY, SRAFY, RAM), tenké čáry PDF.
+ * rámečky a razítka, kóty a šrafy výkresů MCAD (KOTY, SRAFY, RAM), tenké čáry PDF.
  */
 const THIN_LAYER = /^(am_(4|5|8|9)n?|am_paref|am_bor|koty|kóty|kota|kóta|dims?|dimensions?|dimension[-_ ]?lines?|bemaßung|bemassung|maße|masse|srafy|šrafy|srafovani|šrafování|hatch(es|ing)?|schraffur|ram|rám|ramecek|rámeček|rahmen|frame|border|title|titleblock|razitko|razítko|schriftfeld|defpoints|konstrukce|construction|constr|hilfslinien|pdf_thin)$/i;
 /** typy čar konstrukčních a lomových čar (AutoCAD Mechanical Amconstr, Amzigzag) */

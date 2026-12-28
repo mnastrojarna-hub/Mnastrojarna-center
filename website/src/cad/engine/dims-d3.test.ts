@@ -1,5 +1,5 @@
 /**
- * Vlna 22, bod 18 – etapa D3 v enginu se skutečným jádrem in-process (stejná cesta jako CLI / `mncad serve` / konzole):
+ * Vlna 22, bod 18 – etapa D3 v enginu se skutečným jádrem in-process (stejná cesta jako CLI / `mcad serve` / konzole):
  *  * pomocné řezné těleso (`sloučit … odebrat`) se nekótuje, okno a jeho poloha ano; řádek „Kontrola kót“ bez „všech“;
  *  * výkres bez poloh děr → ⚠ drawing.dims-incomplete ve `výkres stav` a při exportu (`výkres export pdf`, `--formats`);
  *  * `výkres doplnit kóty` přidá navržené kóty (polohy od hrany, „2× Ø8“) a kontrola pak chybějící nevypíše;

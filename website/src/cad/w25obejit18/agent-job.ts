@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 18 (stopa obejit, OB18-05): běh v pracovní složce se značkou zakázky dostane `host.agentJob` – řádek
- * `zakázka konec` ve skriptu pak skončí ✗ `job.end-agent` (zakázku ukončí jen člověk, `mncad end`) a `zakázka začít`
+ * `zakázka konec` ve skriptu pak skončí ✗ `job.end-agent` (zakázku ukončí jen člověk, `mcad end`) a `zakázka začít`
  * ✗ `job.active`. Automatické hlášení ✗ odešle jako každou jinou chybu běhu.
  */
 import { otherFolderJob } from "../w27rucne/other-folder-job";

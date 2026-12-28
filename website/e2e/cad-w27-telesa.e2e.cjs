@@ -19,7 +19,7 @@ const winOk = async (p, kind, co) => {
   else ok(r.model >= 150, `tel: nad oknem ${co} zůstává ${r.model} px modelu`);
 };
 const shot = async (p, n) => { if (SHOT) await p.screenshot({ path: `${SHOT}/${n}.png` }); };
-const bodies = (p) => p.evaluate(() => window.mncad.run('výpis')).then(String);
+const bodies = (p) => p.evaluate(() => window.mcad.run('výpis')).then(String);
 const act = async (p, id) => { const b = p.locator(`[data-body-act="${id}"]`).first(); await b.waitFor(); await L.press(p, b); await L.idle(p); };
 const form = (p, sel) => p.locator(sel).first();
 const tap = async (p, loc) => { await loc.waitFor(); await loc.scrollIntoViewIfNeeded(); await L.press(p, loc); await p.waitForTimeout(250); };
@@ -64,8 +64,8 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       ok(near(await L.volume(p), v) && (await L.noErrors(p)), `${kind}: díra posunutá číslem, čep sedí dál (${await L.volume(p)}) ${await L.status(p)}`);
       await L.run(p, 'zpět'); await L.run(p, 'znovu');
       ok(near(await L.volume(p), v) && (await L.noErrors(p)), `${kind}: zpět a znovu beze změny výsledku`);
-      const txt = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
-      await L.run(p, 'nový díl "Prázdný"'); await p.evaluate((t) => window.mncad.setDocument(JSON.parse(t)), txt); await L.idle(p);
+      const txt = await p.evaluate(() => JSON.stringify(window.mcad.getDocument()));
+      await L.run(p, 'nový díl "Prázdný"'); await p.evaluate((t) => window.mcad.setDocument(JSON.parse(t)), txt); await L.idle(p);
       ok(near(await L.volume(p), v) && (await L.noErrors(p)), `${kind}: uložený díl se otevře stejně`);
     });
     if (kind === 'pc') await step('pc-tazeni', p, async () => {
@@ -77,12 +77,12 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       await p.locator('[data-feature-row]').filter({ hasText: 'Hranol' }).first().click(); await L.idle(p);
       const h = p.locator('[data-handle="h"], [data-handle="height"]').first(); await h.waitFor(); const q = await h.boundingBox();
       await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2 - i * 8); await p.mouse.up(); await L.idle(p); await L.okBtn(p);
-      const vh = (await p.evaluate(() => window.mncad.getDocument().features[0].data.height)); const z1 = await vyska();
+      const vh = (await p.evaluate(() => window.mcad.getDocument().features[0].data.height)); const z1 = await vyska();
       ok(vh > 21 && near(z0, 50) && near(z1, vh + 30) && (await L.noErrors(p)), `pc: po tažení výšky hranolu (20 → ${vh}) válec sedí dál na jeho ploše (${z0} → ${z1})`);
     });
     if (kind === 'pc') await step('pc-zdroj', p, async () => {
-      // otevřený zdroj se změnil → jen upozornění; těleso se změní až po kliknutí. Soubor .mncad a normálie jako těleso.
-      await L.escAll(p); await L.run(p, 'nový díl "Kolík"\nválec 20 40'); const kolik = await p.evaluate(() => JSON.stringify(window.mncad.getDocument())); const krok = await p.evaluate(() => window.mncad.exportFile('step').then((r) => r.base64));
+      // otevřený zdroj se změnil → jen upozornění; těleso se změní až po kliknutí. Soubor .mcad a normálie jako těleso.
+      await L.escAll(p); await L.run(p, 'nový díl "Kolík"\nválec 20 40'); const kolik = await p.evaluate(() => JSON.stringify(window.mcad.getDocument())); const krok = await p.evaluate(() => window.mcad.exportFile('step').then((r) => r.base64));
       await L.run(p, 'nový díl "Blok"\nkvádr 40 40 20'); await L.tab(p, 'Tělesa'); await L.ribbon(p, 'body.insert'); await L.menuItem(p, 'Kolík'); await L.idle(p); await L.okBtn(p);
       const v = await L.volume(p);
       await L.run(p, 'záložka "Kolík"\nupravit "Válec 1" radius=12\nzáložka "Blok"');
@@ -91,8 +91,8 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       await tap(p, n.getByRole('button', { name: /Aktualizovat/ })); await L.idle(p);
       ok(near(await L.volume(p), 32 + (Math.PI * 144 * 40) / 1000), `pc: po kliknutí na Aktualizovat platí nový stav (${await L.volume(p)})`);
       let cekam = await L.volume(p); await L.tab(p, 'Tělesa');
-      for (const [nazev, data] of [['kolik-zkouska.mncad', kolik], ['kolik-zkouska.step', Buffer.from(krok, 'base64')]]) {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mncad-telesa-')); fs.writeFileSync(path.join(dir, nazev), data);
+      for (const [nazev, data] of [['kolik-zkouska.mcad', kolik], ['kolik-zkouska.step', Buffer.from(krok, 'base64')]]) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcad-telesa-')); fs.writeFileSync(path.join(dir, nazev), data);
         await L.ribbon(p, 'body.insert'); const [ch] = await Promise.all([p.waitForEvent('filechooser'), L.menuItem(p, /Ze souboru/)]); await ch.setFiles(path.join(dir, nazev));
         cekam += (Math.PI * 100 * 40) / 1000;
         for (let i = 0; i < 40 && !near(await L.volume(p), cekam); i++) await p.waitForTimeout(500);

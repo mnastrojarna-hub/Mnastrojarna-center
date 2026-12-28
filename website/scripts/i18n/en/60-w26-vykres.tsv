@@ -15,8 +15,8 @@
 {0} strojařskost listu (měřeno z PDF): {1}/100 · {2} · změřené měřítko {3} · změřeno kót {4}	{0} sheet engineering score (measured from the PDF): {1}/100 · {2} · measured scale {3} · dimensions measured {4}
 {0}: {1} překryvů, chybí {2} kót	{0}: {1} overlaps, {2} dimensions missing
 {0}: detaily drobných prvků se nevejdou ({1})	{0}: details of small features do not fit ({1})
-{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}TO CONFIRM (proposal by MNCAD): roughness {1} – proposed from the tolerance or the marked face, not given in the request; confirm with drawing roughness confirm, or rewrite with drawing edit aN value="Ra …"
-{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}TO CONFIRM (proposal by MNCAD): title block – missing {1} (shown as “?” on the sheet); fill in drawing title number="…" author="…" material="…"
+{0}K POTVRZENÍ (návrh MCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}TO CONFIRM (proposal by MCAD): roughness {1} – proposed from the tolerance or the marked face, not given in the request; confirm with drawing roughness confirm, or rewrite with drawing edit aN value="Ra …"
+{0}K POTVRZENÍ (návrh MCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}TO CONFIRM (proposal by MCAD): title block – missing {1} (shown as “?” on the sheet); fill in drawing title number="…" author="…" material="…"
 ✓ potvrzeno {0} navržených značek drsnosti	✓ {0} proposed roughness symbols confirmed
 ✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}	✓ drawing auto: {0} {1}, scale {2}, views {3}{4}{5}
 3D náhled {0}	3D preview {0}
@@ -35,7 +35,7 @@ hlavní pohled z boku (osa Y vodorovně)	main view from the side (Y axis horizon
 chybí {0} rozměrů dílu	{0} part dimensions missing
 chybí obecná drsnost u razítka	general roughness at the title block is missing
 izometrie bez popisu měřítka	isometric view without a scale label
-K POTVRZENÍ – otevřené body jsou návrhy MNCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	TO CONFIRM – the open points are MNCAD proposals or “?” dimensions (R23), the file is stamped WORKING: {0}
+K POTVRZENÍ – otevřené body jsou návrhy MCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	TO CONFIRM – the open points are MCAD proposals or “?” dimensions (R23), the file is stamped WORKING: {0}
 kótování	dimensioning
 Kreslím list…	Drawing the sheet…
 Kreslit řez místo pohledu ze stejného směru	Draw the section instead of the view from the same direction

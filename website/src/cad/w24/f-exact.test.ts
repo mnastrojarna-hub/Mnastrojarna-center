@@ -97,7 +97,7 @@ describe("Q-B06: přesná kontrola po tělesech", () => {
 });
 
 describe("Q-B01 / Q-X1: skořepina na tělese s úkosem", () => {
-  const doc = (): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B01_SKOREPINA_UKOS2_T5_NEPLATNA.mncad"), "utf8"));
+  const doc = (): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B01_SKOREPINA_UKOS2_T5_NEPLATNA.mcad"), "utf8"));
   it("neplatný výsledek skořepiny = prvek odmítnut s vysvětlením (ne obecná hláška o tečnosti), těleso zůstává platné", async () => {
     const res = await buildDoc(doc());
     const st = res.status[res.status.length - 1];
@@ -117,7 +117,7 @@ describe("Q-B01 / Q-X1: skořepina na tělese s úkosem", () => {
 });
 
 describe("QA2-03 / QA2-04: plný anuloid z jedné uzavřené plochy", () => {
-  const load = (f: string): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../testdata/qa2/${f}.mncad`), "utf8"));
+  const load = (f: string): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../testdata/qa2/${f}.mcad`), "utf8"));
   const torus = (r1: number, r2: number) => 2 * Math.PI ** 2 * r1 * r2 * r2;
   it("Uzavřít do tělesa přijme jedinou uzavřenou plochu (počet ploch nerozhoduje); prvek těleso mění", async () => {
     const res = await buildDoc(load("QA-FULL-05_PLOCHY"));

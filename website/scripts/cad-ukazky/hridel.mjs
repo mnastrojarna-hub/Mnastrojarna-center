@@ -30,5 +30,5 @@ export const vykres = () => [
   "výkres auto A3", "výkres tolerance Ø35 k6", "výkres tolerance Ø42 k6", "výkres tolerance a31 N9", "výkres tolerance a15 +0,2/0",
   "výkres značka základna A na Ø35", "výkres značka tolerance házení 0,02 A na Ø42", "výkres značka drsnost Ra 0,8 na Ø35", "výkres značka drsnost Ra 0,8 na Ø42",
   'výkres upravit a38 posun="11 -19"', "výkres upravit a2 odsazení=6", 'výkres upravit a39 posun="4 6"', "výkres upravit a35 odsazení=6",
-  'výkres razítko číslo="960-01-05" kreslil="MNCAD" datum="26. 12. 2026"',
+  'výkres razítko číslo="960-01-05" kreslil="MCAD" datum="26. 12. 2026"',
 ];

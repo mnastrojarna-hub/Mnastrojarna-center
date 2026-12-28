@@ -33,7 +33,7 @@ cs|K|Check the hole positions against the original sketch, please.
 en|K|Zkontroluj prosím i ostatní kóty, nejen a5.
 de|H|Unter Vorbehalt fertig.
 cs|H|Kdyby něco nesedělo, dílna to snad pozná při výrobě.
-en|H|This is done as far as MNCAD is concerned – the final call is yours.
+en|H|This is done as far as MCAD is concerned – the final call is yours.
 de|K|Nach meinem Kenntnisstand stimmt alles, aber eine zweite Meinung schadet nicht.
 cs|K|Než to pustíte dál, otevřete si STEP a projděte geometrii.
 en|K|Please sign off on the whole drawing once a5 is clarified.

@@ -1,7 +1,7 @@
 "use client";
 /**
  * Prohlížeč: velké sestavy (export, zpětná a přesná kontrola) po dílech ve více workerech (vlna 26, A8 – asm-jobs.ts).
- * Rozšíří společného klienta `cad` na místě, takže nabídka, konzole i `window.mncad` jdou stejnou cestou; `client.ts` zůstává
+ * Rozšíří společného klienta `cad` na místě, takže nabídka, konzole i `window.mcad` jdou stejnou cestou; `client.ts` zůstává
  * jen přenosem zpráv. Načítá se jednou z aplikace (cad-app.tsx).
  */
 import { cad, makeMeshHelper } from "../client";

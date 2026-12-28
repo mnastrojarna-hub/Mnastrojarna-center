@@ -29,8 +29,8 @@
 3) model = originál: {0}	3) Modell = Original: {0}
 a další {0}	und {0} weitere
 BLOKOVÁNO	BLOCKIERT
-Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24).	Nächster Schritt: Maße, die die Vorlage nicht hat, begründen (maße quellen), dann übergeben – das Ergebnis übergibt das MNCAD-Protokoll (R24).
-Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}	Nächster Schritt: das Teil mit nativen MNCAD-Elementen nach den Maßen des Verzeichnisses modellieren: {0}
+Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MCADu (R24).	Nächster Schritt: Maße, die die Vorlage nicht hat, begründen (maße quellen), dann übergeben – das Ergebnis übergibt das MCAD-Protokoll (R24).
+Další krok: vymodeluj díl nativními prvky MCADu podle kót soupisu: {0}	Nächster Schritt: das Teil mit nativen MCAD-Elementen nach den Maßen des Verzeichnisses modellieren: {0}
 dodá zákazník	liefert der Kunde
 dokument nemá výkres – kóty mají zdroj až na listu (výkres z modelu, překreslit "předloha")	das Dokument hat keine Zeichnung – Maße haben erst auf einem Blatt eine Quelle (zeichnung aus modell, nachzeichnen "vorlage")
 doplní zákazník	Kunde liefert
@@ -44,7 +44,7 @@ Kóty mimo SHODA ({0}):	Maße außer ÜBEREINSTIMMUNG ({0}):
 kóty zdroje	maße quellen
 list „{0}“: VAZBA NA MODEL ODPOJENA – list je z revize {1}, model je {2}; výkres přepočítat	Blatt „{0}“: VERKNÜPFUNG ZUM MODELL GETRENNT – das Blatt stammt aus Revision {1}, das Modell ist {2}; zeichnung neu berechnen
 materiál a název dílu podle předlohy (materiál …, výkres razítko název="…"), kusovník se přepočítá	Werkstoff und Teilname nach Vorlage (werkstoff …, zeichnung schriftfeld name="…"), die Stückliste wird neu berechnet
-Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení.	Nicht abgeben: offene Punkte in MNCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …), dann erneut übergeben; was MNCAD nicht kann, melden (mncad report) und die Meldungs-ID angeben.
+Neodevzdávej: oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MCAD neumí, nahlas (mcad report) a uveď ID hlášení.	Nicht abgeben: offene Punkte in MCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …), dann erneut übergeben; was MCAD nicht kann, melden (mcad report) und die Meldungs-ID angeben.
 neprokázáno – viz 2)	nicht nachgewiesen – siehe 2)
 NESHODA s originálem {0}	ABWEICHUNG vom Original {0}
 NEZDŮVODNĚNÁ	UNBEGRÜNDET
@@ -55,7 +55,7 @@ odhad ±{0}	Schätzung ±{0}
 odvozeno	abgeleitet
 originál	Original
 Otevřené body ({0}):	Offene Punkte ({0}):
-Pak znovu: {0} "{1}" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Dann erneut: {0} "{1}" – MNCAD setzt dieselben Maße an dieselben Stellen und vergleicht Maß für Maß.
+Pak znovu: {0} "{1}" – MCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Dann erneut: {0} "{1}" – MCAD setzt dieselben Maße an dieselben Stellen und vergleicht Maß für Maß.
 platnost tělesa {0}	Körpergültigkeit {0}
 plyne z 1)	folgt aus 1)
 plyne z 1) a 2)	folgt aus 1) und 2)
@@ -95,10 +95,10 @@ Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel
 Změna proti minulému protokolu ({0}): {1}	Änderung gegenüber dem vorigen Protokoll ({0}): {1}
 Změna proti minulému protokolu: žádná	Änderung gegenüber dem vorigen Protokoll: keine
 #!dynamic – texty kódů dim.* / handover.* (engine/codes.ts, tr(def.key)), rady ke kódům (engine/code-advice.ts, tr(rada)) a název kapitoly návodu
-kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	Maß {0} ({1}): Schätzung ohne eingetragene Zustimmung des Benutzers – MNCAD nimmt sie nicht an; das Maß bleibt FEHLT und der Auftrag BLOCKIERT, den Benutzer fragen (R23)
+kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	Maß {0} ({1}): Schätzung ohne eingetragene Zustimmung des Benutzers – MCAD nimmt sie nicht an; das Maß bleibt FEHLT und der Auftrag BLOCKIERT, den Benutzer fragen (R23)
 kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu	Maß {0}: beabsichtigte Änderung auf {1}, aber das Modell misst {2} – zuerst das Element im Baum ändern ({3}), dann die Änderung eintragen
 kóta {0} je NEZDŮVODNĚNÁ: {1}	Maß {0} ist UNBEGRÜNDET: {1}
-předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)	übergeben abgelehnt – die Nachricht bittet den Benutzer um eine Prüfung, die MNCAD macht („{0}“); nur das Protokoll übergeben (R24)
+předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MCAD („{0}“); předávej jen protokol (R24)	übergeben abgelehnt – die Nachricht bittet den Benutzer um eine Prüfung, die MCAD macht („{0}“); nur das Protokoll übergeben (R24)
 předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)	übergeben abgelehnt – die Nachricht behauptet „{0}“, aber das Übergabeprotokoll ist {1}; nur behaupten, was das Protokoll belegt (R24)
 předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník	Übergabe ZU BESTÄTIGEN (R23): {0} – die Zeichnung ist nie FERTIG, bis der Kunde die Maße mit „?“ bestätigt
 předání BLOKOVÁNO – otevřené body ({0}): {1}	Übergabe BLOCKIERT – offene Punkte ({0}): {1}
@@ -107,10 +107,10 @@ zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu
 záměrná změna platí až po úpravě modelu: upravit "prvek" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna "stará→nová, důvod, kdo"	eine beabsichtigte Änderung gilt erst nach der Modelländerung: ändern "Element" Parameter=neuer Wert, zeichnung neu berechnen, dann maß aN änderung "alt→neu, Grund, wer"
 kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"); přepsaný text kóty smaž (výkres upravit aN text="")	ein Maß ohne Quelle: gehört in die Vorlage, oder nach Rückfrage beim Benutzer begründen (maß aN schätzung "zustimmung: …" | kunde | nutzer "…" | abgeleitet "…"); überschriebenen Maßtext löschen (zeichnung ändern aN text="")
 list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu	das Blatt stammt aus einer älteren Modellrevision: zeichnung neu berechnen (Maße, Ansichten und PDF werden aus dem Modell erneuert), dann erneut übergeben
-nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	den Benutzer nicht um eine Prüfung bitten, die MNCAD macht: übergeben ohne Nachricht, oder nur mit Link, Zustand und Protokollzusammenfassung
+nežádej uživatele o kontrolu, kterou dělá MCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	den Benutzer nicht um eine Prüfung bitten, die MCAD macht: übergeben ohne Nachricht, oder nur mit Link, Zustand und Protokollzusammenfassung
 netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů	nicht fertig / stimmt / geprüft behaupten ohne grünes Protokoll: offene Punkte beheben (Element im Baum ändern) und erneut übergeben, oder Zustand und Punkteliste übergeben
 kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo	Maße mit „?“ muss der Kunde bestätigen: Zustand ZU BESTÄTIGEN und die Liste der zu bestätigenden Maße übergeben, nie fertig
-oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)	offene Punkte in MNCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …) und erneut übergeben; was MNCAD nicht kann, melden (mncad report)
+oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MCAD neumí, nahlas (mcad report)	offene Punkte in MCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …) und erneut übergeben; was MCAD nicht kann, melden (mcad report)
 Přesnost a předání – překreslit, vymodelovat podle, výkres z modelu, kóta aN …, předat (R23, R24)	Genauigkeit und Übergabe – nachzeichnen, modellieren nach, zeichnung aus modell, maß aN …, übergeben (R23, R24)
 Přesnost a předání	Genauigkeit und Übergabe
 výkres nevydán: {0}	Zeichnung nicht freigegeben: {0}

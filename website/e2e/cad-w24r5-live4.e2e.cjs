@@ -34,10 +34,10 @@ async function openCad(b, ctxOpts, url, name) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !!window.mncadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !!window.mcadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
   return { p, ctx, errs };
 }
-const live = (p) => p.waitForFunction(() => window.mncadLive?.status() === 'live', null, { timeout: 120000 });
+const live = (p) => p.waitForFunction(() => window.mcadLive?.status() === 'live', null, { timeout: 120000 });
 
 /** ovládací prvky mimo panel živé relace, které panel zakrývá (elementFromPoint ve středu a 4 vnitřních bodech) – jako oponent */
 const covered = (p) => p.evaluate(() => {
@@ -107,8 +107,8 @@ async function dragPanelTo(p, y) {
     const { p: A, errs: errA } = await openCad(bA, { viewport: { width: 1440, height: 900 } }, BASE + '/cad', 'Jana');
     const cont = A.getByText('Pokračovat v práci');
     if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();
-    await A.evaluate((d) => window.mncad.run(JSON.stringify(d)), DOC);
-    await A.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await A.evaluate((d) => window.mcad.run(JSON.stringify(d)), DOC);
+    await A.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
     await A.locator('[data-share-cta]').first().click();
     await A.locator('[data-share-live]').click();
     await A.locator('[data-live-invite="view"] [data-live-url]').waitFor({ timeout: 30000 });
@@ -162,7 +162,7 @@ async function dragPanelTo(p, y) {
     // ── OPP-12: telefon k úpravám ──
     const { p: C, errs: errC } = await openCad(bR, { ...devices['Pixel 7'] }, editUrl, 'Eva');
     await live(C);
-    await C.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await C.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
     await sleep(800);
     const pad = await C.evaluate(() => { const r = document.querySelector('[data-live-pad]'); const bar = document.querySelector('[data-live-panel="mobile"]').getBoundingClientRect(); return { pad: r ? Number(r.dataset.livePad) : 0, padCss: r ? getComputedStyle(r).paddingBottom : '', bar: Math.round(bar.height) }; });
     ok(pad.pad > 0 && Math.abs(pad.pad - pad.bar) <= 2, `OPP-12: telefon – obsah aplikace odsunutý o výšku lišty (${pad.padCss}, lišta ${pad.bar} px)`);
@@ -204,8 +204,8 @@ async function dragPanelTo(p, y) {
     // ── OPP-6: nahlížející se jménem zakladatele ──
     const { p: D, errs: errD } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Jana');
     await live(D);
-    await A.waitForFunction(() => window.mncadLive.peers().filter((p) => p.name === 'Jana').length === 2, null, { timeout: 30000 });
-    const roles = await A.evaluate(() => window.mncadLive.peers().filter((p) => p.name === 'Jana').map((p) => `${p.role}${p.dup ? '+dup' : ''}${p.me ? '+me' : ''}`).sort());
+    await A.waitForFunction(() => window.mcadLive.peers().filter((p) => p.name === 'Jana').length === 2, null, { timeout: 30000 });
+    const roles = await A.evaluate(() => window.mcadLive.peers().filter((p) => p.name === 'Jana').map((p) => `${p.role}${p.dup ? '+dup' : ''}${p.me ? '+me' : ''}`).sort());
     await A.locator('[data-live-btn="peers"]').click();
     const dup = await A.locator('[data-live-dup="Jana"]').first().isVisible({ timeout: 5000 }).catch(() => false);
     ok(dup && roles.join(',') === 'owner+me,view+dup', `OPP-6: druhá „Jana“ (nahlíží) je označená ⚠ „není zakladatel“ (${roles.join(', ')})`);

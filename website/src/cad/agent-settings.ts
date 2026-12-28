@@ -4,14 +4,14 @@
  *
  *   nastavení [výpis]                          všechny klíče, hodnoty a možnosti
  *   nastavení <klíč>                           jeden klíč s možnostmi
- *   nastavení <klíč> <hodnota>                 změna (klíče jako window.mncad.setSettings nebo česky / anglicky / německy)
+ *   nastavení <klíč> <hodnota>                 změna (klíče jako window.mcad.setSettings nebo česky / anglicky / německy)
  *   nastavení <klíč> výchozí · nastavení výchozí    jeden klíč / vše na výchozí (Obnovit výchozí)
  *   nastavení export ["název.json"]            soubor nastavení jako tlačítko Export
  *   nastavení import "soubor.json"             načte přiložený soubor jako tlačítko Import
  *   nastavení zkratky                          klávesové zkratky (3D a skica)
  *   nastavení zkratka <příkaz> <klávesa> [přeřadit]   vlastní zkratka (Ctrl+Shift+B); výchozí | žádná
  *
- * Kontrola hodnot je jedna pro text i window.mncad.setSettings (agent-api.ts `applySettingsPatch`); neplatná hodnota = chyba
+ * Kontrola hodnot je jedna pro text i window.mcad.setSettings (agent-api.ts `applySettingsPatch`); neplatná hodnota = chyba
  * s možnostmi, nikdy tichá oprava. Rozbor je čistý (testovatelný), provedení v engine/ops/settings.ts.
  */
 import { tr } from "./i18n";
@@ -267,7 +267,7 @@ function shortcutId(words: string[]): string {
 /* ───────────────────────── import souboru nastavení ───────────────────────── */
 /**
  * Soubor nastavení (tlačítko Import v okně Nastavení, `nastavení import "x.json"`) – vlna 24, kolo 6 (R4O2-7): každá hodnota
- * ze souboru projde TOUTÉŽ kontrolou jako `nastavení <klíč> <hodnota>` a window.mncad.setSettings (`applySettingsPatch`), zkratky
+ * ze souboru projde TOUTÉŽ kontrolou jako `nastavení <klíč> <hodnota>` a window.mcad.setSettings (`applySettingsPatch`), zkratky
  * stejnou kontrolou jako `nastavení zkratka` (pevně obsazené Ctrl+Z / S / O / K / L / Y / „,“, klávesa jiného příkazu téže
  * skupiny, neznámá klávesa). Neplatná hodnota = chyba s výčtem všech nálezů a nic se nezmění – dřív se záporný krok mřížky
  * tiše přepsal na 0 a vyhrazené / kolizní zkratky se přijaly. Výsledek je celé nastavení ze souboru (chybějící klíče = výchozí,
@@ -346,7 +346,7 @@ export function parseSettingsCommand(tokens: string[]): SettingsCmd | null {
     return { kind: "settings", op: "export", ...(rest[1] ? { name: rest[1] } : {}) };
   }
   if (IMPORT.has(f1)) {
-    if (rest.length !== 2) throw new Error(tr("nastavení import potřebuje přiložený soubor: nastavení import \"nastaveni.json\" (konzole → Připojit soubor…, window.mncad.attach, CLI --files)"));
+    if (rest.length !== 2) throw new Error(tr("nastavení import potřebuje přiložený soubor: nastavení import \"nastaveni.json\" (konzole → Připojit soubor…, window.mcad.attach, CLI --files)"));
     return { kind: "settings", op: "import", file: rest[1] };
   }
   if (SHORTCUTS.has(f1) && rest.length === 1) return { kind: "settings", op: "shortcuts" };
@@ -418,7 +418,7 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
     }
     case "import": {
       if (importText === undefined) throw new Error(tr("nastavení import: soubor „{0}“ nelze přečíst", cmd.file));
-      // hodnoty ze souboru projdou stejnou kontrolou jako text a window.mncad.setSettings – neplatná = chyba, nic se nezmění
+      // hodnoty ze souboru projdou stejnou kontrolou jako text a window.mcad.setSettings – neplatná = chyba, nic se nezmění
       const { next, changed } = importSettingsChecked(importText, cur, cmd.file);
       return { next, changed, log: [tr("✓ nastavení načteno ze souboru „{0}“: změněno {1} klíčů{2}", cmd.file, changed.length, changed.length ? ` (${changed.join(", ")})` : "")] };
     }

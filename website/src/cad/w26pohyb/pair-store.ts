@@ -1,5 +1,5 @@
 /**
- * Vlna 26 N22-03: hotové dvojice kolizí ve výstupní složce CLI (`.mncad-kolize.json`). Klíč = obsah obou dílů + vzájemná poloha,
+ * Vlna 26 N22-03: hotové dvojice kolizí ve výstupní složce CLI (`.mcad-kolize.json`). Klíč = obsah obou dílů + vzájemná poloha,
  * takže změněný díl nebo posunutá komponenta se počítá znovu. Běh ukončený limitem nebo pádem tak příště počítá jen zbytek.
  * Jiná verze jádra soubor zahodí. Selhání zápisu kontrolu nikdy nezastaví.
  */
@@ -12,10 +12,10 @@ import { KERNEL_ID } from "../w25step19/exact-cache";
 import type { PairRecord } from "./clash-opts";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const PAIR_FILE = ".mncad-kolize.json";
+export const PAIR_FILE = ".mcad-kolize.json";
 const MAX = 300_000;
 /** otisk obsahu: poškozený nebo ručně upravený soubor se nepoužije (dvojice se spočítají znovu) */
-const seal = (pairs: Record<string, PairRecord>) => createHash("sha256").update(`mncad-kolize|${KERNEL_ID}|${JSON.stringify(pairs)}`).digest("hex");
+const seal = (pairs: Record<string, PairRecord>) => createHash("sha256").update(`mcad-kolize|${KERNEL_ID}|${JSON.stringify(pairs)}`).digest("hex");
 
 /** `journal` = průběžně připisované dvojice pohybu (vlna 27); `version` = verze programu (jiná stavba dílů = jiný výsledek) */
 export function pairStoreIn(dir: string, journal?: Journal, version = ""): PairStore {

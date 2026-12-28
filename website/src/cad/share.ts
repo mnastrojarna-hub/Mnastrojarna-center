@@ -493,7 +493,7 @@ export const setUploadTimeoutBase = (ms: number) => void (uploadBaseMs = ms);
 export const timeoutSignal = (ms: number): AbortSignal | undefined => (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 const mb = (n: number) => (n / 1024 / 1024).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }) + " MB";
 const tooBig = (bytes: number, max: number) =>
-  tr("Model je pro sdílení odkazem příliš velký: {0} po kompresi a zašifrování, limit úložiště je {1}. Uložte .mncad nebo STEP a pošlete soubor (např. přes úschovnu).", mb(bytes), mb(max));
+  tr("Model je pro sdílení odkazem příliš velký: {0} po kompresi a zašifrování, limit úložiště je {1}. Uložte .mcad nebo STEP a pošlete soubor (např. přes úschovnu).", mb(bytes), mb(max));
 /**
  * Poznámka k platnosti „bez omezení“, kterou úložiště neumí (starší skript úložiště na webu bez trvalého uložení,
  * Supabase): odkaz je krátký, ale platí `days` dní – pravdivě a krátce, i co s tím.
@@ -643,7 +643,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
   };
   const linkOrThrow = async (note?: string, hint?: () => Promise<string | undefined>): Promise<ShareResult> => {
     const r = await asLink(note);
-    if (r.url.length > LINK_MAX_CHARS) throw new Error(tr("Dokument je pro odkaz příliš velký ({0} kB, zřejmě importovaná geometrie). {1}", Math.round(r.url.length / 1024), (await hint?.()) ?? tr("Uložte .mncad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.")));
+    if (r.url.length > LINK_MAX_CHARS) throw new Error(tr("Dokument je pro odkaz příliš velký ({0} kB, zřejmě importovaná geometrie). {1}", Math.round(r.url.length / 1024), (await hint?.()) ?? tr("Uložte .mcad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.")));
     return r;
   };
 
@@ -674,7 +674,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
         body: body as BodyInit,
       });
     } catch {
-      throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad."), true);
+      throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mcad."), true);
     }
     if (!res.ok) throw new ShareStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}). Zkontrolujte nastavení bucketu „cad-share“.", res.status), res.status !== 413);
     const url = `${base}#r=${path.replace("/", "~").replace(/\.bin$/, "")}.${b64u(raw)}${salt ? ".p" + b64u(salt) : ""}`;

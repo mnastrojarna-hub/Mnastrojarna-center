@@ -1,6 +1,6 @@
 /**
  * Ověření sdíleného odkazu textem (vlna 22, bod 16): `odkaz ověřit [<odkaz|kód>] [heslo X]` (EN `link verify`, DE `link
- * prüfen`) – stejně v konzoli prohlížeče, ve `window.mncad.run` i v `mncad run`. Odkaz se otevře tak, jak ho otevře
+ * prüfen`) – stejně v konzoli prohlížeče, ve `window.mcad.run` i v `mcad run`. Odkaz se otevře tak, jak ho otevře
  * příjemce (stažení z úložiště hostitele odkazu, dešifrování, rozbalení, kontrola dokumentu a platnosti), a vrátí se:
  *  - u funkčního odkazu režim (self / store / link), platnost, pohled a obsah (`ShareContent`: komponenty, díly, listy,
  *    přílohy) – nic se neotevírá ani nemění;

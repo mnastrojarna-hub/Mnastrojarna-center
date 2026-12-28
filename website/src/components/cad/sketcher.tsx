@@ -153,7 +153,7 @@ type Props = {
   modelLines?: Float32Array | null;
   /** štítky bodů (O = počátek, P1… = konce, středy a rohy entit) – výběr a kreslení bez trefování (AI agenti, dotyk) */
   hints?: boolean;
-  /** ovládání skicáře zvenku (automatizace – `window.mncad.hints()` / `clickHint()`) */
+  /** ovládání skicáře zvenku (automatizace – `window.mcad.hints()` / `clickHint()`) */
   ref?: Ref<SketcherHandle>;
   /** podklad skici (obrázek / stránka PDF pod geometrií) – z `doc.underlays[id skici]`; změny jdou přes `onChange({ underlay })` */
   underlay?: SketchUnderlay | null;
@@ -1015,7 +1015,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     return out;
   }, [entities, toPx, size]);
   const sketchHints = useMemo(() => (hints ? buildHints() : []), [hints, buildHints]);
-  // rozhraní pro automatizaci (window.mncad.hints() / clickHint() při otevřené skice)
+  // rozhraní pro automatizaci (window.mcad.hints() / clickHint() při otevřené skice)
   useImperativeHandle(
     ref,
     (): SketcherHandle => ({

@@ -12,7 +12,7 @@ import { SEAL_KEY, type SealKey } from "./seal-key";
 import { deliverSealed, saneSealed, sealedIn, type SealedReport, type SealedStore } from "./sealed";
 import { unsentIn } from "./unsent";
 
-export const CARRIED_FILE = "mncad-sealed-reports.json";
+export const CARRIED_FILE = "mcad-sealed-reports.json";
 const fileOf = (dir: string) => path.join(dir, CARRIED_FILE);
 
 function store(dir: string): SealedStore {

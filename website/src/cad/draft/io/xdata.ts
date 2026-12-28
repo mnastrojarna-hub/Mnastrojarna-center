@@ -1,7 +1,7 @@
 /**
  * XDATA (rozšířená data entit) ⇄ model: `ext.xdata[aplikace] = [[kód, hodnota], …]`. Kódy 1000 text, 1002 { },
  * 1003 hladina, 1004 binární (hex), 1005 handle (hex), 1010–1013 body [x,y,z], 1040–1042 čísla, 1070 / 1071 celá.
- * Vlastní aplikace MNCAD nese id entity a údaje bez obdoby v DXF (JSON po kouscích 1000).
+ * Vlastní aplikace MCAD nese id entity a údaje bez obdoby v DXF (JSON po kouscích 1000).
  */
 import {
   type AppId,
@@ -24,7 +24,7 @@ import {
   ExtendedDataWorldCoordinate,
   XYZ,
 } from "@node-projects/acad-ts";
-import { chunks, MNCAD_APP } from "./common";
+import { chunks, isMcadApp, MCAD_APP } from "./common";
 import type { XRec } from "./types";
 import { noteBug } from "../../w28hlaseni/quiet";
 
@@ -89,21 +89,21 @@ export function fromRecord(r: ExtendedDataRecord): XRec | null {
   return null;
 }
 
-/** XDATA objektu acad-ts → model (bez MNCAD a bez ACAD DSTYLE – ty se převádí zvlášť) */
-export function readXData(o: CadObject, skip: (app: string) => boolean = () => false): { xdata?: Record<string, XRec[]>; mncad?: { id?: string; json?: Record<string, unknown> } } {
+/** XDATA objektu acad-ts → model (bez MCAD a bez ACAD DSTYLE – ty se převádí zvlášť) */
+export function readXData(o: CadObject, skip: (app: string) => boolean = () => false): { xdata?: Record<string, XRec[]>; mcad?: { id?: string; json?: Record<string, unknown> } } {
   const out: Record<string, XRec[]> = {};
-  let mncad: { id?: string; json?: Record<string, unknown> } | undefined;
+  let mcad: { id?: string; json?: Record<string, unknown> } | undefined;
   let any = false;
   const dict = o.extendedData;
   if (!dict || dict.size === 0) return {};
   for (const [app, data] of dict) {
     const name = app?.name ?? "";
-    if (name.toUpperCase() === MNCAD_APP) {
+    if (isMcadApp(name)) {
       const strs = data.records.filter((r) => Number(r.code) === 1000).map((r) => String(r.rawValue ?? ""));
-      mncad = { id: strs[0] || undefined };
+      mcad = { id: strs[0] || undefined };
       if (strs.length > 1) {
         try {
-          mncad.json = JSON.parse(strs.slice(1).join(""));
+          mcad.json = JSON.parse(strs.slice(1).join(""));
         } catch (bug0) {
           noteBug(bug0, "xdata.readXData");
           /* poškozená data – ignorovat */
@@ -116,27 +116,27 @@ export function readXData(o: CadObject, skip: (app: string) => boolean = () => f
     out[name] = recs;
     any = true;
   }
-  return { ...(any ? { xdata: out } : {}), ...(mncad ? { mncad } : {}) };
+  return { ...(any ? { xdata: out } : {}), ...(mcad ? { mcad } : {}) };
 }
 
 export type XDataCtx = { appId: (name: string) => AppId | null; layerHandle: (name: string) => number };
 
-/** zapíše XDATA modelu + MNCAD (id, JSON) na objekt acad-ts */
-export function writeXData(o: CadObject, ctx: XDataCtx, xdata: Record<string, XRec[]> | undefined, mncad?: { id?: string; json?: Record<string, unknown> }): void {
+/** zapíše XDATA modelu + MCAD (id, JSON) na objekt acad-ts */
+export function writeXData(o: CadObject, ctx: XDataCtx, xdata: Record<string, XRec[]> | undefined, mcad?: { id?: string; json?: Record<string, unknown> }): void {
   if (xdata) {
     for (const [app, recs] of Object.entries(xdata)) {
-      if (!app || app.toUpperCase() === MNCAD_APP) continue;
+      if (!app || isMcadApp(app)) continue;
       const id = ctx.appId(app);
       if (!id) continue;
       const rs = recs.map((r) => toRecord(r, ctx.layerHandle)).filter((x): x is ExtendedDataRecord => !!x);
       o.extendedData.addByAppId(id, new ExtendedData(rs));
     }
   }
-  if (mncad && (mncad.id || mncad.json)) {
-    const id = ctx.appId(MNCAD_APP);
+  if (mcad && (mcad.id || mcad.json)) {
+    const id = ctx.appId(MCAD_APP);
     if (!id) return;
-    const rs: ExtendedDataRecord[] = [new ExtendedDataString(mncad.id ?? "")];
-    if (mncad.json && Object.keys(mncad.json).length) for (const c of chunks(JSON.stringify(mncad.json))) rs.push(new ExtendedDataString(c));
+    const rs: ExtendedDataRecord[] = [new ExtendedDataString(mcad.id ?? "")];
+    if (mcad.json && Object.keys(mcad.json).length) for (const c of chunks(JSON.stringify(mcad.json))) rs.push(new ExtendedDataString(c));
     o.extendedData.addByAppId(id, new ExtendedData(rs));
   }
 }

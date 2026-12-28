@@ -1,5 +1,5 @@
  – stroj teď dovolí víc: zopakujte s --max-mem {0}	 – der Rechner lässt jetzt mehr zu: mit --max-mem {0} wiederholen
- – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte	 – andere Berechnungen beenden, einzeln ausführen (mncad davka) und den Lauf wiederholen
+ – ukončete jiné výpočty, pouštějte je po jednom (mcad davka) a běh zopakujte	 – andere Berechnungen beenden, einzeln ausführen (mcad davka) und den Lauf wiederholen
  – víc paměti stroj teď nedá: rozdělte práci na menší běhy (list po částech, podsestavy zvlášť)	 – mehr Speicher gibt der Rechner jetzt nicht her: die Arbeit in kleinere Läufe teilen (Blatt in Teilen, Unterbaugruppen einzeln)
  · dotyk podle vazby „{0}“ (vedení, limit se nepoužije)	 · Kontakt durch Verknüpfung „{0}“ (Führung, Grenzwert gilt nicht)
  · omezuje mez: {0}	 · begrenzt durch: {0}

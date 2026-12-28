@@ -3,7 +3,7 @@
  * `r24.suspect`, `kit.answer-request`…, A21 `handover.*`).
  *
  * Páteční úloha (plán 5.2 krok 3) musí hlášení zopakovat SYNTETICKÝM vstupem. K tomu potřebuje: tvar věty (očištěný –
- * redact.ts), jazyk věty a rozhraní, verzi CLI (pole `version`) a VERZI KITU (otisk háků `.claude/hooks/mncad-*.mjs`,
+ * redact.ts), jazyk věty a rozhraní, verzi CLI (pole `version`) a VERZI KITU (otisk háků `.claude/hooks/mcad-*.mjs`,
  * které hlášení vyvolaly – háky nemají vlastní číslo verze), příkaz, kterým kontrola běžela, a stav zakázky v té chvíli.
  * Nikdy text zprávy ani zadání doslova, cesty, názvy souborů ani jména.
  */
@@ -23,7 +23,7 @@ export function kitVersion(...roots: (string | undefined)[]): string {
     const dir = path.join(r, ".claude", "hooks");
     let files: string[] = [];
     try {
-      files = fs.readdirSync(dir).filter((f) => /^mncad-.*\.(?:mjs|js|cjs|sh)$/.test(f)).sort();
+      files = fs.readdirSync(dir).filter((f) => /^mcad-.*\.(?:mjs|js|cjs|sh)$/.test(f)).sort();
     } catch (bug0) {
       noteBug(bug0, "repro-context.kitVersion");
       continue;
@@ -55,7 +55,7 @@ export function jobNames(dir: string, cwd?: string): string[] {
     }
   };
   try {
-    for (const f of fs.readdirSync(dir)) if (/\.mncad$/i.test(f)) add(f);
+    for (const f of fs.readdirSync(dir)) if (/\.mn?cad$/i.test(f)) add(f);
   } catch (bug0) {
     noteBug(bug0, "repro-context.jobNames");
     /* složka chybí */

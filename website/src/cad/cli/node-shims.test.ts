@@ -16,7 +16,7 @@ describe("location a fetch /fonts/* (Node shim)", () => {
     expect(makeLocation("http://127.0.0.1:8765/x")).toMatchObject({ origin: "http://127.0.0.1:8765", host: "127.0.0.1:8765", href: "http://127.0.0.1:8765/cad" });
     expect(() => makeLocation("file:///etc")).toThrow();
   });
-  it("--share-store <URL>: stránka odkazu je web úložiště (prohlížeč hledá #q= v <origin>/cad/share/); MNCAD_ORIGIN má přednost", async () => {
+  it("--share-store <URL>: stránka odkazu je web úložiště (prohlížeč hledá #q= v <origin>/cad/share/); MCAD_ORIGIN má přednost", async () => {
     expect(sharePageFor("http://127.0.0.1:18772/cad/share/")).toEqual({ origin: "http://127.0.0.1:18772", pathname: "/cad" });
     expect(sharePageFor("https://example.com/web/cad/share")).toEqual({ origin: "https://example.com", pathname: "/web/cad" });
     expect(sharePageFor("https://example.com/jinde/")).toEqual({ origin: "https://example.com", pathname: "/cad" });
@@ -51,8 +51,8 @@ describe("location a fetch /fonts/* (Node shim)", () => {
     expect(fontNameOf(`${DEFAULT_ORIGIN}/fonts/Roboto-Regular.ttf?x=1`, DEFAULT_ORIGIN)).toBe("Roboto-Regular.ttf");
     for (const u of ["/fonts/../package.json", "/fonts/a/b.ttf", "/fonts/.hidden", "https://evil.example/fonts/x.ttf", "/other/x.ttf", "/fonts/%2e%2e%2fx"]) expect(fontNameOf(u, DEFAULT_ORIGIN), u).toBeNull();
   });
-  it("písma ze složky vedle svazku; ostatní požadavky na síť s User-Agent mncad/<verze>", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-fonts-"));
+  it("písma ze složky vedle svazku; ostatní požadavky na síť s User-Agent mcad/<verze>", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-fonts-"));
     fs.writeFileSync(path.join(dir, "Roboto-Regular.ttf"), "FONT");
     const seen: { url: string; ua: string | null }[] = [];
     const prev = globalThis.fetch;
@@ -73,7 +73,7 @@ describe("location a fetch /fonts/* (Node shim)", () => {
       await fetch("https://www.mnastrojarna.cz/cad/share/?ping");
       await fetch("https://example.org/x", { headers: { "User-Agent": "own" } });
       expect(seen).toEqual([
-        { url: "https://www.mnastrojarna.cz/cad/share/?ping", ua: "mncad/9.9.9-test" },
+        { url: "https://www.mnastrojarna.cz/cad/share/?ping", ua: "mcad/9.9.9-test" },
         { url: "https://example.org/x", ua: "own" },
       ]);
     } finally {

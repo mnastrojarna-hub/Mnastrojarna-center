@@ -46,7 +46,7 @@ describe("panel Kusovník – upozornění u zastaralé kopie (bod 22g, kolo 6)"
     expect(texts).toContain("Deska A: v kusovníku chybí číslo DA-001, materiál 1.2379 – díl v záložce je má, kopie v sestavě je starší: tlačítko „Obnovit z dílů“ níže");
     expect(notes.filter((n) => n.stale).map((n) => n.text)).toEqual(["komponenta „Deska A“ je starší než díl „Deska A“ v záložce (číslo, materiál, výkres) – obnovit: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje z vložení"]);
     expect(texts.join("\n")).not.toMatch(/sestava obnovit #|výkres razítko|materiál 1\.2379 v dílu/);
-    // příkaz `kusovník` (engine) a `bomCodes` (window.mncad.bom) dávají tytéž texty s textovými příkazy; panel hlásí TYTÉŽ nálezy
+    // příkaz `kusovník` (engine) a `bomCodes` (window.mcad.bom) dávají tytéž texty s textovými příkazy; panel hlásí TYTÉŽ nálezy
     // (stejné pořadí a stejná část před radou „ – …“)
     const codes = bomCodes(asm, rows, { partOf }).map((x) => x.text);
     const engine = r.entries.filter((e) => e.code === "asm.stale-copy" || e.code === "bom.make-incomplete").filter((e) => e.line === 5).map((e) => e.text);

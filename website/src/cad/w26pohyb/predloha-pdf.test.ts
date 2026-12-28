@@ -1,5 +1,5 @@
 /**
- * Vlna 26 N20-01 / N20-02: předloha z PDF. Čísla zón rámečku nejsou kóty; vlastní PDF MNCADu dá zpět všechny kóty
+ * Vlna 26 N20-01 / N20-02: předloha z PDF. Čísla zón rámečku nejsou kóty; vlastní PDF MCADu dá zpět všechny kóty
  * (i Ø16H7, M8-6H, R s odkazem a úhel) a rámečky tolerancí jako značky – ne jako délky s falešným rozporem.
  */
 import { describe, expect, it } from "vitest";
@@ -75,7 +75,7 @@ describe("N20-01 zóny rámečku", () => {
 });
 
 describe("N20-02 vlastní PDF jako předloha", () => {
-  it("12 kót z 12, 11 rámečků tolerancí s druhem a základnou, žádný rozpor", async () => {
+  it("13 kót z 13, 11 rámečků tolerancí s druhem a základnou, žádný rozpor", async () => {
     const src = `nový díl "Deska"
 skica XY: obdélník 100 60 roh 0 0
 vysunout 20
@@ -108,7 +108,8 @@ výkres export pdf`;
     const b = await runPdf('nový díl "K"\npředloha "p.pdf"\npředloha výtah kóty vše\npředloha výtah značky', { "p.pdf": pdf });
     const all = texts(b.r).join("\n");
     expect(b.r.entries.filter((e) => e.code === "reference.source-conflict").map((e) => e.text), all).toEqual([]);
-    expect(all).toMatch(/kóty 12,/);
+    expect(all).toMatch(/kóty 13,/);
+    expect(all).toMatch(/20 \+0,1 -0,05 · změřeno 20 ·/); // výška s úchylkami nad sebou – dřív v soupisu chyběla
     for (const x of ["4× R8", "M8-6H skrz", "2× Ø9 skrz", "Ø16H7 skrz (uložení H7) · změřeno 16", "90°"]) expect(all).toContain(x);
     for (const x of ["⌖ | Ø0,1 | A", "∥ | 0,02 | A", "⏤ | 0,03", "⏥ | 0,04", "○ | 0,05", "⌭ | 0,06", "⊥ | 0,02 | A", "∠ | 0,07 | A", "◎ | Ø0,08 | A", "⌯ | 0,09 | A", "↗ | 0,01 | A"]) expect(all).toContain(x);
     expect(all).toMatch(/základna \[[^\]]+\]: A/);

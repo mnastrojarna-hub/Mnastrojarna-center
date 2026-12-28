@@ -63,7 +63,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         expect(eq.filter((l) => / drawing /.test(l)).join("\n")).toMatch(/ sheet=2\/2 /);
         // soubory: PDF výkresu, projekt, STEP se zpětnou kontrolou, textový skript, DWG 2D výkresu
         const files = [...host.files.files.values()].map((x) => x.file.format).sort();
-        expect(files).toEqual(["dwg", "mncad", "pdf", "script", "step"]);
+        expect(files).toEqual(["dwg", "mcad", "pdf", "script", "step"]);
         // hledání v nápovědě z taháku vrací výsledky
         expect(eq.filter((l) => / help hits=[1-8]/.test(l)).length).toBeGreaterThanOrEqual(2);
         // odkaz ke sdílení: řádek `= L<n> link` je v každém jazyce, url nese model; délka url / bytes / chars závisí na

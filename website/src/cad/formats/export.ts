@@ -107,7 +107,7 @@ const STEP_SCHEMA_AP214IS = 4;
  * `refine` (výchozí ano, vlna 24 kolo 4 x2): p-křivky hran, které čtečka STEP po načtení přesnou kontrolou nepřijme
  * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
  * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
- * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mcad, menu). Díly bez té vady se nemění.
  * Vlna 24 kolo 8 (xa): před zpřesněním se vřetenový anuloid (zaoblení u špičky kužele) předá zapisovači jako rotační
  * plocha s přesnou tvořicí kružnicí – jinak ji zapisovač aproximuje B-splajnem a soubor po načtení přesnou kontrolou
  * neprojde (formats/step-surfaces.ts); geometrie ani topologie se nemění.

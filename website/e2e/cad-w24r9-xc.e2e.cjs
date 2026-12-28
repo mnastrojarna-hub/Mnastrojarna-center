@@ -21,7 +21,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -48,12 +48,12 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
-  const full = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'full' }), t).then(String);
-  const idle = () => p.evaluate(() => window.mncad.idle());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
+  const full = (t) => p.evaluate((t) => window.mcad.run(t, { protocol: 'full' }), t).then(String);
+  const idle = () => p.evaluate(() => window.mcad.idle());
   // export myší: Soubor → STEP AP214; úloha = NOVÝ prvek seznamu exportů (data-export-job), soubor = stažený soubor
   const menuStep = async (blocked = false) => {
-    const before = await p.evaluate(() => [...new Set([...window.mncad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
+    const before = await p.evaluate(() => [...new Set([...window.mcad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
     await p.waitForTimeout(400);
     const button = p.getByRole('button', { name: /STEP AP214 \(\.step\)/ }).first();
@@ -64,18 +64,18 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
     const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job]:is([data-export-state="done"], [data-export-state="error"])')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
     const check = await h.evaluate((e) => e.getAttribute('data-export-check'));
     if (blocked) {
-      const failure = await p.waitForFunction(() => window.mncad.getDocument().exportFailures?.find((r) => r.phase === 'verify'));
+      const failure = await p.waitForFunction(() => window.mcad.getDocument().exportFailures?.find((r) => r.phase === 'verify'));
       const text = await failure.evaluate((r) => r.error);
       p.off('download', onDownload);
       return { check, text, ok: false, downloads: downloads.length };
     }
-    const rec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
+    const rec = await p.evaluate(() => ((window.mcad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
     const bytes = fs.readFileSync(await d.path());
     fs.writeFileSync(S + d.suggestedFilename(), bytes);
     return { check, text: (rec && rec.check && rec.check.text) || '', ok: rec && rec.check ? rec.check.ok : null, file: d.suggestedFilename(), bytes };
   };
   const reopen = async (name, bytes) => {
-    await p.evaluate(([n, b64]) => window.mncad.importFile({ name: n, base64: b64 }), [name, bytes.toString('base64')]);
+    await p.evaluate(([n, b64]) => window.mcad.importFile({ name: n, base64: b64 }), [name, bytes.toString('base64')]);
     await idle();
     return checkOf(await full('kontrola přesně'));
   };

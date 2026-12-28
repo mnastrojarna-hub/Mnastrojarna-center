@@ -11,7 +11,7 @@ import { coded, say, type OpHandler } from "./util";
 
 export const openOp: OpHandler<"open"> = async (op, ctx) => {
   const res = await readDocument(ctx.host, op.name, op.as);
-  if (/\.(mncad|json)$/i.test(res.file)) recordOwn(ctx.report.entries, ctx.line, { name: res.doc.name, rev: modelRev(res.doc) });
+  if (/\.(mn?cad|json)$/i.test(res.file)) recordOwn(ctx.report.entries, ctx.line, { name: res.doc.name, rev: modelRev(res.doc) });
   await flush(ctx);
   runOf(ctx).currentBody = null;
   // opakovaný běh: záložka téhož dokumentu otevřeného dřívějším během (ne `nový díl` téhož názvu – engine/runs.ts)

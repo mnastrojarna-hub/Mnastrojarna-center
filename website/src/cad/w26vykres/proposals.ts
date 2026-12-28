@@ -1,5 +1,5 @@
 /**
- * Vlna 26 (V26-05, V26-06): co na výkres navrhl MNCAD, a ne zadání.
+ * Vlna 26 (V26-05, V26-06): co na výkres navrhl MCAD, a ne zadání.
  *
  * Drsnost funkčních ploch se navrhuje podle předepsané tolerance (IT) – na list se píše s otazníkem („Ra 1,6?“) a výstup je
  * K POTVRZENÍ (R23), dokud ji člověk nepotvrdí (`výkres drsnost potvrdit`, tlačítko „Potvrdit návrhy“) nebo nepřepíše.
@@ -80,12 +80,12 @@ export function proposalPoints(doc: CadDoc): string[] {
   for (const s of list) {
     const at = list.length > 1 ? tr("List „{0}“", s.name) + ": " : "";
     const p = s.annotations.filter(isProposal);
-    if (p.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota=\"Ra …\"", at, p.map((a) => a.ra).join(", ")));
+    if (p.length) out.push(tr("{0}K POTVRZENÍ (návrh MCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota=\"Ra …\"", at, p.map((a) => a.ra).join(", ")));
     if (!asksTitle(s)) continue;
     const m = s.meta as Record<string, unknown> | undefined;
     const has = (v: unknown) => typeof v === "string" && v.trim() !== "";
     const miss = ASK_KEYS.filter((k) => !has(m?.[k]) && !has(k === "material" ? doc.material : (doc.props as Record<string, unknown> | undefined)?.[k]));
-    if (miss.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo=\"…\" kreslil=\"…\" materiál=\"…\"", at, miss.map((k) => ASK[k]()).join(", ")));
+    if (miss.length) out.push(tr("{0}K POTVRZENÍ (návrh MCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo=\"…\" kreslil=\"…\" materiál=\"…\"", at, miss.map((k) => ASK[k]()).join(", ")));
   }
   return out;
 }

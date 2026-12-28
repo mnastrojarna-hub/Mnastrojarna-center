@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 16 (stopa gui2, GUI16-08): zaoblení bez vybraných hran nesmí jít potvrdit a chybějící výběr uživatele se
- * nehlásí jako chyba MNCADu (kind=bug, feature.failed). Totéž pro ostatní prvky s povinným výběrem. Neutrální názvy, bez sítě.
+ * nehlásí jako chyba MCADu (kind=bug, feature.failed). Totéž pro ostatní prvky s povinným výběrem. Neutrální názvy, bez sítě.
  */
 import { describe, expect, it } from "vitest";
 import { guiBuildReport } from "../gui-auto-report";
@@ -53,7 +53,7 @@ describe("featureMissingInput – povinný výběr uživatele", () => {
   });
 });
 
-describe("automatické hlášení z GUI: chybějící výběr uživatele není chyba MNCADu", () => {
+describe("automatické hlášení z GUI: chybějící výběr uživatele není chyba MCADu", () => {
   const doc = (edges: number[]): CadDoc => ({
     ...emptyDoc("Deska"),
     features: [

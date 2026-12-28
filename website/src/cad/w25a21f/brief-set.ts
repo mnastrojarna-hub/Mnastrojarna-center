@@ -126,7 +126,7 @@ export function resolveSet(c: SetChange, f: BriefFacts): BriefChange | null {
 
 const nameOf = (w: SetWhat): string => (w === "thick" ? tr("tloušťka") : w === "len" ? tr("délka") : w === "width" ? tr("šířka") : w === "height" ? tr("výška") : w === "depth" ? tr("hloubka") : w === "any" ? tr("rozměr") : tr("průměr"));
 /** otázka k nevyřešené změně */
-export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, nameOf(c.what), (c.mul !== undefined ? `× ${Math.round(c.mul * 1000) / 1000}` : c.rel !== undefined ? (c.rel < 0 ? "−" : "+") + String(Math.abs(c.rel)) : String(c.to)).replace(".", ","));
+export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, nameOf(c.what), (c.mul !== undefined ? `× ${Math.round(c.mul * 1000) / 1000}` : c.rel !== undefined ? (c.rel < 0 ? "−" : "+") + String(Math.abs(c.rel)) : String(c.to)).replace(".", ","));
 
 /** změna se vyřešila na tutéž hodnotu (zadání jen opakuje údaj) */
 export const noop = (c: BriefChange): boolean => eq(c.from, c.to);

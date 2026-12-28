@@ -1,5 +1,5 @@
 /**
- * Kolo 11 (msg3, bod 7): úvod `zakázka začít` / `mncad start` / MCP `start` v en/de citoval text kapitol návodu pro AI –
+ * Kolo 11 (msg3, bod 7): úvod `zakázka začít` / `mcad start` / MCP `start` v en/de citoval text kapitol návodu pro AI –
  * ten je jen česky („Výsledek: řádek předání …“ uprostřed anglické odpovědi). Pro jiný jazyk než češtinu se kapitoly
  * necitují: odpověď odkáže na úplná pravidla v jazyce agenta (AGENT_RULES_URL) a přidá doporučenou cestu v tom jazyce
  * (agent-path.ts). Čeština beze změny.

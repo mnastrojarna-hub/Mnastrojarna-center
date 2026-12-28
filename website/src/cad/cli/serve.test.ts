@@ -1,5 +1,5 @@
 /**
- * `mncad serve` v procesu testu: tělo požadavku (400) a bezpečnost (401/403/415/413) nad skutečným HTTP serverem,
+ * `mcad serve` v procesu testu: tělo požadavku (400) a bezpečnost (401/403/415/413) nad skutečným HTTP serverem,
  * vlákno běhu je falešné (stejný protokol zpráv jako job.ts, bez jádra). Relace, frontu, nečinnost a skutečné jádro
  * ověřuje e2e/cad-cli.e2e.cjs na sestaveném svazku.
  */
@@ -47,7 +47,7 @@ function req(method: string, p: string, o: { body?: string; headers?: Record<str
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-serve-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-serve-"));
   fs.writeFileSync(path.join(dir, "fake-job.mjs"), FAKE);
   fs.writeFileSync(path.join(dir, "token"), TOKEN, { mode: 0o600 });
   fs.chmodSync(path.join(dir, "token"), 0o600);
@@ -79,7 +79,7 @@ describe("tělo POST /run", () => {
       { script: "", timeoutSec: 0 },
       { script: "", share: { days: 365 } },
       { script: "", lang: "fr" },
-      { script: "", open: "a.mncad" },
+      { script: "", open: "a.mcad" },
     ];
     for (const b of bad) expect(() => parseRunBody(b), JSON.stringify(b)).toThrow();
   });
@@ -96,12 +96,12 @@ describe("server (falešné vlákno běhu)", () => {
     expect((await req("PUT", "/run")).status).toBe(405);
   });
   it("200 s base64 souborů; relace připnutá k vláknu; při --jobs 1 jiná relace uvolní volné vlákno a relace se pak obnoví z ws.save()", async () => {
-    const r1 = await req("POST", "/run", { body: JSON.stringify({ script: "", files: { "a.mncad": "AA==" }, session: "s" }) });
+    const r1 = await req("POST", "/run", { body: JSON.stringify({ script: "", files: { "a.mcad": "AA==" }, session: "s" }) });
     expect(r1.status).toBe(200);
     const j1 = r1.json as { files: { base64: string }[]; docs: { name: string }[]; protocol: string };
     expect(j1.files[0].base64).toBe("AQID");
     expect(j1.docs[0].name).toBe("files=1 session=none");
-    expect(j1.protocol).toMatch(/^MNCAD\/1 OK/);
+    expect(j1.protocol).toMatch(/^MCAD\/1 OK/);
     const r2 = await req("POST", "/run", { body: JSON.stringify({ script: "", session: "s" }) });
     expect((r2.json as { docs: { name: string }[] }).docs[0].name).toBe("files=0 session=none"); // stejné vlákno – relace v něm žije
     expect(h.stats()).toMatchObject({ threads: 1, sessions: 1 });
@@ -152,7 +152,7 @@ describe("serve --out: protocol-full.txt a složka relace", () => {
     expect(pf.path).toBe(path.join(fs.realpathSync(out), "session-x", "protocol-full.txt"));
     expect(fs.readFileSync(victim, "utf8")).toBe("PŮVODNÍ");
     expect(fs.lstatSync(pf.path).isSymbolicLink()).toBe(false);
-    expect(fs.readFileSync(pf.path, "utf8")).toMatch(/^MNCAD\/1 FAIL lines=1/);
+    expect(fs.readFileSync(pf.path, "utf8")).toMatch(/^MCAD\/1 FAIL lines=1/);
   });
   it("složka relace jako odkaz mimo --out → 400, nic se nezapíše", async () => {
     const elsewhere = path.join(dir, "elsewhere");

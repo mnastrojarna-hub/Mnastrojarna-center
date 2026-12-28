@@ -3,6 +3,7 @@
  * dodá geometrii pro výpočty (`curves`), kreslicí primitiva (`prims`), obálku, body uchopení, úchopy, transformaci,
  * řádky výpisu (LIST) a pole panelu vlastností. Jádro (vykreslování, výběr, uchopení, dotazy, DXF) pracuje jen přes registr.
  */
+import { isRoboto, robotoWidth } from "../w28stavba/text-width";
 import { tr } from "../i18n";
 import type { Curve } from "./curves";
 import { cBox, cClosest } from "./curves";
@@ -160,11 +161,11 @@ export function alignText(width: number, h: number, ha: TextHAlign | undefined, 
   return [dx, dy];
 }
 
-/** odhad šířky textu (bez písma): průměrná šířka znaku 0,62 × výška × šířkový faktor (písmo vykreslení je proporcionální) */
+/** měření jiných písem než Roboto na plátně prohlížeče; Roboto má tabulku šířek (w28stavba/text-width.ts) – stejnou v prohlížeči i bez něj */
 let measure: ((s: string, font: string) => number) | null = null;
 /** renderer nastaví přesné měření šířky textu (canvas) – v testech a bez prohlížeče platí odhad */
 export const setTextMeasure = (fn: ((s: string, font: string) => number) | null) => void (measure = fn);
 /** šířka textu výšky 1 */
-export const textWidth1 = (s: string, font: string) => (measure ? measure(s, font) : s.length * 0.62);
+export const textWidth1 = (s: string, font: string) => (isRoboto(font) ? robotoWidth(s, /\bbold\b|\b[6-9]00\b/i.test(font)) : measure ? measure(s, font) : s.length * 0.62);
 
 export const noTransform = () => tr("entitu nelze takto transformovat");

@@ -1,5 +1,5 @@
 /**
- * Textový odkaz na komponentu sestavy (výběr `vyber` / `window.mncad.select` / `selection()` a `měřit`), který vede
+ * Textový odkaz na komponentu sestavy (výběr `vyber` / `window.mcad.select` / `selection()` a `měřit`), který vede
  * vždy na tutéž instanci – i když sestava obsahuje víc stejně pojmenovaných komponent (dvakrát vložený díl):
  *
  *   Čep        název, je-li v sestavě jedinečný

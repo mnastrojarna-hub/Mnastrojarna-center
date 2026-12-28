@@ -72,11 +72,11 @@ const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.').replace
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
   await p.keyboard.press('Escape');
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
-  const run = async (t, o) => { const r = await p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]); return typeof r === 'string' ? r : JSON.stringify(r); };
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
+  const run = async (t, o) => { const r = await p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]); return typeof r === 'string' ? r : JSON.stringify(r); };
   const runJson = async (t) => JSON.parse(await run(t, { protocol: 'json' }));
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); for (let i = 0; i < 3; i++) await p.keyboard.press('Escape').catch(() => {}); } };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
@@ -302,8 +302,8 @@ const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.').replace
     await idle();
     const d1 = await getDoc();
     ok(/✓ šroub „Šroub M4×\d+“ .*do díry F\d+ komponenty „Deska Z“ .*vazba Souosost: ok · poloha \[20; 20; 6\]/.test(bolt), `AS-035: klik na zahloubení Ø8 → M4, hlava na dně zahloubení Z6 (${(bolt.match(/^.*šroub[^\n]*/m) || [''])[0].slice(0, 200)})`);
-    const h = await p.evaluate(() => window.mncad.history());
-    await p.evaluate(() => window.mncad.undo(1));
+    const h = await p.evaluate(() => window.mcad.history());
+    await p.evaluate(() => window.mcad.undo(1));
     await idle();
     const d2 = await getDoc();
     const names = (d2.components || []).map((c) => c.name);
@@ -342,8 +342,8 @@ const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.').replace
     const pn = await media('png', 'short');
     const fLine = (pn.out.split('\n').find((l) => l.startsWith('F ') && l.includes(pn.name)) || '');
     ok(!!pn.name && fLine.includes(`${pn.bytes}B`), `POH-media png: řádek F stručného protokolu = stažený soubor (${fLine.slice(0, 160)} · ${pn.bytes} B)`);
-    const m = await p.evaluate(() => window.mncad.motion().then((x) => x.lastExport || null));
-    ok(!!m && m.file === pn.name && m.sha256 === pn.sha, 'POH-media: window.mncad.motion().lastExport = poslední soubor');
+    const m = await p.evaluate(() => window.mcad.motion().then((x) => x.lastExport || null));
+    ok(!!m && m.file === pn.name && m.sha256 === pn.sha, 'POH-media: window.mcad.motion().lastExport = poslední soubor');
   });
   await safe('AS-496', async () => {
     await openMotion();

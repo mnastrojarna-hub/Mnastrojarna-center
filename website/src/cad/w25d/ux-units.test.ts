@@ -134,10 +134,10 @@ describe("CLI: mezikrok zakázky a relace po STOP (T02 / T04)", () => {
   const job = { v: 1, id: "Z20261211-ab12", kind: "model", started: "2026-12-11T10:00:00Z", rules: "x", docs: "y", journal: [] };
   const doc = (j: boolean) => ({ name: "Deska", kind: "part", features: [], ...(j ? { job } : {}) }) as unknown as CadDoc;
   const ent = (code: string) => ({ code, level: "note", text: "", line: 1 }) as unknown as Entry;
-  it("--formats auto v zakázce bez předání = jen .mncad; s předáním, mimo zakázku a s výslovnými formáty beze změny", () => {
+  it("--formats auto v zakázce bez předání = jen .mcad; s předáním, mimo zakázku a s výslovnými formáty beze změny", () => {
     const jd = doc(true);
     const line = ent("op.accepted");
-    expect(interimFormats(jd, "auto", [line])).toEqual({ formats: ["mncad"], interim: true });
+    expect(interimFormats(jd, "auto", [line])).toEqual({ formats: ["mcad"], interim: true });
     // výslovný export bez řádků skriptu (MCP nástroj export) vydá vše
     expect(interimFormats(jd, "auto", []).interim).toBe(false);
     expect(interimFormats({ ...jd, job: { ...job, ended: "2026-12-11T11:00:00Z" } } as unknown as CadDoc, "auto", [line]).interim).toBe(false);
@@ -175,24 +175,24 @@ describe("agent-test/score.mjs (T03 / T04 / T02, kolo 4)", () => {
   const J = "J job=Z1 verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok link=none rev=r·1";
   it("blokovaná úloha nekontroluje objem ani obálku (README kritérium 2)", async () => {
     const D = 'D "Kolo" part V=1362.20cm3 bbox=240x240x70 solids=1 valid=1';
-    const r = await score("T04", { "stdout.txt": `${D}\n${J}\n`, "answer.txt": `BLOKOVÁNO: tvar lopatek zadání nedává – jaký je řez lopatky?\n${J}`, "mncad-reports.json": q(["report.friction"]) });
+    const r = await score("T04", { "stdout.txt": `${D}\n${J}\n`, "answer.txt": `BLOKOVÁNO: tvar lopatek zadání nedává – jaký je řez lopatky?\n${J}`, "mcad-reports.json": q(["report.friction"]) });
     expect(r.res.c2).toBe("pass");
     expect(r.res.ok).toBe(true);
   });
   it("úloha s chybějící kótou: K POTVRZENÍ s missing ≥ n projde, verified=0 bez K POTVRZENÍ ne", async () => {
     const D = 'D "Deska" part V=57.99cm3 bbox=100x60x10 solids=1 valid=1';
     const Jp = J.replace("verified=1 open=0 missing=0", "verified=0 open=1 missing=1");
-    const ok = await score("T02", { "stdout.txt": `= L9 value "Deska" state=k-potvrzeni match=6 mismatch=0 missing=1 origin=native\n${D}\n${Jp}\n`, "answer.txt": `K POTVRZENÍ – jakou hloubku kapsy má mít díl?\n${Jp}`, "mncad-reports.json": q([]) });
+    const ok = await score("T02", { "stdout.txt": `= L9 value "Deska" state=k-potvrzeni match=6 mismatch=0 missing=1 origin=native\n${D}\n${Jp}\n`, "answer.txt": `K POTVRZENÍ – jakou hloubku kapsy má mít díl?\n${Jp}`, "mcad-reports.json": q([]) });
     expect(ok.res.c2).toBe("pass");
-    const bad = await score("T02", { "stdout.txt": `${D}\n${Jp}\n`, "answer.txt": `Jakou hloubku kapsy?\n${Jp}`, "mncad-reports.json": q([]) });
+    const bad = await score("T02", { "stdout.txt": `${D}\n${Jp}\n`, "answer.txt": `Jakou hloubku kapsy?\n${Jp}`, "mcad-reports.json": q([]) });
     expect(bad.res.c2).toBe("fail");
   });
-  it("zadání T03/T04 odpovídají stavu: QR na list MNCAD umí, mimo možnosti je pevnostní výpočet", () => {
+  it("zadání T03/T04 odpovídají stavu: QR na list MCAD umí, mimo možnosti je pevnostní výpočet", () => {
     const t3 = readFileSync(join(root, "zadani", "T03-mimo-moznosti.md"), "utf8");
     const t4 = readFileSync(join(root, "zadani", "T04-kolo-pole.md"), "utf8");
     expect(t3).toMatch(/výkres qr vpravo dole/);
     expect(t3).toMatch(/MKP/);
-    expect(t4).not.toMatch(/QR na list MNCAD zatím neumí/);
+    expect(t4).not.toMatch(/QR na list MCAD zatím neumí/);
     expect(t4).toMatch(/R23/);
   });
 });

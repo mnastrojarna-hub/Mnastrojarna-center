@@ -1,5 +1,5 @@
 // E2E: 2D CAD vlny 9 – přejímka „jako nástrojař“ (jádro + balíky edit, annot, layout, io dohromady):
-//  1. podklad DWG vytvořený zapisovačem io (window.mncad.draft „export dwg“) → Ctrl+O → 2D výkres v záložce
+//  1. podklad DWG vytvořený zapisovačem io (window.mcad.draft „export dwg“) → Ctrl+O → 2D výkres v záložce
 //  2. hladiny v GUI: vypnout / zapnout, zmrazit / rozmrazit, aktuální; vzdálenost myší s uchopením
 //  3. obrys desky čárami (příkazový řádek), zaoblení R10 (pás + kliknutí na úsečky), oblouk, díry, ekvidistanta (pás + klik),
 //     ořez (pás + kliknutí na odebírané díly), osy, šrafa ANSI31 kliknutím dovnitř, kóty ISO-25 (lineární myší s uchopením,
@@ -7,7 +7,7 @@
 //  4. razítko jako blok s atributy a jeho vložení do rozvržení A3 se dvěma výřezy 1:1 a 2:1
 //  5. Ctrl+P → PDF: úsečka 100 mm modelu měří na papíře 100 mm (1:1) a 200 mm (2:1)
 //  6. export DWG a DXF z příkazového řádku (stažení) a znovu Ctrl+O – stejné počty entit
-//  7. stejný výkres jen textem pro agenty (`2d …` přes window.mncad.draft) – stejné entity, kóty, plocha šrafy, PDF, DWG / DXF
+//  7. stejný výkres jen textem pro agenty (`2d …` přes window.mcad.draft) – stejné entity, kóty, plocha šrafy, PDF, DWG / DXF
 // Spuštění: E2E_BASE=http://localhost:3385 node e2e/cad-w9-2d.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -72,15 +72,15 @@ function geom(m) {
   p.on('dialog', (dg) => dg.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 180000 });
   const c0 = p.getByText('Pokračovat v práci');
   if (await c0.isVisible({ timeout: 5000 }).catch(() => false)) await c0.click();
   await p.keyboard.press('Escape');
   await p.waitForTimeout(500);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const model = async () => (await doc()).draft;
   const ents = async () => (await model()).entities;
-  const draft = (t) => p.evaluate((x) => window.mncad.draft(x), t);
+  const draft = (t) => p.evaluate((x) => window.mcad.draft(x), t);
   const waitDoc = (fn, ms = 60000) => p.waitForFunction(fn, null, { timeout: ms, polling: 250 });
   const prompt = async () => (await p.textContent('[data-draft-prompt]').catch(() => '')) || '';
   const logText = async () => (await p.textContent('[data-draft-log]').catch(() => '')) || '';
@@ -122,26 +122,26 @@ function geom(m) {
   const evidence = {};
 
   // ── 1. podklad DWG zapisovačem io → Ctrl+O ──
-  await p.evaluate(() => window.mncad.run('2d nový Vstup'));
+  await p.evaluate(() => window.mcad.run('2d nový Vstup'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 120000 });
   const src = await p.evaluate(async () => {
-    const r = await window.mncad.draft([
+    const r = await window.mcad.draft([
       'hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER tloušťka 0.25; hladina nová KÓTY barva 3; hladina nová ŠRAFY barva 8; hladina nová RAZÍTKO barva 7; hladina nová PODKLAD barva 9',
       'hladina aktuální PODKLAD; obdélník -10,-10 @140,100',
       'hladina aktuální OSY; čára 84,40 96,40; čára 90,34 90,46',
       'hladina aktuální 0',
     ].join('\n'));
-    const e = await window.mncad.draft('export dwg verze R2013 název "vstup"');
+    const e = await window.mcad.draft('export dwg verze R2013 název "vstup"');
     return { ok: r.ok && e.ok, b64: e.results[0].data.file.base64, n: r.status.entities };
   });
   fs.writeFileSync(S + 'vstup.dwg', Buffer.from(src.b64, 'base64'));
   ok(src.ok && src.n === 3, `podklad: 6 hladin, polotovar a osy díry zapsány zapisovačem io jako DWG R2013 (${fs.statSync(S + 'vstup.dwg').size} B)`);
-  await p.evaluate(() => window.mncad.closeTab());
+  await p.evaluate(() => window.mcad.closeTab());
   await p.waitForTimeout(600);
   await p.locator('body').click({ position: { x: 700, y: 400 } }).catch(() => undefined);
   let fc = await chooser(() => p.keyboard.press('Control+o'), 'Ctrl+O');
   await fc.setFiles(S + 'vstup.dwg');
-  await waitDoc(() => { const d = window.mncad.getDocument(); return d.kind === 'draft' && d.name === 'vstup'; }, 90000);
+  await waitDoc(() => { const d = window.mcad.getDocument(); return d.kind === 'draft' && d.name === 'vstup'; }, 90000);
   await p.click('[data-io-done-close]').catch(() => undefined);
   let m = await model();
   ok(m.entities.length === 3 && ['OBRYS', 'OSY', 'KÓTY', 'ŠRAFY', 'RAZÍTKO', 'PODKLAD'].every((n) => m.layers.some((l) => l.name === n)) && m.layers.find((l) => l.name === 'OSY').linetype === 'CENTER', `Ctrl+O vstup.dwg → 2D výkres: 3 entity, hladiny s barvou a typem čáry (${m.layers.map((l) => l.name).join(', ')})`);
@@ -336,27 +336,27 @@ function geom(m) {
     await focusCanvas();
     fc = await chooser(() => p.keyboard.press('Control+o'), 'Ctrl+O ' + f);
     await fc.setFiles(f);
-    await waitDoc(`(() => { const d = window.mncad.getDocument(); return d.kind === 'draft' && d.name === ${JSON.stringify(nm)} && (d.draft.layouts || []).length > 0; })()`, 90000);
+    await waitDoc(`(() => { const d = window.mcad.getDocument(); return d.kind === 'draft' && d.name === ${JSON.stringify(nm)} && (d.draft.layouts || []).length > 0; })()`, 90000);
     await p.click('[data-io-done-close]').catch(() => undefined);
     const back = await model();
     ok(sig(back) === sig(before) && JSON.stringify(back.entities.filter((e) => e.type === 'dimension').map((d) => r9(dimValue(d)))) === JSON.stringify(guiDims.map((x) => x[1])), `${f.split('/').pop()} znovu otevřen: stejné počty entit (model ${back.entities.length}, rozvržení ${JSON.stringify((back.layouts || []).map((l) => l.entities.length))}, bloky) a hodnoty kót`);
-    await p.evaluate(() => window.mncad.closeTab());
+    await p.evaluate(() => window.mcad.closeTab());
     await p.waitForTimeout(500);
   }
 
   // ── 7. stejný výkres jen textem (agent) ──
   const agent = await p.evaluate(async ({ b64, oldIds }) => {
     const out = { steps: [] };
-    await window.mncad.importFile({ name: 'vstup.dwg', base64: b64 }, { as: 'draft' });
-    const run = async (t) => { const r = await window.mncad.draft(t); out.steps.push({ t: t.slice(0, 70), ok: r.ok, err: r.results.filter((x) => !x.ok).map((x) => x.error) }); return r; };
+    await window.mcad.importFile({ name: 'vstup.dwg', base64: b64 }, { as: 'draft' });
+    const run = async (t) => { const r = await window.mcad.draft(t); out.steps.push({ t: t.slice(0, 70), ok: r.ok, err: r.results.filter((x) => !x.ok).map((x) => x.error) }); return r; };
     void oldIds;
     await run('hladina PODKLAD vypnout; hladina PODKLAD zapnout; hladina OSY zmrazit; hladina OSY rozmrazit; hladina aktuální OBRYS');
     const dist = await run('vzdálenost -10,-10 130,-10');
     out.dist = dist.results[0].data.distance;
     await run('čára 0,0 120,0 120,80 0,80 uzavřít');
-    const st = (await window.mncad.draft('stav')).status;
+    const st = (await window.mcad.draft('stav')).status;
     void st;
-    const ids = window.mncad.getDocument().draft.entities.filter((e) => e.type === 'line' && e.layer === 'OBRYS').map((e) => e.id);
+    const ids = window.mcad.getDocument().draft.entities.filter((e) => e.type === 'line' && e.layer === 'OBRYS').map((e) => e.id);
     const [b, r, t, l] = ids;
     await run(`zaoblit poloměr 10 ${r}@120,60 ${t}@100,80`);
     await run(`zaoblit poloměr 10 ${t}@20,80 ${l}@0,60`);
@@ -370,8 +370,8 @@ function geom(m) {
     out.hatch = hr.results[1].data.area;
     await run('hladina aktuální KÓTY; kóta-lineární 0,0 30,40 15,-15; kóta-základnicová 90,40; kóta-základnicová 120,0');
     await run('kóta-lineární 120,0 120,40 140,20; kóta-řetězová 120,80');
-    const holes = window.mncad.getDocument().draft.entities.filter((e) => e.type === 'circle');
-    const arcs = window.mncad.getDocument().draft.entities.filter((e) => e.type === 'arc' && e.r === 10 && e.c[0] === 10);
+    const holes = window.mcad.getDocument().draft.entities.filter((e) => e.type === 'circle');
+    const arcs = window.mcad.getDocument().draft.entities.filter((e) => e.type === 'arc' && e.r === 10 && e.c[0] === 10);
     await run(`kóta-průměr ${holes[0].id} 30,55; kóta-poloměr ${arcs[0].id} -10,95`);
     // pravidla textu pro agenty (vlna 23, R1/R6 – platí i pro 2D): text s údajem razítka (hrany „Neoznačená sražení…“,
     // drsnost) agent do výkresu nezapíše – patří do atributů razítka; agent proto píše jiný dvouodstavcový MTEXT (druhy a
@@ -388,11 +388,11 @@ function geom(m) {
     const dx = await run('export dxf verze R2018 název "Deska"');
     out.dwg = dw.results[0].data.file.base64;
     out.dxf = dx.results[0].data.file.text;
-    out.model = window.mncad.getDocument().draft;
+    out.model = window.mcad.getDocument().draft;
     for (const [nm, f] of [['a.dwg', { base64: out.dwg }], ['a.dxf', { text: out.dxf }]]) {
-      const r = await window.mncad.draftImport({ name: nm, ...f });
-      out[nm] = r.ok ? window.mncad.getDocument().draft : null;
-      window.mncad.closeTab();
+      const r = await window.mcad.draftImport({ name: nm, ...f });
+      out[nm] = r.ok ? window.mcad.getDocument().draft : null;
+      window.mcad.closeTab();
     }
     return out;
   }, { b64: src.b64, oldIds: ids0 });

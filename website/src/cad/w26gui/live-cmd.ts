@@ -1,5 +1,5 @@
 /**
- * `mncad live start | join | status | link | get | end` (vlna 26, M26-01). Oba směry:
+ * `mcad live start | join | status | link | get | end` (vlna 26, M26-01). Oba směry:
  *  a) agent založí relaci a pošle člověku odkaz + QR k nahlížení – telefon i počítač sledují konstrukci živě;
  *  b) člověk založí relaci v aplikaci (Soubor › Živá relace / Sdílet › Živě) a pošle agentovi odkaz, ten se připojí.
  * Relaci drží proces na pozadí (live-hold-run.ts), takže vydrží přes víc běhů; spadne-li, další běh ji obnoví týmž odkazem.
@@ -53,7 +53,7 @@ export async function liveForRun(io: LiveIo, want: boolean): Promise<{ dir: stri
   const a = activeLive(io.cwd);
   if (!a) {
     if (!want) return null;
-    throw new UsageError(tr("živá relace není založená nebo skončila – založte ji: mncad live start (nebo se připojte: mncad live join <odkaz>)"));
+    throw new UsageError(tr("živá relace není založená nebo skončila – založte ji: mcad live start (nebo se připojte: mcad live join <odkaz>)"));
   }
   if (a.state.mode === "join" && !want) return null;
   await ensureHolder(io, a.dir, { ready: a.state.mode === "join", waitMs: 20_000 });
@@ -73,7 +73,7 @@ const joinFail = (h: HoldState | null): string =>
             ? tr("živá relace má jinou verzi protokolu")
             : h?.reason === "notfound"
               ? tr("živá relace nenalezena (kód, nebo zakladatel není připojen)")
-              : tr("spojení se nepodařilo navázat: {0}", h?.error ?? tr("bez odpovědi – podrobnosti v {0}", ".mncad-live/hold.log"));
+              : tr("spojení se nepodařilo navázat: {0}", h?.error ?? tr("bez odpovědi – podrobnosti v {0}", ".mcad-live/hold.log"));
 
 export type LiveOut = { text: string; json: Record<string, unknown>; qr?: QrOut; code: number };
 
@@ -92,9 +92,9 @@ async function linkOut(io: LiveIo, dir: string, st: LiveState, h: HoldState | nu
     qrText(encodeQr(url)),
     "",
     edit
-      ? tr("Pošli člověku tento odkaz i QR kód. Smí model i UPRAVOVAT; jeho změny stáhneš příkazem mncad live get. Platí do {0}.", new Date(st.exp ?? 0).toISOString().slice(0, 10))
+      ? tr("Pošli člověku tento odkaz i QR kód. Smí model i UPRAVOVAT; jeho změny stáhneš příkazem mcad live get. Platí do {0}.", new Date(st.exp ?? 0).toISOString().slice(0, 10))
       : tr("Pošli člověku tento odkaz i QR kód (obrázek). Otevře ho v telefonu i na počítači a vidí konstrukci živě, nic nemůže změnit. Platí do {0}.", new Date(st.exp ?? 0).toISOString().slice(0, 10)),
-    tr("Dál pracuj normálně ze stejné složky (mncad run …, MCP nástroj run) – každá operace se člověku ukáže sama, i v dalších bězích. Konec: mncad live end."),
+    tr("Dál pracuj normálně ze stejné složky (mcad run …, MCP nástroj run) – každá operace se člověku ukáže sama, i v dalších bězích. Konec: mcad live end."),
   ];
   return { text: lines.join("\n"), json: { ...stateOut(st, h), ...(edit ? { edit: st.edit } : {}), qr: rel }, qr, code: 0 };
 }
@@ -112,7 +112,7 @@ export async function liveStart(io: LiveIo, a: Pick<LiveArgs, "name" | "edit" | 
   fs.rmSync(path.join(dir, "box"), { recursive: true, force: true });
   ensureLiveDir(dir);
   const st: LiveState = { v: 1, mode: "own", name: a.name || "Agent", page: `${originOf(io.env)}/cad`, created: Date.now(), ...(a.open ? { open: path.resolve(io.cwd, a.open) } : {}) };
-  if (st.open && !fs.existsSync(st.open)) throw new UsageError(tr("mncad live start: soubor „{0}“ neexistuje", a.open!));
+  if (st.open && !fs.existsSync(st.open)) throw new UsageError(tr("mcad live start: soubor „{0}“ neexistuje", a.open!));
   writeState(dir, st);
   const h = await ensureHolder(io, dir, { ready: true, hours: a.hours, waitMs: 30_000 });
   const now = readState(dir);
@@ -136,8 +136,8 @@ async function liveLinkOf(io: LiveIo, text: string): Promise<string> {
 export async function liveJoin(io: LiveIo, a: Pick<LiveArgs, "link" | "name" | "hours">): Promise<LiveOut> {
   const link = await liveLinkOf(io, a.link ?? "");
   const code = liveCodeFrom(link);
-  if (!code) throw new UsageError(tr("mncad live join: „{0}“ není odkaz ani kód živé relace (…/l#KÓD)", link));
-  if (/\/s\/?#/.test(link)) throw new UsageError(tr("„{0}“ je statický odkaz (snímek), ne živá relace – otevřete ho: mncad run skript.txt --open \"{0}\"", link));
+  if (!code) throw new UsageError(tr("mcad live join: „{0}“ není odkaz ani kód živé relace (…/l#KÓD)", link));
+  if (/\/s\/?#/.test(link)) throw new UsageError(tr("„{0}“ je statický odkaz (snímek), ne živá relace – otevřete ho: mcad run skript.txt --open \"{0}\"", link));
   const dir = liveDir(io.cwd);
   const run = activeLive(io.cwd);
   if (run && !(run.state.mode === "join" && liveCodeFrom(run.state.link ?? "") === code)) await liveEnd(io);
@@ -158,8 +158,8 @@ export async function liveJoin(io: LiveIo, a: Pick<LiveArgs, "link" | "name" | "
       tr("✓ připojeno do živé relace jako „{0}“ ({1}); v relaci: {2}", st.name, st.role === "view" ? tr("jen nahlíží") : tr("upravuje"), h.peers.map((p) => p.name).join(", ") || "–"),
       tr("Záložky: {0}", tabs.join(", ") || "–"),
       st.role === "view"
-        ? tr("Odkaz je jen k nahlížení: model přečteš (mncad run skript.txt --live), změny se nepošlou – vyžádej si odkaz „K úpravám“.")
-        : tr("Pracuj ze stejné složky s přepínačem --live (mncad run skript.txt --live [--live-tab \"název\"]); v MCP stačí nástroj run. Připojení drží i mezi běhy. Odchod: mncad live end."),
+        ? tr("Odkaz je jen k nahlížení: model přečteš (mcad run skript.txt --live), změny se nepošlou – vyžádej si odkaz „K úpravám“.")
+        : tr("Pracuj ze stejné složky s přepínačem --live (mcad run skript.txt --live [--live-tab \"název\"]); v MCP stačí nástroj run. Připojení drží i mezi běhy. Odchod: mcad live end."),
     ].join("\n"),
     json: { ok: true, ...stateOut(st, h), tabs },
     code: 0,
@@ -187,30 +187,30 @@ export async function liveStatus(io: LiveIo): Promise<LiveOut> {
   return {
     text: [
       st.mode === "own" ? tr("živá relace agenta „{0}“: {1}", st.name, st.view ?? "") : tr("připojeno k relaci člověka: {0} ({1})", st.link ?? "", st.role === "view" ? tr("jen nahlíží") : tr("upravuje")),
-      h ? tr("spojení: {0} · v relaci: {1} · odesláno změn: {2}", h.conn, who, h.sent) : tr("držitel relace neběží – další mncad run (nebo mncad live start) ji obnoví pod stejným odkazem"),
+      h ? tr("spojení: {0} · v relaci: {1} · odesláno změn: {2}", h.conn, who, h.sent) : tr("držitel relace neběží – další mcad run (nebo mcad live start) ji obnoví pod stejným odkazem"),
     ].join("\n"),
     json: stateOut(st, h),
     code: 0,
   };
 }
 
-/** uloží společný stav relace jako .mncad (převzít změny člověka) */
+/** uloží společný stav relace jako .mcad (převzít změny člověka) */
 export async function liveGet(io: LiveIo, out: string): Promise<LiveOut> {
   const a = activeLive(io.cwd);
-  if (!a) throw new UsageError(tr("živá relace není založená nebo skončila – založte ji: mncad live start (nebo se připojte: mncad live join <odkaz>)"));
+  if (!a) throw new UsageError(tr("živá relace není založená nebo skončila – založte ji: mcad live start (nebo se připojte: mcad live join <odkaz>)"));
   await ensureHolder(io, a.dir, { ready: true });
   const [{ internBlobs }, { projectFile, plainName }, { prepareOutDir }, { recordOutput, sha256 }] = await Promise.all([import("../blobs"), import("../engine/files"), import("../cli/file-sink"), import("../w25hook2/out-ledger")]);
   const dir = prepareOutDir(path.resolve(io.cwd, out));
   const files: string[] = [];
   for (const t of readWorkspace(a.dir)?.tabs ?? []) {
     if (!t.doc) continue;
-    const name = `${plainName(t.title)}-zive.mncad`;
+    const name = `${plainName(t.title)}-zive.mcad`;
     const data = projectFile(internBlobs(t.doc) as CadDoc, name).data;
     fs.writeFileSync(path.join(dir, name), data);
     recordOutput(dir, path.join(dir, name), sha256(data));
     files.push(path.relative(io.cwd, path.join(dir, name)));
   }
-  return { text: files.length ? tr("✓ stav živé relace uložen: {0} – pokračuj s ním: mncad run skript.txt --open {0}", files.join(", ")) : tr("ℹ v živé relaci zatím není žádný dokument"), json: { ok: true, files }, code: 0 };
+  return { text: files.length ? tr("✓ stav živé relace uložen: {0} – pokračuj s ním: mcad run skript.txt --open {0}", files.join(", ")) : tr("ℹ v živé relaci zatím není žádný dokument"), json: { ok: true, files }, code: 0 };
 }
 
 export async function cmdLive(a: LiveArgs, io: LiveIo & { stdout(s: string): void; stderr(s: string): void; onSignal?: (fn: (sig: string) => void) => () => void }): Promise<number> {
@@ -233,6 +233,6 @@ export async function cmdLive(a: LiveArgs, io: LiveIo & { stdout(s: string): voi
 /** znovu vypíše odkaz a QR běžící relace */
 export async function liveLink(io: LiveIo, a: Pick<LiveArgs, "edit" | "hours">): Promise<LiveOut> {
   const s = activeLive(io.cwd);
-  if (s?.state.mode !== "own") throw new UsageError(tr("v této složce agent žádnou živou relaci nezaložil – mncad live start"));
+  if (s?.state.mode !== "own") throw new UsageError(tr("v této složce agent žádnou živou relaci nezaložil – mcad live start"));
   return liveStart(io, { ...a, fresh: false, name: s.state.name });
 }

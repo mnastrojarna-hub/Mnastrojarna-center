@@ -1,7 +1,7 @@
 /**
  * Hledání v nápovědě a tahák cestou enginu (stejná smyčka v prohlížeči i v CLI): výpis `= L<n> help hits=N q="…"`
- * s výsledky jako pokračovacími řádky stručného protokolu (gramatika MNCAD/1, ≤ 2 kB), konzole prohlížeče má tytéž
- * řádky; `mncad help search|cheat` na příkazové řádce.
+ * s výsledky jako pokračovacími řádky stručného protokolu (gramatika MCAD/1, ≤ 2 kB), konzole prohlížeče má tytéž
+ * řádky; `mcad help search|cheat` na příkazové řádce.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
@@ -33,7 +33,7 @@ describe("engine: nápověda hledat / tahák", () => {
     expect(short).toMatch(/^ {2}1\. /m);
     expect(utf8Bytes(short)).toBeLessThanOrEqual(2048);
     for (const l of short.split("\n")) expect(Object.values(GRAMMAR).some((re) => re.test(l)), l).toBe(true);
-    // konzole prohlížeče (window.mncad.run, konzole v CADu): tentýž strojový řádek jako stručný protokol a pod ním tytéž řádky
+    // konzole prohlížeče (window.mcad.run, konzole v CADu): tentýž strojový řádek jako stručný protokol a pod ním tytéž řádky
     const cons = String(r.console).split("\n");
     expect(cons[0]).toMatch(/^= L1 help hits=[5-8] q="záložky"$/);
     expect(cons[0]).toBe(short.split("\n").find((l) => l.startsWith("= L1 help")));
@@ -105,7 +105,7 @@ describe("engine: nápověda hledat / tahák", () => {
     const short = formatShort(r);
     expect(short).toMatch(/^= L1 help cheat=cs bytes=\d+$/m);
     expect(short).toContain("zavřít záložku");
-    expect(short).toMatch(/^ {2}… celý tahák \(\d+ B\): mncad help cheat · https:\/\/www\.mnastrojarna\.cz\/cad\/tahak\.md/m);
+    expect(short).toMatch(/^ {2}… celý tahák \(\d+ B\): mcad help cheat · https:\/\/www\.mnastrojarna\.cz\/cad\/tahak\.md/m);
     expect(short).not.toContain("protocol-full.txt");
     expect(utf8Bytes(short)).toBeLessThanOrEqual(2048);
     for (const l of short.split("\n")) expect(Object.values(GRAMMAR).some((re) => re.test(l)), l).toBe(true);
@@ -116,8 +116,8 @@ describe("engine: nápověda hledat / tahák", () => {
     const r = await runScript(new MemoryWorkspace(), "help cheatsheet", host());
     const short = formatShort(r);
     expect(short).toMatch(/^= L1 help cheat=en bytes=\d+\n {2}# Cheat sheet for AI agents/m);
-    // `mncad help cheat` bez --lang vypíše český tahák – odkaz v anglickém běhu proto říká --lang en
-    expect(short).toMatch(/full cheat sheet \(\d+ B\): mncad help cheat --lang en · https:\/\/www\.mnastrojarna\.cz\/cad\/tahak\.en\.md/);
+    // `mcad help cheat` bez --lang vypíše český tahák – odkaz v anglickém běhu proto říká --lang en
+    expect(short).toMatch(/full cheat sheet \(\d+ B\): mcad help cheat --lang en · https:\/\/www\.mnastrojarna\.cz\/cad\/tahak\.en\.md/);
     expect(String(r.console).split("\n")[0]).toMatch(/^= L1 help cheat=en bytes=\d+$/);
     expect(utf8Bytes(short)).toBeLessThanOrEqual(2048);
   });
@@ -127,7 +127,7 @@ describe("engine: nápověda hledat / tahák", () => {
   });
 });
 
-describe("CLI: mncad help cheat | search <slova>", () => {
+describe("CLI: mcad help cheat | search <slova>", () => {
   it("tahák a hledání jako prostý text", () => {
     const text = (topic: string[], lang: "cs" | "en" | "de") => {
       const r = cliHelpTopic(topic, lang);
@@ -137,12 +137,12 @@ describe("CLI: mncad help cheat | search <slova>", () => {
     expect(text(["tahák"], "cs")).toMatch(/^# Tahák pro AI agenty/);
     expect(text(["search", "přezdívka"], "cs")).toMatch(/^Hledání „přezdívka“ – [5-8] nejlepších výsledků[^\n]*\n1\. /);
     expect(text(["kusovník"], "cs")).toMatch(/^Hledání „kusovník“/);
-    // recenze: `mncad help search` bez slov = jasná chyba „chybí slova“ (ne „neznámé téma search“)
-    expect(cliHelpTopic(["search"], "cs")).toEqual({ error: expect.stringMatching(/^mncad help search: chybí slova – např\. mncad help search záložky/) });
+    // recenze: `mcad help search` bez slov = jasná chyba „chybí slova“ (ne „neznámé téma search“)
+    expect(cliHelpTopic(["search"], "cs")).toEqual({ error: expect.stringMatching(/^mcad help search: chybí slova – např\. mcad help search záložky/) });
     expect(JSON.stringify(cliHelpTopic(["hledat"], "cs"))).not.toMatch(/neznámé téma/);
     setLang("en");
     expect(text(["search", "strict", "mode"], "en")).toMatch(/^Search “strict mode”/);
     expect(text(["cheat"], "en")).toMatch(/^# Cheat sheet for AI agents/);
-    expect(text(["search"], "en")).toMatch(/^✗ mncad help search: words missing/);
+    expect(text(["search"], "en")).toMatch(/^✗ mcad help search: words missing/);
   });
 });

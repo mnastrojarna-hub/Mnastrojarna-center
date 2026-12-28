@@ -2,7 +2,7 @@
  * Vlna 24, kolo 3 – pravidla tolerancí výkresu pro agenty (R9, R10, R11) nad listem dílu. Čisté funkce bez jádra; volají je
  * všechna místa, kudy jde list agenta: vyhodnocení listu na konci běhu (engine/sheet-eval.ts), `výkres stav` a `výkres
  * kontrola kót` (drawing-agent.ts) a brána exportu `renderSheet(..., { agent })` (drawing-export.ts – `výkres export`, CLI
- * `--formats`, HTTP, `window.mncad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
+ * `--formats`, HTTP, `window.mcad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
  *
  *  - **R9a** hlavička: obecné tolerance délek a úhlů (ISO 2768-1 / tabulka / DIN 7168 …), obecné geometrické tolerance
  *    (ISO 2768-2 H/K/L, volba ISO 22081), obecná drsnost (razítko kreslí „Ra … (√)“), hrany ISO 13715. Chybí u agenta →
@@ -262,6 +262,9 @@ export function tolRuleIssues(
     if (!cs.length) return null;
     return cs.every((c) => c.ext) ? "shaft" : cs.every((c) => !c.ext) ? "hole" : null;
   };
+  // MO28: popis „Ø80“ s odkazem nese i vnější průměr (krk mezi dvěma přírubami) a roztečnou kružnici – strana z tělesa;
+  // díra jen tam, kde těleso válce nezná (dřív natvrdo díra a správné h6 / k6 na hřídeli zastavilo export listu)
+  const calloutSide = (nominal: number): "hole" | "shaft" | null => (res.brep?.cyls?.length ? sideOf(nominal) : "hole");
   // R10 – číselná tolerance na lícovaném průměru
   const keyItems = keywayFunctional(doc, res);
   for (const { a, i } of dims) {
@@ -320,7 +323,7 @@ export function tolRuleIssues(
     const m = /^(?:\d+×\s*)?Ø\s*(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
     const t = m ? parseDimTol(a.tol) : null;
     if (!m || !t || t.kind !== "fit") return;
-    fitCheck(`${a.lines[0]} ${a.tol}`, a.id, t.code, Number(m[1].replace(",", ".")), "hole", i);
+    fitCheck(`${a.lines[0]} ${a.tol}`, a.id, t.code, Number(m[1].replace(",", ".")), calloutSide(Number(m[1].replace(",", "."))), i);
   });
 
   // R10 i u popisu díry („Ø10 skrz“ s tolerancí popisu)
@@ -333,7 +336,7 @@ export function tolRuleIssues(
     const nominal = Number(m[1].replace(",", "."));
     const dev = dimTolDeviations(t, nominal);
     if (!dev || !fitQuality(nominal, dev)) return;
-    const best = nearestPreferredFit(nominal, dev, "hole");
+    const best = nearestPreferredFit(nominal, dev, calloutSide(nominal) ?? "hole");
     if (!best) return;
     out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i, anns), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
   });
@@ -468,7 +471,9 @@ function posFramedAnns(views: DrawingResult["views"], anns: readonly DrawingAnno
         noteBug(bug0, "drawing-tolrules.posFramedAnns");
         continue;
       }
-      const d = Math.hypot(p[0] - L[0], p[1] - L[1]);
+      let d = Math.hypot(p[0] - L[0], p[1] - L[1]);
+      // výkresy uložené před MO28 mají konec odkazu až 10 mm za policí popisu (dřívější odhad její délky)
+      if (d >= 2 && a.type === "callout" && Math.abs(p[1] - L[1]) < 0.5 && d < 0.6 * 3.5 * Math.max(0, ...a.lines.map((l) => l.length))) d = 1.99;
       if (d < 2 && (!best || d < best.d)) best = { id: a.id, d };
     }
     if (best) ids.add(best.id);

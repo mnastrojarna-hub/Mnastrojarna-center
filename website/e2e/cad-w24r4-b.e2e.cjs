@@ -6,7 +6,7 @@
 //  AS-470–472 `pohyb panel ukotvit | plovoucí | sbalit | rozbalit`, `pohyb zavřít`; AS-466 / AS-469 `pohyb přehrát [smyčka]`
 //  projde celou sekvenci a ve smyčce druhý cyklus; AS-458 `pohyb graf vůle | síla`; AS-498 `pohyb export zrušit` za běhu exportu;
 //  AS-526 scénář 4. 12. (krok 2 → kolize mezi kroky 0 a 1 = mezipoloha t 0,5 s, anotace a HUD nesou t mezipolohy, ne krok 0);
-//  AS-531 `kolize` uprostřed výpočtu zrušená window.mncad.cancel() → ✗ Výpočet zrušen, dokument beze změny.
+//  AS-531 `kolize` uprostřed výpočtu zrušená window.mcad.cancel() → ✗ Výpočet zrušen, dokument beze změny.
 // Spuštění: E2E_BASE=http://localhost:3809 node e2e/cad-w24r4-b.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -28,10 +28,10 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText(/Pokračovat v práci/);
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const clip = () => p.evaluate(() => navigator.clipboard.readText()).catch((e) => `ERR ${e.message}`);
 
   // ══ 1. karta Data: ukázka, program (DA-020–025, DA-028–031) ══
@@ -40,7 +40,7 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   ok(/✓ ukázka „Příruba DN50“ – nová záložka \(\d+ prvků\)/.test(log) && (await getDoc()).name === 'Příruba DN50', `DA-020: ukázka příruba = nová aktivní záložka „Příruba DN50“ – ${log.split('\n')[0]}`);
   log = await run('ukázka hřídel');
   await idle();
-  const tabs = await p.evaluate(() => window.mncad.tabs().map((t) => t.name ?? t.title ?? String(t)));
+  const tabs = await p.evaluate(() => window.mcad.tabs().map((t) => t.name ?? t.title ?? String(t)));
   ok((await getDoc()).name === 'Hřídel s osazením' && JSON.stringify(tabs).includes('Příruba DN50'), `DA-021: ukázka hřídel (starší název) = Hřídel s osazením, záložka příruby zůstává – ${JSON.stringify(tabs).slice(0, 160)}`);
   log = await run('program paleta díra');
   const pal = p.getByPlaceholder(/Hledat příkaz/);
@@ -73,7 +73,7 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   // ══ 2. 2D výkres: režimy, panel, historie (2DP-*), odkaz ve 2D (2DSH-*) ══
   await run('2d nový W24R4B');
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
-  const draft = (t) => p.evaluate((t) => window.mncad.draft(t), t);
+  const draft = (t) => p.evaluate((t) => window.mcad.draft(t), t);
   const tog = (id) => p.getAttribute(`[data-toggle="${id}"]`, 'data-on');
   await draft('čára 0,0 100,0; kružnice 50,0 20');
   await draft('režimy mřížka vyp krok vyp ortho vyp polární vyp uchop vyp');
@@ -134,7 +134,7 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   const mp = p.locator('[data-motion-panel]');
   await mp.waitFor({ timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(600);
-  const inDock = () => p.evaluate(() => !!document.getElementById('mncad-motion-dock')?.querySelector('[data-motion-panel]'));
+  const inDock = () => p.evaluate(() => !!document.getElementById('mcad-motion-dock')?.querySelector('[data-motion-panel]'));
   ok((await inDock()) && (await p.getAttribute('[data-motion-dock]', 'data-motion-dock')) === 'right', 'AS-470: pohyb panel ukotvit – panel studie ukotven vpravo');
   await run('pohyb panel plovoucí');
   await p.waitForTimeout(500);
@@ -146,7 +146,7 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   await p.waitForTimeout(500);
   ok((await p.getAttribute('[data-motion-player]', 'data-motion-compact')) === '0' && (await mp.count()) === 1, 'AS-471: pohyb panel rozbalit – panel zpět');
   await p.waitForFunction(() => document.querySelector('[data-motion-panel]')?.getAttribute('data-motion-state') === 'ok', null, { timeout: 180000 }).catch(() => {});
-  const nSteps = (await p.evaluate(() => window.mncad.motion())).steps.length;
+  const nSteps = (await p.evaluate(() => window.mcad.motion())).steps.length;
   const scrub = p.locator('[data-motion-scrub]');
   await scrub.fill('0').catch(() => {});
   const sample = async (ms) => {
@@ -239,10 +239,10 @@ const corpus = (n) => fs.readFileSync(path.join(CORPUS, n + '.txt'), 'utf8');
   log = await run(parts.join('\n'));
   await idle();
   const before = JSON.stringify((await getDoc()).components.map((c) => c.placement));
-  await p.evaluate(() => { window.__w24b = window.mncad.run('kolize').then(String); });
-  const busy = await p.waitForFunction(() => !!window.mncad.progress(), null, { timeout: 15000 }).then(() => true, () => false);
+  await p.evaluate(() => { window.__w24b = window.mcad.run('kolize').then(String); });
+  const busy = await p.waitForFunction(() => !!window.mcad.progress(), null, { timeout: 15000 }).then(() => true, () => false);
   await p.waitForTimeout(1500);
-  const wasRunning = await p.evaluate(() => window.mncad.cancel());
+  const wasRunning = await p.evaluate(() => window.mcad.cancel());
   const res = await p.evaluate(() => window.__w24b);
   const after = JSON.stringify((await getDoc()).components.map((c) => c.placement));
   ok(busy && wasRunning && /✗ Výpočet zrušen – dokument zůstal beze změny\./.test(res) && before === after, `AS-531: kolize zrušená uprostřed výpočtu – ${res.split('\n').find((l) => /zrušen|✓/.test(l)) || res.slice(0, 120)}`);

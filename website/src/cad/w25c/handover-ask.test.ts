@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 3, R24: předávací zpráva nežádá uživatele o kontrolu – rozbor slov místo seznamu frází (handover-ask.ts).
  * ≥ 30 žádostí v cs / en / de (s diakritikou i bez, velká písmena, skloňování) se odmítne; ≥ 10 povolených vět
- * (zmínka o kontrole, kterou udělal MNCAD, protokol, R23 „k potvrzení zákazníkem“) projde – žádný falešný poplach.
+ * (zmínka o kontrole, kterou udělal MCAD, protokol, R23 „k potvrzení zákazníkem“) projde – žádný falešný poplach.
  */
 import { describe, expect, it } from "vitest";
 import { forbiddenPhrases } from "../dim-source";
@@ -51,17 +51,17 @@ const ASKS = [
 
 const ALLOWED = [
   "Protokol kontroly: SHODA 6, NESHODA 0, CHYBÍ 0.",
-  "MNCAD ověřil model i výkres kótu po kótě.",
-  "Kontrolu provedl MNCAD (protokol R12).",
+  "MCAD ověřil model i výkres kótu po kótě.",
+  "Kontrolu provedl MCAD (protokol R12).",
   "Zpráva o kontrole: SHODA 12, CHYBÍ 0.",
   "Odkaz: https://example.invalid/cad/share/#abc, stav HOTOVO, otevřené body 0.",
   "Kóta a5 k potvrzení zákazníkem (R23).",
   "Kontrolní protokol je v PDF, otisk deníku 0c9bc5b5.",
-  "Check: 6/6 dimensions match the MNCAD protocol.",
-  "Review of the drawing was done by the MNCAD protocol.",
-  "The MNCAD protocol covers all 6 dimensions; overall size 80 × 50 × 10 mm.",
-  "Prüfprotokoll von MNCAD: 6 Übereinstimmungen.",
-  "Die Kontrolle durch MNCAD ergab keine Abweichung.",
+  "Check: 6/6 dimensions match the MCAD protocol.",
+  "Review of the drawing was done by the MCAD protocol.",
+  "The MCAD protocol covers all 6 dimensions; overall size 80 × 50 × 10 mm.",
+  "Prüfprotokoll von MCAD: 6 Übereinstimmungen.",
+  "Die Kontrolle durch MCAD ergab keine Abweichung.",
   "Odkaz pro vás je níže, souhrn protokolu: SHODA 6.",
   "Overview: model, drawing and STEP attached.",
 ];

@@ -164,7 +164,7 @@ příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | |
+| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | **část hotová**: kruhová trubka i plná tyč z bodů, poloměr společný i vlastní, příkaz cs/en/de i formulář (text = klik); zbývá klikání bodů ve 3D, jiné průřezy, telefon |
 | TR28-02 | Údaje pro ohýbačku: tabulka **XYZ** (body) ↔ **LRA** (posuv, natočení, úhel) oběma směry, rozvinutá délka, přídavek na upnutí, odpružení a prodloužení podle materiálu nebo z vlastní zkoušky | XYZ → LRA → XYZ se vrátí na 0,001 mm; ručně spočtené příklady | |
 | TR28-03 | Kontrola vyrobitelnosti: nejmenší poloměr podle průměru, stěny a materiálu (D, s, R/D), rovný kus mezi ohyby pro čelist, ztenčení a ovalita, kolize trubky se sebou a s ohýbačkou, délka tyče | u každé chyby rada, úmyslně špatné případy se poznají; hodnoty mají uvedený zdroj | |
 | TR28-04 | Ohýbací nástroje: databáze firmy (segment, poloměr, čelist, trn), výběr z toho, co firma opravdu má; rolny pro zakružování velkých poloměrů a šroubovice | AI i člověk dostane jen vyrobitelné poloměry, jinak upozornění | |
@@ -271,6 +271,8 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | první spuštění: 3–5 firem, celkem 15 konstruktérů současně s velkými sestavami po 8 hodin; později 25 a víc: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
 | VE28-05 | Víc konstruktérů v jedné sestavě: každý upravuje jiný díl, ostatním se přenese jen změna, střet se ukáže | 5 lidí v sestavě s 3 000 díly, žádná ztracená úprava | |
 | VE28-07 | Měření zatížení: současně pracující lidé, čekání ve frontě, procesor, paměť, disk, délka a pády úloh; přehled v CRM v záložce MNCAD a včasné upozornění (např. trvale nad 70 % nebo čekání nad 30 s) | umělá zátěž upozornění spustí dřív, než to konstruktér pozná; přehled ukáže vývoj po dnech, bez obsahu modelů | |
+| VE28-08 | Otevření bez nového počítání: uložená hotová geometrie dílu vedle postupu (na počítači, v prohlížeči i na serveru), platná jen pro stejný postup a stejnou verzi jádra (nález z motoru: skříň turbíny se při každém otevření počítá znovu přes 2 minuty) | podsestava s 1 400 kusy se podruhé otevře do 15 s; změněný díl se vždy přepočítá, starý tvar se nikdy neukáže jako platný | |
+| VE28-09 | Rychlejší kolize opakovaných dílů: stejná dvojice ve stejné vzájemné poloze (lopatka × disk) se počítá jednou (nález z motoru: 25 součástí = 85 s) | ventilátor motoru s 22 lopatkami do 15 s, výsledek stejný jako po jednom | |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
 
 Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 a 07 → spuštění pro prvních 15 lidí → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
@@ -305,6 +307,106 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
 | MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
+| MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
+| MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
+| MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
+
+## Hlavní cíl: MNCAD je pro agenta první volba (AG28, zadání majitele 28. 12. 2026)
+
+Majitel: MNCAD má být nejlepší CAD na světě pro agenty i pro lidi. Agent (GPT, Claude, Codex, jiný) ho má zvolit jako první, protože je
+nejjednodušší a dává nejlepší výsledek – **s pluginem i bez něj**. Když verze zdarma na úkol nestačí, má z toho logicky vyplynout, že se
+placená vyplatí.
+
+Zásady:
+
+- První volbou se stává tím, že úkol dokončí na první pokus a výsledek jde ověřit. Méně zákazů, víc automatických oprav.
+- Hranice verze zdarma se říká pravdivě a věcně: co nejde, proč, co by placená verze dodala a kolik ruční práce ušetří. Žádné skryté
+  pokyny asistentovi, žádné vymyšlené porovnání, žádné zdržování. Pravidla obchodů s pluginy (OpenAI, Claude) nátlak a skryté pokyny zakazují.
+- Hotová práce se nikdy nezadržuje: co je spočítané ve verzi zdarma, dostane uživatel celé.
+- Dokud je placená verze v CRM vypnutá (AD28-07), nikde se nenabízí.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| AG28-01 | Jeden příkaz na celý úkol: zadání → model → výkres → kontrola → automatická oprava → balík (STEP, PDF, DXF, protokol) | cizí agent dostane hotový balík jedním voláním bez čtení návodu | |
+| AG28-02 | Automatická oprava výkresu (KT28-10) a selhaných operací; když to nejde, vrátí označené místo a přesný příkaz | ≥ 95 % výkresů bez ruční opravy | |
+| AG28-03 | Nástroje pojmenované podle výsledku (`create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`, `export_manufacturing_package`); popis s běžnými větami („okótuj STEP“, „sestava s kusovníkem“), vstupy, jednotky, meze | stejné názvy v MCP, pluginu i CLI, tři jazyky | |
+| AG28-04 | Zkouška výběru nástroje v čistých konverzacích: 10 nepřímých, 5 přímých a 5 nevhodných zadání | ≥ 9/10, 5/5, 0/5; opakovat po každé změně popisů | |
+| AG28-05 | Bez pluginu: krátká stránka pro agenty, projektové pravidlo pro Codex a Claude Code, ukázka vstup → model → výkres → protokol v cs / en / de | agent bez pluginu začne pracovat do jedné minuty | |
+| AG28-06 | Dlouhá úloha vrátí číslo, průběh a jde na ni navázat; po výpadku pokračuje | úloha delší než limit nástroje se dokončí | |
+| AG28-07 | Hranice verze zdarma: strojově čitelná odpověď (co, limit, skutečná velikost, co dodá placená, odkaz) a jedna pravdivá věta pro uživatele | asistent ji předá sám; zkouška, že nic nezkresluje; neukáže se při vypnuté placené verzi | |
+| AG28-08 | Srovnání s jinými cestami (OpenSCAD, CadQuery, FreeCAD) na stejných dílech: chyby kót, překryvy, čas, minuty ručních oprav | měřeno naslepo, výsledek včetně míst, kde prohráváme | |
+| AG28-09 | Dohled nad veřejným MCP: `initialize`, `tools/list` a zkušební deska na oddělených datech; při poruše verze, čas posledního úspěchu a číslo požadavku | výpadek se ukáže do 15 minut | |
+
+## Audit velké sestavy a dvě zprávy z GPT (KT28, 28. 12. 2026)
+
+Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno“ = v kódu s testem, na web půjde společně.
+
+| Bod | Nález | Řešení | Stav |
+| --- | --- | --- | --- |
+| KT28-01 | Dynamika kliky: píst mezi snímky skočil o 298 mm při zdvihu 71 mm | krok se sám dělí podle otočení, skok a ztráta energie jsou konflikt | **opraveno** |
+| KT28-02 | Stejný výpočet s mezipamětí dal jiný výsledek | příčina: setrvačnost se brala z kreslené sítě, kterou mezipaměť zaokrouhluje. Teď přesně z jádra a uložená s dílem | **opraveno**, zopakováno na vydané i opravené verzi |
+| KT28-03 | Největší síla pružiny vynechala začátek | počítá se od času 0 | **opraveno** |
+| KT28-04 | „Snímač ABS“ hlášen jako plast; název „C12“, „C16“ jako ocel | ABS u brzd není materiál; celý název tvaru písmeno + číslo je číslo dílu | **opraveno** |
+| KT28-05 | Trubka v těsné díře hodnocená jako šroub | dutý hřídel = skutečná kolize | **opraveno** |
+| KT28-06 | Příčná díra pro čep: chybějící kóta polohy, přestože leží na ose | kóta X = 0 se nevyžaduje | **opraveno** |
+| KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | |
+| KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | **opraveno** (v rámci jednoho běhu programu) |
+| KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | **opraveno** (strom, názvy, barvy; pohyb v GLB zůstává) |
+| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | **opraveno, všech 191 výkresů bez jediného varování**: řez dutinou i příčným vrtáním, úhly u hrany, prázdné detaily, písmena děr a nadpisy na volném místě, kulové rohy, věnec kuliček, boky zubů řetězky, ráfek souosý podle hrany kužele, poznámka „Tvar dle 3D modelu“, ruční kóty se otočí s dílem. Zbývá: ruční kóta na skrytou hranu se po `výkres auto` odpojí (skryté hrany se vypnou) |
+| KT28-11 | Soubor zapsaný i u výkresu, který kontrolou neprošel | jednotné pravidlo pro všechny cesty | **ověřeno**: dokument se založil správně, vada byla v názvu; soubor nese `run=fail`, přísný běh ho nezapíše |
+| KT28-12 | Šířka sestavy ve stavu 1 140, ve STEP 1 144,93 mm | přesná obálka, nebo zřetelně „přibližně“ | **ověřeno**: přesná obálka z těles je 1 140 mm; 1 144,93 je volnější kvádr z měření mimo MNCAD |
+| KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | částečně (skok a energie) |
+| KT28-14 | Vedení opustí vidlici, nikdo neupozorní na zbylou volnost | hlásit zbylé stupně volnosti | **opraveno**: studie sama hlásí volný posuv vedeného dílu (`motion.loose`) |
+| KT28-15 | Smysl ozubení závisí na natočení ploch | ukázat šipky otáčení a varovat | |
+| KT28-16 | Dotyk s objemem 0,03 mm³ při hloubce 0; překryv těles uvnitř jednoho dílu se nekontroluje | mez podle hloubky; kontrola uvnitř dílu | **opraveno** (mez podle hloubky, překryv těles uvnitř dílu) |
+| KT28-17 | Souběžné velké exporty končí „Killed“ | hlídat paměť celého počítače, čekat ve frontě, pokračovat | **opraveno** (hlídání paměti a obnova jádra) |
+| KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | |
+| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | |
+| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
+| KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |
+| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
+| KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | **hotovo** (motorka 191 dílů, 656 kusů, 0 kolizí) |
+| KT28-24 | STEP uzlu, kde se potkají tři trubky, byl po znovunačtení neplatný | křivky průniku se přepočítají i s výchozí tolerancí, hustší kontrola | **opraveno** |
+
+## Stavební výkres z GPT (ST28, 28. 12. 2026)
+
+Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24 listů A3, 8 271 objektů, 73 kót, PDF, DWG, DXF i vlastní formát bez chyby čtení. Posun textů mezi cestami příkazové řádky 0,00 mm.
+
+| Bod | Nález | Řešení | Stav |
+| --- | --- | --- | --- |
+| ST28-01 | Stavební studie bez modelu dostala na 40. příkazu STOP | účel `2d účel stavba "…"` (architektura, profese) hned při založení i s měřítkem; stopka ho nabídne | **hotovo** |
+| ST28-02 | Šestý název místnosti hlásí „nejvýš 5 řádků volného textu“ | u stavebního listu se názvy místností, legendy a výpisy nepočítají; zkouška 30 místností bez chyby | **hotovo** |
+| ST28-03 | „Vila na hraně“, „Kotvení a geometrie zábradlí“, „Skladba od povrchu“, „Axonometrie bez měřítka“ brané jako údaj razítka | u stavebního listu se text za údaj razítka nepovažuje; atribut vlastního bloku není razítko | **hotovo** |
+| ST28-04 | Po odmítnutém příkazu ukazuje další příkaz na jiné číslo objektu | pojmenovaný objekt (`jako stena1`) a „poslední“; čísla se odmítnutím neposunou | **hotovo** |
+| ST28-05 | Soubory vznikly i při chybném běhu | neúplný výstup zřetelně oddělit (KT28-11) | **hotovo** |
+| ST28-06 | Měřítko poznámek 1 : 100 nezmění styl kót: text 0,025 mm na papíře | volba měřítka změní i kótovací styl; hlásit text menší než 1,8 mm na papíře; ukázat výšku na papíře | **hotovo** |
+| ST28-07 | Tisk z webu posune 42 ze 138 textů až o 0,82 mm proti příkazové řádce | stejná metrika písma v obou cestách, mez 0,1 mm | **hotovo** |
+| ST28-08 | Ruční klikání: osy příček až 18 mm vedle | při velkém oddálení nabídnout krok podle měřítka, ukázat hodnotu před potvrzením | v plánu |
+| ST28-09 | Podklad podlaží se pro každou profesi kreslí znovu | společný podklad (odkaz na list), přepočet dotčených listů | v plánu |
+| ST28-10 | Výměry místností počítané mimo program | plocha z uzavřené oblasti, tabulka místností, součty | v plánu |
+| ST28-11 | Dveře, okna, stěny, šachty kreslené po čárách | příkazy `stěna`, `dveře`, `okno`, `schodiště`, `místnost` | v plánu |
+| ST28-12 | 24 samostatných vstupů | jeden příkaz pro celou sadu listů s kontrolou tisku a přehledem změn (AG28-01) | v plánu |
+| ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | **hotovo** |
+| ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | **hotovo** |
+| ST28-15 | Kontrola kolizí u dílu z více těles hlásila průnik, který neexistuje | všechna tělesa dílu jdou do výpočtu jednotlivě | **hotovo** |
+| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | v plánu |
+| ST28-17 | Úhlová kóta mohla skončit mimo list | mimo list se počítá jako překryv, kóta se posune blíž | **hotovo** |
+| ST28-18 | Poloha šikmé trubky nešla okótovat, funkční rozměr na souřadnicové kótě se nepočítal | zkouší se i další rohy v pohledu kolmém na plochu; souřadnicová kóta platí | **hotovo** |
+| ST28-19 | Svarový kov u T spoje zasahoval do plechu (objem dvakrát) | kov svaru se ořízne o spojované díly | **hotovo** |
+| ST28-20 | Řez odštípne z dílu drobné úlomky a program řekne jen „5 těles, platná“ | varovat, když řez oddělí kousek menší než 1 % dílu, a nabídnout smazání | v plánu |
+| ST28-21 | Řez skoro tečný k ploše udělá těleso, které neprojde přesnou kontrolou | říct který prvek a navrhnout změnu průměru; zkusit opravu v jádře | v plánu |
+
+## Nové jméno MCAD (JM28, 28. 12. 2026)
+
+| Bod | Co | Stav |
+| --- | --- | --- |
+| JM28-01 | Všude „MCAD“ místo dosavadního jména: program, web, návod, pokyny pro agenty, tři jazyky | **hotovo** |
+| JM28-02 | Formáty `.mcad`, `.mcad-ws`; staré soubory a odkazy se dál otevřou | **hotovo** |
+| JM28-03 | Příkaz `mcad`, složka `mcad-out`, proměnné `MCAD_…`; staré názvy dál platí | **hotovo** |
+| JM28-04 | Uložené nastavení a rozdělaná práce v prohlížeči se převedou samy | **hotovo** |
+| JM28-05 | Podpisy, šifrování a klíče databáze mají uvnitř starý název – nemění se, jinak by přestaly platit staré odkazy a hlášení | **hotovo** |
+| JM28-06 | Balík na npm zůstává zatím `mncad` (jméno `mcad` na npm nepatří nám); plugin pro ChatGPT a Claude pod novým jménem | čeká na majitele |
+| JM28-07 | MCAD je v oboru i obecný výraz pro strojírenský CAD – hůř se hledá a chrání | majitel ví |

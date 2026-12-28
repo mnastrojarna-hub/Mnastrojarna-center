@@ -1,6 +1,6 @@
 /**
  * Původ samostatného 2D výkresu (vlna 26, N19-20): soubor `2d tisk` / `2d export dxf` v zakázce nese stejný štítek původu jako
- * výkres z modelu a `mncad overit` ho porovná s přehraným deníkem. PDF se čte zpět proti rozvržením (w26pohyb/draft-outcheck.ts),
+ * výkres z modelu a `mcad overit` ho porovná s přehraným deníkem. PDF se čte zpět proti rozvržením (w26pohyb/draft-outcheck.ts),
  * DXF se načte a porovná s novým exportem přehraného výkresu téže verze.
  */
 import type { DraftCmdResult } from "../draft/session";
@@ -32,17 +32,17 @@ export async function originForDraftFiles(ctx: OpCtx, results: readonly DraftCmd
 const printTag = (req: PlotRequest | undefined): string => {
   if (!req) return "";
   const { name: _n, link: _l, dpi: _d, ...rest } = req;
-  return `%MNCAD print: ${encodeURIComponent(JSON.stringify(rest))}\n`;
+  return `%MCAD print: ${encodeURIComponent(JSON.stringify(rest))}\n`;
 };
 /** zadání tisku ze štítku SVG / PNG (`print=…`) */
-const printArg = (name: string): string => printTag(lastImage(name)).replace("%MNCAD print: ", "print=").trim();
+const printArg = (name: string): string => printTag(lastImage(name)).replace("%MCAD print: ", "print=").trim();
 const latin = (d: Uint8Array) => new TextDecoder("latin1").decode(d);
 
 function printReqOf(data: Uint8Array): PlotRequest | null {
   return printReqOfText(latin(data.subarray(Math.max(0, data.length - 6144))));
 }
 function printReqOfText(text: string): PlotRequest | null {
-  const m = /(?:%MNCAD print: |print=)(\S+)/.exec(text);
+  const m = /(?:%MCAD print: |print=)(\S+)/.exec(text);
   try {
     const r = m ? (JSON.parse(decodeURIComponent(m[1])) as PlotRequest) : null;
     return r && typeof r === "object" && ["layout", "model", "all"].includes(r.target?.kind) ? { ...r, format: "pdf" } : null;
@@ -94,8 +94,8 @@ export async function stampDraftOutput(name: string, data: Uint8Array, o: Origin
   if (!/\.dxf$/i.test(name)) return { data };
   if (isBinaryDxf(data)) return { data: stampBinaryDxf(data, o) };
   // po bajtech: DXF před R2007 je v cp1250, převod přes UTF-8 by zničil diakritiku
-  if (/^\s*999\r?\nMNCAD origin/.test(latin(data.subarray(0, 200)))) return { data };
-  const head = new TextEncoder().encode(`999\nMNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
+  if (/^\s*999\r?\nMN?CAD origin/.test(latin(data.subarray(0, 200)))) return { data };
+  const head = new TextEncoder().encode(`999\nMCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
   const out = new Uint8Array(head.length + data.length);
   out.set(head);
   out.set(data, head.length);

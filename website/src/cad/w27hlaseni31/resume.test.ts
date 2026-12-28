@@ -27,7 +27,7 @@ import { MotionLog, motionStateText } from "./motion-state";
 import { windowSteps } from "./rule-window";
 
 let dir = "";
-beforeEach(() => void (dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-prubeh-"))));
+beforeEach(() => void (dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-prubeh-"))));
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 const file = () => path.join(dir, JOURNAL_FILE);
 

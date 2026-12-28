@@ -108,17 +108,17 @@ describe("stopa s10 nad jádrem", async () => {
     const w = r.entries.filter((e) => e.code === "mate.in-conflict");
     expect(w.map((e) => [e.line, e.level])).toEqual([[2, "warn"]]);
     expect(w[0].text).toMatch(/^vazba 2 Drážka „Čep“ F1 → „Deska“ F9\+F9 · poloha 0 mm v konfliktu: vazba Drážka: oba konce drážky jsou tatáž plocha/);
-    expect(short).toMatch(/^MNCAD\/1 OK .* warn=1 /m);
+    expect(short).toMatch(/^MCAD\/1 OK .* warn=1 /m);
     // řádek „Vazby:“ stavu a text kontroly sestavy nesou týž důvod (dřív jen „Vazby: 2 (1 ok, 1 konflikt)“ a „vazby 1 z 2 ok“)
     const st = r.entries.find((e) => e.line === 2 && e.level === "measure" && e.code === "status")?.detail ?? "";
     expect(st).toMatch(/Vazby: 2 \(1 ok, 1 konflikt\)\n ⚠ vazba 2 Drážka „Čep“ F1 → „Deska“ F9\+F9 · poloha 0 mm v konfliktu: vazba Drážka: oba konce/);
     expect(full).toMatch(new RegExp(`vazby 1 z 2 ok \\(vazba 2 Drážka „Čep“ F1 → „Deska“ F9\\+F9 · poloha 0 mm v konfliktu: ${why.replace(/[()]/g, "\\$&")}`));
   }, 120_000);
 
-  it("VER6-SLOT-NACTENI: samotné načtení (JSON řádek / otevřít \"…mncad\") vydá ⚠ s důvodem; platná drážka (různé konce) bez ⚠; EN text", async () => {
+  it("VER6-SLOT-NACTENI: samotné načtení (JSON řádek / otevřít \"…mcad\") vydá ⚠ s důvodem; platná drážka (různé konce) bez ⚠; EN text", async () => {
     const a = await run(slotDoc());
     expect(a.r.entries.filter((e) => e.code === "mate.in-conflict").map((e) => [e.line, e.level, /tatáž plocha/.test(e.text)])).toEqual([[null, "warn", true]]);
-    const b = await run('otevřít "spor.mncad"\nkontrola sestava', { "spor.mncad": slotDoc() });
+    const b = await run('otevřít "spor.mcad"\nkontrola sestava', { "spor.mcad": slotDoc() });
     expect(b.r.entries.filter((e) => e.code === "mate.in-conflict").map((e) => [e.line, /tatáž plocha/.test(e.text)])).toEqual([[2, true]]);
     // druhý konec drážky = jiná válcová plocha: vazba ok, žádné ⚠ (pravidlo chytá jen skutečný konflikt)
     const ok = await run([slotDoc(6), "stav", "kontrola sestava"].join("\n"));

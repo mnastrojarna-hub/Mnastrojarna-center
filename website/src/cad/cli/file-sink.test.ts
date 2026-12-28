@@ -7,7 +7,7 @@ import { CliFileSink, CliFileSource, confinedPath, isInside } from "./file-sink"
 
 let tmp: string;
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-sink-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-sink-")));
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -52,8 +52,8 @@ describe("CliFileSink – zápis jen do realpath(--out)", () => {
     const f = await w(sink, "Díl.step", "new");
     expect(f.name).toBe("Díl (2).step");
     expect(fs.readFileSync(target, "utf8")).toBe("SECRET");
-    fs.symlinkSync(target, path.join(out, "session.mncad-ws"));
-    const p = sink.writeFixed("session.mncad-ws", enc("{}"));
+    fs.symlinkSync(target, path.join(out, "session.mcad-ws"));
+    const p = sink.writeFixed("session.mcad-ws", enc("{}"));
     expect(fs.lstatSync(p).isSymbolicLink()).toBe(false);
     expect(fs.readFileSync(p, "utf8")).toBe("{}");
     expect(fs.readFileSync(target, "utf8")).toBe("SECRET");
@@ -74,28 +74,28 @@ describe("CliFileSource – jen --files DIR, složka skriptu a výslovné soubor
   it("čte uvnitř kořenů, odmítne únik ../, absolutní cestu ven a odkaz ven", async () => {
     const root = path.join(tmp, "in");
     fs.mkdirSync(path.join(root, "sub"), { recursive: true });
-    fs.writeFileSync(path.join(root, "a.mncad"), "A");
+    fs.writeFileSync(path.join(root, "a.mcad"), "A");
     fs.writeFileSync(path.join(root, "sub", "b.txt"), "B");
     fs.writeFileSync(path.join(tmp, "secret.txt"), "S");
     fs.symlinkSync(path.join(tmp, "secret.txt"), path.join(root, "link.txt"));
-    const explicit = path.join(tmp, "explicit.mncad");
+    const explicit = path.join(tmp, "explicit.mcad");
     fs.writeFileSync(explicit, "E");
     const src = new CliFileSource([root, path.join(tmp, "does-not-exist")], [explicit]);
-    expect(new TextDecoder().decode((await src.read("a.mncad")).data)).toBe("A");
+    expect(new TextDecoder().decode((await src.read("a.mcad")).data)).toBe("A");
     expect(new TextDecoder().decode((await src.read("sub/b.txt")).data)).toBe("B");
     expect(new TextDecoder().decode((await src.read(explicit)).data)).toBe("E");
-    expect(new TextDecoder().decode((await src.read("explicit.mncad")).data)).toBe("E");
-    for (const bad of ["../secret.txt", path.join(tmp, "secret.txt"), "link.txt", "/etc/passwd", "sub/../../secret.txt", "", "a\u0000.mncad"]) {
+    expect(new TextDecoder().decode((await src.read("explicit.mcad")).data)).toBe("E");
+    for (const bad of ["../secret.txt", path.join(tmp, "secret.txt"), "link.txt", "/etc/passwd", "sub/../../secret.txt", "", "a\u0000.mcad"]) {
       await expect(src.read(bad), bad).rejects.toBeInstanceOf(MissingInputError);
     }
-    expect(src.list()).toEqual(["a.mncad", "explicit.mncad"]); // odkaz ven se ani nevypíše
+    expect(src.list()).toEqual(["a.mcad", "explicit.mcad"]); // odkaz ven se ani nevypíše
   });
   it("chybějící výslovný soubor (--open) není v seznamu dostupných", async () => {
     const root = path.join(tmp, "in2");
     fs.mkdirSync(root, { recursive: true });
-    fs.writeFileSync(path.join(root, "plate.mncad"), "P");
-    const src = new CliFileSource([], [path.join(tmp, "nothere.mncad"), path.join(root, "plate.mncad")]);
-    expect(src.list()).toEqual(["plate.mncad"]);
-    await expect(src.read("nothere.mncad")).rejects.toThrow("soubor „nothere.mncad“ není k dispozici – dostupné: plate.mncad");
+    fs.writeFileSync(path.join(root, "plate.mcad"), "P");
+    const src = new CliFileSource([], [path.join(tmp, "nothere.mcad"), path.join(root, "plate.mcad")]);
+    expect(src.list()).toEqual(["plate.mcad"]);
+    await expect(src.read("nothere.mcad")).rejects.toThrow("soubor „nothere.mcad“ není k dispozici – dostupné: plate.mcad");
   });
 });

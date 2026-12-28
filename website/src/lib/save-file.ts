@@ -19,7 +19,7 @@ type PickerWindow = Window & {
 export type SavedFile = { name: string; handle: FileSystemFileHandle | null };
 
 const DESCRIPTIONS: Record<string, string> = {
-  ".mncad": "Projekt Mnástrojárna CAD",
+  ".mcad": "Projekt Mnástrojárna CAD",
   ".step": "STEP (ISO 10303)",
   ".stp": "STEP (ISO 10303)",
   ".brep": "OpenCascade BREP",

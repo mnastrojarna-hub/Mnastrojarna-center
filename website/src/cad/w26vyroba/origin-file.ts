@@ -6,7 +6,9 @@
 import { crc32 } from "../formats/zip";
 import { originAscii, originMachine, parseOriginMachine, type Origin, type StampInfo } from "../provenance";
 
-export const ORIGIN_PROP = "MNCAD origin";
+export const ORIGIN_PROP = "MCAD origin";
+/** štítek ze souborů vydaných před přejmenováním programu */
+export const OLD_ORIGIN_PROP = "MNCAD origin";
 /** text štítku (jen ASCII); dlouhý seznam importů se zkrátí, ať se vejde do vlastností DWG */
 export const originValue = (o: Origin): string => {
   const s = `${originAscii(o)}; ${originMachine(o)}`;
@@ -25,7 +27,7 @@ function insert(b: Uint8Array, at: number, x: Uint8Array): Uint8Array {
 
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const unxml = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-const SVG_RE = /\n<metadata id="mncad-origin">([^<]*)<\/metadata>/;
+const SVG_RE = /\n<metadata id="mn?cad-origin">([^<]*)<\/metadata>/;
 
 /** `extra` = zadání tisku, aby ověření vytisklo totéž */
 export function stampSvg(b: Uint8Array, o: Origin, extra = ""): Uint8Array {
@@ -33,7 +35,7 @@ export function stampSvg(b: Uint8Array, o: Origin, extra = ""): Uint8Array {
   const m = /<svg\b[^>]*>/.exec(s);
   if (!m || SVG_RE.test(s)) return b;
   const at = m.index + m[0].length;
-  return new TextEncoder().encode(`${s.slice(0, at)}\n<metadata id="mncad-origin">${xml(`${ORIGIN_PROP}: ${originValue(o)} ${extra}`)}</metadata>${s.slice(at)}`);
+  return new TextEncoder().encode(`${s.slice(0, at)}\n<metadata id="mcad-origin">${xml(`${ORIGIN_PROP}: ${originValue(o)} ${extra}`)}</metadata>${s.slice(at)}`);
 }
 /** soubor bez štítku – kresba k porovnání */
 export const svgWithoutStamp = (b: Uint8Array): string => new TextDecoder().decode(b).replace(SVG_RE, "");
@@ -68,7 +70,8 @@ export function fileOriginText(format: string, b: Uint8Array): string {
       const t = latin(b.subarray(at + 4, at + 8));
       if (t === "IDAT" || t === "IEND") return "";
       const s = t === "tEXt" ? latin(b.subarray(at + 8, at + 8 + n)) : "";
-      if (s.startsWith(`${ORIGIN_PROP}\0`)) return s.slice(ORIGIN_PROP.length + 1);
+      const p = [ORIGIN_PROP, OLD_ORIGIN_PROP].find((x) => s.startsWith(`${x}\0`));
+      if (p) return s.slice(p.length + 1);
       at += 12 + n;
     }
     return "";

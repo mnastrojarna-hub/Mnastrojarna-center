@@ -137,7 +137,7 @@ describe("DA-028 až DA-031 – Data › Program textem", () => {
     expect(full).toMatch(/Program \(Data › Program, Nápověda\):/);
     expect(formatConsole(r)).not.toMatch(/^✓/m); // nic se neotevřelo → žádný řádek ✓
   });
-  it("CLI s jinou stránkou (MNCAD_ORIGIN / --share-store) a v angličtině: adresa podle hostitele a jazyka", async () => {
+  it("CLI s jinou stránkou (MCAD_ORIGIN / --share-store) a v angličtině: adresa podle hostitele a jazyka", async () => {
     setHostAssets({ share: { page: "https://cad.example.test/cad", store: null } });
     setLang("en");
     const r = await runScript(new MemoryWorkspace(), "program docs", hostOf());
@@ -172,7 +172,7 @@ describe("návod pro AI, nápověda CLI a hledání: každá nová textová cest
     "2d panel vlastnosti",
     "2d historie [N]",
   ];
-  it("AGENT_GUIDE (schema-pro-ai.md) i AGENT_COMMANDS (mncad help) obsahují příkazy; EN / DE zápisy se přečtou bez chyby", async () => {
+  it("AGENT_GUIDE (schema-pro-ai.md) i AGENT_COMMANDS (mcad help) obsahují příkazy; EN / DE zápisy se přečtou bez chyby", async () => {
     const { AGENT_GUIDE } = await import("../agent-guide");
     const { AGENT_COMMANDS } = await import("../agent");
     for (const p of PATHS) expect(AGENT_GUIDE, p).toContain(p);

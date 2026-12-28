@@ -9,7 +9,7 @@
 //     Esc zavře dialog prvním stiskem.
 //  17 Export výkresu s více listy: volba Listy k exportu (výchozí všechny), PDF vícestránkové, DXF ZIP, Tisk všech listů
 //     (v automatizaci = PDF všech listů ke stažení, bez dialogu tisku); text `výkres export pdf vše` (protokol výstupů
-//     konzole) a window.mncad.exportDrawing("pdf", { sheet: "all" }); název souboru s názvem výkresu.
+//     konzole) a window.mcad.exportDrawing("pdf", { sheet: "all" }); název souboru s názvem výkresu.
 // Spuštění: E2E_BASE=http://localhost:3402 node e2e/cad-w13-docs.e2e.cjs <složka> [soubor.dxf]   (ONLY=13,13b,14,15,15a,16,17)
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -32,16 +32,16 @@ async function open(p) {
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape').catch(() => {});
 }
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
-const run = async (p, t) => { const r = await p.evaluate((x) => window.mncad.run(x), t); await idle(p); await p.waitForTimeout(600); return r; };
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
+const run = async (p, t) => { const r = await p.evaluate((x) => window.mcad.run(x), t); await idle(p); await p.waitForTimeout(600); return r; };
 const clickTab = (p, n) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n);
 const ribbonBtn = (p, l) => p.evaluate(async (l) => { const b = await window.__rib(l); const r = b ? { disabled: b.disabled } : null; await window.__ribClose(); return r; }, l);
 const clickRibbon = (p, l) => p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l);
 const menuItems = (p) => p.evaluate(() => [...document.querySelectorAll('[data-cad-menu] button')].map((x) => ({ t: x.innerText.trim(), d: x.disabled })));
 const clickMenu = (p, l) => p.evaluate((l) => { const b = [...document.querySelectorAll('[data-cad-menu] button')].find((x) => x.innerText.trim().startsWith(l)); if (!b) throw new Error('položka ' + l); b.click(); }, l);
 const bodyHas = (p, re) => p.evaluate((s) => new RegExp(s).test(document.body.innerText), re.source);
-const doc = (p) => p.evaluate(() => window.mncad.getDocument());
-const tabs = (p) => p.evaluate(() => window.mncad.tabs());
+const doc = (p) => p.evaluate(() => window.mcad.getDocument());
+const tabs = (p) => p.evaluate(() => window.mcad.tabs());
 const treeRow = (p, name, nth = 0) => p.locator('aside div.group').filter({ has: p.locator('span', { hasText: new RegExp(`^${name}$`) }) }).nth(nth);
 const treeHl = (p) => p.evaluate(() => [...document.querySelectorAll('aside div.group')].filter((x) => x.className.includes('bg-[#dbe7f5]')).map((x) => x.innerText.trim().split('\n')[0]));
 const ctxItems = (p) => p.evaluate(() => [...document.querySelectorAll('div.fixed.z-\\[60\\] button')].map((x) => ({ t: x.innerText.trim().split('\n')[0], d: x.disabled })));
@@ -119,7 +119,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       await treeRow(p, sub.name).click({ button: 'right' }); await p.waitForTimeout(500);
       const cm = await ctxItems(p);
       const has = (t) => cm.some((x) => x.t === t && !x.d);
-      ok(has('Upravit podsestavu v kontextu') && has('Otevřít ve vlastní kartě') && has('Rozpustit podsestavu') && has('Uložit podsestavu (.mncad)') && !cm.some((x) => /^Upravit díl|^Uložit díl/.test(x.t)), '14: pravé tlačítko na podsestavě ve stromu ' + JSON.stringify(cm.map((x) => x.t + (x.d ? '(off)' : ''))));
+      ok(has('Upravit podsestavu v kontextu') && has('Otevřít ve vlastní kartě') && has('Rozpustit podsestavu') && has('Uložit podsestavu (.mcad)') && !cm.some((x) => /^Upravit díl|^Uložit díl/.test(x.t)), '14: pravé tlačítko na podsestavě ve stromu ' + JSON.stringify(cm.map((x) => x.t + (x.d ? '(off)' : ''))));
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       // vlna 24 (QA3-U05): Esc zavře jen kontextovou nabídku a výběr nezruší – podsestava vybraná pravým tlačítkem zůstává
       // vybraná (dřív Esc výběr zrušil a sada ji klikem vybírala znovu; teď by ten klik výběr přepnul na „nic“)
@@ -134,7 +134,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       ok(t1.length === t0.length + 1 && act && act.kind === 'assembly' && act.title === sub.name, `14: Otevřít ve vlastní kartě → záložek ${t0.length} → ${t1.length}, aktivní ${act && act.kind}:${act && act.title}`);
       ok(!(await bodyHas(p, /Úprava podsestavy/)) && (await p.locator('[data-family-path]').count()) === 1, '14: bez pruhu Úprava podsestavy, v pruhu je cesta k sestavě (R26)');
       ok((await doc(p)).components.length === 2, '14: kopie podsestavy má své 2 komponenty');
-      await p.evaluate(() => window.mncad.activateTab('Test')); await p.waitForTimeout(1500);
+      await p.evaluate(() => window.mcad.activateTab('Test')); await p.waitForTimeout(1500);
       await treeRow(p, sub.name).click(); await p.waitForTimeout(300);
       await clickRibbon(p, 'Podsestava'); await p.waitForTimeout(300);
       await clickMenu(p, 'Upravit v kontextu'); await p.waitForTimeout(1200);
@@ -147,7 +147,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
     await run(p, 'nový díl Kolík\nválec 10 30');
     await run(p, 'nový díl Základna\nkvádr 40 30 10');
     await run(p, 'nová sestava Sestava3D\nvložit "Základna" ukotvit\nvložit "Kolík" v 60 0 0\nvložit "Kolík" v 120 0 0');
-    await p.evaluate(async () => { const d = window.mncad.getDocument(); ['#1040ff', '#10d040', '#ff20ff'].forEach((col, i) => (d.components[i].color = col)); await window.mncad.setDocument(d, { inPlace: true }); });
+    await p.evaluate(async () => { const d = window.mcad.getDocument(); ['#1040ff', '#10d040', '#ff20ff'].forEach((col, i) => (d.components[i].color = col)); await window.mcad.setDocument(d, { inPlace: true }); });
     await idle(p); await p.waitForTimeout(1200);
     await run(p, 'zobraz horní');
     await clickTab(p, 'Sestava'); await p.waitForTimeout(400);
@@ -184,7 +184,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       let d = await doc(p);
       ok(d.kind === 'assembly' && d.drawings?.length === 1, '15a: 1. Nový výkres v sestavě → výkres uložen hned: ' + JSON.stringify((d.drawings || []).map((s) => [s.drawing || '', s.name])));
       await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).click(); await p.waitForTimeout(1500);
-      await p.evaluate(() => window.mncad.activateTab('Sestava3D')); await p.waitForTimeout(1500);
+      await p.evaluate(() => window.mcad.activateTab('Sestava3D')); await p.waitForTimeout(1500);
       await clickTab(p, 'Výkres'); await p.waitForTimeout(300);
       ok((await ribbonBtn(p, 'Otevřít výkres'))?.disabled === false, '15a: Otevřít výkres je po zavření výkresu aktivní');
       await clickRibbon(p, 'Nový výkres');
@@ -206,7 +206,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
     await p.waitForSelector('[data-drawing-workspace]', { timeout: 60000 }); await p.waitForTimeout(6000);
     let d = await doc(p);
     ok(d.drawings?.length === 1, '15: 1. Nový výkres → 1 list výkresu ' + (d.drawings || []).length);
-    await p.evaluate(() => window.mncad.activateTab('Hřídel')); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.mcad.activateTab('Hřídel')); await p.waitForTimeout(1500);
     await clickTab(p, 'Výkres'); await p.waitForTimeout(300);
     ok((await ribbonBtn(p, 'Otevřít výkres'))?.disabled === false, '15: Otevřít výkres je s výkresem aktivní');
     await clickRibbon(p, 'Nový výkres');
@@ -235,7 +235,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
     await run(p, 'výkres výkresy 1'); await p.waitForTimeout(2500);
     ok((await p.evaluate(() => document.querySelector('[data-drawing-select]')?.value)) === '', '15: text výkres výkresy 1 přepne otevřený výkres na Výkres 1');
     await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
-    await p.evaluate(() => window.mncad.activateTab('Hřídel')); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.mcad.activateTab('Hřídel')); await p.waitForTimeout(1500);
     await clickTab(p, 'Výkres'); await p.waitForTimeout(300);
     await clickRibbon(p, 'Otevřít výkres'); await p.waitForTimeout(300);
     const om = await menuItems(p);
@@ -274,7 +274,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       ok(f.suggestedFilename() === 'Hridel_Vykres_2_vykres.dxf', '17: Aktivní list → jeden DXF ' + f.suggestedFilename());
       await p.selectOption('[data-export-sheets]', 'all'); await p.waitForTimeout(300);
       // API a text
-      const api = await p.evaluate(async () => { const r = await window.mncad.exportDrawing('pdf', { sheet: 'all' }); return { name: r.name, sheets: r.sheets, pages: (atob(r.base64).match(/\/Type \/Page\b(?!s)/g) || []).length }; });
+      const api = await p.evaluate(async () => { const r = await window.mcad.exportDrawing('pdf', { sheet: 'all' }); return { name: r.name, sheets: r.sheets, pages: (atob(r.base64).match(/\/Type \/Page\b(?!s)/g) || []).length }; });
       ok(api.sheets === 2 && api.pages === 2, '17: exportDrawing("pdf", { sheet: "all" }) ' + JSON.stringify(api));
       // text: výstupní příkazy konzole (cad/agent-out.ts, agent-out-host.ts) – všechny listy jedním souborem jako v GUI,
       // protokol „✓ výkres PDF, listů 2: <soubor> · <velikost> · výkres PDF – staženo (bez dialogu)“
@@ -301,7 +301,7 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
     await clickTab(p, 'Tvorba'); await p.waitForTimeout(300);
     await clickRibbon(p, 'Skica'); await p.waitForTimeout(400);
     await clickMenu(p, 'Rovina XY'); await p.waitForTimeout(1500);
-    const sk = () => p.evaluate(() => window.mncad.getDocument().features.filter((f) => f.type === 'sketch').map((f) => f.entities.length));
+    const sk = () => p.evaluate(() => window.mcad.getDocument().features.filter((f) => f.type === 'sketch').map((f) => f.entities.length));
     const t0 = (await tabs(p)).length;
     const fc = p.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
     await clickRibbon(p, 'Import DXF…');
@@ -323,10 +323,10 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       const after = await sk();
       ok(t1.length === t0 && after.join(',') === '2' && (await doc(p)).name === 'Plech', `16: entity v otevřené skice (${JSON.stringify(after)}), záložek ${t0} → ${t1.length}`);
       ok(await bodyHas(p, /Do skici přidáno entit: 2 z „w13-import\.dxf“|Do skici přidáno entit: 2 z „[^“]+\.dxf“/), '16: hláška s počtem přidaných entit');
-      const ents = await p.evaluate(() => window.mncad.getDocument().features.find((f) => f.type === 'sketch').entities.map((e) => e.type === 'line' ? [e.a, e.b] : e.type));
+      const ents = await p.evaluate(() => window.mcad.getDocument().features.find((f) => f.type === 'sketch').entities.map((e) => e.type === 'line' ? [e.a, e.b] : e.type));
       ok(JSON.stringify(ents) === JSON.stringify([[[10, 0], [60, 0]], [[60, 0], [60, 30]]]), '16: souřadnice po posunu ' + JSON.stringify(ents));
       await p.screenshot({ path: S + 'w13-16-dxf.png' });
-      await p.evaluate(() => window.mncad.undo()); await p.waitForTimeout(800);
+      await p.evaluate(() => window.mcad.undo()); await p.waitForTimeout(800);
       ok((await sk()).join(',') === '0', '16: Ctrl+Z (undo) vrátí celý import → ' + JSON.stringify(await sk()));
       // Esc zavře dialog hned prvním stiskem (fokus mimo dialog) a skica zůstane otevřená
       const fc2 = p.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);

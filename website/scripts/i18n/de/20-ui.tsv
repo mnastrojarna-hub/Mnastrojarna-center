@@ -17,5 +17,5 @@ Sestava nemá žádný viditelný díl.	Die Baugruppe hat kein sichtbares Teil.
 Stavy (konfigurace) má díl, sestava ne – otevřete díl (jeho záložku nebo Upravit díl v kontextu).	Konfigurationen hat ein Teil, keine Baugruppe – öffnen Sie das Teil (seinen Tab oder Teil bearbeiten im Kontext).
 Těleso je skryté	Körper ist ausgeblendet
 Těžiště X ; Y ; Z	Schwerpunkt X ; Y ; Z
-v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad	in einem neuen Tab – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad
+v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad	in einem neuen Tab – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad
 Vlastnosti: klikněte na plochu, hranu, bod, těleso nebo komponentu – údaje se ukážou vpravo dole.	Eigenschaften: Fläche, Kante, Punkt, Körper oder Komponente anklicken – die Daten erscheinen unten rechts.

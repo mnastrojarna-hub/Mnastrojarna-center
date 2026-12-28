@@ -1,6 +1,6 @@
 # vlna 22, bod 3 (kolo 6): celý cyklus v jednom dokumentu – nájezd, přidržení (sevření), střih, značení (otisk), návrat;
 # fáze na podmínkách vazeb, procesní vrstva střih + otisk, kolize. Druhý běh = týž dokument znovu otevřený (řádek JSON uloženého
-# .mncad) a nový výpočet: phases=5/5, „Plech“: 2 operací, celkem odebráno 322,642 mm³, na konci zpět ve výchozí poloze.
+# .mcad) a nový výpočet: phases=5/5, „Plech“: 2 operací, celkem odebráno 322,642 mm³, na konci zpět ve výchozí poloze.
 nový díl Deska A
 kvádr 100 100 10
 díra 20,2 skrz v 50 50

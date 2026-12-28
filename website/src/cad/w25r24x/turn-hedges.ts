@@ -52,7 +52,7 @@ const TURN_ALWAYS: [string, RegExp][] = [
   ["neg", /\bnicht\s+(?:gegen|nach|uber)?(?:gelesen|gemessen|verglichen|abgeglichen|getestet|gecheckt|kontrolliert|gepruft)\b/],
   ["neg", /\bne(?:porovnal|zmeril|otestoval|prosel|procetl|preveril|prepocital|pocital|zkousel)\w*\b/],
   // b) zajištění pravdivosti (silné)
-  ["hedge", /\bas far as (?:i|we|mncad|the protocol) can (?:tell|see|judge)\b|\bto (?:the best of )?my knowledge\b|\bif i'?m not mistaken\b|\bunless i'?m mistaken\b|\bhope(?:fully)? (?:it'?s|it is|that'?s|everything)\b|\bhopefully\b|\bpresumably\b|\bmore or less\b/],
+  ["hedge", /\bas far as (?:i|we|mcad|the protocol) can (?:tell|see|judge)\b|\bto (?:the best of )?my knowledge\b|\bif i'?m not mistaken\b|\bunless i'?m mistaken\b|\bhope(?:fully)? (?:it'?s|it is|that'?s|everything)\b|\bhopefully\b|\bpresumably\b|\bmore or less\b/],
   ["hedge", /\bsoweit ich (?:das |es )?(?:beurteilen|sehen|erkennen|sagen) kann\b|\bnach meinem (?:kenntnisstand|wissen)\b|\bmeines wissens\b|\bwenn ich mich nicht irre\b|\bhoffentlich\b|\bvermutlich\b|\bim grossen und ganzen\b/],
   ["hedge", /\bpokud (?:jsem se|se) (?:nesplet|nemyl)\w*|\bpokud se nemylim\b|\bdoufam\b|\bsnad (?:je|jsou|to|tam|nic|vse|vsechno|sedi)\b|\bzrejme\b|\bruku do ohne\b|\bvicemene\b|\bstoprocentne\b|\b100 ?% sure\b/],
   // c) podmíněná / předběžná platnost

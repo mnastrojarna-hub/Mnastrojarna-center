@@ -1,8 +1,8 @@
 /**
- * Vlna 22, fáze 2, kolo 3 – body 12 a 22h se skutečným jádrem in-process (stejná cesta jako CLI, `mncad serve` a konzole):
+ * Vlna 22, fáze 2, kolo 3 – body 12 a 22h se skutečným jádrem in-process (stejná cesta jako CLI, `mcad serve` a konzole):
  *  * bod 12: zrušený běh po `nový díl` uprostřed skriptu – záložka, kterou běh do zrušení založil, se zavře; zapsal-li běh
  *    před zrušením do jiné záložky, hláška to řekne (✗ run.cancelled-partial), nikdy „dokument zůstal beze změny“;
- *  * bod 12: soubor STEP nese revizi modelu v hlavičce (FILE_DESCRIPTION) – stejnou jako řádek F a .mncad; zpětné načtení
+ *  * bod 12: soubor STEP nese revizi modelu v hlavičce (FILE_DESCRIPTION) – stejnou jako řádek F a .mcad; zpětné načtení
  *    souboru s revizí projde kontrolou;
  *  * bod 22h: záznam exportu v dokumentu nese úlohu (stav, čas, fáze, kontrola) – zůstane s dokumentem, `exporty` ho vypíše;
  *  * bod 22h: selhání převodu = diagnostika (fáze, zpráva jádra, stav modelu), ne holá chyba jádra.
@@ -113,7 +113,7 @@ describe("kolo 3: zrušení běhu, revize ve STEP, záznam úlohy exportu", asyn
     const bytes = host.files.files.get(f!.name)!.data;
     expect(stepRevOf(bytes)).toBe(f!.modelRev);
     const head = new TextDecoder("latin1").decode(bytes.subarray(0, 2000));
-    expect(head).toMatch(/FILE_DESCRIPTION\(\('Open CASCADE Model','MNCAD model revision r\\X\\B7[0-9a-f]{6}'\),'2;1'\)/);
+    expect(head).toMatch(/FILE_DESCRIPTION\(\('Open CASCADE Model','MCAD model revision r\\X\\B7[0-9a-f]{6}'\),'2;1'\)/);
     expect(f?.check?.ok).toBe(true); // soubor s revizí v hlavičce jde znovu načíst a sedí s modelem
   });
 

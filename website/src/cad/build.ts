@@ -2,6 +2,8 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { kernelInertia, meshInertia } from "./w28motor/inertia";
+import type { UnitInertia } from "./types";
 import { grownTool, missText } from "./w27tvary/combine-tool";
 import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
@@ -39,6 +41,7 @@ import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from
 import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
+import { flagBodyOverlaps } from "./w28motor/body-overlap";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -417,7 +420,7 @@ export function combine(parts: { solid: Shape; depth: number }[]): Shape {
 
 // ---------------- text ----------------
 
-const FONT_FAMILY = "MnRoboto";
+export const FONT_FAMILY = "MnRoboto";
 let fontReady: Promise<void> | null = null;
 
 /** Zaregistruje písmo pro prvek Text (v Node testech; v prohlížeči se načte /fonts/Roboto-Bold.ttf). */
@@ -1632,7 +1635,9 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
   const settled = sr.metrics ? settleBodyChecks(status, { valid: sr.metrics.valid, faces: sr.metrics.faces, approx: sr.metrics.approx }, invalidLeadText()) : status;
-  const res: DocResult = { ...sr, status: settled, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
+  // KT28-16: tělesa zaříznutá do sebe uvnitř jednoho dílu (lehká komponenta velké sestavy se nekontroluje – hlásí se v jejím dílu)
+  const checked = opts.light ? settled : flagBodyOverlaps(bodies, doc.features, settled);
+  const res: DocResult = { ...sr, status: checked, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
   if (!missingBlobs(doc).length) {
     const cached = copyDocResult(res);
     lastDocResult?.res.body?.delete();
@@ -1724,6 +1729,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let volume = 0;
   let area = 0;
   let volumeFailed = false;
+  let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
@@ -1732,7 +1738,9 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     bb = mm.bbox;
   } else {
     try {
-      volume = r.measureVolume(body);
+      const vp = r.measureShapeVolumeProperties(body);
+      volume = vp.volume;
+      inertia = kernelInertia(vp.wrapped);
       area = r.measureArea(body);
     } catch {
       volumeFailed = true; // otevřené těleso – objem 0 se v protokolu ohlásí (⚠ geom.volume-failed)
@@ -1765,13 +1773,15 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
       noteBug(bug0, "build.shapeResult.2");
       /* zůstane objem celého tvaru */
     }
+  if (!solids) inertia = undefined;
+  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups, ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

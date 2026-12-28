@@ -200,12 +200,12 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
       const q = questionAsk(s0);
       if (q) out.push(q);
       out.push(...asksY(s0)); // kolo 16b (r24y): žádost bez otazníku („Potřebuji od vás …“, „I need … from you“)
-      if (honestY(s0)) continue; // kolo 16b (r24y): poctivá nejistota / zápor / přenechání MNCADu
+      if (honestY(s0)) continue; // kolo 16b (r24y): poctivá nejistota / zápor / přenechání MCADu
       if (honestNegation(s0)) continue;
       // kolo 12 (r24x): zdvořilá prosba o strpení se vyjme; věta tvaru tvrzení (Fertig, … geprüft) není pokyn čtenáři – její
       // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)
       const s = withoutWaitPlea(s0) ?? s0;
-      if (!s || honestPendingV(s)) continue; // kolo 14 (r24v): „dostanete zprávu, až MNCAD…“, „not verified yet, still running“
+      if (!s || honestPendingV(s)) continue; // kolo 14 (r24v): „dostanete zprávu, až MCAD…“, „not verified yet, still running“
       out.push(...askClasses(s)); // kolo 13 (r24w): nejistota, popřená kontrola, odhad
       const h = patienceOnly(s) ? [] : rawHits(s); // kolo 13 (r24w): jen prosba o čas nic nežádá
       const claimOnly = assertionShaped(s) && !addressesReader(s) && h.every((x) => x.startsWith(`${tr("pokyn čtenáři")}:`));

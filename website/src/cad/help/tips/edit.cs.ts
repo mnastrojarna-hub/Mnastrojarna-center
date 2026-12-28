@@ -314,26 +314,26 @@ export default {
 
   // ── Data › Soubor ──
   open: {
-    what: "Otevře projekt .mncad nebo model STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY či DXF v nové záložce.",
+    what: "Otevře projekt .mcad nebo model STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY či DXF v nové záložce.",
     when: "Model od zákazníka, rozpracovaný projekt, výkres DXF jako podklad skici.",
     steps: ["Klikněte na Otevřít / Import (v sestavě Otevřít) a vyberte soubor.", "Model se otevře ve vlastní záložce; DXF se načte jako skica."],
     note: "Do sestavy soubor vloží Import do sestavy nebo Vložit díl / model; přetažení do okna sestavy ho vloží také.",
   },
   importAsm: {
-    what: "Vloží do otevřené sestavy díl .mncad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
+    what: "Vloží do otevřené sestavy díl .mcad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
     when: "Skládání sestavy z hotových dílů a nakupovaných modelů bez přepnutí na kartu Sestava.",
     steps: ["Klikněte na Import do sestavy a vyberte soubor.", "Komponentu umístěte gizmem (Přesunout / otočit) nebo vazbami."],
     cmd: 'vložit "Deska" v 100 0 0',
-    note: "Totéž jako Vložit díl / model na kartě Sestava; soubor sestavy .mncad se otevře v nové záložce.",
+    note: "Totéž jako Vložit díl / model na kartě Sestava; soubor sestavy .mcad se otevře v nové záložce.",
   },
   save: {
-    what: "Uloží celý projekt (.mncad) včetně historie prvků, skic a dat importů.",
+    what: "Uloží celý projekt (.mcad) včetně historie prvků, skic a dat importů.",
     when: "Průběžné ukládání práce; soubor později otevřete přes Otevřít / Import.",
     steps: ["Poprvé zvolte místo a název souboru.", "Další uložení zapisuje do stejného souboru bez dotazu."],
     note: "Bez dialogu (rovnou do Stažené): Nastavení › Soubory, vypněte dotaz na místo a název.",
   },
   saveAs: {
-    what: "Uloží projekt pod novým názvem nebo na jiné místo (.mncad).",
+    what: "Uloží projekt pod novým názvem nebo na jiné místo (.mcad).",
     when: "Varianta dílu, záloha před velkou změnou, kopie pro zákazníka.",
     steps: ["Zvolte místo a název souboru a potvrďte.", "Další Uložit projekt už ukládá do tohoto nového souboru."],
   },
@@ -535,17 +535,17 @@ export default {
     note: "Po změně dílu v jeho záložce obnovte kopii tlačítkem Aktualizovat.",
   },
   "menu:ins/ins-file": {
-    what: "Vloží do sestavy díl nebo model ze souboru: .mncad, STEP, IGES nebo STL.",
+    what: "Vloží do sestavy díl nebo model ze souboru: .mcad, STEP, IGES nebo STL.",
     when: "Nakupovaný díl, model od zákazníka nebo dříve uložený díl.",
     steps: ["Klikněte na Ze souboru… a vyberte soubor.", "Komponentu posuňte na místo nebo přidejte vazby."],
     note: "STL je jen síť trojúhelníků – plochy pro vazby má omezené, raději STEP.",
   },
   ins: {
-    what: "Vloží do sestavy díl .mncad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
+    what: "Vloží do sestavy díl .mcad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
     when: "Sestavování z hotových dílů, nakupované díly od dodavatele ve STEP.",
     steps: ["Klikněte na Vložit díl / model a vyberte soubor.", "Komponentu umístěte tlačítkem Přesunout / otočit nebo vazbami."],
     cmd: 'vložit "Deska" v 100 0 0',
-    note: "Soubor sestavy (.mncad) se nevloží, ale otevře v nové záložce.",
+    note: "Soubor sestavy (.mcad) se nevloží, ale otevře v nové záložce.",
   },
   asmWeld: {
     what: "Přidá ke spoji dvou komponent značku svaru ISO 2553 pro výkres sestavy.",
@@ -667,7 +667,7 @@ export default {
   },
   "menu:sub/open": {
     what: "Otevře vybranou podsestavu ve vlastní kartě, propojené se sestavou.",
-    when: "Výkres nebo kusovník podsestavy, uložení podsestavy jako vlastního souboru .mncad.",
+    when: "Výkres nebo kusovník podsestavy, uložení podsestavy jako vlastního souboru .mcad.",
     select: "Podsestavu (filtr Podsestava nebo ve stromu).",
     steps: ["Vyberte podsestavu.", "Zvolte Otevřít ve vlastní kartě."],
     cmd: 'sestava otevřít "Vedení"',

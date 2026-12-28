@@ -13,8 +13,8 @@ Každý řádek se nejdřív zkusí reprodukovat na aktuální verzi.
   - 8 vazeb,
   - soukolí, akce, výkres, pohyb a 5 částečně ověřených řádků nabídky,
   - 137 ručních ovladačů bez potvrzené rovnocenné textové cesty (mapa rozhraní).
-- `vstupy/*.txt`: přesné vstupy všech 173 běhů. Vložte je do konzole (Ctrl+Shift+K) nebo spusťte přes `npm run mncad -- run`.
-- `reprodukce/`: modely `.mncad` uložené z myši, podklady pro předlohu (DXF, STEP, STL) a 2D pořadí.
+- `vstupy/*.txt`: přesné vstupy všech 173 běhů. Vložte je do konzole (Ctrl+Shift+K) nebo spusťte přes `npm run mcad -- run`.
+- `reprodukce/`: modely `.mcad` uložené z myši, podklady pro předlohu (DXF, STEP, STL) a 2D pořadí.
 - Tabulky `NABIDKA_TEXT.csv`, `2D_PRIKAZY.csv`, `MODELY.csv`, `ROZSIRENI.csv`, `SKICA.csv`, `VAZBY*.csv`, `SOUKOLI.csv`,
   `AKCE.csv`, `MAPA_ROZHRANI.csv`, `BEHY.csv` a `kontroly/`: verdikt auditu u každého řádku.
 
@@ -26,7 +26,7 @@ Druhá dodávka téhož protokolu, stále proti produkci z 29. 11.:
 - `FRONTA_GUI.csv`: 871 ovladačů, z toho 753 prošlo, 101 selhalo a 17 je blokovaných.
 - `ZBYVAJICI_DUVODY.csv` a `NAVAZANI.md`.
 - Aktualizované `REPORT_TEXT_GUI.md`, `NABIDKA_TEXT.csv` a `MAPA_ROZHRANI.csv`.
-- `rozsah_2026-12-04/` a `pokracovani_01/`: jen textové reprodukce, na které odkazují selhané a blokované řádky. Jsou to `.mncad`, `.md`, `.json`, `.csv` a `.svg`.
+- `rozsah_2026-12-04/` a `pokracovani_01/`: jen textové reprodukce, na které odkazují selhané a blokované řádky. Jsou to `.mcad`, `.md`, `.json`, `.csv` a `.svg`.
 
 Snímky, videa a soubory nad 300 kB v repu nejsou. Odkazy na přílohy v knihovně auditora jsou odstraněné.
 

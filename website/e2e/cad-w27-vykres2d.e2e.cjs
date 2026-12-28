@@ -44,15 +44,15 @@ function pdfLines(buf) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (dev) => {
     const ctx = await b.newContext({ acceptDownloads: true, ...DEV[dev] });
-    await ctx.addInitScript(() => { try { localStorage.setItem('mncad.report.url', 'http://127.0.0.1:9/'); } catch {} Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
-    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mncad_report|supabase/.test(u.href), (r) => r.abort());
+    await ctx.addInitScript(() => { try { localStorage.setItem('mcad.report.url', 'http://127.0.0.1:9/'); } catch {} Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
+    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mcad_report|supabase/.test(u.href), (r) => r.abort());
     const p = await ctx.newPage();
     p.setDefaultTimeout(20000);
     p.errs = [];
     p.on('pageerror', (e) => p.errs.push(e.message));
     p.on('dialog', (d) => d.accept());
     await p.goto(BASE + '/cad', { waitUntil: 'load', timeout: 240000 });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     await p.waitForTimeout(3000);
     return [ctx, p];
   };
@@ -62,9 +62,9 @@ function pdfLines(buf) {
   {
     const [ctx, p] = await open('pc');
     await p.keyboard.press('Escape');
-    await p.evaluate(() => window.mncad.run('2d nový Deska'));
+    await p.evaluate(() => window.mcad.run('2d nový Deska'));
     await p.waitForSelector('[data-draft-workspace]');
-    const run = async (t) => { const r = await p.evaluate((t) => window.mncad.draft(t), t); const bad = (r.results || []).filter((x) => !x.ok); if (bad.length) throw new Error(`vzor: ${bad.map((x) => `${x.cmd}: ${x.error}`)}`); return r; };
+    const run = async (t) => { const r = await p.evaluate((t) => window.mcad.draft(t), t); const bad = (r.results || []).filter((x) => !x.ok); if (bad.length) throw new Error(`vzor: ${bad.map((x) => `${x.cmd}: ${x.error}`)}`); return r; };
     await run('hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER; hladina nová POPIS barva 3; hladina aktuální OBRYS; čára 0,0 120,0; čára 120,0 120,80; čára 120,80 0,80; čára 0,80 0,0; kružnice 60,40 průměr 30; kružnice 15,15 průměr 9; kružnice 105,65 průměr 9; hladina aktuální OSY; čára 60,-5 60,85; hladina aktuální POPIS; styl-textu nový ISOCP písmo isocp.shx; text 20,-14 5 0 "Půdorys – příliš žluťoučký kůň"; hladina aktuální 0; kóta-lineární 0,0 120,0 60,-24');
     await run('hladina aktuální OBRYS; kružnice 15,65 průměr 9; blok DIRA 15,65 last; vložit DIRA 105,15; hladina aktuální 0');
     const save = async (key, t) => { const r = await run(t); const f = r.results.at(-1).data.file; files[key] = { name: `${key}.${/dwg/.test(t) ? 'dwg' : 'dxf'}`, mimeType: 'application/octet-stream', buffer: f.text !== undefined ? Buffer.from(f.text, 'utf8') : Buffer.from(f.base64, 'base64') }; };
@@ -95,7 +95,7 @@ function pdfLines(buf) {
       if (await p.locator('[data-draft-win]').count()) { const c = await citelnost(p, '[data-draft-win]', tel); ok(!c.kontrast.length && !c.dotyk.length, `${id}: okno „${n}“ je čitelné ${JSON.stringify([...c.kontrast, ...c.dotyk].slice(0, 4)).replace('[]', '')}`); }
       await p.screenshot({ path: `${S}w27-${id}-${n}.png` });
     };
-    const ents = () => p.evaluate(() => window.mncad.getDocument().draft.entities);
+    const ents = () => p.evaluate(() => window.mcad.getDocument().draft.entities);
     const value = () => p.textContent('[data-measure-value]', { timeout: 5000 }).catch(() => '');
     const width = async () => { const l = (await ents()).filter((e) => e.type === 'line'); const x = l.flatMap((e) => [e.a[0], e.b[0]]); return Math.max(...x) - Math.min(...x); };
     const dl = async (act) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), act()]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
@@ -104,7 +104,7 @@ function pdfLines(buf) {
     const openMore = async (key) => {
       await tap(css('[data-draft-file-menu]'));
       await pick(files[key], () => tap(p.locator('[role="menu"] button', { hasText: 'Otevřít DWG / DXF' }).first()));
-      await p.waitForFunction((n) => window.mncad.getDocument().name === n, key, { timeout: 60000 });
+      await p.waitForFunction((n) => window.mcad.getDocument().name === n, key, { timeout: 60000 });
       await p.waitForTimeout(700);
     };
     /** celý výkres je vidět na plátně, mimo otevřené okno (DD27, prohlídka 27. 12.: po opravě měřítka zůstaly jen dlouhé čáry) */
@@ -267,7 +267,7 @@ function pdfLines(buf) {
       const e = await ents();
       const c = e.filter((x) => x.type === 'circle');
       ok(near(await width(), 120, 1e-6) && el >= 3 && c.length >= 3 && c.some((x) => near(x.r, 15, 1e-6)), `${id} (d): šířka 120, z ${el} elips zase kružnice (${c.length})`);
-      const r = await p.evaluate(async () => { window.mncad.run('zpět'); const n = () => window.mncad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length; for (let i = 0; i < 50 && !n(); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 300)); return [true, n()]; });
+      const r = await p.evaluate(async () => { window.mcad.run('zpět'); const n = () => window.mcad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length; for (let i = 0; i < 50 && !n(); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 300)); return [true, n()]; });
       ok(r[0] && r[1] === el, `${id} (d): celá oprava je jeden krok Zpět (${r})`);
     });
 
@@ -275,7 +275,7 @@ function pdfLines(buf) {
       if (tel) await tap(css('[data-family-phone] [data-family-picker]'));
       await tap(tel ? p.getByText(main, { exact: false }).last() : p.locator('[data-card]').filter({ hasText: main }).first());
       await p.waitForTimeout(600);
-      ok((await p.evaluate(() => window.mncad.getDocument().name)) === main, `${id} (g): karta s názvem souboru vrátí výkres`);
+      ok((await p.evaluate(() => window.mcad.getDocument().name)) === main, `${id} (g): karta s názvem souboru vrátí výkres`);
       await shot('g-karty');
     });
 
@@ -299,18 +299,18 @@ function pdfLines(buf) {
       await p.waitForTimeout(300);
       await shot('i-skica');
       await tap(css('[data-sketch-ok]'));
-      await p.waitForFunction(() => (window.mncad.getDocument().features ?? []).some((f) => f.type === 'extrude'), null, { timeout: 30000 });
+      await p.waitForFunction(() => (window.mcad.getDocument().features ?? []).some((f) => f.type === 'extrude'), null, { timeout: 30000 });
       await p.waitForTimeout(3500);
-      const d = await p.evaluate(() => { const x = window.mncad.getDocument(); return { f: x.features.map((q) => q.type), c: x.features[0].entities.filter((e) => e.type === 'circle').length, d: x.features[1].distance }; });
+      const d = await p.evaluate(() => { const x = window.mcad.getDocument(); return { f: x.features.map((q) => q.type), c: x.features[0].entities.filter((e) => e.type === 'circle').length, d: x.features[1].distance }; });
       ok(d.f.join() === 'sketch,extrude' && d.d === 12 && d.c >= 3, `${id} (i): z desky je 3D díl s dírami (${JSON.stringify(d)})`);
-      const v = JSON.stringify(await p.evaluate(() => window.mncad.run('měřit těleso')).catch((e) => String(e)));
+      const v = JSON.stringify(await p.evaluate(() => window.mcad.run('měřit těleso')).catch((e) => String(e)));
       ok(/objem [\d ]+,?\d* mm³/.test(v), `${id} (i): těleso má objem (${v.slice(0, 160)})`);
       await shot('i-dil');
     });
     await task('j', 'díra M8, kóty, tabulka, schránka, fotka', async () => {
-      await p.evaluate(() => window.mncad.run('2d nový Nove'));
+      await p.evaluate(() => window.mcad.run('2d nový Nove'));
       await p.waitForSelector('[data-draft-workspace]');
-      await p.evaluate(() => window.mncad.draft('obdélník 0,0 120,80; zoom rozsah'));
+      await p.evaluate(() => window.mcad.draft('obdélník 0,0 120,80; zoom rozsah'));
       await p.waitForTimeout(400);
       clicks = 0;
       await rib('hole2d');
@@ -333,7 +333,7 @@ function pdfLines(buf) {
       await tap(css('[data-draft-win-close]'));
       const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#e8e0c8'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#444'; g.fillRect(60, 60, 480, 8); g.fillRect(60, 330, 480, 8); return c.toDataURL('image/png').split(',')[1]; });
       await p.setInputFiles('[data-draft-photo]', { name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-      await p.waitForFunction(() => window.mncad.getDocument().draft.entities.some((e) => e.type === 'image'), null, { timeout: 20000 });
+      await p.waitForFunction(() => window.mcad.getDocument().draft.entities.some((e) => e.type === 'image'), null, { timeout: 20000 });
       ok((await ents())[0].type === 'image', `${id} (j): fotka leží pod výkresem`);
       await p.waitForTimeout(500);
       await shot('j-fotka');
@@ -341,10 +341,10 @@ function pdfLines(buf) {
     await task('k', 'hmotnost, pohledy, vrstvy, PDF jako čáry, XREF, CTB', async () => {
       const typ = async (s) => { await p.keyboard.type(s); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
       const card = async (n) => { await tap(p.locator('[data-draft-tab]', { hasText: new RegExp(`^${n}$`) }).first()); };
-      const last = () => p.evaluate(() => window.mncad.getDocument());
-      await p.evaluate(() => window.mncad.run('2d nový Plech'));
+      const last = () => p.evaluate(() => window.mcad.getDocument());
+      await p.evaluate(() => window.mcad.run('2d nový Plech'));
       await p.waitForSelector('[data-draft-workspace]');
-      await p.evaluate(() => window.mncad.draft('obdélník 0,0 200,100; kružnice 50,50 10; hladina nová KOTY barva 3; zoom rozsah'));
+      await p.evaluate(() => window.mcad.draft('obdélník 0,0 200,100; kružnice 50,50 10; hladina nová KOTY barva 3; zoom rozsah'));
       await p.waitForTimeout(400);
       clicks = 0;
       await rib('mass2d');
@@ -360,7 +360,7 @@ function pdfLines(buf) {
       const v1 = await view();
       ok((await last()).draft.views?.length === 1 && near(v1.cx, v0.cx, 1) && near(v1.scale, v0.scale, v0.scale * 0.03), `${id} (k): uložený pohled se vrátí (${v0.scale.toFixed(2)} → ${v1.scale.toFixed(2)})`);
       await card('Hladiny'); await rib('layStates'); await typ('uložit'); await typ('Výroba');
-      await p.evaluate(() => window.mncad.draft('hladina KOTY vyp'));
+      await p.evaluate(() => window.mcad.draft('hladina KOTY vyp'));
       await rib('layStates'); await typ('Výroba');
       ok((await last()).draft.layers.find((l) => l.name === 'KOTY').on, `${id} (k): stav vrstev zapne vypnutou vrstvu`);
       await card('Kreslení'); await rib('dline2d'); await typ('10'); await hit(90, 20); await hit(180, 20); await hit(180, 80);
@@ -368,16 +368,16 @@ function pdfLines(buf) {
       const dbl = (await ents()).filter((e) => e.type === 'polyline').at(-1);
       ok(dbl.closed && dbl.pts.length === 6, `${id} (k): dvojitá čára se uzavře (${dbl.pts.length} bodů)`);
       await pick({ name: 'dilna.ctb', mimeType: 'application/octet-stream', buffer: fs.readFileSync(`${__dirname}/../src/cad/draft/w27vykres2d/__data__/dilna.ctb`) }, async () => { await card('Výstup'); await rib('ctb2d'); });
-      await p.waitForFunction(() => window.mncad.getDocument().draft.ctb, null, { timeout: 20000 });
+      await p.waitForFunction(() => window.mcad.getDocument().draft.ctb, null, { timeout: 20000 });
       await tap(css('[data-draft-pdf]'));
       await p.waitForSelector('[data-draft-win="pdf"]');
       await p.waitForTimeout(500);
       ok(/Podle tabulky/.test(await p.textContent('[data-draft-win="pdf"]')), `${id} (k): okno PDF nabídne tisk podle tabulky`);
       await shot('k-ctb');
       await tap(css('[data-draft-win-close]'));
-      const pdf = await p.evaluate(async () => { const r = await window.mncad.draft('tisk model pdf A4 na-šířku měřítko 1:1 mono'); return r.results.at(-1).data.file.base64; });
+      const pdf = await p.evaluate(async () => { const r = await window.mcad.draft('tisk model pdf A4 na-šířku měřítko 1:1 mono'); return r.results.at(-1).data.file.base64; });
       await pick({ name: 'plech od zákazníka.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'base64') }, async () => { await card('Výstup'); await rib('pdfLines'); });
-      await p.waitForFunction(() => window.mncad.getDocument().name === 'plech od zákazníka', null, { timeout: 60000 });
+      await p.waitForFunction(() => window.mcad.getDocument().name === 'plech od zákazníka', null, { timeout: 60000 });
       await p.waitForTimeout(600);
       const c = (await ents()).filter((e) => e.type === 'circle');
       ok(c.some((e) => near(e.r, 10, 0.1)), `${id} (k): PDF jako čáry vrátí díru Ø 20 (${c.map((e) => (2 * e.r).toFixed(2))})`);
@@ -388,7 +388,7 @@ function pdfLines(buf) {
       await openMore('sestava');
       ok(/motor/.test(await p.textContent('[data-io-done]')), `${id} (k): po otevření řekne, který výkres chybí (${(await p.textContent('[data-io-done]')).slice(0, 200)})`);
       await pick({ name: 'motor.dxf', mimeType: 'application/octet-stream', buffer: dxf('', g(0, 'CIRCLE', 8, 'TELO', 10, 0, 20, 0, 40, 25)) }, () => tap(css('[data-io-xref-add]')));
-      await p.waitForFunction(() => window.mncad.getDocument().draft.blocks?.some((x) => x.name === 'motor' && x.entities.length === 1), null, { timeout: 30000 });
+      await p.waitForFunction(() => window.mcad.getDocument().draft.blocks?.some((x) => x.name === 'motor' && x.entities.length === 1), null, { timeout: 30000 });
       ok((await last()).draft.layers.some((l) => l.name === 'motor$0$TELO'), `${id} (k): připojený výkres se dosadí na své místo`);
       ok(await p.locator('[data-io-done]').count() === 0, `${id} (k): hláška o chybějícím výkresu po doplnění zmizí`);
       await p.waitForTimeout(400);

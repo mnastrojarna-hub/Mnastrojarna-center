@@ -9,7 +9,7 @@ Data se do cloudu nepřenesla celá a server je smazal. Zkuste to znovu.	The dat
 Díl {0}	Part {0}
 Dnešní počet uložení nebo otevření z cloudu je vyčerpaný. Zkuste to zítra.	Today's number of cloud saves or openings is used up. Try again tomorrow.
 dní	days
-do cloudu se ukládá jen s přepínačem --cloud (nebo MNCAD_CLOUD=1)	saving to the cloud works only with the --cloud switch (or MNCAD_CLOUD=1)
+do cloudu se ukládá jen s přepínačem --cloud (nebo MCAD_CLOUD=1)	saving to the cloud works only with the --cloud switch (or MCAD_CLOUD=1)
 Do tohoto počítače se sestavu nepodařilo uložit: {0}	The assembly could not be saved on this computer: {0}
 Chybí dílů: {0}.	Missing parts: {0}.
 Jen do tohoto počítače	Only on this computer
@@ -71,7 +71,7 @@ Uloží zobrazení sestavy v tomto počítači, případně zašifrované v clou
 V cloudu: sestava z {0}, {1} dílů, {2} MB, platí do {3}.	In the cloud: assembly from {0}, {1} parts, {2} MB, valid until {3}.
 v příkazovém řádku uloží sestavu do počítače přepínač --cache SLOŽKA	on the command line, the switch --cache FOLDER saves the assembly on the computer
 Velké sestavy ukládat do cloudu bez ptaní	Save large assemblies to the cloud without asking
-Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MNCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).	Large assemblies in the cloud: --cloud[=DAYS] (or MNCAD_CLOUD=1) allows the command "cache save cloud" and opens a previously saved assembly from the cloud. Without the switch nothing is sent to the cloud; only the encrypted display without names is sent and it is deleted automatically (10 days by default).
+Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).	Large assemblies in the cloud: --cloud[=DAYS] (or MCAD_CLOUD=1) allows the command "cache save cloud" and opens a previously saved assembly from the cloud. Without the switch nothing is sent to the cloud; only the encrypted display without names is sent and it is deleted automatically (10 days by default).
 Zadejte celé dny od 1 do {0}.	Enter whole days from 1 to {0}.
 Zapamatováno ✓	Remembered ✓
 Zapamatovat zde	Remember here

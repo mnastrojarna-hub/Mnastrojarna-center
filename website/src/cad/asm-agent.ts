@@ -7,7 +7,7 @@
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
 import { jobOf } from "./job";
-import { recolor } from "./asm-color";
+import { DEFAULT_COLOR, recolor } from "./asm-color";
 import { componentDoc } from "./w26vykon/sub-export";
 import { posDesignations } from "./w26vystup/pos-designation";
 import { shareNumber } from "./w25asm17/bom-number";
@@ -438,6 +438,12 @@ export type ContextEditResult = {
   failures: { doc: string; name: string; error: string }[];
 };
 
+/** barva převzatá při vložení (= barva dílu před úpravou) se řídí novou barvou dílu; barva zvolená na kusu v sestavě zůstává */
+function followColor(c: AsmComponent, d: CadDoc): Pick<AsmComponent, "color"> {
+  if (c.source.kind !== "part" || !c.color || c.color.toLowerCase() !== (c.source.doc.color ?? DEFAULT_COLOR).toLowerCase()) return {};
+  return { color: (d.color ?? DEFAULT_COLOR).toLowerCase() };
+}
+
 /**
  * Vrátí upravený díl `d` do sestavy `top.asm` (všechny komponenty se stejným zdrojem `top.key`), prověří reference vazeb
  * podle geometrie (`remapAsmRefs`) a vyřeší vazby – ztracená reference komponentou nepohne. Jedna funkce pro text i GUI.
@@ -452,7 +458,7 @@ export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: Ca
     // U113 (vlna 24): instance s výchozím názvem (= název zdroje před úpravou, např. „Nový díl“) převezme nový název dílu;
     // instanci, kterou uživatel přejmenoval, název zůstane
     const rename = !!d.name?.trim() && c.name === c.source.doc.name && d.name !== c.source.doc.name;
-    return { ...c, source: src, ...(rename ? { name: d.name } : {}) };
+    return { ...c, source: src, ...(rename ? { name: d.name } : {}), ...followColor(c, d) };
   });
   // upravený díl: stavba (objem, chyby prvků); reference vazeb podle geometrie (úprava mohla plochy přečíslovat nebo odstranit)
   const newKey = sourceKey(src);
@@ -1351,7 +1357,7 @@ export async function bomData(d: CadDoc, env: AsmEnv, structured: boolean): Prom
 }
 
 /**
- * Záznamy ⚠ ke kusovníku (text, CLI, `window.mncad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
+ * Záznamy ⚠ ke kusovníku (text, CLI, `window.mcad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
  * `asm.stale-copy` s příkazem `sestava obnovit`) a vyráběné díly bez čísla / bez označení materiálu (`bom.make-incomplete`).
  */
 export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf" | "asmOf">): { code: string; text: string }[] {

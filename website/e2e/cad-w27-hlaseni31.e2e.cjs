@@ -16,8 +16,8 @@ async function pass(name, ctxOpts) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
-  const run = async (t) => String(await p.evaluate((x) => window.mncad.run(x), t));
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
+  const run = async (t) => String(await p.evaluate((x) => window.mcad.run(x), t));
   let log = await run(MODEL);
   ok(!/^✗/m.test(log), 'model hřídel v rámu jen na souososti');
   const mp = p.locator('[data-motion-panel]');

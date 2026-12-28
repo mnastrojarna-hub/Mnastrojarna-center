@@ -15,7 +15,7 @@ import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Pos = { x: number; y: number };
-const KEY = "mncad.w27.window";
+const KEY = "mcad.w27.window";
 /** blíž než tolik px u domácího místa se okno zase zařadí vedle stromu */
 const HOME_PX = 28;
 

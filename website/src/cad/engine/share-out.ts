@@ -30,7 +30,7 @@ export const LINK_BROWSER_MAX = 4096;
 /** nejdelší platnost v úložišti Supabase (share.ts `asStore`) a výchozí u vlastního úložiště bez `max_days` */
 const STORE_MAX_DAYS = 90;
 
-/* ───────────────────────── poslední odkaz (`odkaz`, window.mncad.share) ───────────────────────── */
+/* ───────────────────────── poslední odkaz (`odkaz`, window.mcad.share) ───────────────────────── */
 
 export type LastLink = {
   url: string;
@@ -56,7 +56,7 @@ export type LastLink = {
   revoked?: boolean;
 };
 let lastLink: LastLink | null = null;
-/** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */
+/** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mcad.share() */
 export const rememberLink = (l: LastLink) => {
   lastLink = l;
   rememberQrTarget({ url: l.url, name: l.name, kind: "doc", view: l.view }); // vlna 25 A09: `odkaz qr` (kolo 8: + pohled pro popisek)

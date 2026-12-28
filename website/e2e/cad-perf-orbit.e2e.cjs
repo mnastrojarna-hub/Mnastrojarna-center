@@ -52,7 +52,7 @@ const longTasks = (p, from) => p.evaluate((f) => {
 }, from);
 const now = (p) => p.evaluate(() => performance.now());
 const heap = (p) => p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1));
-const rstats = (p) => p.evaluate(() => (window.__mncadRender ? window.__mncadRender.stats() : null));
+const rstats = (p) => p.evaluate(() => (window.__mcadRender ? window.__mcadRender.stats() : null));
 
 async function measure(browser, file) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -89,7 +89,7 @@ async function measure(browser, file) {
   res.triangles = st0 && st0.triangles;
   res.lines = st0 && st0.lines;
   res.objects = st0 && st0.objects;
-  const status = await p.evaluate(() => window.mncad.status()).catch(() => '');
+  const status = await p.evaluate(() => window.mcad.status()).catch(() => '');
   res.status = (status.match(/Sestava[^\n]*/) || [''])[0].slice(0, 140);
 
   const cv = p.locator('main canvas').first();
@@ -103,7 +103,7 @@ async function measure(browser, file) {
   const orbit = async () => {
     await p.mouse.move(cx, cy);
     await p.evaluate(() => {
-      window.__mncadRender && window.__mncadRender.reset();
+      window.__mcadRender && window.__mcadRender.reset();
       window.__raf = [];
       const loop = (t) => { window.__raf.push(t); if (window.__rafOn) requestAnimationFrame(loop); };
       window.__rafOn = true;

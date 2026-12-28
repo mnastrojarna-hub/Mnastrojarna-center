@@ -1,4 +1,4 @@
-# Měření pro AI agenty: příkaz měřit / measure / messen, window.mncad.measure (agent-measure.ts, measure.ts)
+# Měření pro AI agenty: příkaz měřit / measure / messen, window.mcad.measure (agent-measure.ts, measure.ts)
  – díra	 – hole
  – vnější válec	 – outer cylinder
 „{0}:“ – komponentu lze uvést jen v sestavě; v dílu stačí F3, E5, V2	“{0}:” – a component can only be given in an assembly; in a part just use F3, E5, V2
@@ -21,7 +21,7 @@ Hrany podle pravidla „{0}“: {1}	Edges by rule “{0}”: {1}
 kolmé	perpendicular
 komponenta „{0}“ v sestavě není – komponenty: {1}	component “{0}” is not in the assembly – components: {1}
 kulová plocha	spherical face
-měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mncad.measure()	measuring to check the model: face / edge / vertex data (numbers as the selection labels), distance, angle and parallelism of two entities, hole axis pitch, body (bounding box, volume, mass, centre of mass), list of holes (Ø, depth, axis, centre, grouped by diameter) and outer cylinders; in an assembly Component:F3; also window.mncad.measure()
+měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mcad.measure()	measuring to check the model: face / edge / vertex data (numbers as the selection labels), distance, angle and parallelism of two entities, hole axis pitch, body (bounding box, volume, mass, centre of mass), list of holes (Ø, depth, axis, centre, grouped by diameter) and outer cylinders; in an assembly Component:F3; also window.mcad.measure()
 měřit díry nemá další volby – vypíše všechny díry tělesa: {0}	measure holes takes no further options – it lists all holes of the body: {0}
 měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · v sestavě Komponenta:F3	measure F3 | E5 | V2 · measure F3 F7 (two entities) · measure V1 x y z · measure body · measure holes · measure cylinders · measure faces <rule> · measure edges <rule> · in an assembly Component:F3
 měřit hrany potřebuje pravidlo: měřit hrany kruhové | svislé | horní | poloměr 4 | delší 20	measure edges needs a rule: measure edges circular | vertical | top | radius 4 | longer 20

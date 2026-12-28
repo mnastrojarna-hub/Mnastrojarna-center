@@ -1,4 +1,4 @@
-// E2E – rozvržení výkresu soustruženého dílu (oběžné kolo 604200.001, model B z src/cad/fixtures/impeller-B.mncad.json):
+// E2E – rozvržení výkresu soustruženého dílu (oběžné kolo 604200.001, model B z src/cad/fixtures/impeller-B.mcad.json):
 // skryté hrany ve výchozím stavu vypnuté, řez nemění formát listu (A2 1:2), automatické kóty průměrů v řadě u řezu bez
 // překrytí textů, poloviční řez, otočení hlavního pohledu o 90° (kóta z geometrie v otočeném pohledu), skryté hrany bez
 // nové projekce, další model ze souboru na tomtéž listu s vlastním měřítkem, uložení voleb do dokumentu a znovuotevření.
@@ -11,7 +11,7 @@ fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const CAD = BASE + '/cad';
-const MODEL_B = fs.readFileSync(path.resolve(__dirname, '../src/cad/fixtures/impeller-B.mncad.json'), 'utf8');
+const MODEL_B = fs.readFileSync(path.resolve(__dirname, '../src/cad/fixtures/impeller-B.mcad.json'), 'utf8');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 
@@ -32,8 +32,8 @@ const PIN = {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
 
   const W = '[data-drawing-workspace]';
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const format = () => p.locator('[data-sheet]').getAttribute('data-sheet-format');
   const views = async () => JSON.parse((await p.locator('[data-sheet]').getAttribute('data-views')) || '[]');
   const stacks = async () => JSON.parse((await p.locator('[data-sheet]').getAttribute('data-stacks')) || '[]');
@@ -63,8 +63,8 @@ const PIN = {
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
 
   // ── 1. model B z JSON, výkres textovým příkazem ──
-  const setLog = await p.evaluate((j) => window.mncad.setDocument(j), MODEL_B);
-  ok(/✓/.test(setLog) && !/^✗/m.test(setLog), 'model B otevřen přes window.mncad.setDocument');
+  const setLog = await p.evaluate((j) => window.mcad.setDocument(j), MODEL_B);
+  ok(/✓/.test(setLog) && !/^✗/m.test(setLog), 'model B otevřen přes window.mcad.setDocument');
   const t0 = Date.now();
   await run('výkres');
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 300000 });
@@ -136,7 +136,7 @@ const PIN = {
   await settled();
 
   // ── 6. další model ze souboru na tomtéž listu ──
-  await p.locator('[data-model-file]').setInputFiles({ name: 'cep.mncad', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(PIN)) });
+  await p.locator('[data-model-file]').setInputFiles({ name: 'cep.mcad', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(PIN)) });
   await p.waitForFunction(() => document.querySelectorAll('[data-model-row]').length === 1, null, { timeout: 20000 });
   await settled();
   let vs = await views();

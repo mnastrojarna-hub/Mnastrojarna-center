@@ -29,7 +29,7 @@ do skici „{0}“: {1}	into sketch “{0}”: {1}
 drážka oblouk cx cy x1 y1 x2 y2 šířka w – střed osy, začátek a konec osy (proti směru hodin), šířka drážky	slot arc cx cy x1 y1 x2 y2 width w – axis centre, axis start and end (counter-clockwise), slot width
 drážka oblouk: šířka {0} musí být menší než dvojnásobek poloměru osy ({1}) a body osy různé	slot arc: width {0} must be less than twice the axis radius ({1}) and the axis points must differ
 drážka oblouk: šířka musí být kladná	slot arc: the width must be positive
-DWG do skici: v aplikaci window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG into a sketch: in the app window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}); in text convert the drawing to DXF (2d open → 2d export dxf)
+DWG do skici: v aplikaci window.mcad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG into a sketch: in the app window.mcad.importFile({{ name, base64 }}, {{ as: "sketch" }}); in text convert the drawing to DXF (2d open → 2d export dxf)
 entita {0} nemá bod „{1}“ – body: {2}	entity {0} has no point “{1}” – points: {2}
 entita {0} nemá křivku (bod, elipsa) – odkaz ji nepoužije	entity {0} has no curve (point, ellipse) – the reference does not use it
 entita smazána celá (bez průsečíků)	entity deleted entirely (no intersections)
@@ -97,7 +97,7 @@ skica „{0}“ zavřena	sketch “{0}” closed
 skica „{0}“: podklad „{1}“ {2} × {3} px, šířka {4} mm, střed {5}{6}	sketch “{0}”: underlay “{1}” {2} × {3} px, width {4} mm, centre {5}{6}
 skica import "soubor.dxf" [jednotky mm|cm|m|in|ft] [k počátku] [posun dx dy] [hladiny A;B] · skica import "obrázek.png" [šířka W] [střed x y] (podklad)	sketch import "file.dxf" [units mm|cm|m|in|ft] [to origin] [offset dx dy] [layers A;B] · sketch import "image.png" [width W] [center x y] (underlay)
 skica import: „{0}“ – do skici lze importovat DXF (entity) nebo obrázek PNG / JPEG (podklad)	sketch import: “{0}” – a sketch can import DXF (entities) or a PNG / JPEG image (underlay)
-skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mncad.attach)	sketch import: attach the file “{0}” (CLI --input, console: attach file, window.mncad.attach)
+skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mcad.attach)	sketch import: attach the file “{0}” (CLI --input, console: attach file, window.mcad.attach)
 srazit roh	chamfer corner
 srazit roh e1 e2 D [D2] – roh dvou úseček srazí (D2 = druhá vzdálenost, jinak stejná)	chamfer corner e1 e2 D [D2] – chamfers the corner of two lines (D2 = second distance, otherwise equal)
 sražen {0}	chamfered {0}

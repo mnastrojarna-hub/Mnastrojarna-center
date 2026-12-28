@@ -8,7 +8,7 @@ import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/hos
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { formatConsole } from "../engine/protocol";
 import { runScript } from "../engine/run";
-import { MNCAD_VERSION } from "../w25gui18/app-version";
+import { MCAD_VERSION } from "../w25gui18/app-version";
 import { sealKeyFile } from "../w25jobfix/job-seal";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
 import { cloudInit, installCloud, withCloud } from "./cli";
@@ -50,7 +50,7 @@ const doc = (): CadDoc => ({ app: "mnastrojarna-cad", version: 2, name: "Zkoušk
 const run = async (text: string) => {
   const ws = new MemoryWorkspace();
   await ws.openInTab(doc());
-  const kernel = withCloud(base as never, MNCAD_VERSION) as unknown as EngineHost["kernel"];
+  const kernel = withCloud(base as never, MCAD_VERSION) as unknown as EngineHost["kernel"];
   const r = await runScript(ws, text, { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now() } as EngineHost);
   return { out: formatConsole(r), codes: r.entries.map((e) => e.code) };
 };
@@ -71,10 +71,10 @@ describe("příkaz mezipaměť", () => {
 
   it("CLI: bez --cloud nic neodejde; s ním uloží, příště díly nestaví, dá odkaz a smaže", async () => {
     expect(cloudInit(undefined, {}, false)).toBeNull();
-    expect(cloudInit(undefined, { MNCAD_CLOUD: "0" }, false)).toBeNull();
-    expect(cloudInit(undefined, { MNCAD_CLOUD: "1" }, false)).toEqual({ days: 10 });
-    expect(cloudInit("3", { MNCAD_CLOUD: "7" }, true)).toEqual({ days: 3, block: true });
-    expect(cloudInit(true, { MNCAD_CLOUD_URL: "http://example.com" }, false)).toEqual({ days: 10 });
+    expect(cloudInit(undefined, { MCAD_CLOUD: "0" }, false)).toBeNull();
+    expect(cloudInit(undefined, { MCAD_CLOUD: "1" }, false)).toEqual({ days: 10 });
+    expect(cloudInit("3", { MCAD_CLOUD: "7" }, true)).toEqual({ days: 3, block: true });
+    expect(cloudInit(true, { MCAD_CLOUD_URL: "http://example.com" }, false)).toEqual({ days: 10 });
     expect(parseArgs(["run", "a.txt", "--cloud", "5"])).toMatchObject({ cloud: "5" });
     expect(parseArgs(["run", "a.txt", "--cloud"])).toMatchObject({ cloud: true });
 
@@ -87,7 +87,7 @@ describe("příkaz mezipaměť", () => {
     expect(cloudConfig()).toBeNull();
     expect(srv.log).toHaveLength(0);
 
-    installCloud(cloudInit("5", { MNCAD_CLOUD_URL: srv.url }, true)!);
+    installCloud(cloudInit("5", { MCAD_CLOUD_URL: srv.url }, true)!);
     built = 0;
     const saved = await run("mezipaměť uložit cloud");
     expect(saved.codes).toContain("cloud.saved");

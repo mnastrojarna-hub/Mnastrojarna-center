@@ -54,7 +54,7 @@ export type Feature =
   | "issued_invoices"          // Faktury vydané — kniha našich faktur, součty, hromadný export pro účetní (10. 11.: jen super admin)
   | "customer_rebates"         // Slevy zákazníkům — čtvrtletní zpětné slevy (11. 12.: jen skutečný super admin + vyjmenovaní uživatelé)
   | "rfq"                      // poptávky dodavatelům — kolo, ceny dodavatelů v porovnání (obchodník, admin; zaměstnanec s příznakem)
-  | "mncad"                    // licence, platby a vypínač MNCADu — jen skutečný super admin
+  | "mncad"                    // licence, platby a vypínač MCADu — jen skutečný super admin
   | "stage_any";               // ruční změna stavu zakázky na kterýkoli stav, dopředu i dozadu (super admin; ostatní s příznakem)
 // „margins": obchodník a super admin; 9. 11. i zaměstnanec s příznakem „Vidí nákupní ceny a marže"
 
@@ -138,7 +138,7 @@ const ADMIN_ONLY: Feature[] = [
   // 10. 11.: Faktury vydané — faktury všech zakázek (citlivé finance) jen super admin / plný přístup
   "issued_invoices", "mncad",
 ];
-/** Plný přístup (ne skutečný super admin): pošta jen vlastních schránek, bez správy uživatelů, schránek a MNCADu. */
+/** Plný přístup (ne skutečný super admin): pošta jen vlastních schránek, bez správy uživatelů, schránek a MCADu. */
 export const FULL_ACCESS_DENIED: Feature[] = ["users", "mail_all", "mncad"];
 /** Funkce, které reálně volají AI — vyžadují hlavní vypínač i klíč (bez klíče se pracuje ručně). */
 const AI_RUNTIME: Feature[] = ["ai_pricing", "ai_capture"];
@@ -230,7 +230,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   supplier_invoices: "Faktury dodavatelů",
   supplier_invoices_paid: "Zaplaceno u faktur dodavatelů",
   rfq: "Poptávky dodavatelům",
-  mncad: "MNCAD",
+  mncad: "MCAD",
   stage_any: "Ruční změna stavu zakázky",
   approval_queue: "Fronta ke schválení",
   issued_invoices: "Faktury vydané",

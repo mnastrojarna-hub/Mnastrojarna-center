@@ -197,7 +197,7 @@ export default {
     when: "Ansicht oder Symbol wird immer als Ganzes verschoben.",
     steps: ["Objekte wählen.", "Gruppieren anklicken."],
     cmd: "seskupit e1 e2 e3",
-    note: "Gruppen gelten nur in MNCAD, nicht in DXF und DWG. Dort einen Block verwenden.",
+    note: "Gruppen gelten nur in MCAD, nicht in DXF und DWG. Dort einen Block verwenden.",
   },
   "draft/ungroup2d": {
     what: "Teilt eine Gruppe wieder in einzelne Objekte.",
@@ -340,7 +340,7 @@ export default {
     when: "Werkstatt und Kunde sollen Verschiedenes sehen.",
     steps: ["Ebenen nach Bedarf ein- und ausschalten.", "Ebenenstatus anklicken und Jetzigen Stand speichern wählen.", "Später den Namen des Stands wählen."],
     cmd: "stavy-vrstev Výroba",
-    note: "Stellt auch Farben, Breiten und Sperren wieder her. Die Stände bleiben im MNCAD-Projekt.",
+    note: "Stellt auch Farben, Breiten und Sperren wieder her. Die Stände bleiben im MCAD-Projekt.",
   },
   "draft/xref2d": {
     what: "Ergänzt Zeichnungen, auf die die Datei nur verweist.",

@@ -522,6 +522,17 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
   return { total: groups.length, ok, items, ...(pattern ? { pattern } : {}), ...(spring ? { spring } : {}), ...(free ? { free } : {}), ...(xcurve ? { xcurve } : {}) };
 }
 
+/** v některém pohledu je kolem bodu dílu `p` (promítnutého) oblouk a střed všech takových oblouků je určený */
+export function centerFixed(r: CenterCheck, views: readonly PlacedView[], p: readonly [number, number, number]): boolean {
+  const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return views.some((v) => {
+    if (!v.cam || v.brk?.length || v.key.startsWith("m:")) return false;
+    const c: Vec2 = [dot(p, v.cam.x), dot(p, upOf(v.cam))]; // y nahoru jako CenterItem.c
+    const at = (e: ViewEnt) => e.t === "arc" && !e.hidden && !e.fit && Math.abs(e.c[0] - c[0]) < 0.01 && Math.abs(-e.c[1] - c[1]) < 0.01;
+    return (v.ents ?? []).some(at) && !r.items.some((q) => q.view === v.key && Math.abs(q.c[0] - c[0]) < 0.01 && Math.abs(q.c[1] - c[1]) < 0.01);
+  });
+}
+
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
 const VIEW_CS: Record<string, string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", section: "řez A–A" };
 const viewName = (k: string) => tr(VIEW_CS[k] ?? k);

@@ -1,5 +1,5 @@
 /**
- * Úpravy EXISTUJÍCÍHO modelu textem (konzole „Textové příkazy“, `window.mncad.run`) – vše, co člověk dělá ve stromu prvků,
+ * Úpravy EXISTUJÍCÍHO modelu textem (konzole „Textové příkazy“, `window.mcad.run`) – vše, co člověk dělá ve stromu prvků,
  * v panelu Proměnné / Stavy a ve skicáři nad hotovou skicou:
  *
  * - prvky historie: `upravit <prvek> klíč=hodnota …` / `upravit <prvek> {JSON}` (i vazba na proměnné `klíč==výraz`, plochy a hrany

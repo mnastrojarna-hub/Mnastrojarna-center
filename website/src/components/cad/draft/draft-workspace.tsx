@@ -817,7 +817,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     { id: "photo2d", label: tr("Podložit fotku…"), icon: "photo2d" as CadIconName, tipCtx: "draft", onClick: () => photoInput.current?.click() },
     { id: "pdfLines", label: tr("Otevřít PDF jako čáry…"), icon: "pdfLines" as CadIconName, tipCtx: "draft", onClick: () => startCommand("PDFIMPORT") },
     { divider: true },
-    { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save" as CadIconName, kbd: "Ctrl+S", tipCtx: "draft", onClick: onSave },
+    { id: "save", label: tr("Uložit projekt (.mcad)"), icon: "save" as CadIconName, kbd: "Ctrl+S", tipCtx: "draft", onClick: onSave },
     { id: "file-dxf", label: tr("Uložit jako DXF"), icon: "fmt-dxf" as CadIconName, onClick: () => openWin("convert", "dxf") },
     { id: "file-dwg", label: tr("Uložit jako DWG"), icon: "fmt-dwg" as CadIconName, onClick: () => openWin("convert", "dwg") },
     { id: "pdf2d", label: tr("Uložit PDF, PNG nebo SVG…"), icon: "pdf2d" as CadIconName, tipCtx: "draft", onClick: () => openWin("pdf") },

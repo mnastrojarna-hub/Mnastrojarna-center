@@ -233,8 +233,8 @@ describe("S3 – nález celého dokumentu bez „list …:“, ⚠ načteného s
     const s = d.drawings![0];
     const notes = Array.from({ length: 7 }, (_, i) => ({ id: `n${i}`, view: "sheet", type: "text", at: [30, 120 - 5 * i], text: `Bod${i}`, size: 3.5 }));
     const legacy = { ...d, drawings: [{ ...s, annotations: [...s.annotations.map((a) => ({ ...a, by: undefined })), ...notes] }] };
-    inputs = { "a.mncad": new TextEncoder().encode(JSON.stringify(legacy)) };
-    const r = await run(new MemoryWorkspace(), ['otevřít "a.mncad"', "výkres export pdf"]);
+    inputs = { "a.mcad": new TextEncoder().encode(JSON.stringify(legacy)) };
+    const r = await run(new MemoryWorkspace(), ['otevřít "a.mcad"', "výkres export pdf"]);
     const loaded = r.entries.filter((e) => e.code === "drawing.notes-loaded");
     expect(loaded.length).toBe(1);
     expect(loaded[0].text).not.toMatch(/^list model:/);

@@ -1,4 +1,4 @@
-/** Plugin `mncad-online` (public/cad/agent-kit/online): jedna adresa ve všech manifestech, meze katalogu ChatGPT, hák zakázky. */
+/** Plugin `mcad-online` (public/cad/agent-kit/online): jedna adresa ve všech manifestech, meze katalogu ChatGPT, hák zakázky. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,17 +11,17 @@ const KIT = path.join(WEB, "public/cad/agent-kit");
 const ON = path.join(KIT, "online");
 const URL_ = "https://www.mnastrojarna.cz/mcp";
 const json = (f: string) => JSON.parse(fs.readFileSync(path.join(ON, f), "utf8"));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-online-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-online-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-describe("plugin mncad-online", () => {
+describe("plugin mcad-online", () => {
   it("Claude Code, ChatGPT / Codex i Gemini míří na tutéž adresu a tržiště plugin nabízí", () => {
-    expect(json(".claude-plugin/plugin.json").mcpServers).toEqual({ "mncad-online": { type: "http", url: URL_ } });
-    expect(json("mcp.json").mcpServers["mncad-online"]).toMatchObject({ type: "streamable-http", url: URL_ });
-    expect(json("gemini-extension.json").mcpServers["mncad-online"]).toMatchObject({ type: "http", url: URL_ });
+    expect(json(".claude-plugin/plugin.json").mcpServers).toEqual({ "mcad-online": { type: "http", url: URL_ } });
+    expect(json("mcp.json").mcpServers["mcad-online"]).toMatchObject({ type: "streamable-http", url: URL_ });
+    expect(json("gemini-extension.json").mcpServers["mcad-online"]).toMatchObject({ type: "http", url: URL_ });
     const m = JSON.parse(fs.readFileSync(path.join(WEB, "../.claude-plugin/marketplace.json"), "utf8"));
     for (const p of m.plugins) expect(JSON.parse(fs.readFileSync(path.join(WEB, "..", p.source, ".claude-plugin/plugin.json"), "utf8")).name).toBe(p.name);
-    expect(m.plugins.map((p: { name: string }) => p.name)).toEqual(["mncad", "mncad-online"]);
+    expect(m.plugins.map((p: { name: string }) => p.name)).toEqual(["mcad", "mcad-online"]);
   });
 
   it("podklady katalogu ChatGPT dodržují meze a zkoušky volají jen skutečné nástroje", () => {
@@ -50,28 +50,28 @@ describe("plugin mncad-online", () => {
   });
 
   it("dovednost jmenuje jen nástroje serveru a drží pravidlo o nepřepočítaném modelu", () => {
-    const s = fs.readFileSync(path.join(ON, "skills/mncad-online/SKILL.md"), "utf8");
+    const s = fs.readFileSync(path.join(ON, "skills/mcad-online/SKILL.md"), "utf8");
     expect(/^description: (.*)$/m.exec(s)![1].length).toBeLessThanOrEqual(1024);
     for (const n of ["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "nahlasit"]) expect(s).toContain(`\`${n}\``);
     expect(s).toMatch(/never say that the model is finished/);
   });
 
   it("hák zakázky pustí vzdálený server jen na přesné adrese", async () => {
-    const { decide } = (await import(pathToFileURL(path.join(KIT, "claude/hooks/mncad-guard.mjs")).href)) as { decide(i: object, m: object, e: object, h: string): { rule: string } | null };
+    const { decide } = (await import(pathToFileURL(path.join(KIT, "claude/hooks/mcad-guard.mjs")).href)) as { decide(i: object, m: object, e: object, h: string): { rule: string } | null };
     const root = path.join(tmp, "p");
     const home = path.join(tmp, "h");
     fs.mkdirSync(root);
     fs.mkdirSync(home);
-    const d = (tool: string, env = {}) => decide({ tool_name: tool, tool_input: {}, cwd: root }, { root, out: "mncad-out" }, env, home)?.rule ?? null;
-    const cfg = (c: object | null) => fs.writeFileSync(path.join(root, ".mcp.json"), JSON.stringify({ mcpServers: c ? { "mncad-online": c } : {} }));
+    const d = (tool: string, env = {}) => decide({ tool_name: tool, tool_input: {}, cwd: root }, { root, out: "mcad-out" }, env, home)?.rule ?? null;
+    const cfg = (c: object | null) => fs.writeFileSync(path.join(root, ".mcp.json"), JSON.stringify({ mcpServers: c ? { "mcad-online": c } : {} }));
     cfg({ type: "http", url: URL_ });
-    for (const t of REMOTE_TOOLS) expect(d(`mcp__mncad-online__${t}`), t).toBeNull();
-    expect(d("mcp__mncad-online__exec")).toBe("mcp-unverified");
+    for (const t of REMOTE_TOOLS) expect(d(`mcp__mcad-online__${t}`), t).toBeNull();
+    expect(d("mcp__mcad-online__exec")).toBe("mcp-unverified");
     for (const bad of [null, { type: "http", url: "https://evil.example/mcp" }, { type: "http", url: `${URL_}.evil.example` }, { type: "http", url: URL_, headers: { a: "b" } }, { command: "python" }]) {
       cfg(bad);
-      expect(d("mcp__mncad-online__start"), JSON.stringify(bad)).toBe("mcp-unverified");
+      expect(d("mcp__mcad-online__start"), JSON.stringify(bad)).toBe("mcp-unverified");
     }
-    expect(d("mcp__plugin_mncad-online_mncad-online__start")).toBe("mcp-unverified");
-    expect(d("mcp__plugin_mncad-online_mncad-online__start", { CLAUDE_PLUGIN_ROOT: ON })).toBeNull();
+    expect(d("mcp__plugin_mcad-online_mcad-online__start")).toBe("mcp-unverified");
+    expect(d("mcp__plugin_mcad-online_mcad-online__start", { CLAUDE_PLUGIN_ROOT: ON })).toBeNull();
   });
 });

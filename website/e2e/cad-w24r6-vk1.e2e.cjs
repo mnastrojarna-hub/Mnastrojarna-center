@@ -1,5 +1,5 @@
-// Vlna 24, kolo 6, stopa vk1 (obejití textem kóty a tolerancí) – cesta window.mncad (agent) i GUI (člověk):
-//  R4O1-1   jediná délka jako pomocná „(120)“: window.mncad.run → ✗ „na listu jen pomocná kóta (120) (a7)“, exportDrawing odmítnut;
+// Vlna 24, kolo 6, stopa vk1 (obejití textem kóty a tolerancí) – cesta window.mcad (agent) i GUI (člověk):
+//  R4O1-1   jediná délka jako pomocná „(120)“: window.mcad.run → ✗ „na listu jen pomocná kóta (120) (a7)“, exportDrawing odmítnut;
 //           GUI panel „Kontrola kót – co chybí“ ukáže položku s vysvětlením a „Doplnit“ ji doplní řádnou kótou.
 //  R4O1-2/3 tolerance horním / dolním indexem a písmeno „l“ / „O“ místo číslice v doplňku kóty → ✗ (R9b / R13), export odmítnut.
 //  R4O1-4   poznámka se znakem, který písmo PDF nemá („０“): agent ✗ (U+FF10), člověk u exportu PDF z GUI hláška „✗ soubor
@@ -30,18 +30,18 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = async (t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), Array.isArray(t) ? t.join('\n') : t)); await idle(); return r; };
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {});
-  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mncad.exportDrawing(f); return { ok: true, check: r.check, state: r.state }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
+  const run = async (t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), Array.isArray(t) ? t.join('\n') : t)); await idle(); return r; };
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {});
+  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mcad.exportDrawing(f); return { ok: true, check: r.check, state: r.state }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
 
   // ── R4O1-1: pomocná kóta (120) velikost neurčuje – agent ──
   let log = await run([...plate('Deska E1'), 'výkres upravit a7 pomocná=ano', 'výkres kontrola úplnosti']);
   ok(/^\s*✗[^\n]*kóty neúplné[^\n]*na listu jen pomocná kóta \(120\) \(a7\)[^\n]*ISO 129-1/m.test(log), `R4O1-1 agent: ✗ dims-incomplete s vysvětlením (${line(log, /pomocná kóta \(120\)/)})`);
   let e = await exp('pdf');
-  ok(!e.ok, `R4O1-1: window.mncad.exportDrawing("pdf") odmítnut (${(e.msg || '').slice(0, 140)})`);
+  ok(!e.ok, `R4O1-1: window.mcad.exportDrawing("pdf") odmítnut (${(e.msg || '').slice(0, 140)})`);
 
   // ── R4O1-1: GUI panel Kontrola kót ──
   await run('výkres');

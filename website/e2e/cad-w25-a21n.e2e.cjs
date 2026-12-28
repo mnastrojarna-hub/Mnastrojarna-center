@@ -24,10 +24,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4062').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = async (t) => String(await p.evaluate((t) => window.mncad.run(t), t));
+  const run = async (t) => String(await p.evaluate((t) => window.mcad.run(t), t));
   const job = async (name, lines) => {
     const t = await run(lines.join('\n'));
     await run('zakázka konec');

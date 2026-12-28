@@ -1,4 +1,4 @@
-/** MNCAD (TA28-05): čtení výpisů z banky a čísla účtu. Všechny údaje jsou umělé. */
+/** MCAD (TA28-05): čtení výpisů z banky a čísla účtu. Všechny údaje jsou umělé. */
 import { describe, expect, it } from "vitest";
 import { decodeStatement, judge, parseAmount, parseDay, readStatement, StatementError } from "./bank";
 import { accountText, toIban } from "./iban";

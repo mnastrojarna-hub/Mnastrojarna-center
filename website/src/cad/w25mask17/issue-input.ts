@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 17b (mask): hotové hlášení od agenta (`mncad report --input report.json` / `-`) projde stejným jádrem jako
+ * Vlna 25 kolo 17b (mask): hotové hlášení od agenta (`mcad report --input report.json` / `-`) projde stejným jádrem jako
  * zádrhel `nahlásit "…"` a věty R24/A21 (`redactSecrets`). ROZHODNUTÍ MAJITELE 19. 12. 2026: text zůstane, jak ho agent
  * napsal (jména, firmy, adresy, díly, technika beze změny); maskují se jen tokeny, hesla, tajné části odkazu, e-maily,
  * telefony a domovská složka. Kód, druh, krok a doba zůstanou beze změny.

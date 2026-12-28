@@ -210,4 +210,4 @@ export async function gcVaultBlobs(): Promise<number> {
 
 /** hlášení pro uživatele: obnovený dokument odkazuje na soubory, jejichž data nejsou v paměti ani v úložišti */
 export const lostImportsText = (names: string[]) =>
-  tr("Dokument odkazuje na importované soubory, jejichž data nejsou v paměti ani v úložišti prohlížeče: {0}. Tyto prvky se nepostaví – otevřete soubory znovu (nebo uložený projekt .mncad).", names.join(", "));
+  tr("Dokument odkazuje na importované soubory, jejichž data nejsou v paměti ani v úložišti prohlížeče: {0}. Tyto prvky se nepostaví – otevřete soubory znovu (nebo uložený projekt .mcad).", names.join(", "));

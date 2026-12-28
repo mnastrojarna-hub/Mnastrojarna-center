@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 5 (stopa job, nálezy ver4 bod 6 a cizí agent Z8d): názvy výstupů CLI.
  *  - „(stará revize ?)“ → „(stará revize neznámá)“ – otazník je v názvu souboru na Windows neplatný; žádný neplatný znak;
- *  - dokument zakázky z `mncad start` (evidence `start`) další běh nahradí bez staré kopie; znovu otevřená zakázka s revizí
+ *  - dokument zakázky z `mcad start` (evidence `start`) další běh nahradí bez staré kopie; znovu otevřená zakázka s revizí
  *    se odloží s číslem revize;
  *  - výstup téhož dokumentu a formátu z dřívějšího běhu pod JINÝM názvem (Deska_vykres.pdf × Deska výkres.pdf) se odloží
  *    jako stará revize – ve složce je zřetelně jen poslední platný.
@@ -15,7 +15,7 @@ import { markStartFile, readManifest, staleName } from "../cli/out-revisions";
 
 let tmp: string;
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-w25e-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-w25e-")));
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -26,30 +26,30 @@ describe("názvy výstupů napříč běhy", () => {
   it("neznámá revize: bez „?“ a bez znaků neplatných ve Windows", () => {
     const d = path.join(tmp, "n");
     fs.mkdirSync(d);
-    expect(staleName(d, "Deska.mncad", null)).toBe("Deska (stará revize neznámá).mncad");
+    expect(staleName(d, "Deska.mcad", null)).toBe("Deska (stará revize neznámá).mcad");
     expect(staleName(d, "Deska.step", "r·a?b:c")).toBe("Deska (stará revize r-a-b-c).step");
     for (const r of [null, "r·1a2b3c", 'x<>:"/\\|?*']) expect(staleName(d, "Deska.pdf", r)).not.toMatch(BAD);
   });
 
-  it("dokument z mncad start se další běh nahradí bez staré kopie; znovu otevřená zakázka s revizí → stará revize s číslem", async () => {
+  it("dokument z mcad start se další běh nahradí bez staré kopie; znovu otevřená zakázka s revizí → stará revize s číslem", async () => {
     const d = path.join(tmp, "s");
     fs.mkdirSync(d);
-    fs.writeFileSync(path.join(d, "Deska.mncad"), "start");
-    markStartFile(d, path.join(d, "Deska.mncad"), "sha-start", "Deska");
+    fs.writeFileSync(path.join(d, "Deska.mcad"), "start");
+    markStartFile(d, path.join(d, "Deska.mcad"), "sha-start", "Deska");
     const s1 = CliFileSink.create(d);
-    await s1.write({ name: "Deska.mncad", mime: "x", data: enc("run1"), doc: "Deska", format: "mncad" });
+    await s1.write({ name: "Deska.mcad", mime: "x", data: enc("run1"), doc: "Deska", format: "mcad" });
     s1.settle(() => "r·aaaaaa");
     expect(s1.superseded).toEqual([]);
-    expect(s1.replaced.map((x) => x.name)).toEqual(["Deska.mncad"]);
-    expect(ls(d)).toEqual(["Deska.mncad"]);
+    expect(s1.replaced.map((x) => x.name)).toEqual(["Deska.mcad"]);
+    expect(ls(d)).toEqual(["Deska.mcad"]);
     // start --open přepíše týž soubor (zakázka do dokumentu) – revize z evidence zůstane
-    fs.writeFileSync(path.join(d, "Deska.mncad"), "run1+job");
-    markStartFile(d, path.join(d, "Deska.mncad"), "sha-reopen", "Deska");
-    expect(readManifest(d)["Deska.mncad"]).toMatchObject({ rev: "r·aaaaaa", start: true });
+    fs.writeFileSync(path.join(d, "Deska.mcad"), "run1+job");
+    markStartFile(d, path.join(d, "Deska.mcad"), "sha-reopen", "Deska");
+    expect(readManifest(d)["Deska.mcad"]).toMatchObject({ rev: "r·aaaaaa", start: true });
     const s2 = CliFileSink.create(d);
-    await s2.write({ name: "Deska.mncad", mime: "x", data: enc("run2"), doc: "Deska", format: "mncad" });
+    await s2.write({ name: "Deska.mcad", mime: "x", data: enc("run2"), doc: "Deska", format: "mcad" });
     s2.settle(() => "r·bbbbbb");
-    expect(ls(d)).toEqual(["Deska (stará revize r-aaaaaa).mncad", "Deska.mncad"]);
+    expect(ls(d)).toEqual(["Deska (stará revize r-aaaaaa).mcad", "Deska.mcad"]);
   });
 
   it("PDF téhož dokumentu pod jiným názvem z dřívějšího běhu → stará revize; táž revize nebo jiný dokument zůstane", async () => {

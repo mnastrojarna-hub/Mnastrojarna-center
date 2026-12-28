@@ -100,7 +100,7 @@ const openShare = async (page) => {
   await page.getByRole('button', { name: 'Sdílet odkazem', exact: true }).first().click();
   return dlgOf(page);
 };
-const asmLine = (page) => page.evaluate(() => window.mncad.status()).then((s) => /Sestava: [^\n]*/.exec(String(s))?.[0] ?? '');
+const asmLine = (page) => page.evaluate(() => window.mcad.status()).then((s) => /Sestava: [^\n]*/.exec(String(s))?.[0] ?? '');
 
 let browser = null;
 (async () => {
@@ -117,7 +117,7 @@ let browser = null;
   // ── velká sestava: importovaný STEP (3,4 MB) ──
   const stepFile = bigStep(3);
   const b64 = fs.readFileSync(stepFile).toString('base64');
-  const imp = await p.evaluate(async (base64) => { try { return await window.mncad.importFile({ name: 'sestava-velka.step', base64 }, { as: 'tab' }); } catch (e) { return 'ERR ' + e.message; } }, b64);
+  const imp = await p.evaluate(async (base64) => { try { return await window.mcad.importFile({ name: 'sestava-velka.step', base64 }, { as: 'tab' }); } catch (e) { return 'ERR ' + e.message; } }, b64);
   ok(!/^ERR/.test(imp), `import STEP ${(fs.statSync(stepFile).size / 1048576).toFixed(1)} MB do záložky`);
   await p.waitForTimeout(2500);
   const senderAsm = await asmLine(p);
@@ -174,7 +174,7 @@ let browser = null;
   await m.goto(url, { waitUntil: 'networkidle', timeout: 240000 });
   // (na telefonu stavový řádek s „OCCT“ není vidět – čeká se na pruh sdíleného dokumentu)
   await m.locator('[role=status]').first().waitFor({ timeout: 240000 }).catch(() => {});
-  await m.waitForFunction(() => !!window.mncad && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await m.waitForFunction(() => !!window.mcad && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await m.waitForTimeout(3000);
   const dlgM = await openShare(m);
   const uM0 = await linkValue(m);
@@ -210,7 +210,7 @@ let browser = null;
     const ctx3 = await newCtx(b, phpOld);
     const o = await ctx3.newPage();
     await o.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 }); await ready(o);
-    await o.evaluate(() => window.mncad.run('nový díl "Deska"\nkvádr 40 30 10'));
+    await o.evaluate(() => window.mcad.run('nový díl "Deska"\nkvádr 40 30 10'));
     await o.waitForTimeout(1500);
     const d3 = await openShare(o);
     const u0 = await linkValue(o);

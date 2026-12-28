@@ -97,8 +97,8 @@ import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
 import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
 import { tabHelp } from "@/cad/w26gui/control-help";
 import { BarMore, BarTools, PhoneBarCtx, useLowScreen, usePhoneBar } from "./w28mobil/phone-bar"; // telefon: místo na model
-import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MNCADu
-import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MCADu
+import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
 import { savedText as savedFileText } from "@/cad/save-text";
@@ -114,7 +114,7 @@ import { setDerivedAsmLookup } from "./ext/derived-ui";
 import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
 import { weldFaceColors } from "@/cad/ext/weld-colors";
-import { extendMncad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
+import { extendMcad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
 import { LibraryDialog } from "./library-dialog";
 import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
@@ -261,6 +261,7 @@ import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
 import { componentFor, fitWhenShown, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
+import { ownExt } from "@/cad/w28jmeno/old-name";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -682,7 +683,7 @@ export function CadApp() {
   };
 
   /**
-   * Posuvník stromu (kolo 18, cad/rollback.ts): přetažení, šipky nebo nabídka prvku. Poloha je v dokumentu (krok Zpět, .mncad);
+   * Posuvník stromu (kolo 18, cad/rollback.ts): přetažení, šipky nebo nabídka prvku. Poloha je v dokumentu (krok Zpět, .mcad);
    * souvislé posuny šipkami do 1,5 s = jeden krok Zpět (přetažení a nabídka = vždy vlastní krok). Přepočet běží ve workeru jako
    * každá stavba (stavový řádek ukáže průběh).
    */
@@ -1143,7 +1144,7 @@ export function CadApp() {
       setTab("create");
     },
     // výkres běhu se otevře až po vykreslení – jen nad záložkou, se kterou běh skončil, a ne uprostřed dalšího běhu
-    // (window.mncad.run hned za sebou: odložené otevření dřív přepnulo záložku dalšímu běhu a ten pracoval nad výkresem)
+    // (window.mcad.run hned za sebou: odložené otevření dřív přepnulo záložku dalšímu běhu a ten pracoval nad výkresem)
     openDrawing: () => {
       const tab = tabIdRef.current;
       const seq = engineSeq.current;
@@ -1196,7 +1197,7 @@ export function CadApp() {
   const engineBusy = useRef(0);
   const engineSeq = useRef(0); // pořadí běhů: odložené otevření výkresu nesmí zasáhnout do dalšího běhu
   engineRef.current ??= { ws: makeAppWorkspace(() => portDepsRef.current()), host: makeAppHost(cad, () => hostDepsRef.current()) };
-  /** prostředí sestavy nad týmž pracovním prostorem (panel pohybu, window.mncad.motion / bom / tabs) – engine/asm-env.ts */
+  /** prostředí sestavy nad týmž pracovním prostorem (panel pohybu, window.mcad.motion / bom / tabs) – engine/asm-env.ts */
   const asmEnv = (stack?: { asm: CadDoc; key: string }[]): AsmEnv => makeAsmEnv(engineRef.current!.ws, cad, { stack, onParts: () => setAsmVer((v) => v + 1) });
   const asmEnvRef = useRef(asmEnv);
   asmEnvRef.current = asmEnv;
@@ -1204,7 +1205,7 @@ export function CadApp() {
   const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
    * Textové rozhraní (AI agenti, automatizace): provede příkazy / JSON nad otevřeným dokumentem a vrátí protokol
-   * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mncad` a `mncad serve`.
+   * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mcad` a `mcad serve`.
    */
   const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void; /** vlna 26 N20-06: pokračovat od chyby minulého běhu */ resume?: boolean } & RunApiOptions = {}): Promise<string> => {
     flushPending("run"); // rozepsané pole / list výkresu patří do dokumentu PŘED během (22e, 22f)
@@ -1230,7 +1231,7 @@ export function CadApp() {
         try {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
-          // vlna 25 kolo 4 (A13 bod 5): i `window.mncad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
+          // vlna 25 kolo 4 (A13 bod 5): i `window.mcad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
           const points = browserPoints(text, resumed?.point);
           r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
           const errorLine = firstErrorLine(r.entries, r.stopped);
@@ -1270,7 +1271,7 @@ export function CadApp() {
         // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-browser.ts) – JSON v poli autoReport, text na konci protokolu
         const autoLines = await browserAutoReport(r, text, opts.source === "console" ? "console" : "api");
         const tail = autoLines.length && protocol !== "json" ? `\n${autoLines.join("\n")}` : "";
-        // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu na konec textu běhu (w25h/handover-browser.ts)
+        // vlna 25 kolo 8 (r24s): předávací zpráva MCADu na konec textu běhu (w25h/handover-browser.ts)
         const handover = protocol !== "json" ? browserHandoverTail(r) : "";
         return { text: (protocol !== "console" ? formatRun(r, opts) : withHeader(formatConsole(r), r.agent!)) + handover + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
       },
@@ -1301,9 +1302,9 @@ export function CadApp() {
     setDerivedAsmLookup((n) => asmDocOf(engineRef.current?.ws.listDocs().map((x) => x.doc) ?? [], n));
     return () => setDerivedAsmLookup(() => null);
   }, []);
-  /** textový stav aktivního dokumentu (konzole, window.mncad.status) – tentýž výpočet jako příkaz `stav` (engine/asm-status.ts) */
+  /** textový stav aktivního dokumentu (konzole, window.mcad.status) – tentýž výpočet jako příkaz `stav` (engine/asm-status.ts) */
   const agentStatus = () => presentStatusText(engineRef.current!.ws, cad, { onParts: () => setAsmVer((v) => v + 1) });
-  // kolo 7 (bod 21): window.mncad.status() uvádí i zobrazení modelu (view=webgl|soft, projekce) – stav prostředí, ne modelu
+  // kolo 7 (bod 21): window.mcad.status() uvádí i zobrazení modelu (view=webgl|soft, projekce) – stav prostředí, ne modelu
   const viewEnvRef = useRef<{ env: ViewEnv; ortho: boolean }>({ env: "webgl", ortho: false });
   viewEnvRef.current = { env: glError ? "soft" : "webgl", ortho: !!prefs.ortho };
   // automatizační API pro agenty (agent-api-host.ts): přístup ke stavu aplikace – obnovuje se při každém vykreslení
@@ -1505,7 +1506,7 @@ export function CadApp() {
     }
     track("cad_open");
     // JavaScript API pro automatizaci a AI agenty (Playwright, rozšíření prohlížeče…)
-    const api = extendMncad({
+    const api = extendMcad({
       version: AGENT_API_VERSION,
       lang: getLang(),
       missing: () => missingKeys(),
@@ -1621,30 +1622,30 @@ export function CadApp() {
           for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode(...u8.subarray(i, i + 0x8000));
           return btoa(b);
         };
-        if (format === "mncad") {
+        if (format === "mcad") {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
-          return { name: `${safeName(d.name)}.mncad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
+          return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
         const meta = EXPORTS.find((e) => e.f === format);
-        if (!meta) throw new Error(tr("Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mncad.", format));
+        if (!meta) throw new Error(tr("Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mcad.", format));
         // úloha exportu ve frontě (vlna 22, bod 22h): fáze, kontrola STEP zpětným načtením jako textové `export step`, zrušení
         // `cancelRun(id)`; stejné bajty (SHA-256) jako textový `export step` a CLI (modelBytes = stableStep)
         const name = `${safeName(d.name)}.${meta.ext}`;
         const h = exportRun(appRuns, { format: meta.f as ExportFormat3d, label: `${meta.label} · ${name}`, source: "api", target: null }, exportDepsRef.current());
         const r = await h.done;
-        const rolled = rollOpenPoint(r.doc); // posuvník stromu vrácen (kolo 18): ⚠ i pro window.mncad.exportFile
+        const rolled = rollOpenPoint(r.doc); // posuvník stromu vrácen (kolo 18): ⚠ i pro window.mcad.exportFile
         const warning = [rolled ? `⚠ ${rolled}` : "", r.check && !r.check.ok ? r.check.line : ""].filter(Boolean).join(" · ");
         return { name, mime: meta.mime, bytes: r.data?.byteLength ?? 0, base64: r.data ? toB64(r.data) : "", modelRev: r.modelRev, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") } } : {}), ...(warning ? { warning } : {}), job: appRuns.snapshot(h.entry) };
       },
     }, () => apiHostRef.current);
     // každé volání nejdřív zapíše rozepsané změny (22e, 22f); výstupy počkají na dokončený stav (12) – run-host.ts guardApi
-    window.mncad = guardApi(api, { flush: (why) => flushPending(why), wait: (what, title) => waitOutputsRef.current(what, false, title) });
+    window.mncad = window.mcad = guardApi(api, { flush: (why) => flushPending(why), wait: (what, title) => waitOutputsRef.current(what, false, title) });
     // testovací háček e2e (vlna 22 kolo 7, bod 20 – cad/screen-probe.ts): kde kliknout myší na plochu / hranu / vrchol komponenty
     // (WebGL i softwarový náhled, ověřeno týmž výběrem jako klik); výběr ani dokument nemění – kliká test skutečnou myší
-    (window as unknown as { mncadTest?: unknown }).mncadTest = {
+    (window as unknown as { mcadTest?: unknown }).mcadTest = {
       screenOf: (comp: string | null, kind: "face" | "edge" | "vertex", index: number) => {
         const d = histRef.current.present;
         const id = comp == null ? undefined : (d.components?.find((c) => c.id === comp || c.name === comp)?.id ?? comp);
@@ -1656,6 +1657,7 @@ export function CadApp() {
     return () => {
       window.removeEventListener(VAULT_EVENT, onVault);
       window.removeEventListener("hashchange", onHash);
+      delete window.mcad;
       delete window.mncad;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- jednorázově při startu (restoreHandoff čte jen sessionStorage)
@@ -1674,7 +1676,7 @@ export function CadApp() {
           perfMark("ui.autosave", jsonMs + r.ms, { kb: Math.round(json.length / 1024), written: r.written, mb: +(r.bytes / 1048576).toFixed(2) });
           const fresh = r.failed.filter((n) => !blobWarned.current.has(n));
           fresh.forEach((n) => blobWarned.current.add(n));
-          if (fresh.length) flash(tr("Data souboru {0} se do úložiště prohlížeče nevešla – po obnovení stránky ho otevřete znovu (nebo uložte projekt .mncad).", fresh.join(", ")));
+          if (fresh.length) flash(tr("Data souboru {0} se do úložiště prohlížeče nevešla – po obnovení stránky ho otevřete znovu (nebo uložte projekt .mcad).", fresh.join(", ")));
         });
         void vaultSet(STORE, json);
         const strip: DocTab[] = docTabs.length ? docTabs : fallbackTabs();
@@ -2074,7 +2076,7 @@ export function CadApp() {
   }, [isAsm, doc, asmVer]);
   /**
    * pro výkres sestavy (DrawingExtras): starší kopie, jejíž díl v záložce výkres má – R22 ji nepočítá jako „bez výkresu“;
-   * texty zastaralých kopií – otevřený bod stavu výstupu (window.mncad.exportDrawing jako textová cesta)
+   * texty zastaralých kopií – otevřený bod stavu výstupu (window.mcad.exportDrawing jako textová cesta)
    */
   const asmStaleNow = useMemo(() => {
     void asmVer;
@@ -2306,8 +2308,8 @@ export function CadApp() {
     { divider: true },
     { id: "mate", label: tr("Vazba Kontakt…"), icon: "mateEdit", tone: "ref", onClick: () => startMate(c.id, "mate") },
     c.source.kind === "asm"
-      ? { id: "export", label: tr("Uložit podsestavu (.mncad)"), icon: "savePart", onClick: () => c.source.kind === "asm" && download(`${safeName(c.name)}.mncad`, JSON.stringify({ ...c.source.doc, name: c.name, kind: "assembly" }, null, 1), "application/json") }
-      : { id: "export", label: tr("Uložit díl (.mncad)"), icon: "savePart", disabled: c.source.kind !== "part", onClick: () => c.source.kind === "part" && download(`${safeName(c.name)}.mncad`, JSON.stringify(c.source.doc, null, 1), "application/json") },
+      ? { id: "export", label: tr("Uložit podsestavu (.mcad)"), icon: "savePart", onClick: () => c.source.kind === "asm" && download(`${safeName(c.name)}.mcad`, JSON.stringify({ ...c.source.doc, name: c.name, kind: "assembly" }, null, 1), "application/json") }
+      : { id: "export", label: tr("Uložit díl (.mcad)"), icon: "savePart", disabled: c.source.kind !== "part", onClick: () => c.source.kind === "part" && download(`${safeName(c.name)}.mcad`, JSON.stringify(c.source.doc, null, 1), "application/json") },
     { divider: true },
     { id: "del", label: tr("Odebrat ze sestavy"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => { commit(removeComponents(doc, [c.id]).doc); setAsmSel(null); } },
   ];
@@ -3805,13 +3807,13 @@ export function CadApp() {
   // dokumentu, které určují exportovanou geometrii, ne celý dokument: záznam exportu (recordExport, doc.outputs – bod 20) mění
   // dokument hned po exportu a lišta s výsledkem kontroly by jinak zmizela dřív, než ji uživatel uvidí.
   useEffect(() => exportNotes.clear(), [doc.features, doc.components, doc.variables, doc.bindings, doc.configs, doc.activeConfig]);
-  /** Data ▸ Export ▸ Textový skript: dokument jako textové příkazy `.mncad.txt` (cad/doc-script.ts) */
+  /** Data ▸ Export ▸ Textový skript: dokument jako textové příkazy `.mcad.txt` (cad/doc-script.ts) */
   const exportScript = async () => {
     if (!(await waitOutputs(tr("export skriptu")))) return flash(tr("Export skriptu zrušen."));
     try {
       const { scriptOfDoc } = await import("./doc-script-host");
       const r = await scriptOfDoc(doc, {}, drawEnvRef.current); // čísla vybraných hran / ploch a klíče vygenerovaných pozic ověří jádro
-      const saved = await saveFile(`${safeName(doc.name)}.mncad.txt`, r.text, "text/plain");
+      const saved = await saveFile(`${safeName(doc.name)}.mcad.txt`, r.text, "text/plain");
       flash(saved ? tr("Textový skript uložen: {0} ({1} řádků){2}", saved.name, r.stats.lines, r.notes.length ? tr(" – poznámek {0}: vypíše je příkaz „export skript“ v konzoli", r.notes.length) : "") : tr("Export skriptu zrušen."));
     } catch (e) {
       flash((e as Error).message);
@@ -3833,7 +3835,7 @@ export function CadApp() {
    */
   const saveProjectAs = async () => {
     flushPending("save");
-    const t = await pickSaveTarget(`${safeName(histRef.current.present.name)}.mncad`, "application/json");
+    const t = await pickSaveTarget(`${safeName(histRef.current.present.name)}.mcad`, "application/json");
     if (!t) return;
     if (!(await waitOutputs(tr("uložení"), true))) {
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
@@ -3990,7 +3992,7 @@ export function CadApp() {
   const openFile = async (file: File, opts: { insert?: boolean; asSketch?: boolean } = {}): Promise<void> => {
     const asSketch = !!opts.asSketch;
     const toAsm = (opts.insert ?? isAsm) && isAsm && !drawAfterImport.current;
-    const ext = file.name.split(".").pop()?.toLowerCase();
+    const ext = ownExt(file.name.split(".").pop()?.toLowerCase() ?? "");
     // DXF / DWG → 2D výkres v nové záložce (průběh, Zrušit); do 3D skici jen volbou (Skica ▸ Import DXF, tlačítko v hlášce)
     if (ext === "dxf" || ext === "dwg") {
       const io = await import("./draft/ui-io");
@@ -4000,7 +4002,7 @@ export function CadApp() {
         return f ? openFile(f, { asSketch: true }) : undefined;
       }
     }
-    if (ext === "mncad" || ext === "json") {
+    if (ext === "mcad" || ext === "json") {
       try {
         const raw = JSON.parse(await file.text()) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
@@ -4369,13 +4371,13 @@ export function CadApp() {
   const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
   /** hmotnost dílu (vlastní hustota / ruční hmotnost před třídou); undefined = neznámá */
   const partKg = result?.metrics ? pieceMass(doc, result.metrics.volume) : undefined;
-  /** výkres pro textové příkazy a window.mncad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
+  /** výkres pro textové příkazy a window.mcad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
   const drawEnvRef = useRef<DrawingExtras>({});
-  // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
+  // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mcad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
   const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
   drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), get balloons() { return balloonItems(); }, ...asmStaleNow } : { massKg: densityConfirmed(doc) ? partKg : undefined, ...(!densityConfirmed(doc) && partKg !== undefined ? { massAssumedKg: partKg } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
-  // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
+  // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mcad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
   const errors = result?.status.filter((s) => !s.ok) ?? [];
@@ -4640,7 +4642,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
@@ -4843,8 +4845,8 @@ export function CadApp() {
         label: tr("Soubor"),
         big: isAsm ? 3 : 2,
         items: [
-          { id: "open", label: isAsm ? tr("Otevřít") : tr("Otevřít / Import"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click(), hint: isAsm ? tr("v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad") : tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad") },
-          ...(isAsm ? [{ id: "importAsm", label: tr("Import do sestavy"), icon: "asmImport" as CadIconName, tone: "file" as Tone, onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") }] : []),
+          { id: "open", label: isAsm ? tr("Otevřít") : tr("Otevřít / Import"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click(), hint: isAsm ? tr("v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad") : tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad") },
+          ...(isAsm ? [{ id: "importAsm", label: tr("Import do sestavy"), icon: "asmImport" as CadIconName, tone: "file" as Tone, onClick: () => insertInput.current?.click(), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") }] : []),
           { id: "save", label: tr("Uložit projekt"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject(), hint: tr("zeptá se, kam a pod jakým názvem; další Ctrl+S ukládá do téhož souboru") },
           { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs(), hint: tr("nový soubor / jiné místo") },
         ],
@@ -5060,7 +5062,7 @@ export function CadApp() {
       { id: "p.help", label: tr("Klávesové zkratky a ovládání"), group: "Program", icon: "help", run: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
       { id: "p.docs", label: tr("Dokumentace a návod k obsluze (web)"), group: "Program", icon: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
       { id: "p.pdf", label: tr("Příručka PDF – stáhnout"), group: "Program", icon: "pdfBook", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
-      { id: "p.assistants", label: tr("MNCAD pro AI asistenty – instalace (web)"), group: "Program", icon: "assistant", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
+      { id: "p.assistants", label: tr("MCAD pro AI asistenty – instalace (web)"), group: "Program", icon: "assistant", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
       { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
@@ -5133,7 +5135,7 @@ export function CadApp() {
           <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#1b191a]/40">
             <div className="rounded-2xl border-2 border-dashed border-white/80 bg-white/95 px-10 py-8 text-center shadow-2xl">
               <p className="text-[17px] font-semibold text-[#1f2933]">{tr("Pusťte soubor – otevře se v nové záložce CADu")}</p>
-              <p className="mt-1 text-[12.5px] text-[#6b7785]">{tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod")}</p>
+              <p className="mt-1 text-[12.5px] text-[#6b7785]">{tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod")}</p>
             </div>
           </div>
         )}
@@ -5233,10 +5235,10 @@ export function CadApp() {
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
                     { divider: true },
                     { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "hintTags", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
-                    { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "terminal", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
-                    { id: "assistants", label: tr("MNCAD pro AI asistenty – instalace (web)"), icon: "assistant", hint: tr("příkazy pro Claude, Codex a Gemini, aktuální verze – otevře se v nové záložce"), onClick: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
+                    { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "terminal", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mcad"), onClick: () => setAgentOpen(true) },
+                    { id: "assistants", label: tr("MCAD pro AI asistenty – instalace (web)"), icon: "assistant", hint: tr("příkazy pro Claude, Codex a Gemini, aktuální verze – otevře se v nové záložce"), onClick: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
                     { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "report", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
-                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "about", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => void aboutVersionText().then((body) => setNotice({ title: tr("O aplikaci MNCAD"), body })) },
+                    { id: "about", label: tr("O aplikaci – verze {0}", MCAD_VERSION), icon: "about", hint: tr("verze MCADu (stejná jako CLI), nasazená verze webu"), onClick: () => void aboutVersionText().then((body) => setNotice({ title: tr("O aplikaci MCAD"), body })) },
                     { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "diag", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
                     { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "web", onClick: () => window.location.assign("/") },
                   ]}
@@ -5250,7 +5252,7 @@ export function CadApp() {
           <input
             ref={fileInput}
             type="file"
-            accept={`.mncad,.json,${IMPORT_ACCEPT}`}
+            accept={`.mcad,.mncad,.json,${IMPORT_ACCEPT}`}
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -5261,7 +5263,7 @@ export function CadApp() {
           <input
             ref={insertInput}
             type="file"
-            accept={`.mncad,.json,${IMPORT_ACCEPT}`}
+            accept={`.mcad,.mncad,.json,${IMPORT_ACCEPT}`}
             className="hidden"
             data-insert-input
             onChange={(e) => {
@@ -5298,7 +5300,7 @@ export function CadApp() {
                     { id: "new2d", label: tr("Nový 2D výkres"), icon: "new2d", tone: "file", hint: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG"), onClick: newDraft },
                     { id: "open", label: tr("Otevřít / importovat…"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click() },
                     ...(toAsmMenu ? [{ divider: true as const, label: tr("Vložit do sestavy") }, ...toAsmMenu().filter((e) => !("divider" in e)), { divider: true as const }] : []),
-                    { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject() },
+                    { id: "save", label: tr("Uložit projekt (.mcad)"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject() },
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "shareOpen", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
@@ -6108,16 +6110,16 @@ export function CadApp() {
             actions={[
               { id: "part", label: tr("Nový díl"), desc: tr("Prázdný díl: skica → vysunutí → prvky. Parametrická historie."), short: tr("Skica, vysunutí, prvky"), art: "part", run: () => { setStartOpen(false); newDoc(); } },
               { id: "asm", label: tr("Nová sestava"), desc: tr("Prázdná sestava: komponenty, vazby, podsestavy, kusovník."), short: tr("Díly, vazby, kusovník"), art: "asm", run: () => { setStartOpen(false); newAssembly(false); } },
-              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), short: tr("Z hotového dílu nebo sestavy"), art: "drawing", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
+              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mcad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), short: tr("Z hotového dílu nebo sestavy"), art: "drawing", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
               { id: "draft", label: tr("Nový 2D výkres"), desc: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem."), short: tr("Čáry a kóty, DXF a DWG"), art: "draft", run: () => { setStartOpen(false); newDraft(); } },
-              { id: "open", label: tr("Otevřít / importovat"), desc: tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad"), short: tr("STEP, IGES, STL, DXF, projekt"), art: "open", kbd: "Ctrl+O", run: () => { setStartOpen(false); fileInput.current?.click(); } },
+              { id: "open", label: tr("Otevřít / importovat"), desc: tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mcad"), short: tr("STEP, IGES, STL, DXF, projekt"), art: "open", kbd: "Ctrl+O", run: () => { setStartOpen(false); fileInput.current?.click(); } },
             ]}
             secondary={[
               { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), art: "gears", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
               { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
               { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), art: "palette", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
               { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), art: "agent", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
-              { id: "assistants", label: tr("Pro AI asistenty"), desc: tr("Jak MNCAD připojit k asistentům Claude, Codex a Gemini: příkazy ke zkopírování (otevře se v nové záložce)."), art: "assist", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
+              { id: "assistants", label: tr("Pro AI asistenty"), desc: tr("Jak MCAD připojit k asistentům Claude, Codex a Gemini: příkazy ke zkopírování (otevře se v nové záložce)."), art: "assist", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
               { id: "live", label: tr("Živá spolupráce"), desc: tr("Připojit se k živé relaci kolegy nebo agenta kódem či odkazem – práci vidíte a upravujete společně."), art: "live", run: () => { setStartOpen(false); liveCtl.askJoin(); } },
               { id: "settings", label: tr("Nastavení"), desc: tr("Myš jako ZW3D/SolidWorks, jednotky, zkratky, výkresy."), art: "settings", run: () => { setStartOpen(false); setSettingsOpen(true); } },
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
@@ -6127,7 +6129,7 @@ export function CadApp() {
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {
-                if (!json) return flash(tr("Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mncad."));
+                if (!json) return flash(tr("Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mcad."));
                 try {
                   const d = internBlobs(JSON.parse(json) as CadDoc);
                   const lost = await loadDocBlobs(d).catch((bug0) => quiet(bug0, "cad-app.lost.2", [])); // data importů z úložiště (vault-blobs.ts)

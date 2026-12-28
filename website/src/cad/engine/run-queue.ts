@@ -1,12 +1,12 @@
 /**
- * Identita a fronta běhů (vlna 22, body 12, 15, 22h) – JEDEN model pro textové běhy, úlohy exportu a úlohy `mncad serve`.
+ * Identita a fronta běhů (vlna 22, body 12, 15, 22h) – JEDEN model pro textové běhy, úlohy exportu a úlohy `mcad serve`.
  *
  * Každý výpočet má `id` běhu (rostoucí v rámci stránky / procesu: `r12`, serve `j3`) a `inputRev` = klíč dokumentu + revize
  * modelu (`<docKey>@r·a1b2c3`, revize z engine/result-key.ts – žádné druhé hashování). Stavy:
  *
  *   queued (čeká) → running (počítá) → done (dokončeno) | cancelled (zrušeno) | error (chyba) | superseded (nahrazeno)
  *
- * `RunTracker` běhy řadí do jedné fronty (nikdy dva běhy enginu najednou – druhý `window.mncad.run` čeká, dokud první
+ * `RunTracker` běhy řadí do jedné fronty (nikdy dva běhy enginu najednou – druhý `window.mcad.run` čeká, dokud první
  * nedoběhne), drží jejich stav, fáze (export: model → převod → kontrola → zápis), čas a výsledek a umí běh zrušit:
  * čekající běh se vyřadí dřív, než začne (dokument beze změny), běžícímu se pošle `AbortSignal` a háček `onCancel`
  * (prohlížeč: ukončení výpočtu v jádře). Konec běhu (i zrušeného nebo s chybou) zůstává v seznamu (`list()`), dokud ho
@@ -15,7 +15,7 @@
  * `SeqGuard` je vzor „pozdní odpověď staršího výpočtu nepřepíše novější“ (drawing-workspace.tsx `seq`): každý start dostane
  * pořadí, výsledek se použije jen tehdy, je-li pořád poslední (`current()`), jinak je „nahrazen“.
  *
- * Modul nemá závislost na Reactu ani na jádře – stejný v prohlížeči, v CLI i v `mncad serve`.
+ * Modul nemá závislost na Reactu ani na jádře – stejný v prohlížeči, v CLI i v `mcad serve`.
  */
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
@@ -47,7 +47,7 @@ export function runStateText(s: RunState): string {
 
 /** `compute` = výpočet uvnitř aplikace (stavba modelu, vazby, kolize, měření – components/cad/compute-runs.ts) */
 export type RunKind = "script" | "export" | "compute";
-/** odkud běh přišel: konzole, `window.mncad`, menu aplikace, `mncad run`, `mncad serve` */
+/** odkud běh přišel: konzole, `window.mcad`, menu aplikace, `mcad run`, `mcad serve` */
 export type RunSource = "console" | "api" | "menu" | "cli" | "http" | "app";
 
 /** identita běhu v protokolu (`RunReport.run`, JSON, HTTP, Σ `run=`) */
@@ -157,7 +157,7 @@ export type TrackerOptions = { prefix?: string; keep?: number; now?: () => numbe
 
 /**
  * Fronta a stav běhů. `enqueue` = běh ve frontě (jeden po druhém); `begin`/`start`/`end` = běh, jehož pořadí řídí volající
- * (`mncad serve`: relace a vlákna), tracker drží jen identitu a stav.
+ * (`mcad serve`: relace a vlákna), tracker drží jen identitu a stav.
  */
 export class RunTracker {
   private seq = 0;
@@ -413,7 +413,7 @@ export class RunTracker {
     if (e.ms !== undefined) return e.ms;
     return e.startedAt !== undefined ? this.now() - e.startedAt : 0;
   }
-  /** veřejný snímek záznamu (window.mncad.runs(), HTTP `GET /runs`) */
+  /** veřejný snímek záznamu (window.mcad.runs(), HTTP `GET /runs`) */
   snapshot(e: RunEntry): RunSnapshot {
     return {
       id: e.id,

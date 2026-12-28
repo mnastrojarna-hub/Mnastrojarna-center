@@ -8,7 +8,7 @@ next-env.d.ts
 .vercel
 public/vendor/occt-*
 public/vendor/pdfjs-*
-# CLI mncad – verzované svazky generuje scripts/cad-cli-build.mjs (prebuild)
+# CLI mcad – verzované svazky generuje scripts/cad-cli-build.mjs (prebuild)
 public/cad/cli/*/
 public/cad/cli/.build-*
 public/cad/cli/latest.json
@@ -26,8 +26,8 @@ public/cad/mcp/version.json
 # brána hotovosti B6 (scripts/cad-acceptance.mjs --json)
 cad-acceptance.json
 
-# CLI mncad – výchozí složka výstupů `mncad run` (--out mncad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
-mncad-out/
+# CLI mcad – výchozí složka výstupů `mcad run` (--out mcad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
+mcad-out/
 netguard.log
 
 # záznam síťového hlídače ze zkoušek

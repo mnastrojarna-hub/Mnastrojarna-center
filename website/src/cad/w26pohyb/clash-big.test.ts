@@ -1,7 +1,7 @@
 /**
  * Vlna 26 N22-03 + A7 (skutečné jádro): kolize velké sestavy – shoda hrubé fáze s plným přesným výpočtem na syntetické sadě,
  * částečný výsledek s pokrytím, pokračování jen v neurčených dvojicích, uložení mezi běhy.
- * `MNCAD_BIG=1` navíc změří sestavu 422 těles (cíl ≤ 300 s; výsledek vypíše).
+ * `MCAD_BIG=1` navíc změří sestavu 422 těles (cíl ≤ 300 s; výsledek vypíše).
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearInterferenceCache, interference } from "../asm-kernel";
@@ -103,10 +103,10 @@ describe("N22-03 / A7 kolize velké sestavy", () => {
     expect(lines[1]).toMatch(/NEVYHODNOCENO.*časovém limitu/);
   }, 120_000);
 
-  it.runIf(process.env.MNCAD_BIG === "1")("měření: 422 těles", async () => {
-    const d = tool(33, 33, Number(process.env.MNCAD_BIG_HOLES ?? 92));
+  it.runIf(process.env.MCAD_BIG === "1")("měření: 422 těles", async () => {
+    const d = tool(33, 33, Number(process.env.MCAD_BIG_HOLES ?? 92));
     d.components = d.components!.slice(0, 422);
-    for (const full of process.env.MNCAD_BIG_FULL === "1" ? [false, true] : [false]) {
+    for (const full of process.env.MCAD_BIG_FULL === "1" ? [false, true] : [false]) {
       clearInterferenceCache();
       const t0 = Date.now();
       const r = await interference(d, 1e-3, { full });

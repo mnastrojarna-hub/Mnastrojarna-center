@@ -1,6 +1,6 @@
 /**
  * Výstupní brána výkresu (vlna 24, R19–R21) – JEDNO místo, kterým projdou všechny cesty agenta k souboru výkresu
- * (`výkres export`, `výkres export … dokument`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`):
+ * (`výkres export`, `výkres export … dokument`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`):
  *
  *  1. otevřené body listu (R21): varování listu (pohled se nevešel, nepředepsané tolerance, neúplné kóty listu člověka, kóty
  *     po změně modelu mimo geometrii, ztracené úpravy, uzavřené řetězce kót R18b …), překryvy na listu a body hostitele

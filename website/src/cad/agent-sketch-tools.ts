@@ -7,7 +7,7 @@
  * Geometrie je společné jádro skicáře (sketch-ops.ts, sketch-tools.ts, sketch-kbd.ts) – klik ve skicáři a textový příkaz
  * dávají tentýž výsledek. Názvy příkazů jsou tytéž jako v samostatném 2D CADu (cad/draft, test w24r4/a-vocab).
  * Rozbor (parseSketchToolLine) volá agent-edit.ts → řádek je úprava skici (EditCmd „sketchTool“) a provede se ve všech
- * cestách agenta stejně: textové příkazy, CLI mncad, HTTP i window.mncad.run.
+ * cestách agenta stejně: textové příkazy, CLI mcad, HTTP i window.mcad.run.
  */
 import { tr, getLang } from "./i18n";
 import { circleFrom3, keyPoints, prims, type Prim } from "./sketch";
@@ -704,7 +704,7 @@ function snapConstraints(sk: SketchF, e: SketchEntity, r: Resolved, forceKey?: s
 
 /* ───────────────────────── provedení ───────────────────────── */
 export type SketchToolEnv = {
-  /** vstupní soubory (CLI --input, přílohy konzole, window.mncad.attach) */
+  /** vstupní soubory (CLI --input, přílohy konzole, window.mcad.attach) */
   readInput?: (name: string) => Promise<{ name: string; data: Uint8Array }>;
   /** aplikace: zavřít editor skici (Dokončit / Zavřít ve skicáři) */
   closeSketch?: (sketchId: string, mode: "finish" | "close") => void;
@@ -1141,7 +1141,7 @@ export function imageSize(data: Uint8Array): { type: "image/png" | "image/jpeg";
 async function importFile(res: SketchToolResult, si: number, cmd: Extract<SketchToolCmd, { kind: "import" }>, env: SketchToolEnv): Promise<SketchToolResult> {
   const doc = res.doc;
   const sk = doc.features[si] as SketchF;
-  if (!env.readInput) throw new Error(tr("skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mncad.attach)", cmd.file));
+  if (!env.readInput) throw new Error(tr("skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mcad.attach)", cmd.file));
   const f = await env.readInput(cmd.file);
   const ext = (/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase();
   if (ext === "dxf") {
@@ -1168,7 +1168,7 @@ async function importFile(res: SketchToolResult, si: number, cmd: Extract<Sketch
     );
     return res;
   }
-  if (ext === "dwg") throw new Error(tr('DWG do skici: v aplikaci window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)'));
+  if (ext === "dwg") throw new Error(tr('DWG do skici: v aplikaci window.mcad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)'));
   if (ext === "pdf") throw new Error(tr("PDF jako podklad skici vložte v aplikaci (skicář → Podklad); text vloží obrázek PNG nebo JPEG"));
   const img = imageSize(f.data);
   if (!img || !img.w || !img.h) throw new Error(tr("skica import: „{0}“ – do skici lze importovat DXF (entity) nebo obrázek PNG / JPEG (podklad)", f.name));

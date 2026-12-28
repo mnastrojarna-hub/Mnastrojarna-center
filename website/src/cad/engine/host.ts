@@ -1,8 +1,8 @@
 /**
  * Port hostitele enginu (CAD-HEADLESS-NAVRH.md kap. 2.3): jádro, výstupní soubory, vstupní soubory, písma, sdílení a
- * volitelné háčky UI. Prohlížeč, CLI (`mncad run`) i `mncad serve` dodají každý svou implementaci; engine nezná nic jiného.
+ * volitelné háčky UI. Prohlížeč, CLI (`mcad run`) i `mcad serve` dodají každý svou implementaci; engine nezná nic jiného.
  *
- * Zde jsou i implementace v paměti (`memoryFileSink`, `memoryFileSource`) – pro `mncad serve` (vstupy jen z `body.files`,
+ * Zde jsou i implementace v paměti (`memoryFileSink`, `memoryFileSource`) – pro `mcad serve` (vstupy jen z `body.files`,
  * výstupy do paměti relace) a testy – a společné očištění názvů souborů (`safeFileName`), které používá i FileSink CLI.
  */
 import type { ClearanceStore } from "../w27hlaseni31/clearance-store";
@@ -21,7 +21,7 @@ import type { OutFile } from "./protocol-types";
 
 export type { OutFile, PdfFonts, PdfJs };
 
-/** soubor k zápisu: `doc` = název dokumentu, ze kterého vznikl; `format` = step | pdf | mncad | … */
+/** soubor k zápisu: `doc` = název dokumentu, ze kterého vznikl; `format` = step | pdf | mcad | … */
 export type OutWrite = { name: string; mime: string; data: Uint8Array; doc: string; format: string };
 /** výstupy: prohlížeč = stažení bez dialogu (w11 `writeSaved`), CLI = `<out>/`, serve = paměť relace */
 export type FileSink = { write(f: OutWrite): Promise<OutFile> };
@@ -101,7 +101,7 @@ export type EngineHost = {
   motionRefine?: (p: RefineProgress) => void;
   limits?: { maxMemMB: number };
   now?: () => number;
-  /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (CLI / MCP – w25hook2/out-ledger.ts) */
+  /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MCADu (CLI / MCP – w25hook2/out-ledger.ts) */
   outScan?: () => { foreign: number; exts: string[]; files: string[] };
   /** vlna 28: neodeslaná hlášení relace do uloženého projektu (CLI / MCP – w28hlaseni/unsent.ts) */
   unsentReports?: () => import("../issue-report").CadIssueRequest[] | import("../w28hlaseni/sealed").SealedBox;
@@ -128,7 +128,7 @@ export class OutPathError extends Error {
 /** nejdelší název souboru: znaky (kódové body) a bajty UTF-8 – ext4/APFS dovolí 255 B, rezerva na „ (99)“ z `uniqueFileName` */
 export const FILE_NAME_MAX = { chars: 120, bytes: 240 } as const;
 
-/** název → základ a přípona (`.step`, `.pdf`, `.mncad`; 1–8 písmen a číslic) */
+/** název → základ a přípona (`.step`, `.pdf`, `.mcad`; 1–8 písmen a číslic) */
 const splitExt = (name: string) => {
   const m = /^([\s\S]*?)(\.[A-Za-z0-9]{1,8})?$/.exec(name)!;
   return { base: m[1], ext: m[2] ?? "" };
@@ -186,7 +186,7 @@ export type MemoryFiles = FileSink & {
   readonly files: Map<string, { file: OutFile; data: Uint8Array; mime: string }>;
 };
 
-/** FileSink v paměti (`mncad serve`, testy): očištěné a jedinečné názvy, SHA-256, `OutFile` jako v CLI */
+/** FileSink v paměti (`mcad serve`, testy): očištěné a jedinečné názvy, SHA-256, `OutFile` jako v CLI */
 export function memoryFileSink(o: { /** týž název nahradí dřívější soubor (jeden běh = jeden soubor na název, vlna 25 kolo 4) */ replace?: boolean } = {}): MemoryFiles {
   const files = new Map<string, { file: OutFile; data: Uint8Array; mime: string }>();
   return {
@@ -231,7 +231,7 @@ export function matchInputName(name: string, available: readonly string[]): stri
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** FileSource z mapy název → data (`mncad serve`: jen `body.files`; testy). Jiné názvy než klíče mapy se nečtou. */
+/** FileSource z mapy název → data (`mcad serve`: jen `body.files`; testy). Jiné názvy než klíče mapy se nečtou. */
 export function memoryFileSource(map: Record<string, Uint8Array> | Map<string, Uint8Array>): FileSource {
   const m = map instanceof Map ? new Map(map) : new Map(Object.entries(map));
   return {

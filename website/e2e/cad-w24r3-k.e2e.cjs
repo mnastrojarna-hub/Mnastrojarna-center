@@ -32,8 +32,8 @@ const step = async (name, fn) => {
   await p.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const sheet0 = async () => { await p.waitForTimeout(900); const d = await getDoc(); return d.drawings?.[0] ?? {}; };
   const busyDone = () => p.waitForFunction(() => !/Přepočítávám/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 120000 }).catch(() => {});
   /** list (mm, y dolů) ↔ obrazovka; bod modelu v rovině pohledu (x, y nahoru) → px obrazovky podle data-views */

@@ -4234,6 +4234,61 @@
    ]
   },
   {
+   "id": "trubka-ohybana",
+   "ref": {
+    "V": 75135.773,
+    "bbox": [
+     -15,
+     165,
+     -15,
+     120,
+     0,
+     215
+    ],
+    "faces": 12,
+    "edges": 24,
+    "solids": 1,
+    "tree": [
+     "ext"
+    ],
+    "errors": []
+   },
+   "cells": [
+    {
+     "path": "text-cs",
+     "kind": "kanonický",
+     "line": "trubka ohýbaná 30 26 r 50 body 0 0 0; 0 0 200; 150 0 200; 150 120 200",
+     "status": "prošlo",
+     "detail": "V=75135.773 F=12 E=24 S=1 [ext]"
+    },
+    {
+     "path": "text-en",
+     "kind": "kanonický",
+     "line": "bent-tube 30 26 r 50 points 0 0 0; 0 0 200; 150 0 200; 150 120 200",
+     "status": "prošlo"
+    },
+    {
+     "path": "text-de",
+     "kind": "kanonický",
+     "line": "biegerohr 30 26 r 50 punkte 0 0 0; 0 0 200; 150 0 200; 150 120 200",
+     "status": "prošlo"
+    },
+    {
+     "path": "lidské",
+     "kind": "čárka mezi body",
+     "line": "ohýbaná trubka Ø30 Ø26 r50 body 0 0 0, 0 0 200, 150 0 200, 150 120 200",
+     "status": "prošlo"
+    },
+    {
+     "path": "překlep",
+     "kind": "chybí poloměr",
+     "line": "trubka ohýbaná 30 26 body 0 0 0",
+     "status": "prošlo",
+     "detail": "✗ parse.error chyba zápisu: trubka ohýbaná: chybí rozměry nebo body – trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] ← „trubka ohýbaná 30 26 body 0 0 0“"
+    }
+   ]
+  },
+  {
    "id": "prstenec",
    "ref": {
     "V": 2158.976,

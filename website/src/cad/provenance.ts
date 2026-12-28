@@ -1,6 +1,6 @@
 /**
  * Doklad původu výstupu (vlna 25, kap. 4a.3 plánu – A10): deník nativních příkazů zakázky (`CadDoc.job.journal`, cad/job.ts)
- * je SKRIPT, který MNCAD přehraje v čisté relaci (engine/provenance-replay.ts) a porovná geometrii (objem, plochy, obálka,
+ * je SKRIPT, který MCAD přehraje v čisté relaci (engine/provenance-replay.ts) a porovná geometrii (objem, plochy, obálka,
  * počty ploch / hran / těles, otisk) a kóty výkresu. Výstup (STEP, PDF, DXF, sdílený odkaz) pak nese jeden ze tří štítků:
  *
  *   NATIVNÍ – ověřeno přehráním · S IMPORTEM (importy vyjmenované) · NEOVĚŘENO
@@ -12,7 +12,7 @@
  * Pravidla, která nejdou obejít:
  *  - kterýkoli prvek `import` v dokumentu (STEP / BREP / STL / IGES …, i z GUI) nebo řádek deníku, který do modelu vnáší
  *    soubor (otevřít "…", skica import "…", podklad převést …), = S IMPORTEM; NATIVNÍ nikdy;
- *  - vlastní dokument (`otevřít "podsestava.mncad"`, vlna 27 MG27-03) není cizí import, ale ani důkaz: NATIVNÍ jen když se
+ *  - vlastní dokument (`otevřít "podsestava.mcad"`, vlna 27 MG27-03) není cizí import, ale ani důkaz: NATIVNÍ jen když se
  *    přehrál i jeho vlastní deník a dal tentýž model; bez deníku, s jiným výsledkem nebo bez souboru = NEOVĚŘENO. Cizí
  *    soubor kdekoli uvnitř (díl, podsestava v podsestavě, vložený STEP, řádek deníku vloženého dokumentu) = S IMPORTEM;
  *  - deník neúplný (nad limit řádků), bez zakázky, nebo přehrání nedá stejnou geometrii / kóty = NEOVĚŘENO;
@@ -73,9 +73,9 @@ export type Origin = {
 
 
 /** přípony souborů, které do modelu nebo listu vnášejí cizí geometrii */
-const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mncad|json)\b/i;
+const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mn?cad|json)\b/i;
 /** vlastní dokument programu */
-const OWN_EXT = /\.(mncad|json)$/i;
+const OWN_EXT = /\.(mn?cad|json)$/i;
 /** názvy souborů v uvozovkách na řádku */
 const quoted = (line: string): string[] => [...line.matchAll(/"([^"]+)"|„([^“]+)“/g)].map((m) => (m[1] ?? m[2]).trim());
 
@@ -219,10 +219,10 @@ export function journalFingerprint(job: Pick<CadJob, "id" | "journal">, upto?: n
   return runsFingerprint(job.id, upto === undefined ? s.runs : truncateRuns(s.runs, upto));
 }
 
-/** text deníku jako soubor skriptu (`zakázka deník`, vstup `mncad overit`): komentáře s hlavičkou, běhy oddělené řádkem `# běh` */
+/** text deníku jako soubor skriptu (`zakázka deník`, vstup `mcad overit`): komentáře s hlavičkou, běhy oddělené řádkem `# běh` */
 export function journalText(job: CadJob): string {
   const s = replayScript(job.journal);
-  const head = [`# MNCAD deník zakázky ${job.id} (${job.kind}${job.title ? `, ${job.title}` : ""})`, `# otisk deníku ${journalFingerprint(job)} · řádků ${s.lines} · běhů ${s.runs.length}${job.dropped ? ` · VYPUŠTĚNO ${job.dropped}` : ""}`, `# importy: ${s.imports.length ? s.imports.join(", ") : "-"}`, ...(s.own.length ? [`# vlastní dokumenty: ${[...new Set(s.own.map((o) => o.file))].join(", ")}`] : [])];
+  const head = [`# MCAD deník zakázky ${job.id} (${job.kind}${job.title ? `, ${job.title}` : ""})`, `# otisk deníku ${journalFingerprint(job)} · řádků ${s.lines} · běhů ${s.runs.length}${job.dropped ? ` · VYPUŠTĚNO ${job.dropped}` : ""}`, `# importy: ${s.imports.length ? s.imports.join(", ") : "-"}`, ...(s.own.length ? [`# vlastní dokumenty: ${[...new Set(s.own.map((o) => o.file))].join(", ")}`] : [])];
   return [...head, ...s.runs.flatMap((r) => [`# běh ${r.at}`, ...r.lines])].join("\n") + "\n";
 }
 
@@ -237,7 +237,7 @@ export function parseJournalText(text: string): { runs: ReplayRun[]; imports: st
   for (const raw of text.split(/\r?\n/)) {
     const l = raw.trim();
     if (!l) continue;
-    const head = /^# MNCAD deník zakázky (\S+)/.exec(l);
+    const head = /^# MCAD deník zakázky (\S+)/.exec(l);
     if (head) id = head[1];
     if (/^# otisk deníku .*VYPUŠTĚNO/.test(l)) dropped = true;
     const run = /^# běh (\S+)/.exec(l);
@@ -428,7 +428,7 @@ export function originMachine(o: Origin): string {
  * text štítku na listu PDF / DXF (razítko původu): štítek v jazyce rozhraní a strojová značka
  * `[N|I|U:<zakázka>:<otisk deníku>:<řádků deníku>:<otisk geometrie>]` (čte ji `parseSheetStamp` – zpětné čtení PDF / DXF)
  */
-export const originStampText = (o: Origin): string => `${tr("Původ MNCAD")}: ${originLabel(o)} [${o.kind === "native" ? "N" : o.kind === "imported" ? "I" : "U"}:${o.job ?? "-"}:${o.journal ?? "-"}:${o.lines}:${o.geo ?? "-"}]`;
+export const originStampText = (o: Origin): string => `${tr("Původ MCAD")}: ${originLabel(o)} [${o.kind === "native" ? "N" : o.kind === "imported" ? "I" : "U"}:${o.job ?? "-"}:${o.journal ?? "-"}:${o.lines}:${o.geo ?? "-"}]`;
 
 /** strojová značka razítka původu z textu listu; null = text razítkem původu není */
 export function parseSheetStamp(text: string): StampInfo | null {
@@ -466,14 +466,14 @@ const bytesOf = (s: string) => {
 
 /**
  * Štítek původu v hlavičce STEP: další položka seznamu FILE_DESCRIPTION
- * (`'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=… journal=… geo=… …'`). Už označený soubor se neoznačí
+ * (`'MCAD origin: NATIVNI - overeno prehranim; origin=native job=… journal=… geo=… …'`). Už označený soubor se neoznačí
  * podruhé; soubor bez FILE_DESCRIPTION zůstane beze změny.
  */
 export function stampStepOrigin(bytes: Uint8Array, o: Origin): Uint8Array {
   const head = latin1(bytes, 8192);
   const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
-  if (!m || /MNCAD origin:/.test(m[1])) return bytes;
-  const tag = `'MNCAD origin: ${originAscii(o)}; ${originMachine(o).replace(/'/g, "")}'`;
+  if (!m || /MN?CAD origin:/.test(m[1])) return bytes;
+  const tag = `'MCAD origin: ${originAscii(o)}; ${originMachine(o).replace(/'/g, "")}'`;
   const at = m.index + m[0].length - 1;
   const ins = (m[1].trim() ? "," : "") + tag;
   const out = new Uint8Array(bytes.length + ins.length);
@@ -484,14 +484,14 @@ export function stampStepOrigin(bytes: Uint8Array, o: Origin): Uint8Array {
 }
 
 /** štítek z hlavičky STEP */
-export const stepOriginOf = (bytes: Uint8Array) => parseOriginMachine(/'MNCAD origin: [^']*'/.exec(latin1(bytes, 16384))?.[0] ?? "");
+export const stepOriginOf = (bytes: Uint8Array) => parseOriginMachine(/'MN?CAD origin: [^']*'/.exec(latin1(bytes, 16384))?.[0] ?? "");
 
 /** komentář DXF (skupina 999) se strojovým štítkem na začátku souboru; soubor, který komentář už má, se nemění */
 export function stampDxfOrigin(text: string, o: Origin): string {
-  if (/^\s*999\r?\nMNCAD origin/.test(text)) return text;
-  return `999\nMNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n${text}`;
+  if (/^\s*999\r?\nMN?CAD origin/.test(text)) return text;
+  return `999\nMCAD origin: ${originAscii(o)}; ${originMachine(o)}\n${text}`;
 }
-export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMNCAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
+export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMN?CAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
 
 /**
  * Štítek původu v PDF tisku samostatného 2D výkresu (vlna 26, N19-20): komentář PDF před `startxref`. Na papíře vidět není –
@@ -502,14 +502,14 @@ export function stampPdfOrigin(bytes: Uint8Array, o: Origin, extra = ""): Uint8A
   const tail = latin1(bytes.subarray(from));
   const at = tail.lastIndexOf("startxref");
   if (at < 0 || pdfOriginOf(bytes)) return bytes;
-  const ins = bytesOf(`${extra}%MNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
+  const ins = bytesOf(`${extra}%MCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
   const out = new Uint8Array(bytes.length + ins.length);
   out.set(bytes.subarray(0, from + at), 0);
   out.set(ins, from + at);
   out.set(bytes.subarray(from + at), from + at + ins.length);
   return out;
 }
-export const pdfOriginOf = (bytes: Uint8Array) => parseOriginMachine(/%MNCAD origin:[^\n]*/.exec(latin1(bytes.subarray(Math.max(0, bytes.length - 4096))))?.[0] ?? "");
+export const pdfOriginOf = (bytes: Uint8Array) => parseOriginMachine(/%MN?CAD origin:[^\n]*/.exec(latin1(bytes.subarray(Math.max(0, bytes.length - 4096))))?.[0] ?? "");
 
-/** štítek z textu PDF (razítko původu na listu – řádek „Původ MNCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
+/** štítek z textu PDF (razítko původu na listu – řádek „Původ MCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
 export const pdfKeywordsOrigin = (keywords: string) => parseOriginMachine(keywords);

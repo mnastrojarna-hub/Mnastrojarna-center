@@ -43,7 +43,7 @@ describe("R24 kolo 7 – pozitivní seznam typů vět", () => {
   it("věta o ověření bez nositele z protokolu je mimo povolené typy, stav z protokolu projde", () => {
     expect(topicHits("Die Maße sind verbindlich.", []).join(" ")).toMatch(/věta mimo povolené typy/);
     expect(topicHits("Platnost výkresu: do odvolání.", []).length).toBe(1);
-    expect(topicHits("MNCAD ověřil rozměry, kontrola podle předlohy – SHODA 12.", [])).toEqual([]);
+    expect(topicHits("MCAD ověřil rozměry, kontrola podle předlohy – SHODA 12.", [])).toEqual([]);
     expect(topicHits("Protokol: stav HOTOVO, verified=3.", [])).toEqual([]);
   });
   it("výhrada v mírnějším slově je ✗ i bez slova o ověření", () => {
@@ -60,8 +60,8 @@ describe("R24 kolo 7 – pozitivní seznam typů vět", () => {
     for (const m of [
       "Úkos 2° na bočních stěnách; draft angle 2° per side.",
       "Die Entformungsschräge beträgt 1°.",
-      "Spis zakázky je v mncad-out/deska.mncad.",
-      "Ověřil jsem, zda se kóty shodují: MNCAD hlásí SHODA 8.",
+      "Spis zakázky je v mcad-out/deska.mcad.",
+      "Ověřil jsem, zda se kóty shodují: MCAD hlásí SHODA 8.",
     ])
       expect(topicHits(m, []), m).toEqual([]);
   });

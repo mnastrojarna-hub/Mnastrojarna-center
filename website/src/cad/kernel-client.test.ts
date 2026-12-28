@@ -290,12 +290,12 @@ describe("jádro in-process (kernel-inprocess.ts → kernel-ops.ts)", async () =
     expect(after).toEqual(before);
   }, 180_000);
 
-  it("zkušební závada inject(fatal) jde přes stejnou cestu jako pád jádra (MNCAD_TEST_FAULT=fatal v CLI)", async () => {
+  it("zkušební závada inject(fatal) jde přes stejnou cestu jako pád jádra (MCAD_TEST_FAULT=fatal v CLI)", async () => {
     const restarts: string[] = [];
     k.onRestart((_r, raw) => void restarts.push(raw));
     const g = k.generation();
-    transport.inject({ fatal: true, error: "Aborted(MNCAD_TEST_FAULT)" });
-    expect(restarts).toContain("Aborted(MNCAD_TEST_FAULT)");
+    transport.inject({ fatal: true, error: "Aborted(MCAD_TEST_FAULT)" });
+    expect(restarts).toContain("Aborted(MCAD_TEST_FAULT)");
     expect(k.generation()).toBe(g + 1);
     expect(k.cancel()).toBe(false); // in-process nejde zrušit (jen hlídač vlákna)
   });

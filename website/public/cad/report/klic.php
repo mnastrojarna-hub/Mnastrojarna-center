@@ -2,7 +2,7 @@
 /**
  * Mnástrojárna CAD – klíč pro zašifrovaná hlášení v projektech (vlna 28, HL28-02). Syntaxe PHP 5.6. Přímé otevření nic neudělá.
  *
- * Neodeslaná hlášení jedou v souboru .mncad zašifrovaná: přečte je jen tenhle server. Pár klíčů si vyrobí sám při prvním
+ * Neodeslaná hlášení jedou v souboru .mcad zašifrovaná: přečte je jen tenhle server. Pár klíčů si vyrobí sám při prvním
  * dotazu, soukromý klíč nikdy neopustí server a v repozitáři není. Leží mimo web; nejde-li to, vedle skriptu jako .php
  * soubor, který na dotaz neodpoví ničím. Aktualizace webu ho nemaže (není v seznamu vydaných souborů).
  * Obálka: { v:1, id, k: otisk klíče, e: RSA-OAEP(32 B AES + 32 B HMAC), i: IV, d: AES-256-CBC, m: HMAC-SHA256(i+d) }, vše base64.

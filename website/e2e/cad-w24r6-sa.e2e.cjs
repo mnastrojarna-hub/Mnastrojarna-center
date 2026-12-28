@@ -29,10 +29,10 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
   await p.keyboard.press('Escape');
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
-  const run = async (t) => { const r = await p.evaluate((t) => window.mncad.run(t), Array.isArray(t) ? t.join('\n') : t); return typeof r === 'string' ? r : JSON.stringify(r); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
+  const run = async (t) => { const r = await p.evaluate((t) => window.mcad.run(t), Array.isArray(t) ? t.join('\n') : t); return typeof r === 'string' ? r : JSON.stringify(r); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); for (let i = 0; i < 3; i++) await p.keyboard.press('Escape').catch(() => {}); } };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };

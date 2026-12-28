@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 4, stopa vr – pravidla výkresu R8–R11, R13, R16, R18, R22 v enginu se skutečným jádrem in-process (stejná
- * cesta jako CLI / `mncad serve` / konzole). Reprodukce oponenta a kontrolora kola 3 na neutrálních dílech:
+ * cesta jako CLI / `mcad serve` / konzole). Reprodukce oponenta a kontrolora kola 3 na neutrálních dílech:
  *  * R13: číslice v předponě / příponě (OPP1-2), „<>“ v textu kóty (OPP1-3), cesta JSON dokumentu (OPP1-10);
  *  * R9b: tolerance kdekoli v doplňku kóty (OPP1-4); R9 / R10: nesmyslná tolerance (OPP1-6);
  *  * R8: kóty zapečené v pohledu polohy neurčují (OPP1-1); pomocná kóta v závorce polohu neurčuje (OPP1-13).
@@ -230,7 +230,7 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const doc = base.ws.present() as CadDoc;
     const strip = (by?: string) => new TextEncoder().encode(JSON.stringify({ ...doc, drawings: doc.drawings!.map((s) => ({ ...s, annotations: [], by })) }));
     for (const by of [undefined, "user"]) {
-      const { r, host } = await run(['otevřít "deska-v9.mncad"', "výkres stav", "výkres export pdf"], { "deska-v9.mncad": strip(by) });
+      const { r, host } = await run(['otevřít "deska-v9.mcad"', "výkres stav", "výkres export pdf"], { "deska-v9.mcad": strip(by) });
       expect(errs(r, "drawing.dims-incomplete").some((e) => /export odmítnut/.test(e.text)), formatConsole(r)).toBe(true);
       expect(pdfs(host.files)).toEqual([]);
     }
@@ -238,7 +238,7 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const sh = await run(SHAFT);
     const sdoc = sh.ws.present() as CadDoc;
     const file = new TextEncoder().encode(JSON.stringify({ ...sdoc, drawings: sdoc.drawings!.map((x) => ({ ...x, by: "user" })) }));
-    const t = await run(['otevřít "hridel-v9.mncad"', "výkres export pdf"], { "hridel-v9.mncad": file });
+    const t = await run(['otevřít "hridel-v9.mcad"', "výkres export pdf"], { "hridel-v9.mcad": file });
     expect(errs(t.r, "drawing.dim-untoleranced-functional").some((e) => /export odmítnut/.test(e.text)), t.txt).toBe(true);
     expect(pdfs(t.host.files)).toEqual([]);
   }, 300_000);

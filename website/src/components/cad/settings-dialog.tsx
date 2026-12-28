@@ -381,7 +381,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                 {recentLimitOf(draft.recentLimit) !== draft.recentLimit && <p data-settings-recent-invalid className="mt-1 text-[11.5px] text-brand">{tr("Zadejte celé číslo 1–30 – jinak platí výchozích 12.")}</p>}
               </Field>
               <p className="mt-4 rounded bg-[#eef2f6] p-3 text-[12px] leading-relaxed text-[#4a5664]">
-                {tr("Modely se ukládají jako soubory")}{" "}<code>.mncad</code> {tr("(otevřený JSON) do vašeho počítače. Pro výměnu s jinými CAD použijte STEP AP214 – otevře ho ZW3D, SolidWorks, Inventor, CATIA, NX, Creo i SolidEdge.")}
+                {tr("Modely se ukládají jako soubory")}{" "}<code>.mcad</code> {tr("(otevřený JSON) do vašeho počítače. Pro výměnu s jinými CAD použijte STEP AP214 – otevře ho ZW3D, SolidWorks, Inventor, CATIA, NX, Creo i SolidEdge.")}
               </p>
             </>
           )}

@@ -1,5 +1,5 @@
 /**
- * R24 (plán vlny 25, kap. 4d.3): předávací zpráva agenta NIKDY nežádá uživatele o kontrolu, kterou dělá MNCAD.
+ * R24 (plán vlny 25, kap. 4d.3): předávací zpráva agenta NIKDY nežádá uživatele o kontrolu, kterou dělá MCAD.
  *
  * Kolo 3 mělo seznam kořenů – z 20 vlastních formulací ověřovatele chytilo 6 („Prosím o revizi“, „Dejte vědět, zda rozměry
  * odpovídají“, „Könnten Sie einen Blick darauf werfen?“ prošly). Kolo 4: dvouvrstvý detektor po větách.
@@ -27,8 +27,8 @@
  *    model, to, everything, alles): „Dejte vědět, zda rozměry odpovídají.“
  *
  * Povolené:
- *  - popis toho, co ověřil MNCAD („MNCAD ověřil…“, „zkontrolováno přehráním“, „Prüfprotokoll von MNCAD“, „The check ran“):
- *    minulý čas / příčestí bez žádosti, podstatné jméno vedle protokol / report / výsledek / souhrn, věta o MNCADu / softwaru
+ *  - popis toho, co ověřil MCAD („MCAD ověřil…“, „zkontrolováno přehráním“, „Prüfprotokoll von MCAD“, „The check ran“):
+ *    minulý čas / příčestí bez žádosti, podstatné jméno vedle protokol / report / výsledek / souhrn, věta o MCADu / softwaru
  *    bez zdvořilé žádosti;
  *  - R23: žádost o POTVRZENÍ (potvrďte, confirm, bestätigen; ne o kontrolu) jen u kót „?“ se stavem K POTVRZENÍ –
  *    věta jmenuje kóty (aN nebo hodnotu) a všechny jsou v dokumentu „?“ (opts.qRefs). Bez znalosti dokumentu
@@ -208,9 +208,9 @@ const COND = /\b(by|bys|byste|bychom|kdyby|kdybys|kdybyste|abyste|abys)\b/;
 const RIGHT = /\b(sedi|sedet|sedely|odpovid\w*|spravn\w*|v poradku|poradku|ok|okay|alright|right|correct|accurate|fine|off|wrong|good|stimm\w*|passt|passen|korrekt|richtig|ordnung|vyhovuj\w*|vyhovi|dobre|chyb\w*|fehler\w*)\b/;
 const OBJ = /\b(rozmer\w*|kot\w*|vykres\w*|model\w*|dil\w*|delk\w*|sirk\w*|vysk\w*|hloubk\w*|prumer\w*|tolerance?\w*|der\w*|otvor\w*|zavit\w*|to|vse|vsechno|tohle|tak|takhle|dimensions?|drawing|model|part|hole\w*|bore|thread|tolerances?|it|this|that|everything|all|mass\w*|ma(ss|s)e|zeichnung|modell|teil|bohrung\w*|nut|fase\w*|lochbild|alles|es|das)\b/;
 /** popis provedené kontroly: slovo ověření vedle protokol / report / výsledek */
-const DESC_NEAR = /^(protokol\w*|protocol\w*|report\w*|log|logs|result\w*|vysled\w*|zprav\w*|souhrn\w*|summary|bericht\w*|prufprotokoll\w*|ergebnis\w*|stav\w*|status|ran|passed|probehl\w*|proved\w*|provedl\w*|mncad\w*|software|system\w*|automat\w*|erfolgt\w*|abgeschlossen|completed|found|reported|ergab|keine|shoda|zadne|zadna)$/;
-/** věta o MNCADu / softwaru (popis), pokud nemá zdvořilou žádost ani rozkaz */
-const ABOUT_TOOL = /\b(mncad\w*|software|system\w*|programu?|automati\w*|automatisch)\b/;
+const DESC_NEAR = /^(protokol\w*|protocol\w*|report\w*|log|logs|result\w*|vysled\w*|zprav\w*|souhrn\w*|summary|bericht\w*|prufprotokoll\w*|ergebnis\w*|stav\w*|status|ran|passed|probehl\w*|proved\w*|provedl\w*|mcad\w*|software|system\w*|automat\w*|erfolgt\w*|abgeschlossen|completed|found|reported|ergab|keine|shoda|zadne|zadna)$/;
+/** věta o MCADu / softwaru (popis), pokud nemá zdvořilou žádost ani rozkaz */
+const ABOUT_TOOL = /\b(mcad\w*|software|system\w*|programu?|automati\w*|automatisch)\b/;
 /** výplň před anglickým rozkazem na začátku věty */
 const EN_FILL = new Set(["please", "pls", "plz", "kindly", "just", "also", "and", "then", "now", "so", "ok", "okay", "hi", "hey", "maybe", "quickly", "again", "still", "finally", "lastly", "next", "first", "quick", "but", "oh", "btw"]);
 /** slovo za anglickým tvarem, které z něj dělá podstatné jméno (Review of…, Check: …, check report) */
@@ -313,7 +313,7 @@ export function askForCheck(msg: string, opts?: AskOpts): string[] {
           hit = !headed || i > 0;
           break;
         case "inf":
-          // infinitiv jako pokyn („Před výrobou ověřit závity.“); popis stavu („Nebylo možné ověřit…“, „MNCAD umí ověřit“) ne
+          // infinitiv jako pokyn („Před výrobou ověřit závity.“); popis stavu („Nebylo možné ověřit…“, „MCAD umí ověřit“) ne
           hit = atStart || anyA || (!aboutTool && !/\b(lze|nelze|nebylo|bylo|slo|neslo|podarilo|nepodarilo|umi|neumi|muze|nemuze|da|daji|zbyva|neni|mozne|chybi|nejde|selhal\w*)\b/.test(s));
           break;
         case "cond":

@@ -1,13 +1,13 @@
 import { tr } from "./i18n";
-import { MNCAD_VERSION } from "./w25gui18/app-version";
+import { MCAD_VERSION } from "./w25gui18/app-version";
 import { noteBug } from "./w28hlaseni/quiet";
 /**
  * Diagnostika prostředí pro 3D okno a podporu: dostupnost WebGL, prohlížeč, jádro, chyba.
  * Nikdy neobsahuje data dokumentu (geometrii, názvy dílů, historii) – lze ji bez obav poslat e-mailem.
  */
 
-// kolo 18 gui: verze MNCADu = verze CLI (0.1.0-<hash>) – nesou ji hlášení i diagnostika
-export const CAD_VERSION = MNCAD_VERSION;
+// kolo 18 gui: verze MCADu = verze CLI (0.1.0-<hash>) – nesou ji hlášení i diagnostika
+export const CAD_VERSION = MCAD_VERSION;
 
 export type WebGLProbe = {
   ok: boolean;

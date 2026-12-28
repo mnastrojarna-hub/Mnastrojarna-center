@@ -35,7 +35,7 @@ describe("tahák pro agenty", () => {
   });
   it("pokrývá dnešní příkazy (cs)", () => {
     const t = AGENT_CHEATSHEET.cs;
-    for (const w of ["záložky", "zavřít záložku", "vložit \"", "jako \"D1\"", "přezdívka \"K48\"", "sestava vazba souosost", "díra závit M8", "zahloubení", "sestava pružina nová", "pohyb motor", "pohyb dynamika", "výkres razítko", "kótovat chytře funkční", "2d čára", "export step", "sdílet", "odkaz", "kontrola sestava", "porovnat \"ref.step\"", "přísně", "nápověda hledat", "nápověda tahák", "mncad run", "--timeout", "--max-mem"])
+    for (const w of ["záložky", "zavřít záložku", "vložit \"", "jako \"D1\"", "přezdívka \"K48\"", "sestava vazba souosost", "díra závit M8", "zahloubení", "sestava pružina nová", "pohyb motor", "pohyb dynamika", "výkres razítko", "kótovat chytře funkční", "2d čára", "export step", "sdílet", "odkaz", "kontrola sestava", "porovnat \"ref.step\"", "přísně", "nápověda hledat", "nápověda tahák", "mcad run", "--timeout", "--max-mem"])
       expect(t, w).toContain(w);
   });
   it.each(LANGS)("%s: souvislý příklad = příkazy v pořadí bez ukázek za „Jinde:“ a bez zástupných „…“; stejná stavba ve všech jazycích", (lang) => {

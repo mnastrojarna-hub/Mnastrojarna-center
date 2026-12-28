@@ -4,10 +4,10 @@
 {0} (model)	{0} (model)
 ✓ zadání zapsáno do deníku zakázky {0} – rozměry v zadání: {1}	✓ brief written to the journal of job {0} – dimensions in the brief: {1}
 BEZ ZDROJE {0}	NO SOURCE {0}
-ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"	ℹ a brief without a job is compared with nothing – it belongs in the job (journal): job start model "name" (CLI mncad start), then brief "…"
+ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mcad start), pak zadání "…"	ℹ a brief without a job is compared with nothing – it belongs in the job (journal): job start model "name" (CLI mcad start), then brief "…"
 K POTVRZENÍ (A21): doplněno agentem (není v zadání): {0} – zeptej se uživatele (R23), nebo ho zapiš do zadání, když ho uživatel zadal	TO CONFIRM (A21): added by the agent (not in the brief): {0} – ask the user (R23), or write it into the brief if the user gave it
 K POTVRZENÍ (A21): rozměr bez zdroje (není v předloze ani v zadání): {0} – zeptej se uživatele (R23) nebo oprav model podle předlohy	TO CONFIRM (A21): dimension without a source (not in the original nor in the brief): {0} – ask the user (R23) or fix the model to the original
-K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu	TO CONFIRM (A21): no brief recorded – MNCAD has nothing to compare the dimensions with; write the user's brief verbatim: brief "…" and hand over again
+K POTVRZENÍ (A21): zadání nezapsáno – MCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu	TO CONFIRM (A21): no brief recorded – MCAD has nothing to compare the dimensions with; write the user's brief verbatim: brief "…" and hand over again
 ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}	ESTIMATE {0}, MISSING {1}, NO SOURCE {2}
 Předat porovná každý rozměr modelu a výkresu se zadáním (a s předlohou): rozměr, který v nich není, je „doplněno agentem“ / „rozměr bez zdroje“ → K POTVRZENÍ (A21). Rozměr, který chybí, nedoplňuj potichu – zeptej se (R23).	Hand over compares every model and drawing dimension with the brief (and with the original): a dimension that is in neither is “added by the agent” / “dimension without a source” → TO CONFIRM (A21). Do not fill in a missing dimension silently – ask (R23).
 Rozměry proti předloze a zadání: bez zdroje {0}	Dimensions against the original and the brief: without a source {0}

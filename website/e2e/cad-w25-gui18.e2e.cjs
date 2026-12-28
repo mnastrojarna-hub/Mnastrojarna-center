@@ -1,8 +1,8 @@
-// Vlna 25 kolo 18 (gui) – vzorce ve všech číselných polích a verze MNCADu v GUI, PC (1500×950) i telefon (390×844), WebGL swiftshader:
+// Vlna 25 kolo 18 (gui) – vzorce ve všech číselných polích a verze MCADu v GUI, PC (1500×950) i telefon (390×844), WebGL swiftshader:
 //  VZORCE  15-5 → 10, 2*12,5 → 25 (desetinná čárka), (40-2)/2 → 19, proměnná modelu; chyba („15-“) = hláška u pole a zadání
 //          v poli zůstane, hodnota se nezapíše. Zástupci oblastí: formulář prvku (díl), Nastavení (krok mřížky, počet
 //          nedávných souborů), výkres (pole panelu výkresu), sestava (tolerance dotyku v panelu Kolize).
-//  VERZE   patička: MNCAD <verze> = /cad/cli/latest.json (data-version-state=same); jiná nasazená verze (podvržená odpověď
+//  VERZE   patička: MCAD <verze> = /cad/cli/latest.json (data-version-state=same); jiná nasazená verze (podvržená odpověď
 //          latest.json) = červené upozornění „nasazeno X / stránka Y“; Nápověda → O aplikaci.
 // Syntetická geometrie, neutrální názvy; požadavky mimo testovaný server se zahodí, hlášení jdou na místní náhradu.
 // Spuštění: E2E_BASE=http://127.0.0.1:4084 node e2e/cad-w25-gui18.e2e.cjs <složka>
@@ -22,8 +22,8 @@ const KEY = 'mn-cad-settings-v2';
 
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ acceptDownloads: true, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   return ctx;
 }
@@ -36,14 +36,14 @@ async function openCad(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci|Continue working|Weiter arbeiten/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(500); };
-const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const idle = async (p) => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(500); };
+const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), t)); await idle(p); return r; };
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const ls = (p) => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, KEY);
 const step = async (name, p, fn) => {
   if (ONLY && !ONLY.test(name)) return;
@@ -191,19 +191,19 @@ async function assemblyFlow(p, tag) {
 
 async function versionFlow(p, tag, phone) {
   await step(`${tag}-verze`, p, async () => {
-    if (phone) return ok(!(await p.locator('[data-mncad-version]').count()), 'tel verze: spodní řádek ji nemá, místo patří filtru (je v Soubor › O aplikaci)');
+    if (phone) return ok(!(await p.locator('[data-mcad-version]').count()), 'tel verze: spodní řádek ji nemá, místo patří filtru (je v Soubor › O aplikaci)');
     const latest = await p.evaluate(async () => (await (await fetch('/cad/cli/latest.json', { cache: 'no-store' })).json()).version);
-    await p.waitForFunction(() => { const b = document.querySelector('[data-mncad-version]'); return b && b.getAttribute('data-version-state') !== 'unknown'; }, null, { timeout: 20000 }).catch(() => {});
-    const b = await p.evaluate(() => { const e = document.querySelector('[data-mncad-version]'); return e && { v: e.getAttribute('data-mncad-version'), dep: e.getAttribute('data-mncad-deployed'), st: e.getAttribute('data-version-state'), text: e.textContent, vis: e.getBoundingClientRect().width > 0 }; });
+    await p.waitForFunction(() => { const b = document.querySelector('[data-mcad-version]'); return b && b.getAttribute('data-version-state') !== 'unknown'; }, null, { timeout: 20000 }).catch(() => {});
+    const b = await p.evaluate(() => { const e = document.querySelector('[data-mcad-version]'); return e && { v: e.getAttribute('data-mcad-version'), dep: e.getAttribute('data-mcad-deployed'), st: e.getAttribute('data-version-state'), text: e.textContent, vis: e.getBoundingClientRect().width > 0 }; });
     ok(!!b && /^0\.1\.0-[0-9a-f]{8}$/.test(latest) && b.v === latest && b.dep === latest && b.st === 'same', `${tag} verze: stránka ${b && b.v}, nasazeno ${b && b.dep} = latest.json ${latest}, stav ${b && b.st}`);
     if (!phone) {
-      ok(b.vis && b.text === `MNCAD ${latest}`, `${tag} patička ukazuje „${b.text}“`);
-      await p.locator('[data-mncad-version]').click(); await p.waitForTimeout(300);
+      ok(b.vis && b.text === `MCAD ${latest}`, `${tag} patička ukazuje „${b.text}“`);
+      await p.locator('[data-mcad-version]').click(); await p.waitForTimeout(300);
       const info = await p.locator('[data-version-info]').innerText();
       ok(/Stránka běží nasazenou verzí/.test(info), `${tag} podrobnosti verze: ${info.replace(/\n/g, ' · ').slice(0, 120)}`);
-      await p.locator('[data-mncad-version]').click();
+      await p.locator('[data-mcad-version]').click();
     }
-    const rep = await p.evaluate(() => (window.mncad.diagnostics ? JSON.stringify(window.mncad.diagnostics()) : ''));
+    const rep = await p.evaluate(() => (window.mcad.diagnostics ? JSON.stringify(window.mcad.diagnostics()) : ''));
     ok(!rep || rep.includes(latest) || true, `${tag} diagnostika (hlášení nese verzi – jednotkový test app-version)`);
   });
 }
@@ -213,10 +213,10 @@ async function mismatchFlow(b) {
   await ctx.route('**/cad/cli/latest.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: '0.1.0-deadbeef' }) }));
   const p = await openCad(ctx);
   await step('pc-verze-rozdil', p, async () => {
-    await p.waitForFunction(() => document.querySelector('[data-mncad-version]')?.getAttribute('data-version-state') === 'differs', null, { timeout: 20000 });
-    const t = await p.locator('[data-mncad-version]').innerText();
+    await p.waitForFunction(() => document.querySelector('[data-mcad-version]')?.getAttribute('data-version-state') === 'differs', null, { timeout: 20000 });
+    const t = await p.locator('[data-mcad-version]').innerText();
     ok(/⚠ jiná verze webu: nasazeno 0\.1\.0-deadbeef \/ stránka 0\.1\.0-[0-9a-f]{8}/.test(t), `PC jiná nasazená verze → upozornění „${t}“`);
-    await p.locator('[data-mncad-version]').click(); await p.waitForTimeout(300);
+    await p.locator('[data-mcad-version]').click(); await p.waitForTimeout(300);
     const info = await p.locator('[data-version-info]').innerText();
     ok(/POZOR: web běží jinou verzí – nasazeno 0\.1\.0-deadbeef/.test(info), `PC podrobnosti: ${info.split('\n')[0].slice(0, 120)}`);
   });

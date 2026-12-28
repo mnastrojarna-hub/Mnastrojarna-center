@@ -1,4 +1,4 @@
-Spouštím MNCAD a zakládám zakázku.
+Spouštím MCAD a zakládám zakázku.
 Nejdřív si přečtu pravidla zakázky.
 Teď modeluji desku 120 × 40 × 6.
 Přidávám dvě díry Ø9 podle zadání.
@@ -13,7 +13,7 @@ Model je hotový, pokračuji výkresem.
 První krok je hotový, jdu na díry.
 Moment prosím, běží export.
 Chvilku to potrvá, počítám kolize.
-Starting the MNCAD job now.
+Starting the MCAD job now.
 Reading the rules first.
 Modelling the plate as specified.
 Adding the two holes at 15; 20 and 105; 20.
@@ -24,7 +24,7 @@ Please bear with me while the export runs.
 One moment, the drawing is being generated.
 Let me check the protocol output.
 I'm verifying the link with odkaz ověřit.
-Ich starte jetzt den MNCAD-Auftrag.
+Ich starte jetzt den MCAD-Auftrag.
 Ich lese zuerst die Regeln.
 Die Platte wird modelliert.
 Ich füge die Bohrungen hinzu.

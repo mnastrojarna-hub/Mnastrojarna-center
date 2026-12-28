@@ -43,7 +43,7 @@ export async function openSharedDoc(text: string, o: { password?: string; store?
   const m = PASS.exec(text.trim());
   const url = strip(m ? m[1] : text);
   const password = o.password ?? (m ? strip(m[2]) : undefined);
-  if (isLiveUrl(url)) throw new Error(tr("„{0}“ je odkaz do ŽIVÉ relace, ne na uložený dokument – připojte se k ní: mncad live join <odkaz> (MCP nástroj live), v aplikaci Soubor › Připojit se k živé relaci.", url));
+  if (isLiveUrl(url)) throw new Error(tr("„{0}“ je odkaz do ŽIVÉ relace, ne na uložený dokument – připojte se k ní: mcad live join <odkaz> (MCP nástroj live), v aplikaci Soubor › Připojit se k živé relaci.", url));
   if (isFileLink(url)) throw new Error(tr("„{0}“ je odkaz na soubor (např. PDF), ne na model – otevřete ho v prohlížeči; k modelu si vyžádejte odkaz z menu Sdílet.", url));
   const parsed = parseShareInput(url);
   if (!parsed) throw new Error(shareCodeProblem(url) ?? tr("„{0}“ není sdílený odkaz Mnástrojárna CAD ani kód odkazu.", url));

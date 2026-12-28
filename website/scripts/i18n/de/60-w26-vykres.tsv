@@ -15,8 +15,8 @@
 {0} strojařskost listu (měřeno z PDF): {1}/100 · {2} · změřené měřítko {3} · změřeno kót {4}	{0} Zeichnungsgüte des Blatts (aus dem PDF gemessen): {1}/100 · {2} · gemessener Maßstab {3} · gemessene Maße {4}
 {0}: {1} překryvů, chybí {2} kót	{0}: {1} Überdeckungen, {2} Maße fehlen
 {0}: detaily drobných prvků se nevejdou ({1})	{0}: Einzelheiten kleiner Elemente passen nicht ({1})
-{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Rauheit {1} – nach der Toleranz oder der markierten Fläche vorgeschlagen, die Aufgabe nennt sie nicht; mit zeichnung rauheit bestätigen bestätigen oder mit zeichnung bearbeiten aN wert="Ra …" ändern
-{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Schriftfeld – es fehlt {1} (auf dem Blatt „?“); ergänzen mit zeichnung schriftfeld nummer="…" gezeichnet="…" material="…"
+{0}K POTVRZENÍ (návrh MCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}ZU BESTÄTIGEN (Vorschlag von MCAD): Rauheit {1} – nach der Toleranz oder der markierten Fläche vorgeschlagen, die Aufgabe nennt sie nicht; mit zeichnung rauheit bestätigen bestätigen oder mit zeichnung bearbeiten aN wert="Ra …" ändern
+{0}K POTVRZENÍ (návrh MCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}ZU BESTÄTIGEN (Vorschlag von MCAD): Schriftfeld – es fehlt {1} (auf dem Blatt „?“); ergänzen mit zeichnung schriftfeld nummer="…" gezeichnet="…" material="…"
 ✓ potvrzeno {0} navržených značek drsnosti	✓ {0} vorgeschlagene Rauheitszeichen bestätigt
 ✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}	✓ zeichnung auto: {0} {1}, Maßstab {2}, Ansichten {3}{4}{5}
 3D náhled {0}	3D-Vorschau {0}
@@ -35,7 +35,7 @@ hlavní pohled z boku (osa Y vodorovně)	Hauptansicht von der Seite (Y-Achse waa
 chybí {0} rozměrů dílu	{0} Maße des Teils fehlen
 chybí obecná drsnost u razítka	allgemeine Rauheit am Schriftfeld fehlt
 izometrie bez popisu měřítka	Isometrie ohne Maßstabsangabe
-K POTVRZENÍ – otevřené body jsou návrhy MNCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	ZU BESTÄTIGEN – die offenen Punkte sind Vorschläge von MNCAD oder „?“-Maße (R23), die Datei trägt den Stempel ARBEITSSTAND: {0}
+K POTVRZENÍ – otevřené body jsou návrhy MCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	ZU BESTÄTIGEN – die offenen Punkte sind Vorschläge von MCAD oder „?“-Maße (R23), die Datei trägt den Stempel ARBEITSSTAND: {0}
 kótování	Bemaßung
 Kreslím list…	Blatt wird gezeichnet…
 Kreslit řez místo pohledu ze stejného směru	Schnitt statt der Ansicht aus derselben Richtung zeichnen

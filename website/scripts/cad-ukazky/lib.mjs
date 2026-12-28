@@ -1,4 +1,4 @@
-// Vlna 27 (UK27): společné pomůcky generátorů ukázkových modelů. Generátor vrací text příkazů MNCADu; tvary staví jen jádro MNCADu.
+// Vlna 27 (UK27): společné pomůcky generátorů ukázkových modelů. Generátor vrací text příkazů MCADu; tvary staví jen jádro MCADu.
 export const R = (v, k = 4) => String(Math.round(v * 10 ** k) / 10 ** k + 0);
 export const P = (...pts) => pts.map((p) => p.map((v) => R(v)).join(" ")).join(" ");
 

@@ -485,7 +485,7 @@ describe("rozvržení výkresu: oběžné kolo B (řez, otočení, poloviční �
   const metaB = { name: "Oběžné kolo B", material: "ocel", number: "604200.001" };
   let B: r.Shape3D;
   beforeAll(async () => {
-    B = (await buildShape(fixture("impeller-B.mncad.json"))).body!;
+    B = (await buildShape(fixture("impeller-B.mcad.json"))).body!;
   }, 120_000);
 
   type Box = [number, number, number, number];

@@ -141,7 +141,7 @@ Nezkoušeno variantami (jen jednotkové testy parseru): 189 z 205 řádků regis
 | R03 | rotovat | lidské zadání: 90°, 90 deg, π/2 rad, „rotuj“, bez diakritiky = rotovat 90 | prošlo |
 | R04 | rotovat | osa slovy „kolem osy X“ = „osa X“ (dřív tiše neexistující pomocná osa „osy“) | prošlo |
 | R05 | rotovat | překlep v ose = srozumitelná chyba, nic se nepostaví | prošlo |
-| S01 | uložit / načíst | uložení (JSON .mncad) a načtení = stejný model | prošlo |
+| S01 | uložit / načíst | uložení (JSON .mcad) a načtení = stejný model | prošlo |
 | S02 | export step | STEP export a zpětné načtení = platné těleso, stejný objem a obálka | prošlo |
 | T01 | otočit | otočení o 360° = totožnost (X, Y, Z) | prošlo |
 | T02 | otočit | otočení o α a pak o −α = původní (α = 37°, 90°, 1 rad) | prošlo |

@@ -15,7 +15,7 @@ import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing
 import { isAuxDim } from "./dim-tol";
 import { checkSheet, cylSuggestions, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet, dimLabel } from "./drawing";
-import { arcEndDims, centerCheck } from "./drawing-centers";
+import { arcEndDims, centerCheck, centerFixed } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
 import { clearDims, type ClearMove } from "./drawing-dims-clear";
 import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
@@ -57,6 +57,17 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
     dimFunctional: o.dimFunctional ?? [],
     ...(res.brep ? { brep: res.brep } : {}),
   });
+  // KT28-10: osa odebraného válce / trubky mimo obrys dílu (oblouk R42 a R222,5 kolem společného středu vedle dílu): polohu
+  // středu určuje kontrola středů oblouků (poloměr a poloha konců oblouku) – souřadnice osy se pak nekótuje znovu
+  const free = r.items.filter((q) => isMissing(q) && q.id.startsWith("cylpos:") && q.point);
+  if (free.length) {
+    const cc = centerCheck(res.views, anns, o);
+    for (const q of free) if (centerFixed(cc, res.views, q.point!)) {
+      q.status = "ok";
+      delete q.why;
+      r.pos.ok++;
+    }
+  }
   // R4O1-16: kóty na skryté hraně, která je v protilehlém pohledu listu vidět
   const hid = hiddenDims(res.views, anns);
   if (hid.length) r.hidden = hid;
@@ -224,7 +235,7 @@ export function missingData(r: DimCompleteResult): { id: string; kind: "size" | 
 export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s || s.by === "agent" || s.by === "loaded";
 
 /**
- * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`; GUI ne):
+ * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`; GUI ne):
  * list agenta s neúplnými kótami se neexportuje – ✗ drawing.dims-incomplete s výpisem chybějících položek (plocha, pohled).
  * List člověka / ze souboru z disku projde (⚠ ohlásí export sám).
  */
@@ -280,12 +291,19 @@ export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text
       const par = (a: Vec3) => Math.abs(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) > 0.999;
       // N21-02: díra skupiny s různými osami je krytá i popisem „16× Ø13“ u jiné díry téže skupiny
       const grp = dc.items.find((q) => q.holes?.dirs?.some(par) && q.kind === "size" && q.dim !== "lin");
-      const seen = views.some((v) => v.cam && !v.brk && par(v.cam.d)) || (!!grp && !isMissing(grp));
+      // KT28-10: vrtání šikmé trubky krytá popisem Ø s odkazem na její površku (skupina ploch, ne díra z historie)
+      const bore = dc.items.some((q) => q.kind === "size" && q.dim === "dia" && !isMissing(q) && !!q.brepGeom?.cyls?.some((c) => !c.ext && par(c.dir)));
+      const seen = views.some((v) => v.cam && !v.brk && par(v.cam.d)) || (!!grp && !isMissing(grp)) || bore;
       const open = miss.some((q) => (q.holes && (q.holes.dirs ?? [q.holes.dir]).some(par)) || (q.ang?.kind === "axis" && par(q.ang.dir)));
       if (seen && !open) out.add(sk.text);
       continue;
     }
     // kužel: úhly z tělesa splněné a každý průměr konce kužele je na listu jako Ø (kóta průměru / délková kóta „Ø“ / popis)
+    // KT28-10: kontrola hotového tělesa zná i konce kuželů (průměr + poloha) – nepostrádá-li nic, kužel je určený
+    if (dc.brep && !dc.baked && !miss.length) {
+      out.add(sk.text);
+      continue;
+    }
     const cones = dc.items.filter((q) => q.ang?.kind === "cone");
     const dias = anns.flatMap((a) => (a.type === "dim" && a.kind === "diameter" ? [2 * a.r] : a.type === "dim" && "a" in a && a.kind !== "angle" && /^\s*(?:\d+×\s*)?[Ø⌀]/.test(a.prefix ?? "") ? [a.kind === "horizontal" ? Math.abs(a.b[0] - a.a[0]) : a.kind === "vertical" ? Math.abs(a.b[1] - a.a[1]) : Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1])] : []));
     const has = (r: number) => dias.some((x) => Math.abs(x - 2 * r) <= Math.max(0.01, 1e-4 * r));
@@ -294,14 +312,33 @@ export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text
   return out;
 }
 
-/** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
-export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: DrawingResult["views"], which: "all" | "size" | "pos" = "all"): { item: DimReq; dim: DimSuggestion | null }[] {
-  const bbox = r.items.find((q) => q.id === "overall:0")?.span && r.items.find((q) => q.id === "overall:1")?.span && r.items.find((q) => q.id === "overall:2")?.span
+/** obal dílu z celkových rozměrů kontroly */
+function overallBox(r: DimCompleteResult): [[number, number, number], [number, number, number]] | null {
+  return r.items.find((q) => q.id === "overall:0")?.span && r.items.find((q) => q.id === "overall:1")?.span && r.items.find((q) => q.id === "overall:2")?.span
     ? ([[0, 1, 2].map((k) => r.items.find((q) => q.id === `overall:${k}`)!.span![0]), [0, 1, 2].map((k) => r.items.find((q) => q.id === `overall:${k}`)!.span![1])] as [[number, number, number], [number, number, number]])
     : null;
+}
+
+/** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
+export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: DrawingResult["views"], which: "all" | "size" | "pos" = "all"): { item: DimReq; dim: DimSuggestion | null }[] {
+  const bbox = overallBox(r);
   return missingItems(r)
     .filter((q) => which === "all" || q.kind === which)
     .map((item) => ({ item, dim: suggestDim(item, views, bbox, doc) }));
+}
+
+/** návrh kóty polohy šikmé plochy z jejího dalšího rohu (`oblPos`), i opřený o vrcholy pohledu */
+export function obliqueCorner(item: DimReq, c: NonNullable<DimReq["oblPos"]>[number], views: DrawingResult["views"], bbox: ReturnType<typeof overallBox>): DimSuggestion[] {
+  const point: [number, number, number] = [0, 0, 0];
+  point[c.k] = c.c;
+  point[c.o.k] = c.o.c;
+  const k3 = 3 - c.k - c.o.k;
+  point[k3] = item.point?.[k3] ?? 0;
+  // jen pohled podél plochy: stopa je tam úsečka a roh její konec – shora vede roh do obrysu zaobleného konce trubky
+  const along = views.filter((v) => v.cam && Math.abs(v.cam.d[k3]) > 0.999);
+  const s = along.length ? suggestDim({ ...item, axis: c.k as DimReq["axis"], value: c.c, at: [c.c], point }, along, bbox) : null;
+  const a = s ? anchorSuggestion(views, s) : null;
+  return s ? (a ? [s, a] : [s]) : [];
 }
 
 /** navržená kóta skupiny děr nese počet („2× Ø8“) – jedna kóta pak pokryje všechny díry skupiny */
@@ -321,7 +358,7 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
   if (dim.kind === "angle") {
     // úhel (M1-18): oblouk kóty v poloměru `r` od průsečíku ramen (vrchol kužele mimo díl), jinak 12 mm listu (+ řada)
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
-    return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n).ann;
+    return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n, undefined, !dim.r).ann;
   }
   let ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
   // vlna 26 (V26-07): bod polohy díry se nesmí přichytit k cizímu vrcholu vedle (ústí šikmé díry na válci dalo 11,82 místo 12)
@@ -578,7 +615,10 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     for (const x of sug) if (x.dim && LIN.has(x.dim.kind)) rank.set(x.dim, sug.filter((y) => y.dim && y.dim.view === x.dim!.view && y.dim.kind === x.dim!.kind && (sugLen(y.dim) < sugLen(x.dim!) || (sugLen(y.dim) === sugLen(x.dim!) && sug.indexOf(y) < sug.indexOf(x)))).length);
     const per = new Map<string, number>();
     let progress = false;
-    for (const { item, dim: dim0 } of sug) {
+    for (const { item, dim: dim00 } of sug) {
+      const cyls = item.kind === "size" && (item.entity?.t === "cyl" || item.entity?.t === "round") ? cylSuggestions(item, res.views) : [];
+      // KT28-10: šikmý válec (trubka rámu) nemá pohled podél osy – první návrh je popis s odkazem
+      const dim0 = dim00 ?? cyls.find((x) => x.kind === "callout") ?? null;
       // REG-1-3 / K1-6a: položku mezitím splnila kóta přidaná v tomto kole (poloha plochy X 30 = konec velikosti 30 od kraje;
       // poloha Y 0 středu i díry na téže osové čáře, TG2-VYK-48) – další kóta by byla duplicitní
       const now = r?.items.find((q) => q.id === item.id);
@@ -624,7 +664,9 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       let ok: { ann: DrawingAnnotation; next: DrawingAnnotation[]; r2: DimCompleteResult; ours: boolean; dup?: DrawingAnnotation; xd?: DrawingAnnotation[] } | null = null;
       // R anuloidu (OPP1-20, OPP1-21): více kandidátů (anuloidy skupiny, pohledy, strany obrysu); kóta opřená o vrcholy pohledu
       // (TG2-VYK-48) – první, který jde nakreslit a kontrola ho přijme
-      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" && item.kind === "size" ? cylSuggestions(item, res.views) : [])]) {
+      // šikmá plocha: roh stopy na jejím druhém konci nebo v druhé ose ji určí stejně – zkusí se, když první roh kóta nechytí
+      if (item.oblPos) for (const c of item.oblPos) tries.push(...obliqueCorner(item, c, res.views, overallBox(r!)));
+      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout"))]) {
         let ann: DrawingAnnotation;
         try {
           ann = suggestionAnn(res, o, item, t, n);
@@ -902,6 +944,12 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
 /** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */
 function noSuggestionWhy(q: DimReq): string {
   if (q.setback) return tr("oblouk zaoblení {0} není v žádném pohledu vidět – hodnotu setbacku doplňte poznámkou: výkres poznámka \"Rohové přechody {1}\"", q.setback.radii.map((r) => `R${String(r).replace(".", ",")}`).join(", "), setbackText(q.setback));
+  // KT28-10: šikmá plocha uvnitř dutiny není zvenku vidět – poradit řez, který ji ukáže, ne souřadnice ručně
+  if (q.ang?.kind === "plane" && !q.why) {
+    const { n, p } = q.ang;
+    const k = n.findIndex((x) => Math.abs(x) < 1e-6);
+    if (k >= 0) return tr("šikmá plocha je uvnitř dílu a zvenku není vidět – přidejte řez a list znovu rozvrhněte: výkres řez {0}, pak výkres auto a výkres dokótovat", `${["YZ", "XZ", "XY"][k]} ${"XYZ"[k]}=${String(Math.round(p[k] * 1000) / 1000)}`);
+  }
   if (q.ang) return q.why ?? tr("úhel nejde okótovat automaticky – v pohledu, kde je vidět skutečně, chybí hrana nebo osa pro rameno kóty; zadejte ho ručně: výkres kóta úhel pohled <pohled> x1 y1 x2 y2 x3 y3 x4 y4");
   if (q.byValue) return tr("rozměr je známý jen hodnotou z historie modelu (bez geometrie na listu)");
   if (q.entity?.t === "round" && q.brepGeom?.tori?.length && !q.brepGeom.cyls?.length) return tr("poloměr anuloidu (toroidní drážka, zaoblení rotační hrany) se kótuje v pohledu kolmém na osu, kde je obrys průřezu oblouk – na listu takový pohled není; přidejte ho, nebo kótujte ručně: výkres kóta poloměr pohled <pohled> střed x y r R");

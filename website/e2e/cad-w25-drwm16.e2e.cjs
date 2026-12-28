@@ -10,7 +10,7 @@
 //       šířku, panel listu jako spodní list (otevřít / zavřít), stavový řádek mimo lupu, bez nápovědy pro myš
 //   03  skica XY: lišta uchopení není zakrytá (štítek, tlačítko Správce), Dokončit na obrazovce – obdélník dvěma ťuky a
 //       Dokončit → vysunutí
-// Hlášení jen na místní příjem (localStorage mncad.report.url), požadavky mimo 127.0.0.1 / localhost se ruší.
+// Hlášení jen na místní příjem (localStorage mcad.report.url), požadavky mimo 127.0.0.1 / localhost se ruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4043 node e2e/cad-w25-drwm16.e2e.cjs <složka>   (ONLY=regex omezí kroky)
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -27,8 +27,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true, ...opts });
   ctx.reports = []; ctx.blocked = [];
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', async (r) => { ctx.reports.push(r.request().postData() || ''); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', async (r) => { ctx.reports.push(r.request().postData() || ''); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), async (r) => { ctx.blocked.push(r.request().url()); await r.abort(); });
   return ctx;
 }
@@ -41,14 +41,14 @@ async function openCad(ctx, path = '/cad') {
   await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci|Continue working|Weiter arbeiten/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
 async function part(p) {
-  const log = String(await p.evaluate((t) => window.mncad.run(t), PART));
+  const log = String(await p.evaluate((t) => window.mcad.run(t), PART));
   await idle(p); await p.waitForTimeout(1200);
   return log;
 }
@@ -92,7 +92,7 @@ async function switchLang(p, label) {
   await p.locator('header button[title^="Nastavení"], header button[title^="Settings"], header button[title^="Einstellungen"]').first().click(); await p.waitForTimeout(800);
   await p.getByRole('button', { name: label, exact: true }).click();
   await p.waitForTimeout(3000);
-  await p.waitForFunction(() => !!window.mncad && !/Načítám|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(3000);
   const cont = p.getByText(/Pokračovat v práci|Continue working|Weiter arbeiten/).first();
   if (await cont.isVisible().catch(() => false)) { await cont.click(); await p.waitForTimeout(1500); }
@@ -225,7 +225,7 @@ const step = async (name, p, fn) => {
       ok(!(await p.locator('[data-drawing-workspace]').count()), '02: Zavřít ťuknutím vrátí 3D');
     });
     await step('03-phone-sketch', p, async () => {
-      await p.evaluate((t) => window.mncad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
+      await p.evaluate((t) => window.mcad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
       await p.locator('button:visible').filter({ hasText: /^\s*Skica/, hasNotText: 'telefon' }).first().tap(); await p.waitForTimeout(600);
       await p.locator('button:visible').filter({ hasText: 'Rovina XY (půdorys)' }).first().tap(); await p.waitForTimeout(1500);
       const r = await p.evaluate(() => {
@@ -247,7 +247,7 @@ const step = async (name, p, fn) => {
       await p.waitForTimeout(2000);
       const okBtn = p.getByRole('button', { name: 'OK', exact: true }).last();
       if (await okBtn.isVisible().catch(() => false)) { await okBtn.tap(); await p.waitForTimeout(2500); }
-      const feats = (await p.evaluate(() => window.mncad.getDocument())).features.map((x) => x.type);
+      const feats = (await p.evaluate(() => window.mcad.getDocument())).features.map((x) => x.type);
       ok(feats.includes('sketch') && feats.some((t) => /extrude/.test(t)), `03: obdélník ťuky + Dokončit → vysunutí (${feats.join(',')})`);
       await p.screenshot({ path: S + '03-phone-extrude.png' });
     });

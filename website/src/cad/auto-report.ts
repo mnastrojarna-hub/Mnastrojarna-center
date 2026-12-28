@@ -1,6 +1,6 @@
 /**
- * Automatické hlášení chyb MNCADu (vlna 25, stopa hl – plán kap. 4a.2 a 4.3, nálezy A19 a A17). Jedno společné místo pro
- * CLI (`mncad run`), agentní API (`mncad serve`, window.mncad) i konzoli v prohlížeči: po každém běhu dostane `RunReport`
+ * Automatické hlášení chyb MCADu (vlna 25, stopa hl – plán kap. 4a.2 a 4.3, nálezy A19 a A17). Jedno společné místo pro
+ * CLI (`mcad run`), agentní API (`mcad serve`, window.mcad) i konzoli v prohlížeči: po každém běhu dostane `RunReport`
  * a text skriptu a sám sestaví hlášení bez tajemství a kontaktů ve tvaru `cad_agent_submit_report` (issue-report.ts).
  *
  * * Kdy: každé ✗ (`bug`), ⚠ (`friction`), STOP, pád, překročení času nebo paměti (`blocker`), zrušení výpočtu (`friction`),
@@ -38,7 +38,7 @@ import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, perma
 import { noteBug, quiet } from "./w28hlaseni/quiet"; // kolo 16 (hlas): fronta bez ztráty
 
 export type AutoSource = "cli" | "browser" | "http";
-/** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
+/** upřesnění cesty: textová konzole, GUI (klik), window.mcad, `mcad serve`, CLI, `mcad mcp` (vlna 25 kit) */
 export type AutoPath = "console" | "gui" | "api" | "serve" | "cli" | "mcp";
 
 /** jedno hlášení ve frontě / v otiscích */
@@ -180,7 +180,7 @@ const SKIP_IMPORT_HEADS = new Set(["predloha", "reference", "vorlage", "porovnat
 const NOT_NATIVE = /^(?:parse\.|report\.|file\.missing|usage\.|run\.interrupted)/;
 const INTERRUPT_KIND: Record<string, CadIssueReport["kind"]> = {
   "run.crash": "blocker",
-  // vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (předat) = blokace, ne zádrhel
+  // vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MCADu (předat) = blokace, ne zádrhel
   "bypass.suspected": "blocker",
   "run.timeout": "blocker",
   "run.memory": "blocker",
@@ -597,7 +597,7 @@ export class AutoReporter {
           source: this.o.source,
           version: this.o.version,
           operation: trunc(`${imp.line ? maskCommand(lines[imp.line - 1] ?? "") : `--open <file.${imp.ext}>`} · path=${info.path}`, CAD_ISSUE_LIMITS.operation),
-          expected: "after a failed native operation the job stays in MNCAD: last valid revision, BLOCKED, report",
+          expected: "after a failed native operation the job stays in MCAD: last valid revision, BLOCKED, report",
           actual: trunc(`bypass.suspected · failed=${failed.code} feature=${failed.feature} · then ${what} (.${imp.ext}) · ${modelState(run)}`, CAD_ISSUE_LIMITS.actual),
           code: "bypass.suspected",
           ...(imp.line ? { step: imp.line } : {}),
@@ -621,7 +621,7 @@ export class AutoReporter {
       }
       st.seen[c.fp] = { count: 1 };
       // kolo 16 (hlas, HL16-3): každé nové hlášení se zařadí; `perRun` omezuje jen okamžité odeslání (zbytek odejde příště
-      // nebo `mncad report --flush`), dřív se 9. a další jen započítalo a nikdy neodešlo
+      // nebo `mcad report --flush`), dřív se 9. a další jen započítalo a nikdy neodešlo
       fresh++;
       if (this.enqueue(c)) res.queued++;
     }
@@ -633,18 +633,18 @@ export class AutoReporter {
     if (sent > 0 && !st.noticeShown) {
       st.noticeShown = true;
       this.save();
-      res.lines.push(tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Hlášení chyb je součást MNCADu a vypnout nejde."));
+      res.lines.push(tr("ℹ MCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Hlášení chyb je součást MCADu a vypnout nejde."));
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));
     if (this.state.queue.length) res.lines.push(tr("ℹ ve frontě neodeslaných hlášení: {0}{1}", this.state.queue.length, this.o.transport ? "" : ` (${this.o.offlineReason ?? "offline"})`));
     const droppedNow = Object.values(this.state.dropped ?? {}).reduce((a, b) => a + b, 0) - droppedBefore;
     if (droppedNow > 0) res.lines.push(tr("⚠ fronta hlášení je plná ({0}): {1} starších nebo shodných hlášení sloučeno / zahozeno – jejich počet odejde jako report.queue-overflow", this.o.maxQueue ?? 50, droppedNow));
-    if (fresh > perRun + 2 && this.state.queue.length) res.lines.push(tr("ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mncad report --flush)", fresh, perRun + 2));
+    if (fresh > perRun + 2 && this.state.queue.length) res.lines.push(tr("ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mcad report --flush)", fresh, perRun + 2));
     if (statusAsked) res.lines.push(this.statusLine());
     // NEHLÁŠENO: ✗/⚠/STOP/pád běhu, ke kterým není potvrzené ID z fronty
     const problems = all.filter((c) => c.trigger !== "friction");
     res.unreported = problems.filter((c) => !st.seen[c.fp]?.id).length;
-    if (run.strict && problems.length) res.lines.push(res.unreported ? tr("NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)", res.unreported) : tr("NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení"));
+    if (run.strict && problems.length) res.lines.push(res.unreported ? tr("NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mcad report)", res.unreported) : tr("NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení"));
     return res;
   }
 }
@@ -663,16 +663,16 @@ export function isLoopbackUrl(u: string): boolean {
 }
 
 /**
- * Cíl odeslání v Node (CLI, MCP, `mncad serve`). Majitel 28. 12. 2026: hlášení je zapnuté vždy a vypnout ho nejde – `--no-report`,
- * `MNCAD_REPORT=0`, `CI` ani `NODE_ENV=test` v hotovém MNCADu nic nemění. `{ url: null }` = hlášení se skládá, čeká ve frontě a jede
- * v projektu. `{ off }` vrací jen naše vlastní testy uvnitř vitestu. MNCAD_REPORT_URL přijme jen místní náhradu (zkoušky).
+ * Cíl odeslání v Node (CLI, MCP, `mcad serve`). Majitel 28. 12. 2026: hlášení je zapnuté vždy a vypnout ho nejde – `--no-report`,
+ * `MCAD_REPORT=0`, `CI` ani `NODE_ENV=test` v hotovém MCADu nic nemění. `{ url: null }` = hlášení se skládá, čeká ve frontě a jede
+ * v projektu. `{ off }` vrací jen naše vlastní testy uvnitř vitestu. MCAD_REPORT_URL přijme jen místní náhradu (zkoušky).
  */
 export function nodeReportTarget(env: Record<string, string | undefined>, o: { version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
-  const own = env.MNCAD_REPORT_URL?.trim();
+  const own = env.MCAD_REPORT_URL?.trim();
   if (own && isLoopbackUrl(own)) return { url: own };
-  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) && underVitest()) return { off: true };
+  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MCAD_E2E) && underVitest()) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
-  if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
+  if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };
 }
 
@@ -684,7 +684,7 @@ export function browserReportTarget(loc: { hostname: string }, override: string 
   return { url: defaultUrl };
 }
 
-/** paměťové úložiště (mncad serve, testy) */
+/** paměťové úložiště (mcad serve, testy) */
 export function memoryStore(): AutoReportStore & { data: AutoReportState | null } {
   const s = {
     data: null as AutoReportState | null,

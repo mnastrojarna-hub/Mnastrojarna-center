@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 19, N19-19 (c): tisk 2D výkresu (`2d tisk`, `export-pdf`) v CLI / `mncad serve` / MCP ztrácel českou
+ * Vlna 25 kolo 19, N19-19 (c): tisk 2D výkresu (`2d tisk`, `export-pdf`) v CLI / `mcad serve` / MCP ztrácel českou
  * diakritiku – zapisovač PDF rozvržení (draft/layout/pdf.ts) bral písmo jen přes `fetch` v prohlížeči, v Node dostal null
  * a tiše přešel na Helveticu bez diakritiky (i v razítku). Teď písmo nejdřív od hostitele enginu (host-assets – CLI má
  * Roboto v balíku) a když písmo opravdu chybí, tisk to řekne (⚠ „písmo Roboto se nenačetlo“) místo tiché náhrady.
@@ -21,5 +21,5 @@ export const lostInFallback = (s: string): boolean => /[^\u0000-\u007f]/.test(s.
 export function fallbackFontWarning(texts: string[]): string | null {
   const bad = texts.filter(lostInFallback);
   if (!bad.length) return null;
-  return tr("⚠ písmo Roboto se nenačetlo – PDF má náhradní písmo bez diakritiky ({0} textů změněno, např. „{1}“); tisk opakujte s dostupným písmem (CLI: složka fonts u mncad.mjs, prohlížeč: připojení k webu)", bad.length, bad[0].slice(0, 40));
+  return tr("⚠ písmo Roboto se nenačetlo – PDF má náhradní písmo bez diakritiky ({0} textů změněno, např. „{1}“); tisk opakujte s dostupným písmem (CLI: složka fonts u mcad.mjs, prohlížeč: připojení k webu)", bad.length, bad[0].slice(0, 40));
 }

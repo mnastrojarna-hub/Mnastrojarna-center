@@ -26,6 +26,7 @@ import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateComps, mate
 import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
 import { unsupportedNotes } from "./w27hlaseni31/unsupported";
+import { dynCoarse, dynQualityNotes } from "./w28motor/dyn-quality";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -1007,13 +1008,13 @@ export function motorText(mo: MotionMotor, doc: CadDoc, duration = doc.motion?.d
 /**
  * Upozornění k motorům výsledku (⚠ s kódem – cad/motor-model.ts `motorNotes`): začátek jiný než aktuální hodnota vazby, motor
  * s rozsahem × rychlostí nedojede, mezera vazby pod nulou bez kontroly kolizí. Protokol je vypíše jako záznamy s kódem, panel
- * a `window.mncad.motion().summary` jako řádky souhrnu.
+ * a `window.mcad.motion().summary` jako řádky souhrnu.
  */
 export function motionMotorNotes(res: MotionResult, doc: CadDoc): MotorNote[] {
   const mates = res.mates ?? doc.mates ?? [];
   const duration = doc.motion?.duration ?? res.steps[res.steps.length - 1]?.t ?? 0;
   // dynamika: díly bez opory ve směru gravitace nejdřív (vlna 27 – w27hlaseni31/unsupported.ts)
-  return [...unsupportedNotes(res, doc), ...motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo)];
+  return [...dynQualityNotes(res), ...unsupportedNotes(res, doc), ...motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo)];
 }
 
 /** Tabulka studie jako CSV (středník, desetinná čárka, BOM pro Excel): krok, čas, motory, poloha a natočení komponent, stopa, kolize. */
@@ -1116,9 +1117,10 @@ export function stepsWord(n: number): string {
  * Souhrnný řádek o vazbách studie a jeho kód (Q26-11): ⚠ řádek dřív neměl kód (v protokolu `msg.warn`, přísný režim STOP bez
  * možnosti výjimky, hlášení bez textu). „Vazby splněny“ jen tam, kde vazby polohu určují: díl volný v mezi = ⚠, ne výsledek.
  */
-function constraintLine(res: MotionResult, doc: CadDoc): { text: string; code?: "motion.conflict-steps" | "motion.undetermined" | "motion.start-jump" } {
+function constraintLine(res: MotionResult, doc: CadDoc): { text: string; code?: "motion.conflict-steps" | "motion.undetermined" | "motion.start-jump" | "motion.step-coarse" } {
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   if (res.conflictSteps) return { code: "motion.conflict-steps", text: tr("⚠ nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)", res.conflictSteps) };
+  if (dynCoarse(res)) return { code: "motion.step-coarse", text: tr("⚠ výsledek dynamiky NEPLATÍ – krok výpočtu je na tuto rychlost příliš hrubý (motion.step-coarse)") };
   if (res.undetermined?.length || res.unguided?.length)
     return { code: "motion.undetermined", text: tr("⚠ vazby splněny ve všech krocích, ale polohu {0} neurčují – zobrazená poloha není fyzikální výsledek (motion.undetermined)", [...new Set([...(res.undetermined ?? []), ...(res.unguided ?? [])].map((u) => `„${nm(u.comp)}“`))].join(", ")) };
   // krok 0 jinde než sestava: vazby výsledku splněné jsou, ale pro jinou výchozí polohu, než ukazuje sestava (kolo 6)

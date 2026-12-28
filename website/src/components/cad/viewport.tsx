@@ -114,7 +114,7 @@ export type ViewportHandle = {
   bounds: () => { center: Vec3; radius: number };
   /** přiblíží pohled na kouli (střed, poloměr) při zachování směru pohledu */
   focus: (center: Vec3, radius: number) => void;
-  /** stav kamery a jeho obnovení – snímek pro agenta (window.mncad.screenshot) vrátí dočasný pohled zpět */
+  /** stav kamery a jeho obnovení – snímek pro agenta (window.mcad.screenshot) vrátí dočasný pohled zpět */
   camera?: () => unknown;
   setCamera?: (c: unknown) => void;
   /** výběr oknem / křížením v obdélníku (CSS px 3D okna) podle filtru výběru – bez změny výběru; null = v tomto režimu nejde */

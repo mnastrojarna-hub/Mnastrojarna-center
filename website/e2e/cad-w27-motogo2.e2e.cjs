@@ -31,7 +31,7 @@ async function flow(b, kind) {
     const f = path.join(S, `${kind}-barevny.step`); fs.writeFileSync(f, d.bytes);
     await K.idle(p);
     await p.locator('input[type=file]').first().setInputFiles(f);
-    await p.waitForFunction(() => /file|import/i.test(JSON.stringify(window.mncad.getDocument().features ?? []).slice(0, 400)), null, { timeout: 60000 });
+    await p.waitForFunction(() => /file|import/i.test(JSON.stringify(window.mcad.getDocument().features ?? []).slice(0, 400)), null, { timeout: 60000 });
     await K.idle(p); await p.waitForTimeout(1200);
     const back = JSON.stringify({ ...(await K.doc(p)), features: undefined }).toLowerCase();
     ok(/4f81bd/.test(back) && /e03930/.test(back), `${kind}: otevřený STEP má zpět barvu dílu i plochy`);

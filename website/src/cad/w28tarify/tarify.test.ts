@@ -11,7 +11,7 @@ import { dayText, moneyText, stateLabel, stateText } from "./state";
 describe("číslo účtu a QR platba", () => {
   it("IBAN → české číslo", () => expect(accountText("CZ6508000000192000145399")).toBe("19-2000145399/0800")); // příklad z normy
   it("SPAYD: částka s tečkou a dvěma místy, symbol, koruny", () => {
-    expect(spayd("CZ6508000000192000145399", 121050, 2800001)).toBe("SPD*1.0*ACC:CZ6508000000192000145399*AM:1210.50*CC:CZK*X-VS:2800001*MSG:MNCAD 2800001");
+    expect(spayd("CZ6508000000192000145399", 121050, 2800001)).toBe("SPD*1.0*ACC:CZ6508000000192000145399*AM:1210.50*CC:CZK*X-VS:2800001*MSG:MCAD 2800001");
   });
 });
 
@@ -55,13 +55,13 @@ describe("vypínač a přihlášení", () => {
     mem.clear();
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    delete g.__mncadBilling;
+    delete g.__mcadBilling;
   });
   it("na místním počítači se nikam neptá a cizí adresu zkoušky nevezme; na webu ano", () => {
     expect(billingConfig()).toBeNull();
     page("http://127.0.0.1:3000");
     expect(billingConfig()).toBeNull();
-    g.__mncadBilling = "https://example.test";
+    g.__mcadBilling = "https://example.test";
     expect(billingConfig()).toBeNull();
     page("https://www.example.test");
     expect(billingConfig()?.url).toMatch(/supabase/);
@@ -69,7 +69,7 @@ describe("vypínač a přihlášení", () => {
   it("změna se pozná do minuty oběma směry; výpadek = vypnuto do minuty, přihlášení v prohlížeči zůstane", async () => {
     vi.useFakeTimers();
     page("http://127.0.0.1:3000");
-    g.__mncadBilling = "http://127.0.0.1:1";
+    g.__mcadBilling = "http://127.0.0.1:1";
     mem.set(SESSION_KEY, JSON.stringify({ access: "a", refresh: "r", exp: Date.now() + 9e6, email: "x@example.test" }));
     const ans: { on: boolean | 404 | null } = { on: false };
     const f = vi.fn(async (u: string) => {
@@ -101,7 +101,7 @@ describe("vypínač a přihlášení", () => {
   it("chybějící migrace (404): vypnuto a další dotaz až za 10 minut; skrytá karta se neptá", async () => {
     vi.useFakeTimers();
     page("http://127.0.0.1:3000");
-    g.__mncadBilling = "http://127.0.0.1:1";
+    g.__mcadBilling = "http://127.0.0.1:1";
     const f = vi.fn(async () => new Response("{}", { status: 404 }));
     vi.stubGlobal("fetch", f);
     stop = startBilling();
@@ -118,7 +118,7 @@ describe("vypínač a přihlášení", () => {
     mem.set(SESSION_KEY, JSON.stringify({ access: "a", refresh: "r1", exp: 0, email: "x@example.test" }));
     let queue: Promise<unknown> = Promise.resolve();
     vi.stubGlobal("navigator", { locks: { request: (_: string, fn: () => Promise<unknown>) => (queue = queue.then(fn, fn)) } });
-    g.__mncadBilling = "http://127.0.0.1:1";
+    g.__mcadBilling = "http://127.0.0.1:1";
     const seen: string[] = [];
     let dead = false;
     vi.stubGlobal("fetch", async (u: string, i: RequestInit) => {

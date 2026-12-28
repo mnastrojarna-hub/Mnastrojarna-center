@@ -73,8 +73,8 @@ describe("N19-14: řádek P a agent.advice při export=unchecked (čisté funkce
 
 async function run(n: number, script: string) {
   const ws = new MemoryWorkspace();
-  const inputs = memoryFileSource({ "d.mncad": new TextEncoder().encode(JSON.stringify(ribbed(n))) });
-  const r = await runReport(ws, `otevřít "d.mncad"\n${script}`, { ...host(), inputs });
+  const inputs = memoryFileSource({ "d.mcad": new TextEncoder().encode(JSON.stringify(ribbed(n))) });
+  const r = await runReport(ws, `otevřít "d.mcad"\n${script}`, { ...host(), inputs });
   return { r, ws };
 }
 

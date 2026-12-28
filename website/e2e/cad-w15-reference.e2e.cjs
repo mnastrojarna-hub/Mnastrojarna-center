@@ -1,4 +1,4 @@
-// E2E – předloha (w15, zpráva 959 kap. 5.1 / 5.2) přes TEXTOVOU KONZOLI (bez window.mncad) a v GUI:
+// E2E – předloha (w15, zpráva 959 kap. 5.1 / 5.2) přes TEXTOVOU KONZOLI (bez window.mcad) a v GUI:
 //  - konzole: díl desky textem, předloha bez připojeného souboru (✗ s návodem), Připojit soubor… (DXF předlohy
 //    z src/cad/reference/__fixtures__/deska-predloha.dxf – vygenerovaná, žádná data zákazníka), předloha "…" (v pracovním
 //    vlákně importu, ne ve vlákně okna; stav:
@@ -180,7 +180,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
 
   // 11. API hned za sebou: další volání vidí dokument předchozího (attach → reference → reference, run → run)
   const api = await p.evaluate(async (b64) => {
-    const m = window.mncad;
+    const m = window.mcad;
     m.attach('api-deska.dxf', b64);
     const a = await m.reference('"api-deska.dxf"');
     const b = await m.reference('výtah kóty');

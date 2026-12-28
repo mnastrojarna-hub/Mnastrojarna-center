@@ -1,12 +1,12 @@
 /* UI26-04 / UI26-05: společný vzhled CADu – jen to, co platí pro všechny panely, dialogy a nabídky v obou motivech.
    Barvy světlého motivu odvozuje scripts/cad-light-theme.mjs (cad-light.css), tmavého src/cad/w25gui216. */
-html[data-mncad-theme] {
+html[data-mcad-theme] {
   --cad-pop: 0 1px 2px rgb(39 36 37 / 0.08), 0 14px 36px -12px rgb(39 36 37 / 0.38);
   --cad-cube: #fbfafa;
   --cad-cube-line: #8f8b8c;
   --cad-cube-ink: #272425;
 }
-html[data-mncad-theme="dark"] {
+html[data-mcad-theme="dark"] {
   --cad-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -10px rgb(0 0 0 / 0.7);
   --cad-cube: #3c393a;
   --cad-cube-line: #8f8b8c;
@@ -14,48 +14,48 @@ html[data-mncad-theme="dark"] {
 }
 
 /* plovoucí plochy: jeden stín místo tří */
-html[data-mncad-theme] :is(.cad-pop, .shadow-xl, .shadow-2xl) {
+html[data-mcad-theme] :is(.cad-pop, .shadow-xl, .shadow-2xl) {
   box-shadow: var(--cad-pop);
 }
 /* ovládací prvky: jedno zaoblení (6 px) */
-html[data-mncad-theme] :is(button, a, input, select, textarea, label).rounded {
+html[data-mcad-theme] :is(button, a, input, select, textarea, label).rounded {
   border-radius: 6px;
 }
-html[data-mncad-theme] :focus-visible {
+html[data-mcad-theme] :focus-visible {
   outline-offset: 1px;
 }
-html[data-mncad-theme="light"] :focus-visible {
+html[data-mcad-theme="light"] :focus-visible {
   outline-color: #c92e26;
 }
-html[data-mncad-theme="dark"] :focus-visible {
+html[data-mcad-theme="dark"] :focus-visible {
   outline-color: #ff8a80;
 }
 /* zadávací pole: rámeček výběru leží na okraji pole, ne vedle něj (vypadal jako dva) */
-html[data-mncad-theme] :is(input, select, textarea):focus-visible {
+html[data-mcad-theme] :is(input, select, textarea):focus-visible {
   outline-offset: -1px;
 }
 /* číselné pole s jednotkou: jeden rámeček kolem celého pole, ne druhý kolem čísla uvnitř */
-html[data-mncad-theme] :is([data-num-box], .focus-within\:border-brand) > input:focus-visible {
+html[data-mcad-theme] :is([data-num-box], .focus-within\:border-brand) > input:focus-visible {
   outline: none;
 }
-html[data-mncad-theme] :is([data-num-box], .focus-within\:border-brand):focus-within {
+html[data-mcad-theme] :is([data-num-box], .focus-within\:border-brand):focus-within {
   border-color: #c92e26;
   box-shadow: 0 0 0 1px #c92e26;
 }
-html[data-mncad-theme="dark"] :is([data-num-box], .focus-within\:border-brand):focus-within {
+html[data-mcad-theme="dark"] :is([data-num-box], .focus-within\:border-brand):focus-within {
   border-color: #ff8a80;
   box-shadow: 0 0 0 1px #ff8a80;
 }
 /* úzké posuvníky v barvě rozhraní */
-html[data-mncad-theme] * {
+html[data-mcad-theme] * {
   scrollbar-width: thin;
   scrollbar-color: #a9a5a6 transparent;
 }
-html[data-mncad-theme="dark"] * {
+html[data-mcad-theme="dark"] * {
   scrollbar-color: #6a6667 transparent;
 }
-html[data-mncad-theme] [data-ribbon-strip],
-html[data-mncad-theme] [role="tablist"] {
+html[data-mcad-theme] [data-ribbon-strip],
+html[data-mcad-theme] [role="tablist"] {
   scrollbar-width: none;
 }
 
@@ -79,19 +79,19 @@ html[data-mncad-theme] [role="tablist"] {
 /* telefon: dotyková plocha aspoň 44 × 44 px (WCAG 2.5.5). `:where` = nulová váha, větší rozměr z třídy platí dál.
    data-tap="wide": prvek zůstane malý (štítek, křížek záložky), zvětší se jen neviditelná plocha pro prst */
 @media (pointer: coarse) and (max-width: 639px) {
-  :where(html[data-mncad-theme]) :where(button, select, summary, [role="tab"], [role="menuitem"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"], .sr-only), textarea):where(:not(.cad-cube-face, [data-tap])) {
+  :where(html[data-mcad-theme]) :where(button, select, summary, [role="tab"], [role="menuitem"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"], .sr-only), textarea):where(:not(.cad-cube-face, [data-tap])) {
     min-height: 44px;
   }
-  :where(html[data-mncad-theme]) :where(button):where(:not(.cad-cube-face, [data-tap])) {
+  :where(html[data-mcad-theme]) :where(button):where(:not(.cad-cube-face, [data-tap])) {
     min-width: 44px;
   }
-  html[data-mncad-theme] :is(label:has(> input[type="checkbox"], > input[type="radio"])) {
+  html[data-mcad-theme] :is(label:has(> input[type="checkbox"], > input[type="radio"])) {
     min-height: 44px;
   }
-  html[data-mncad-theme] [data-tap="wide"] {
+  html[data-mcad-theme] [data-tap="wide"] {
     position: relative;
   }
-  html[data-mncad-theme] [data-tap="wide"]::after {
+  html[data-mcad-theme] [data-tap="wide"]::after {
     content: "";
     position: absolute;
     left: 50%;
@@ -101,7 +101,7 @@ html[data-mncad-theme] [role="tablist"] {
     transform: translate(-50%, -50%);
   }
   /* úchyt lišt: plocha pro prst jen dolů a uprostřed – nahoře jsou tlačítka pásu, vpravo kostka */
-  html[data-mncad-theme] [data-pas-skryt][data-tap="wide"]::after {
+  html[data-mcad-theme] [data-pas-skryt][data-tap="wide"]::after {
     top: 0;
     width: 50%;
     height: 44px;

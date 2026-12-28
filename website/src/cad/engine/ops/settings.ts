@@ -19,7 +19,7 @@ export async function settingsOp(cmd: SettingsCmd, ctx: OpCtx): Promise<void> {
     const names = ctx.host.inputs.list();
     const low = cmd.file.toLowerCase();
     const n = names.find((x) => x === cmd.file) ?? names.find((x) => x.toLowerCase() === low);
-    if (!n) throw new Error(tr("nastavení import: soubor „{0}“ není přiložený ({1}) – konzole → Připojit soubor…, window.mncad.attach, CLI --files", cmd.file, names.join(", ") || "—"));
+    if (!n) throw new Error(tr("nastavení import: soubor „{0}“ není přiložený ({1}) – konzole → Připojit soubor…, window.mcad.attach, CLI --files", cmd.file, names.join(", ") || "—"));
     importText = new TextDecoder().decode((await ctx.host.inputs.read(n)).data);
   }
   const res = settingsStep(cmd, loadSettings(), importText);

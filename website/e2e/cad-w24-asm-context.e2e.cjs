@@ -11,10 +11,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 // reprodukce z reportu QA-1: sestava 13 komponent (testdata/qa1)
-const ASM = JSON.parse(fs.readFileSync(require('path').join(__dirname, '../testdata/qa1/modely/MN-QA_SESTAVA_13K_VYKRES_POHYB_GUI.mncad'), 'utf8'));
+const ASM = JSON.parse(fs.readFileSync(require('path').join(__dirname, '../testdata/qa1/modely/MN-QA_SESTAVA_13K_VYKRES_POHYB_GUI.mcad'), 'utf8'));
 const N = ASM.components.length;
 const EDIT = 'MN-QA-02 HRIDEL GUI';
 const EDIT_ID = ASM.components.find((c) => c.name === EDIT).id;

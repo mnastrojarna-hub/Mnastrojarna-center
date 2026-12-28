@@ -20,7 +20,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -32,9 +32,9 @@ const start = async (p, url) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
 
@@ -82,7 +82,7 @@ const start = async (p, url) => {
   await p.waitForTimeout(300);
   const cont = mp.locator('[data-motion-continuous]');
   const contOn = (await cont.count()) > 0 && (await cont.isChecked());
-  const d0 = await p.evaluate(() => window.mncad.getDocument().motion);
+  const d0 = await p.evaluate(() => window.mcad.getDocument().motion);
   ok(contOn && !!d0 && d0.motors.length === 1 && d0.motors[0].to === 90 && d0.steps === 12 && d0.collisions === true && !(d0.clearance && d0.clearance.refine === false), 'studie z panelu – 1 motor 0 → 90°, 12 kroků, kolize, výchozí spojitá kontrola ' + JSON.stringify(d0 && { steps: d0.steps, collisions: d0.collisions, clearance: d0.clearance, contOn }));
   const runBtn = mp.locator('[data-motion-run]');
   const runText = () => runBtn.innerText().catch(() => '');

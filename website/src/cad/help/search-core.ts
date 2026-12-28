@@ -1,5 +1,5 @@
 /**
- * Jádro fulltextového hledání v nápovědě (bez obsahu a bez závislostí – používá ho `nápověda hledat` v enginu, `mncad help
+ * Jádro fulltextového hledání v nápovědě (bez obsahu a bez závislostí – používá ho `nápověda hledat` v enginu, `mcad help
  * search` i pole Hledat na stránce dokumentace):
  *
  *   - slova bez diakritiky a bez velikosti písmen (`zalozky` = `záložky`), ß → ss, ø → o

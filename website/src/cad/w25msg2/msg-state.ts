@@ -67,10 +67,10 @@ export function stateWhyLine(from: MsgState, why: readonly string[]): string {
 
 const DRAWING = new Set(["pdf", "dxf", "dwg", "svg"]);
 
-/** ověření zapsaného souboru: kontrola souboru, zpětné čtení výkresu (R19, ℹ drawing.output-verified); .mncad je projekt */
+/** ověření zapsaného souboru: kontrola souboru, zpětné čtení výkresu (R19, ℹ drawing.output-verified); .mcad je projekt */
 export function fileVerdict(f: OutFile, entries: readonly Entry[] | undefined): "ok" | "fail" | "unchecked" {
   if (f.check) return f.check.unchecked ? "unchecked" : f.check.ok ? "ok" : "fail";
-  if (f.format === "mncad") return "ok";
+  if (f.format === "mcad") return "ok";
   if (DRAWING.has(f.format) && entries?.some((e) => e.code === "drawing.output-verified" && (e.doc === undefined || e.doc === f.doc))) return "ok";
   return "unchecked";
 }

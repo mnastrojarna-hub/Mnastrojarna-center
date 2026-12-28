@@ -1,7 +1,7 @@
 /**
  * 2D CAD (výkres jako v AutoCADu LT / DraftSightu) – datový model.
  *
- * Dokument druhu `CadDoc.kind = "draft"` nese model v `CadDoc.draft`. Model je čistý JSON (ukládá se do .mncad,
+ * Dokument druhu `CadDoc.kind = "draft"` nese model v `CadDoc.draft`. Model je čistý JSON (ukládá se do .mcad,
  * automaticky do prohlížeče, do sdíleného odkazu a do historie zpět/znovu). Souřadnice jsou ve výkresových jednotkách
  * (`vars.units`, výchozí mm), úhly ve stupních proti směru hodinových ručiček od +X (jako DXF).
  *

@@ -1,6 +1,6 @@
 /**
- * Vlna 22, kolo 7b, bod 13 („video jen v aplikaci“): snímky a video pohybové studie BEZ prohlížeče (CLI `mncad run`,
- * `mncad serve`). Stejný časový plán jako aplikace (`videoPlan` / `stepPlan`), stejná poloha v čase (`poseAt` – interpolace
+ * Vlna 22, kolo 7b, bod 13 („video jen v aplikaci“): snímky a video pohybové studie BEZ prohlížeče (CLI `mcad run`,
+ * `mcad serve`). Stejný časový plán jako aplikace (`videoPlan` / `stepPlan`), stejná poloha v čase (`poseAt` – interpolace
  * mezi kroky, pružiny v délce kroku), stejný softwarový vykreslovač jako náhled bez WebGL (`softRender`, čela řezu
  * komponent `softCapStyles`), stejné pohledy studie (kamera, řez; víc pohledů = synchronní dlaždice) a stejná kontrola
  * obrazu (`checkFrames`: nehybné video = ✗, nic se neuloží).

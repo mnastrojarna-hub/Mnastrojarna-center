@@ -175,7 +175,7 @@ export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonl
   const units = brief ? briefFacts(i.briefs).units : undefined;
   const list = (xs: BriefFinding[]) => xs.slice(0, 12).map((x) => (x.where === "model" ? tr("{0} (model)", x.label) : x.label)).join(", ") + (xs.length > 12 ? tr(" a další {0}", xs.length - 12) : "");
   if (!brief && !source) {
-    open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
+    open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
     return { brief, source, discretion, added, mismatch, pending: Math.max(1, added.length), open };
   }
   if (mismatch.length) open.push(tr("NESHODA (A21): výslovně zadaný rozměr má model jinak: {0} – oprav model podle zadání (upravit prvek ve stromu), nebo zapiš záměrnou změnu (kóta aN změna \"…\")", mismatch.slice(0, 8).join("; ") + (mismatch.length > 8 ? tr(" a další {0}", mismatch.length - 8) : "")));

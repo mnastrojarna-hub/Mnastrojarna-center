@@ -16,7 +16,7 @@
  *     right and enlarge it to Ø10“, „Bohrung um 15 mm nach oben und um 10 mm nach rechts“) → samostatné věty; část bez
  *     předmětu převezme předmět předchozí části, zájmeno („it“, „ji“, „sie“) se nahradí předmětem (díra / deska), posun díry
  *     bez slovesa dostane sloveso posunu.
- *  Prohloubení kapsy („Kapsu prohloubit o 2 mm“) se NEpřepisuje: hloubku kapsy z náčrtu MNCAD neověří; věta zůstane
+ *  Prohloubení kapsy („Kapsu prohloubit o 2 mm“) se NEpřepisuje: hloubku kapsy z náčrtu MCAD neověří; věta zůstane
  *  nepřečtená → K POTVRZENÍ (brief-cue.ts / brief-unread.ts).
  * Čisté funkce, idempotentní (upravený text už vzor nesplní).
  */

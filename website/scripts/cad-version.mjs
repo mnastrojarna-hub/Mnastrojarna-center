@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verze MNCADu: git × nasazený web × npm (vlna 26, M26-02). `public/cad/cli/latest.json` je v .gitignore, v čistém klonu proto chybí –
+ * Verze MCADu: git × nasazený web × npm (vlna 26, M26-02). `public/cad/cli/latest.json` je v .gitignore, v čistém klonu proto chybí –
  * verze gitu se tu počítá ze zdrojového stromu stejně jako při sestavení (otisk svazku CLI a WASM).
  *   node scripts/cad-version.mjs [--json]      kód 0 = všechny tři stejné, 1 = liší se, 2 = web nebo npm se nepodařilo zjistit
  */
@@ -15,9 +15,9 @@ import { BASE_VERSION, bundle } from "./cad-cli-build.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export async function treeVersion() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-tree-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-tree-"));
   try {
-    const f = path.join(dir, "mncad.mjs");
+    const f = path.join(dir, "mcad.mjs");
     await bundle({ outFile: f });
     const req = createRequire(path.join(ROOT, "package.json"));
     const wasm = path.join(path.dirname(req.resolve("replicad-opencascadejs/package.json")), "dist", "replicad_single.wasm");
@@ -48,7 +48,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
   const v = {
     git: await treeVersion(),
     web: await get(`https://www.mnastrojarna.cz/cad/cli/latest.json?t=${Date.now()}`, (j) => j.version),
-    npm: await get("https://registry.npmjs.org/mncad/latest", (j) => j.version),
+    npm: await get("https://registry.npmjs.org/mcad/latest", (j) => j.version),
   };
   const r = report(v);
   console.log(process.argv.includes("--json") ? JSON.stringify({ ...v, code: r.code }) : r.lines.join("\n"));

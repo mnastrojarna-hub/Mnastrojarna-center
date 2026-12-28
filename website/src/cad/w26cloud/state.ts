@@ -1,6 +1,6 @@
 /**
  * Co si zařízení o cloudové mezipaměti pamatuje (vlna 26, C1): volby a klíče k uloženým sestavám. Prohlížeč to má
- * v localStorage, CLI v `~/.mncad/cloud.json` (w26cloud/cli.ts). Dokud uživatel nic nezvolil, nic se nezapíše.
+ * v localStorage, CLI v `~/.mcad/cloud.json` (w26cloud/cli.ts). Dokud uživatel nic nezvolil, nic se nezapíše.
  * Názvy sestav ani souborů tu nejsou.
  */
 import { CLOUD_DAYS, CLOUD_DAYS_MAX } from "./config";

@@ -1,5 +1,5 @@
 /**
- * UI26-01: malý izometrický kreslič ikon MNCADu (vlastní tvorba, bez knihoven). Scéna = seznam primitiv s rolí
+ * UI26-01: malý izometrický kreslič ikon MCADu (vlastní tvorba, bez knihoven). Scéna = seznam primitiv s rolí
  * (base = základ, add = přidaný materiál, cut = odebraný, ref = reference, ink = popis, paper = papír) a osvětlením plochy;
  * vzhled dodává až styl (styles.mjs). Jedna mřížka 48 × 48, jeden úhel pohledu (2 : 1), světlo zleva shora.
  */

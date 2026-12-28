@@ -9,7 +9,7 @@ import { studyDoc } from "../asm-agent-kin";
 import { tr } from "../i18n";
 import { hasFixedMate, kinCluster, kinCtx, mateLost, memoGeo, type GeoProvider } from "../mates";
 import { mul3 } from "../assembly";
-import { expRot, initMate, kinResidual, L, pivotOf, poseOf, type Pose } from "../mates-kin";
+import { dofValue, expRot, initMate, kinResidual, L, pivotOf, poseOf, type Pose } from "../mates-kin";
 import type { CadDoc, Mate, Vec3 } from "../types";
 
 /** volný pohyb komponenty: posuv / natočení ve směru osy sestavy, jinak obecný */
@@ -127,8 +127,14 @@ function nullSpaceSolve(B: number[][], w: Vec3): number[] {
   return A.map((r, i) => (r[i] ? r[n] / r[i] : 0));
 }
 
-/** rozbor volností nad připravenou sestavou (`studyDoc`) */
-export function freedomOf(doc: CadDoc, geo0: GeoProvider): Freedom {
+/** největší skupina svázaných dílů, u které se zbylé volnosti studie počítají samy (matice 6n × rovnice; víc jen `sestava volnosti`) */
+const AUTO_MAX = 60;
+
+/**
+ * Rozbor volností nad připravenou sestavou (`studyDoc`). `driven` = volnosti, které řídí motory studie, se odečtou (KT28-14)
+ * a skupiny nad `AUTO_MAX` dílů se přeskočí.
+ */
+export function freedomOf(doc: CadDoc, geo0: GeoProvider, driven = false): Freedom {
   const geo = memoGeo(geo0);
   const comps = doc.components ?? [];
   const pinned = (id: string) => !!comps.find((c) => c.id === id)?.fixed || hasFixedMate(doc, id);
@@ -146,6 +152,7 @@ export function freedomOf(doc: CadDoc, geo0: GeoProvider): Freedom {
     if (done.has(c0.id) || isFixed(c0.id)) continue;
     const { vars, mates } = kinCluster(all, new Set([c0.id]), isFixed);
     vars.forEach((id) => done.add(id));
+    if (driven && vars.length > AUTO_MAX) continue;
     const n = vars.length * 6;
     const J: number[][] = [];
     const h = 1e-3; // mm (natočení: h / L rad)
@@ -154,7 +161,8 @@ export function freedomOf(doc: CadDoc, geo0: GeoProvider): Freedom {
       if (!r) skipped.push(m.id);
       return !!r?.length;
     });
-    const evalAll = () => own.map((m) => rows(m, base) ?? []);
+    const motors = driven ? (doc.motion?.motors ?? []).flatMap((mo) => { const m = mates.find((x) => x.id === mo.mate); return m ? [{ m, kind: mo.kind }] : []; }) : [];
+    const evalAll = () => [...own.map((m) => rows(m, base) ?? []), ...motors.map(({ m, kind }) => { const v = dofValue(m, kind, base); return v === null ? [] : [v]; })];
     const cols: { m: number[][]; p: number[][] }[] = [];
     for (const id of vars) {
       const P0 = poses.get(id)!;
@@ -176,7 +184,7 @@ export function freedomOf(doc: CadDoc, geo0: GeoProvider): Freedom {
         cols.push({ m, p });
       }
     }
-    own.forEach((_, mi) => {
+    [...own, ...motors].forEach((_, mi) => {
       const len = Math.min(...cols.map((c) => Math.min(c.p[mi].length, c.m[mi].length)));
       for (let r = 0; r < len; r++) J.push(cols.map((c) => (c.p[mi][r] - c.m[mi][r]) / (2 * h)));
     });
@@ -197,6 +205,20 @@ export function freedomOf(doc: CadDoc, geo0: GeoProvider): Freedom {
   }
   return { dof, comps: out, fixed: comps.length - out.length, skipped: [...new Set(skipped)] };
 }
+
+/**
+ * KT28-14: vedené díly (Souosost, Drážka, Dráha), které se po odečtení motorů smějí ve vedení volně posouvat a nic je neomezuje –
+ * vedení může vyjet z vidlice. Volné natočení (čep, šroub) polohu nemění a deska jen na Vzdálenosti má volný posuv běžně (poznámka
+ * by byla u každé studie) – obojí ukáže `sestava volnosti`.
+ */
+export const looseComps = (doc: CadDoc, geo: GeoProvider): CompFreedom[] => {
+  const guided = new Set((doc.mates ?? []).filter((m) => !m.suppressed && (m.type === "concentric" || m.type === "slot" || m.type === "path")).flatMap((m) => [m.a.compId, m.b.compId]));
+  if (!guided.size) return [];
+  return freedomOf(doc, geo, true).comps.filter((c) => guided.has(c.id) && !c.limits.length && c.moves.some((m) => m.kind !== "turn"));
+};
+/** „Vedení“ (posuv Z), … */
+export const looseText = (list: CompFreedom[], max = 4): string =>
+  list.slice(0, max).map((c) => `„${c.name}“ (${c.moves.filter((m) => m.kind !== "turn").map(moveText).join(", ")})`).join(", ") + (list.length > max ? tr(" a další {0}", list.length - max) : "");
 
 const dirText = (d: Vec3) => `[${d.map((x) => Number(x.toFixed(3)).toString().replace(".", ",")).join("; ")}]`;
 const moveText = (m: FreeMove): string => (m.kind === "mixed" ? tr("spřažený posuv s natočením (šroubový pohyb)") : m.kind === "shift" ? tr("posuv {0}", m.axis ?? dirText(m.dir)) : tr("natočení kolem {0}", m.axis ?? dirText(m.dir)));

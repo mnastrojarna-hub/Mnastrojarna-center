@@ -99,7 +99,7 @@
   - generic: Softwarový náhled · 4 212 trojúhelníků · 16 ms
   - status:
     - strong: Softwarové zobrazení – WebGL není dostupné.
-    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
+    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mcad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
     - button "Skrýt":
   - button "Výstupy · model r·ae3050"
   - generic: 165,0 × 165,0 × 48,0 mm
@@ -295,7 +295,7 @@
   - heading "Detailní pohledy" [level=3]
   - paragraph: "Nástroj „Detail“ (L): střed, poloměr, umístění."
   - heading "Další modely na listu" [level=3]
-  - button "Vložit model ze souboru (.mncad)…"
+  - button "Vložit model ze souboru (.mcad)…"
   - paragraph: Pohled komponenty sestavy nebo jiného dílu ze souboru na tomtéž listu – každý ve vlastním měřítku uvedeném pod pohledem.
   - heading "Razítko" [level=3]
   - generic: Šablona hlavičky

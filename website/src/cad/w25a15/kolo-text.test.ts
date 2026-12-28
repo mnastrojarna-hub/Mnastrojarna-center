@@ -1,5 +1,5 @@
 /**
- * Vlna 25 a15 – A15 čistá přejímka syntetické náhrady oběžného kola TEXTEM (stejná cesta jako `mncad run`, skutečné jádro
+ * Vlna 25 a15 – A15 čistá přejímka syntetické náhrady oběžného kola TEXTEM (stejná cesta jako `mcad run`, skutečné jádro
  * in-process). Neutrální rozměry vymyšlené pro tento test (Ø240 × 70, otvor Ø40) – žádná zákaznická data.
  *
  * Každý krok se ověřuje z geometrie: platnost tělesa po prvku, přírůstek / úběr objemu proti NEZÁVISLÉMU výpočtu

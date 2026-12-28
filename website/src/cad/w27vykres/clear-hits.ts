@@ -33,7 +33,8 @@ function idsAt(r: DrawingResult, at: Box): string[] {
 }
 
 /** posuny jedné kóty / popisu od nejmenšího zásahu */
-function moves(a: DrawingAnnotation, s: number): DrawingAnnotation[] {
+function moves(a: DrawingAnnotation, v: { s: number; x0: number; y0: number; w: number; h: number }): DrawingAnnotation[] {
+  const s = v.s;
   if (a.type === "callout") {
     // nejdřív jen kousek vedle dosavadního místa: popis díry uprostřed velkého pohledu stojí až za obrysem, daleko od šipky
     const out: DrawingAnnotation[] = [];
@@ -55,12 +56,17 @@ function moves(a: DrawingAnnotation, s: number): DrawingAnnotation[] {
   const row = STEP * rowScale();
   const { jog: _jog, ...rest } = a as typeof a & { jog?: number };
   void _jog;
+  // KT28-10: řada těsně u obrysu na kterékoli straně pohledu (kóta odsunutá za překážku skončila až v sousedním pohledu)
+  const o = 1 - k;
+  const [lo, hi] = o ? [v.y0, v.y0 + v.h] : [v.x0, v.x0 + v.w];
+  const outside = [1, 2, 3, 4, 5].flatMap((n) => [(hi - a.a[o]) * s + n * row, (lo - a.a[o]) * s - n * row]);
   return [
     ...[...jogs].map((jog) => ({ ...a, jog }) as DrawingAnnotation),
     ...[1, -1, 2, -2, 3, -3, 4].flatMap((n) => {
       const off = Math.abs(a.offset) + n * row;
       return off < 6 ? [] : [{ ...rest, offset: r3(Math.sign(a.offset || 1) * off) } as DrawingAnnotation];
     }),
+    ...outside.map((offset) => ({ ...rest, offset: r3(offset) }) as DrawingAnnotation),
   ];
 }
 
@@ -90,7 +96,7 @@ export function clearHits(res: DrawingResult, anns0: readonly DrawingAnnotation[
         const a = anns.find((x) => x.id === id);
         const v = a && res.views.find((x) => x.key === a.view);
         if (!a || !v || a.placed === "user") continue;
-        for (const q of moves(a, v.s)) {
+        for (const q of moves(a, v)) {
           if (++tries > limit) return anns;
           const next = anns.map((x) => (x === a ? ({ ...q, ...(a.auto ? { placed: "pack" } : {}) } as DrawingAnnotation) : x));
           const r = withAnnotations(res, next);
@@ -128,7 +134,7 @@ export function revealCallouts(res: DrawingResult, anns0: readonly DrawingAnnota
     const put = (q: DrawingAnnotation) => anns.map((x) => (x === a ? q : x));
     const now = withAnnotations(res, anns);
     const [n, tight] = [overlapsAll(now), tightAtFrame(now).length];
-    for (const q of [base, ...moves(base, w.s).slice(48)]) {
+    for (const q of [base, ...moves(base, w).slice(48)]) {
       const r = withAnnotations(res, put(q));
       if (overlapsAll(r) >= n || tightAtFrame(r).length > tight) continue;
       anns = put(q);

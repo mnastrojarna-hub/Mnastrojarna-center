@@ -24,7 +24,7 @@ function browserMB(mark) {
 /**
  * Úlohy hlavního vlákna stránky podle času PROCESORU (ne podle hodin). V headless prohlížeči bez grafické karty hlavní vlákno
  * po každém snímku čeká na softwarové vykreslení (GLES2::ReadPixels) – na vytíženém stroji i sekundy, přestože samo pracuje
- * pár milisekund. Skutečná karta takhle nečeká, práce MNCADu je tedy `cpu`, celková doba `wall`.
+ * pár milisekund. Skutečná karta takhle nečeká, práce MCADu je tedy `cpu`, celková doba `wall`.
  */
 async function traceMain(browser) {
   const c = await browser.newBrowserCDPSession();

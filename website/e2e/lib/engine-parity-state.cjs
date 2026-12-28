@@ -1,6 +1,6 @@
-// Vlna 25 kolo 14 (stab): stavové řádky za protokolem `window.mncad.run` v paritě korpusu (e2e cad-engine-parity).
+// Vlna 25 kolo 14 (stab): stavové řádky za protokolem `window.mcad.run` v paritě korpusu (e2e cad-engine-parity).
 //
-// Zlaté snímky korpusu jsou OBSAH protokolu konzole (`formatConsole`, smyčka před vlnou 25). Od vlny 25 `window.mncad.run`
+// Zlaté snímky korpusu jsou OBSAH protokolu konzole (`formatConsole`, smyčka před vlnou 25). Od vlny 25 `window.mcad.run`
 // (runReport → `withHeader`) připojí za obsah hlavičku stavu – řádek J (verdikty), řádek P (další krok), nejvýš 6 řádků
 // `? kód rada → kapitola` – a za ni patičku automatického hlášení v prohlížeči bez příjmu (`ℹ ve frontě neodeslaných
 // hlášení: N (automated browser)`). Node (parity.test.ts) volá runScript bez hlavičky, proto je zlaté snímky nemají
@@ -25,7 +25,7 @@ const FOOTER_LINE = new RegExp(
     QUEUE_LINE.source,
     /^ℹ (odesláno hlášení|report sent|Meldung gesendet): \d+$/.source,
     /^ℹ (automatické hlášení selhalo|automatic report failed|automatische Meldung fehlgeschlagen): .+$/.source,
-    /^ℹ MNCAD (odeslal|sent|hat) .+$/.source,
+    /^ℹ MCAD (odeslal|sent|hat) .+$/.source,
     /^(automatické hlášení|automatic reporting|automatische Meldung): .+ · .+$/.source,
     /^⚠ kit\.report-disabled: .+$/.source,
     /^(NEHLÁŠENO|UNREPORTED|NICHT GEMELDET): \d+ – .+$/.source,

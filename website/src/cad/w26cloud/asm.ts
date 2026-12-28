@@ -21,7 +21,7 @@ export function partsOf(doc: CadDoc): Part[] {
 async function shas(parts: Part[]): Promise<Map<string, string>> {
   const known = new Map((await secretsOf(parts, true)).map((x) => [x.key, x.secret]));
   const out = new Map<string, string>();
-  for (const p of parts) out.set(p.key, known.get(p.key) ?? (await sha256(`mncad-key|${p.key}`)));
+  for (const p of parts) out.set(p.key, known.get(p.key) ?? (await sha256(`mcad-key|${p.key}`)));
   return out;
 }
 

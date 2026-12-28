@@ -1,6 +1,6 @@
 // Tests of the B6 gate's assertions without the kernel (scripts/cad-acceptance.mjs). Run from website/:
 //   node --test scripts/cad-acceptance.test.mjs
-// A canned RunReport (shape of `mncad run --json`) with real files on disk must pass checkRun; each defect the gate exists
+// A canned RunReport (shape of `mcad run --json`) with real files on disk must pass checkRun; each defect the gate exists
 // for (protocol over budget, a hidden ⚠ code, PDF pages ≠ sheets, a missing D-line key, a strict run that passes despite
 // ⚠, no motion summary line) must make exactly the corresponding check fail.
 process.env.CAD_ACCEPTANCE_QUIET = "1";
@@ -34,7 +34,7 @@ const step = (file) => (fs.writeFileSync(file, "ISO-10303-21;\nHEADER;\nENDSEC;\
 const ASM = "900-01-00 Střižný nástroj";
 function report() {
   const protocol = [
-    "MNCAD/1 OK lines=398 ops=359 err=0 warn=1 note=245 t=37.2",
+    "MCAD/1 OK lines=398 ops=359 err=0 warn=1 note=245 t=37.2",
     `⚠ L377 drawing.warning "${ASM}": list List 1: vynecháno: 220: nevešlo se čistě na list (horní)`,
     `= L364 asm "${ASM}" motion steps=40 t=2 motors=1 conflicts=0 travel=50mm:36,20mm:1 static=33`,
     `D "${ASM}" asm comp=70 parts=19 mates=53/53 V.sum=8375.26cm3 V.union=8363.69cm3 m=65.75kg bbox=320x220x304 clash=30(thread=30,real=0) sheets=1`,

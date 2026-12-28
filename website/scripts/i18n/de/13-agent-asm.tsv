@@ -94,7 +94,7 @@ komponenta {0} v sestavě není – komponenty: {1}	Komponente {0} ist nicht in 
 konflikt	Konflikt
 kruhové, úhel {0}°, osa {1}, střed {2}	kreisförmig, Winkel {0}°, Achse {1}, Mitte {2}
 Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}	Stückliste „{0}“ ({1}): Positionen {2}, Stück {3}, Masse Σ {4} kg{5}
-kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()	Stückliste der offenen Baugruppe als Tabelle im Protokoll (Pos., Name, Nummer / Norm, Stk., Werkstoff, Masse); strukturiert = Unterbaugruppen mit Teilen; auch window.mncad.bom()
+kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mcad.bom()	Stückliste der offenen Baugruppe als Tabelle im Protokoll (Pos., Name, Nummer / Norm, Stk., Werkstoff, Masse); strukturiert = Unterbaugruppen mit Teilen; auch window.mcad.bom()
 kusovník: neznámá volba „{0}“ – kusovník [strukturovaně] [csv]	stückliste: unbekannte Option „{0}“ – stückliste [strukturiert] [csv]
 kusovník: otevřený dokument „{0}“ není sestava	stückliste: das offene Dokument „{0}“ ist keine Baugruppe
 lineární, rozteč {0} mm, směr {1}	linear, Abstand {0} mm, Richtung {1}
@@ -112,7 +112,7 @@ nepřepočteno	nicht neu berechnet
 neznámý podpříkaz sestavy „{0}“ – podpříkazy: {1} (bez podpříkazu vypíše komponenty)	unbekannter Baugruppen-Unterbefehl „{0}“ – Unterbefehle: {1} (ohne Unterbefehl werden die Komponenten aufgeführt)
 obráceně	umgekehrt
 odsazení	Versatz
-otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()	offene Dokumente: Liste, Wechsel (weitere Befehle arbeiten mit der gewählten Registerkarte), Schließen; auch window.mncad.tabs(), activateTab(), closeTab()
+otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mcad.tabs(), activateTab(), closeTab()	offene Dokumente: Liste, Wechsel (weitere Befehle arbeiten mit der gewählten Registerkarte), Schließen; auch window.mcad.tabs(), activateTab(), closeTab()
 otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka "…"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)	das offene Dokument „{0}“ ist keine Baugruppe – zuerst „neu baugruppe“, „registerkarte "…"“ oder „baugruppe fertig“ (beim Bearbeiten eines Teils im Kontext)
 otočení	Drehung
 plocha {0} není válcová plocha díry	Fläche {0} ist keine zylindrische Bohrungsfläche

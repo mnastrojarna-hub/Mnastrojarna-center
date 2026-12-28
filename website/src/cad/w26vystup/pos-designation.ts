@@ -14,6 +14,8 @@
 /** označení pozice: 1–3 písmena a 1–4 číslice bez mezer („C1“, „C45“, „K48“, „P12“) */
 const DESIGNATION_RE = /^\p{L}{1,3}\d{1,4}$/u;
 export const isPosDesignation = (s: string): boolean => DESIGNATION_RE.test(s.trim());
+/** celý název dokumentu je jen číslo dílu („C12“, „C16“, „P02“, „C12-1“); tvrdost, drsnost a odstín („HRC58“, „Ra3“, „RAL9005“) ne */
+export const isPartCode = (s: string): boolean => /^\p{L}{1,3}\d{1,4}(?:[-_.]\d{1,4})?$/u.test(s.trim()) && !/^(?:HRC|HRA|HRB|HV|HB|HBW|RA|RZ|RAL|IT|N)\d/i.test(s.trim());
 
 /** označení pozic sestavy: id a přezdívky komponent, které mají tvar označení */
 export function posDesignations(components: readonly { id?: string; alias?: string }[] | undefined, extra: readonly (string | undefined)[] = []): Set<string> {

@@ -48,7 +48,7 @@ const idle = async (p) => {
   return p.waitForFunction(() => { window.__idle = document.querySelector('[data-compute]') ? 0 : (window.__idle || 0) + 1; return window.__idle > 10; }, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
 };
 const done = (p) => p.waitForFunction(() => window.__done, null, { timeout: 1200000, polling: 100 }).then((h) => h.jsonValue());
-const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.objects > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
+const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mcadRender?.stats(); return s && s.objects > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
 
 async function session(b, dir, view) {
   const ctx = dir ? await chromium.launchPersistentContext(dir, { viewport: view, args: [...ARGS, `--mn-mark=${dir}`] }) : await b.newContext({ viewport: view, hasTouch: view.width < 600, isMobile: view.width < 600 });
@@ -125,7 +125,7 @@ async function measure(p, name) {
   r.jsMB = Math.round(await p.evaluate(() => (performance.memory?.usedJSHeapSize || 0) / 1048576));
   clearInterval(mem);
   // rozpad času podle měření aplikace (součty podle názvu)
-  const perf = (await p.evaluate(() => window.mncad.perf())) || [];
+  const perf = (await p.evaluate(() => window.mcad.perf())) || [];
   r.steps = {};
   for (const e of perf) if (e.ms >= 20) { const k = (r.steps[e.stage] ??= { n: 0, ms: 0, max: 0 }); k.n++; k.ms += Math.round(e.ms); k.max = Math.max(k.max, Math.round(e.ms)); }
   r.peakMB = peak || undefined;
@@ -133,7 +133,7 @@ async function measure(p, name) {
     // klid: jádro po otevření i druhá kopie vrcholů se mají uvolnit samy (vlna 27)
     await p.waitForTimeout(25000);
     r.restMB = browserMB(tmpDir);
-    r.freedMB = perfOf(await p.evaluate(() => window.mncad.perf()), 'ui.batch.compact', 'mb');
+    r.freedMB = perfOf(await p.evaluate(() => window.mcad.perf()), 'ui.batch.compact', 'mb');
     console.log(`${name}: prohlížeč v klidu ${r.restMB} MB (z kopií vrcholů uvolněno ${r.freedMB} MB)`);
   }
   out[name] = r;
@@ -184,12 +184,12 @@ async function measure(p, name) {
     out.cacheMB = +(bytes / 1048576).toFixed(1);
     ok(bytes > 0, `sítě uložené (${out.cacheMB} MB)`);
     if (ONLY) console.log('IndexedDB × OPFS:', JSON.stringify(await diskBench(s.p).catch((e) => String(e))));
-    const st1 = await s.p.evaluate(() => window.mncad.status());
+    const st1 = await s.p.evaluate(() => window.mcad.status());
     await s.ctx.close();
     s = await session(b, tmp, pc);
     const r2 = await measure(s.p, 'second');
     ok(r2.openMs < out.first.openMs / 2, `druhé otevření rychlejší (${out.first.openMs} → ${r2.openMs} ms)`);
-    const st2 = await s.p.evaluate(() => window.mncad.status());
+    const st2 = await s.p.evaluate(() => window.mcad.status());
     const pick = (t) => (t.match(/Sestava: [^\n]*/) || [''])[0].replace(/ \(u \d+[^)]*\)/, '');
     ok(pick(st1) && pick(st1) === pick(st2), `stejná obálka, objem i hmotnost („${pick(st2).slice(0, 140)}“)`);
     ok(/lightweight=\d+ exact=0\b/.test(st2), `stav říká odlehčený režim (${(st2.match(/\[lightweight[^\]]*\]/) || [''])[0]})`);

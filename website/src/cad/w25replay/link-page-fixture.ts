@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const PAGE = '<!doctype html><meta charset="utf-8"><title>MNCAD</title><p>MNCAD – sdílený odkaz (místní test)</p>\n';
+const PAGE = '<!doctype html><meta charset="utf-8"><title>MCAD</title><p>MCAD – sdílený odkaz (místní test)</p>\n';
 
 export function writeLinkPages(wwwRoot: string): void {
   for (const d of ["s", "cad"]) {

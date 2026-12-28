@@ -1,12 +1,12 @@
 <?php
 /**
- * Mnástrojárna CAD – příjem hlášení chyb MNCADu (vlna 27). Syntaxe PHP 5.6 (hosting má 5.6.40).
+ * Mnástrojárna CAD – příjem hlášení chyb MCADu (vlna 27). Syntaxe PHP 5.6 (hosting má 5.6.40).
  *
- * MNCAD posílá hlášení na https://www.mnastrojarna.cz/cad/report/ – na adresu, ze které uživatel program má. Skript nic
+ * MCAD posílá hlášení na https://www.mnastrojarna.cz/cad/report/ – na adresu, ze které uživatel program má. Skript nic
  * neukládá: ověří tvar a předá ho JEDINÉ pevné adrese (příjem hlášení v databázi CADu). Adresu nejde změnit požadavkem.
  *
  *   POST  { p_request_id, p_report } – hlášení bez souborů a geometrie, kontakty a tajemství jsou zamaskované; odpověď { "id": … } = doručeno
- *   POST  { p_sealed: obálka } – totéž hlášení zašifrované v projektu .mncad (klic.php); přečte ho jen tenhle server
+ *   POST  { p_sealed: obálka } – totéž hlášení zašifrované v projektu .mcad (klic.php); přečte ho jen tenhle server
  *   GET ?klic – veřejný klíč pro ta zašifrovaná
  *   GET   – co se sem posílá (pro člověka i pro asistenta, který chce adresu ověřit)
  *
@@ -69,7 +69,7 @@ if ($method === 'GET' && isset($_GET['klic'])) {
 }
 if ($method === 'GET') {
     rp_out(200, array(
-        'service' => 'MNCAD error reports', 'operator' => 'Mnástrojárna s.r.o., https://www.mnastrojarna.cz', 'method' => 'POST',
+        'service' => 'MCAD error reports', 'operator' => 'Mnástrojárna s.r.o., https://www.mnastrojarna.cz', 'method' => 'POST',
         'receives' => 'error code, the command line as written (contacts and secrets masked), program version, duration',
         'never_receives' => 'files, models, drawings, geometry; e-mails, phone numbers and passwords are masked before sending',
         'documentation' => 'https://www.mnastrojarna.cz/cad/report-api.md',
@@ -94,7 +94,7 @@ if (is_array($j) && count($j) === 1 && isset($j['p_sealed']) && is_array($j['p_s
     if ($body === null) {
         if ($why !== 'shape' && is_file(__DIR__ . '/hlas.php')) { // hlášení, které nejde přečíst, je samo chyba
             require_once __DIR__ . '/hlas.php';
-            mncad_hlas('report', 'sealed-' . $why);
+            mcad_hlas('report', 'sealed-' . $why);
         }
         rp_out($why === 'no-key' ? 503 : 422, array('error' => 'sealed', 'why' => $why));
         exit;
@@ -114,7 +114,7 @@ $https = defined('CURLPROTO_HTTPS') ? CURLPROTO_HTTPS : 2;
 $c = curl_init($TEST !== '' ? $TEST : RP_TARGET);
 $opt = array(
     CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,
-    CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 9, CURLOPT_USERAGENT => 'mncad-report-relay/1',
+    CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 9, CURLOPT_USERAGENT => 'mcad-report-relay/1',
     CURLOPT_PROTOCOLS => $TEST !== '' ? ($https | 1) : $https, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
     CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Accept: application/json', 'apikey: ' . RP_KEY, 'X-Forwarded-For: ' . rp_client(), 'Expect:'),
 );

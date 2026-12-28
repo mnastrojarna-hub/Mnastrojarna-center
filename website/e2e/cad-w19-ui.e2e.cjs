@@ -23,7 +23,7 @@ async function open(b, path = '/cad') {
   await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám jádro|Loading kernel|Kernel wird geladen/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám jádro|Loading kernel|Kernel wird geladen/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return { p, ctx, errs };
@@ -33,11 +33,11 @@ async function open(b, path = '/cad') {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const { p, errs } = await open(b);
-    const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-    const status = () => p.evaluate(() => window.mncad.status());
-    const doc = () => p.evaluate(() => window.mncad.getDocument());
-    const tabs = () => p.evaluate(() => window.mncad.tabs());
+    const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+    const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+    const status = () => p.evaluate(() => window.mcad.status());
+    const doc = () => p.evaluate(() => window.mcad.getDocument());
+    const tabs = () => p.evaluate(() => window.mcad.tabs());
     const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
     const statusBecomes = async (re, ms = 90000) => { const t0 = Date.now(); let st = ''; while (Date.now() - t0 < ms) { st = await status(); if (re.test(st)) return st; await p.waitForTimeout(250); } return st; };
     const W = '[data-gear-wizard]';
@@ -74,7 +74,7 @@ async function open(b, path = '/cad') {
     await p.screenshot({ path: S + 'w19-ui-table.png' });
     let t0 = Date.now();
     await p.locator('[data-gear-create] button').first().click(); clicks++;
-    await p.waitForFunction(() => window.mncad.getDocument().features.length === 1, null, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction(() => window.mcad.getDocument().features.length === 1, null, { timeout: 30000 }).catch(() => {});
     const tCommit = Date.now() - t0;
     ok(await wizardGone(), 'Vytvořit zavře průvodce');
     let st = await statusBecomes(/prvků 1 \(1 ✓, 0 ✗\)/);
@@ -221,7 +221,7 @@ async function open(b, path = '/cad') {
     // ── 8. angličtina a němčina ──
     for (const [path, lang, label, create, row] of [['/en/cad', 'EN', 'Gears', 'Create', 'Module'], ['/de/cad', 'DE', 'Zahnräder', 'Erstellen', 'Modul']]) {
       const o = await open(b, path);
-      await o.p.evaluate(() => window.mncad.run(window.mncad.lang === 'de' ? 'neu teil Rad' : 'new part Gear'));
+      await o.p.evaluate(() => window.mcad.run(window.mcad.lang === 'de' ? 'neu teil Rad' : 'new part Gear'));
       await o.p.getByRole('button', { name: /^(Create|Erstellen)$/ }).first().click().catch(() => {});
       await o.p.waitForTimeout(300);
       const btn = o.p.locator('[data-ribbon] [data-tip-id="gear.wizard"] button').first();
@@ -235,8 +235,8 @@ async function open(b, path = '/cad') {
       await o.p.locator('[data-gear-wizard] [data-gear-row="z"] input').first().fill('20');
       await o.p.locator('[data-gear-create] button').first().click();
       await o.p.waitForSelector('[data-gear-wizard]', { state: 'detached', timeout: 60000 }).catch(() => {});
-      await o.p.waitForTimeout(500); await o.p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
-      const dd = await o.p.evaluate(() => window.mncad.getDocument());
+      await o.p.waitForTimeout(500); await o.p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {});
+      const dd = await o.p.evaluate(() => window.mcad.getDocument());
       ok(txt.includes(label) && mRow.includes(row) && cBtn.includes(create) && dd.features.length === 1 && dd.features[0].ext === 'gear.spur' && dd.features[0].data.z === 20, `${lang}: pás karet „${txt.trim()}“, řádek „${mRow.split('\n')[0]}“, tlačítko „${cBtn.trim()}“ → kolo z 20`);
       await o.p.screenshot({ path: S + `w19-ui-${lang.toLowerCase()}.png` });
       ok(o.errs.length === 0, `${lang}: bez chyb stránky (${o.errs.slice(0, 2).join(' | ')})`);

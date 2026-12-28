@@ -124,7 +124,7 @@ describe("texty výkresu (bod 4)", () => {
 });
 
 describe("tvrzení stavu, shody a původu (bod 2)", () => {
-  const MSG = "MNCAD – předání\nStav: BLOKOVÁNO\nProtokol předání: SHODA 4, CHYBÍ 1\nPůvod: NATIVNÍ\n";
+  const MSG = "MCAD – předání\nStav: BLOKOVÁNO\nProtokol předání: SHODA 4, CHYBÍ 1\nPůvod: NATIVNÍ\n";
   const truth = (): Truth => {
     const v = truthOfMessage(MSG);
     return { states: new Set([v.state!]), match: new Set([v.match!]), origin: new Set([v.origin!]) };

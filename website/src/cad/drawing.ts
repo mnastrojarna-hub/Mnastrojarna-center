@@ -5,6 +5,7 @@
  * Čáry dle ISO 128: obrys 0,5 · skryté 0,25 čárkovaně · osy a kóty 0,18 · šrafy 0,18.
  * Výstup: geometrie listu (polys/texts) → SVG, DXF (R12, LTYPE/vrstvy) a PDF (src/cad/pdf.ts).
  */
+import { virtualArm } from "./w25pravda18/angle-fallback";
 import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
@@ -18,7 +19,7 @@ import { clipPolyRect, cropEdges, isoCam, type IsoOpt, type Rect4, type TangentM
 import { shadedPng, visibleRuns } from "./w27vykres/shade";
 import { arcLenGeom, resolveArcLen } from "./w27vykres/arc-len";
 import { cloudLine, cloudMark } from "./w27vykres/cloud";
-import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks } from "./w27znacky/kresba";
+import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks, gdtHeight, gdtLeaderFrom } from "./w27znacky/kresba";
 import { weldSymbolGeometry } from "./ext/weld-symbol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
@@ -790,6 +791,11 @@ export function pathToPolys(d: string): { pts: Vec2[]; arc?: PolyArc }[] {
           const g = arcGeom(p, e, rx, ry, rotDeg, !!large, !!sweep);
           const c: Vec2 = [g.cx, g.cy];
           const prev = arc as { pts: Vec2[]; arc: PolyArc } | null;
+          // MO28: jádro někdy vrátí kružnici obkreslenou dvakrát (720°) – druhý oběh se nekreslí (vznikla z něj tětiva přes díru)
+          if (prev && Math.abs(prev.arc.da) >= TWO_PI - 1e-6 && Math.abs(prev.arc.r - g.rx) <= 1e-4 && dist2(prev.arc.c, c) <= 1e-3) {
+            p = e;
+            break;
+          }
           // navazující oblouk téže kružnice ve stejném smyslu → jeden oblouk (celá kružnice = dva půloblouky)
           if (prev && Math.abs(prev.arc.r - g.rx) <= 1e-4 && dist2(prev.arc.c, c) <= 1e-3 && Math.sign(prev.arc.da) === Math.sign(g.dt) && dist2(prev.pts[prev.pts.length - 1], p) <= 1e-6) {
             const part: PolyArc = { c: prev.arc.c, r: prev.arc.r, a0: prev.arc.a0 + prev.arc.da, da: g.dt };
@@ -4906,12 +4912,19 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
       return t;
     }
     if (!isTitle(t)) return t;
-    const at = (dy: number): Box => {
-      const b = textBox({ ...t, y: t.y - dy });
+    const at = (dy: number, dx = 0): Box => {
+      const b = textBox({ ...t, x: t.x + dx, y: t.y - dy });
       return [b[0] - 1, b[1] - 0.2, b[2] + 1, b[3] + 0.2];
     };
-    if (!boxHitsSegs(at(0), segs) && !hits(at(0), boxes)) return t;
+    // KT28-10: ani na ose, která vede mezi pohledy (společná osa dílu nad řezem) – té se nadpis vyhne jen do strany
+    const axes = segsOf([...d.polys, ...ag.polys].filter((p) => p.layer === "center"));
+    const onAxis = boxHitsSegs(at(0), axes);
+    if (!onAxis && !boxHitsSegs(at(0), segs) && !hits(at(0), boxes)) return t;
     const others = [...boxes, ...d.texts.filter((q) => q !== t).map((q) => textBox(q))];
+    if (onAxis) {
+      const w = at(0)[2] - at(0)[0];
+      for (const dy of [0, 4, 8, 12, 16]) for (const dx of [w / 2 + 1, -w / 2 - 1, w / 2 + 6, -w / 2 - 6]) if (!boxHitsSegs(at(dy, dx), all) && !hits(at(dy, dx), others)) return { ...t, x: t.x + dx, y: t.y - dy };
+    }
     for (let dy = 2; dy <= 36; dy += 2) {
       const b = at(dy);
       if (d.frameRect && b[1] < d.frameRect.y + 2) break;
@@ -5311,11 +5324,11 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
   add(0, "TABLE", 2, "STYLE", 70, 1);
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
   add(0, "ENDTAB");
-  // firemní styl kót: hodnoty i jako styl MNCAD, ať kóta po přegenerování v CADu vypadá stejně (velikost písma = výška číslic)
+  // firemní styl kót: hodnoty i jako styl MCAD, ať kóta po přegenerování v CADu vypadá stejně (velikost písma = výška číslic)
   const look = dimLook();
   const styled = Object.keys(look).some((k) => k !== "name" && k !== "sep");
   if (styled) {
-    add(0, "TABLE", 2, "DIMSTYLE", 70, 1, 0, "DIMSTYLE", 2, "MNCAD", 70, 0, 3, "", 4, "", 5, look.arrow === "dot" ? "DOT" : "", 6, "", 7, "");
+    add(0, "TABLE", 2, "DIMSTYLE", 70, 1, 0, "DIMSTYLE", 2, "MCAD", 70, 0, 3, "", 4, "", 5, look.arrow === "dot" ? "DOT" : "", 6, "", 7, "");
     add(40, 1, 41, f(dimArrowSize()), 42, f(look.gap ?? 1), 43, f(7), 44, f(look.over ?? 1.5), 45, 0, 46, 0, 47, 0, 48, 0, 140, f(dimTextSize() * 0.72), 141, f(2.5), 142, f(look.arrow === "slash" ? dimArrowSize() / 2 : 0), 143, 25.4, 144, 1, 145, 0, 146, 1, 147, f(0.9), 71, 0, 72, 0, 73, 0, 74, 0, 75, 0, 76, 0, 77, 1, 78, look.zeros ? 0 : 8, 170, 0, 171, 2, 172, 0, 173, 0, 174, 0, 0, "ENDTAB");
   }
   if (texts.some((t) => t.dd && Math.abs(t.dd.lfac - 1) > 1e-6)) {
@@ -5409,7 +5422,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
     add(0, "DIMENSION", 8, "KOTY", 2, `*D${i + 1}`);
     P(d.kind === "rad" ? d.p1 : d.kind === "dia" ? d.p1 : d.line, 10);
     P(d.at, 11);
-    add(70, { lin: 0, aligned: 1, dia: 3, rad: 4 }[d.kind], 1, dxfText(d.text), ...(styled ? [3, "MNCAD"] : []));
+    add(70, { lin: 0, aligned: 1, dia: 3, rad: 4 }[d.kind], 1, dxfText(d.text), ...(styled ? [3, "MCAD"] : []));
     if (d.kind === "lin" || d.kind === "aligned") {
       P(d.p1, 13);
       P(d.p2, 14);
@@ -5877,8 +5890,17 @@ export function resolveDim(views: PlacedView[], a0: DimAnn): { a: DimAnn; status
   if (a.kind === "angle") {
     // rameno na ose válce / kužele (osa šikmé díry – M1-18): osa pohledu, není-li to hrana
     const axes = axisEnts(v);
-    const l1 = resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b);
-    const l2 = resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2);
+    const arms = (a as DimAnn & { arms?: string[] }).arms;
+    let l1 = arms?.[0] === "h" ? null : (resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b));
+    let l2 = arms?.[1] === "h" ? null : (resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2));
+    // KT28-10: myšlené rameno (vodorovně / svisle z rohu) drží na rohu druhého ramene, i když se roh posunul
+    const follow = (arm: [Vec2, Vec2], o0: [Vec2, Vec2], o1: [Vec2, Vec2] | null) => {
+      const at = virtualArm(arm, o0, 0.02);
+      const i = at ? o0.findIndex((p) => dist2(p, at[0]) <= 0.02) : -1;
+      return at && o1 ? virtualArm([o1[i], [o1[i][0] + arm[1][0] - arm[0][0], o1[i][1] + arm[1][1] - arm[0][1]]], o1, 0.02) : null;
+    };
+    if (arms?.[0] === "h") l1 = follow([a.a, a.b], [a.a2, a.b2], l2);
+    else if (arms?.[1] === "h") l2 = follow([a.a2, a.b2], [a.a, a.b], l1);
     return l1 && l2 ? { a: { ...a, a: l1[0], b: l1[1], a2: l2[0], b2: l2[1] }, status: "ok" } : { a: a0, status: "lost" };
   }
   if (a.edge) {
@@ -6034,7 +6056,8 @@ function angularDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Extra
   // (stejné kritérium jako kontrola listu „text kóty × vlastní vynášecí čára“). Čistý text zůstává, kde byl.
   const label = dimLabel(a, g.angle);
   const own = polys.slice(p0).filter((p) => !p.fill).map((p) => ({ ...p, u: "dim:_" }));
-  const at = (k: number): DText => ({ x: X[0] + mx * (R + 2 + k), y: X[1] + my * (R + 2.6 + k) + 1.2, s: label, size: dimTextSize(), anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
+  const [jx, jy] = a.jog ? [-my * a.jog, mx * a.jog] : [0, 0]; // KT28-10: hodnota vedle úzkého úhlu
+  const at = (k: number): DText => ({ x: X[0] + mx * (R + 2 + k) + jx, y: X[1] + my * (R + 2.6 + k) + 1.2 + jy, s: label, size: dimTextSize(), anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
   const clear = (t: DText) => !allElementOverlaps({ polys: own, texts: [{ ...t, u: "dim:_" }] }).some((h) => h.kind === "text-ext");
   const k = [0, 1, 2, 3, 4, 5, 6].find((q) => clear(at(q))) ?? 0;
   texts.push(at(k));
@@ -6056,7 +6079,7 @@ export type AnnGeometry = {
  */
 const DEV_PAIR = /^\(?([^/·()]+)\/([^/·()]+)\)?$/;
 /** šířka úchylek za popiskem s mezerou [mm listu] */
-const devWidth = (dev: string): number => {
+export const devWidth = (dev: string): number => {
   const m = DEV_PAIR.exec(dev);
   return dev ? 1 + (m ? Math.max(textWidth(m[1], 2.2), textWidth(m[2], 2.2)) : textWidth(dev, DEV_SIZE)) : 0;
 };
@@ -6137,6 +6160,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
   if (d.dimLook !== undefined) setDimLook(d.dimLook);
   annotations = bindDetailDims(d, annotations); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const polys: Poly[] = [];
+  const holeTags: { t: DText; segs: readonly [Vec2, Vec2][]; c: Vec2; r: number }[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];
   const fits: AnnGeometry["fits"] = [];
@@ -6369,8 +6393,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         stamp(fr, (dx, dy) => [at[0] + dx, y + dy]);
         if (a.leader) {
           const tip = S(a.view, a.leader);
-          polys.push({ layer: "dim", pts: [tip, [at[0], y + H / 2]] });
-          arrowAt(polys, tip, [tip[0] - at[0], tip[1] - y - H / 2]);
+          const from = gdtLeaderFrom(at, tip, fr.w, gdtHeight(a.rows));
+          polys.push({ layer: "dim", pts: [tip, from] });
+          arrowAt(polys, tip, [tip[0] - from[0], tip[1] - from[1]]);
         }
         break;
       }
@@ -6431,7 +6456,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
               { x: q[0] - rr, y: q[1] - rr, s: a.tag, size: 2.5, layer: "dim", anchor: "end" },
               { x: q[0] - rr, y: q[1] + rr + 2, s: a.tag, size: 2.5, layer: "dim", anchor: "end" },
             ];
-            texts.push(cands.find((t) => !boxHitsSegs(textBox(t), segs)) ?? cands[0]);
+            const t = { ...(cands.find((x) => !boxHitsSegs(textBox(x), segs)) ?? cands[0]) };
+            texts.push(t);
+            holeTags.push({ t, segs, c: q, r: g.r * (pv?.s ?? 1) });
           }
         }
         const first = texts[t0];
@@ -6477,6 +6504,23 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
     // jednotka listu (R19 – kontrola výstupu zpětným čtením): čáry, šipky, texty i náhradní polohy úchylek
     tagUnit(`${a.type}:${a.id}`, polys, p0, texts, t0);
     for (const dv of devs) if (dv.at >= t0) for (const alt of dv.alts) tagUnit(`${a.type}:${a.id}`, [], 0, alt, 0);
+  }
+  // KT28-10: písmeno skupiny děr mimo hrany pohledu, čáry kót i ostatní texty – kde nestačí roh u díry, o kus dál
+  if (holeTags.length) {
+    const lines = polys.filter((l) => !l.img).flatMap((l) => l.pts.slice(1).map((q, i): [Vec2, Vec2] => [l.pts[i], q]));
+    for (const { t, segs, c, r } of holeTags) {
+      const bad = (x: DText) => {
+        const b = textBox(x);
+        return boxHitsSegs(b, segs) || boxHitsSegs(b, lines) || texts.some((o) => o !== t && !!o.s.trim() && ((k) => k[0] < b[2] && b[0] < k[2] && k[1] < b[3] && b[1] < k[3])(textBox(o)));
+      };
+      if (!bad(t)) continue;
+      const at = (d: number, deg: number): DText => {
+        const [x, y] = [c[0] + Math.cos((deg * Math.PI) / 180) * d, c[1] + Math.sin((deg * Math.PI) / 180) * d];
+        return { ...t, x, y: y + 0.9, anchor: "middle" };
+      };
+      const q = [1.8, 2.6, 3.6, 5].flatMap((d) => [-45, 45, -135, 135, -20, 20, 160, -160, -70, 70, 110, -110].map((a) => at(r + d, a))).find((x) => !bad(x));
+      if (q) Object.assign(t, q);
+    }
   }
   return { polys, texts, marks, fits, devs };
 }

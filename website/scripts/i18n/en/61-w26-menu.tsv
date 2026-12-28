@@ -134,7 +134,7 @@ Vrtám…	Drilling…
 všechny díry, válce a pomocné prvky s rozměry	all holes, cylinders and reference features with dimensions
 všechny listy výkresu	all sheets of the drawing
 všechny výkresy dokumentu	all drawings of the document
-Vyberte výkres zákazníka. MNCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.	Choose the customer's drawing. MNCAD loads it and lists its dimensions; then model the part and click the same button again – every dimension is compared.
+Vyberte výkres zákazníka. MCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.	Choose the customer's drawing. MCAD loads it and lists its dimensions; then model the part and click the same button again – every dimension is compared.
 Vybrat výkres…	Choose drawing…
 výjimky (kódy hlášek, nepovinné): hole., drawing.overlap	exceptions (message codes, optional): hole., drawing.overlap
 Výjimky přísného režimu	Strict mode exceptions

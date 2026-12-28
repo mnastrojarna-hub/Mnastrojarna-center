@@ -3,7 +3,7 @@ import { noteBug } from "../w28hlaseni/quiet";
 /**
  * Vlna 25 kolo 18 (gui, bod 4 – CI cad-acceptance padala na paměti: špička 1671 MB > 80 % z 2048).
  *
- * Příčina (profil `mncad run scripts/cad-harness/synth-tool.txt --progress`): halda WASM rostla po celý běh monotónně
+ * Příčina (profil `mcad run scripts/cad-harness/synth-tool.txt --progress`): halda WASM rostla po celý běh monotónně
  * (100 → 1079 MB; výkresy, měření těles, převod STEP), RSS 559 → 1650 MB. Replicad maže objekty OCCT až v úklidu
  * `FinalizationRegistry` – a ten se spustí, jen když V8 sesbírá obaly JS. Halda JS je ale malá a o paměti WASM V8 neví,
  * takže úklid skoro nenastal: mrtvé objekty OCCT zůstávaly v haldě WASM a každá další operace ji zvětšila (emscripten

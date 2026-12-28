@@ -1,13 +1,13 @@
 // E2E: dokument → textový skript a zpět (vlna 17, balík doc2text – src/cad/doc-script.ts) na produkčním sestavení:
-//  A) díl vytvořený KLIKÁNÍM (pás karet Kvádr, Válec) → Data ▸ Export ▸ Textový skript (.txt) → stažený soubor = window.mncad.script()
+//  A) díl vytvořený KLIKÁNÍM (pás karet Kvádr, Válec) → Data ▸ Export ▸ Textový skript (.txt) → stažený soubor = window.mcad.script()
 //     → text vložený do konzole (Provést) → nová záložka se STEJNÝM objemem, stejnými typy a názvy prvků
 //  B) díl s proměnnou, vazbou parametru, skicou na ploše a potlačeným prvkem (operace, které zkušební stroj v Node nemá)
 //     → skript → stejný objem, vazba parametru, potlačení
 //  C) sestava se dvěma díly, vložením 3×, vazbami (souosost, vzdálenost, zámek), pohybovou studií a výkresem dílu → skript →
 //     stejný počet komponent, polohy, vazby splněny, kusovník, listy výkresu
-//  D) příkaz konzole `export skript` stáhne <název>.mncad.txt a vypíše řádky, velikost a pokrytí; v anglickém rozhraní
+//  D) příkaz konzole `export skript` stáhne <název>.mcad.txt a vypíše řádky, velikost a pokrytí; v anglickém rozhraní
 //     `export script` dá anglická klíčová slova; `export skript de` německá
-//  E) nálezy kontroly – každý případ: dokument v jednom sezení → window.mncad.script() → NOVÉ sezení (čisté úložiště, jiný
+//  E) nálezy kontroly – každý případ: dokument v jednom sezení → window.mcad.script() → NOVÉ sezení (čisté úložiště, jiný
 //     jazyk rozhraní tam, kde na něm záleží) → stejný model bez ✗: odkazy na pomocnou rovinu / osu uvnitř prvku, zastaralá
 //     čísla hran a plochy skici (prvek přesunutý před výběr), díl s výchozím názvem v sestavě, český skript v anglickém
 //     rozhraní a export pro en / de, pořadí proměnných, „#“ a „//“ v názvech, závěs s dosedacími rovinami a motorem,
@@ -23,7 +23,7 @@ const ready = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 const num = (s) => parseFloat(String(s).replace(/[\s  ]/g, '').replace(',', '.'));
@@ -50,14 +50,14 @@ let b;
     await d.saveAs(path);
     return { name: d.suggestedFilename(), path, text: fs.readFileSync(path, 'utf8') };
   };
-  const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-  const docOf = () => p.evaluate(() => window.mncad.getDocument());
-  const status = () => p.evaluate(() => window.mncad.status());
-  const tabs = () => p.evaluate(() => window.mncad.tabs());
+  const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+  const docOf = () => p.evaluate(() => window.mcad.getDocument());
+  const status = () => p.evaluate(() => window.mcad.status());
+  const tabs = () => p.evaluate(() => window.mcad.tabs());
   /** přesný objem tělesa z jádra [mm³] (příkaz měřit těleso) – stav dokumentu ho zaokrouhluje na 0,01 cm³ */
-  const exactVolume = async () => (await p.evaluate(() => window.mncad.measure('těleso'))).volume;
+  const exactVolume = async () => (await p.evaluate(() => window.mcad.measure('těleso'))).volume;
   /** po běhu, který otevírá novou záložku, počká na její dokument */
-  const settle = async (name) => { await p.waitForFunction((n) => window.mncad.getDocument().name === n, name, { timeout: 120000 }); await p.waitForTimeout(600); };
+  const settle = async (name) => { await p.waitForFunction((n) => window.mcad.getDocument().name === n, name, { timeout: 120000 }); await p.waitForTimeout(600); };
   await ready(p, BASE + '/cad');
 
   // ════════════ A) model klikáním → skript → vložit do konzole → stejný objem ════════════
@@ -91,13 +91,13 @@ let b;
   ok(await p.getByText('Uloží dokument jako textový skript', { exact: false }).first().isVisible({ timeout: 4000 }).catch(() => false), 'A: mikronávod položky „Textový skript“ se zobrazí po najetí myší');
   await item.click();
   const f1 = await nextDownload(1);
-  const apiText = await p.evaluate(() => window.mncad.script());
-  ok(!!f1 && f1.name === 'Klikany.mncad.txt', `A: klik stáhl soubor ${f1 && f1.name}`);
-  ok(!!f1 && f1.text === apiText, 'A: stažený soubor = window.mncad.script()');
+  const apiText = await p.evaluate(() => window.mcad.script());
+  ok(!!f1 && f1.name === 'Klikany.mcad.txt', `A: klik stáhl soubor ${f1 && f1.name}`);
+  ok(!!f1 && f1.text === apiText, 'A: stažený soubor = window.mcad.script()');
   ok(/^nový díl "Klikaný"$/m.test(apiText) && /^kvádr /m.test(apiText) && /^válec /m.test(apiText) && !/^[{[]/m.test(apiText), 'A: skript má vlastní příkazy (nový díl, kvádr, válec), žádný JSON');
-  ok(apiText === (await p.evaluate(() => window.mncad.script())), 'A: stejný dokument → stejný text');
+  ok(apiText === (await p.evaluate(() => window.mcad.script())), 'A: stejný dokument → stejný text');
   // vložit do konzole → nová záložka
-  await p.evaluate(() => window.mncad.openConsole());
+  await p.evaluate(() => window.mcad.openConsole());
   const input = p.getByLabel('Textové příkazy nebo JSON');
   await input.waitFor({ timeout: 20000 });
   const out = p.locator('[data-agent-output]');
@@ -126,7 +126,7 @@ let b;
   const dB = await docOf();
   const vB = volumeOf(await status());
   const xB = await exactVolume();
-  const sB = await p.evaluate(() => window.mncad.script());
+  const sB = await p.evaluate(() => window.mcad.script());
   ok(/^proměnná H = 12$/m.test(sB) && /^upravit poslední size\.2==H$/m.test(sB) && /^skica plocha F\d+$/m.test(sB) && /^potlačit poslední$/m.test(sB) && /^zaoblit 2 hrany E\d+( E\d+)+$/m.test(sB), 'B: skript má proměnnou, vazbu parametru a potlačení na poslední prvek, skicu na ploše F a hrany čísly (ověřené jádrem)');
   log = await run(sB.replace('"Parametrický"', '"Parametrický zpět"'));
   await settle('Parametrický zpět');
@@ -157,16 +157,16 @@ let b;
   ok(!/^✗/m.test(log), 'C: sestava se dvěma díly, 4 komponentami, 3 vazbami a pohybem vznikla bez ✗');
   const dC = await docOf();
   const stC = await status();
-  const bomC = await p.evaluate(() => window.mncad.bom());
-  const sC = await p.evaluate(() => window.mncad.script());
-  fs.writeFileSync(S + 'pripravek.mncad.txt', sC);
+  const bomC = await p.evaluate(() => window.mcad.bom());
+  const sC = await p.evaluate(() => window.mcad.script());
+  fs.writeFileSync(S + 'pripravek.mcad.txt', sC);
   ok((sC.match(/^nový díl /gm) || []).length === 2 && (sC.match(/^vložit /gm) || []).length === 4 && (sC.match(/^sestava vazba /gm) || []).length === 3 && /^pohyb motor lineární vazba 2 5\.\.15 kroky 4 čas 1$/m.test(sC) && /^výkres A3 pohledy přední,horní promítání E$/m.test(sC) && /^kótovat chytře$/m.test(sC), 'C: skript: 2 díly (Čep jednou, vložen 3×), 4× vložit, 3 vazby, pohyb, výkres dílu');
   log = await run(sC.replace('nová sestava "Přípravek"', 'nová sestava "Přípravek zpět"'));
   await settle('Přípravek zpět');
   ok(!/^✗/m.test(log), 'C: skript sestavy proběhl bez ✗');
   const dC2 = await docOf();
   const stC2 = await status();
-  const bomC2 = await p.evaluate(() => window.mncad.bom());
+  const bomC2 = await p.evaluate(() => window.mcad.bom());
   ok(dC2.components.length === 4, `C: 4 komponenty (${dC2.components.length})`);
   const placeMax = Math.max(...dC.components.flatMap((c, i) => ['position', 'rotation'].flatMap((k) => c.placement[k].map((v, j) => Math.abs(v - dC2.components[i].placement[k][j])))));
   ok(placeMax < 1e-6, `C: polohy komponent stejné (největší rozdíl ${placeMax})`);
@@ -186,15 +186,15 @@ let b;
   const n0 = dl.length;
   const logD = await consoleRun('export skript');
   const f2 = await nextDownload(n0 + 1);
-  ok(!!f2 && f2.name === 'Pripravek_zpet.mncad.txt', `D: „export skript“ stáhl ${f2 && f2.name}`);
-  ok(new RegExp(`✓ textový skript: Pripravek_zpet\\.mncad\\.txt · [\\d,]+ (B|kB) · textové příkazy, ${f2 ? f2.text.split('\n').length - 1 : '?'} řádků – staženo \\(bez dialogu\\)`).test(logD), 'D: protokol: název, velikost, počet řádků');
+  ok(!!f2 && f2.name === 'Pripravek_zpet.mcad.txt', `D: „export skript“ stáhl ${f2 && f2.name}`);
+  ok(new RegExp(`✓ textový skript: Pripravek_zpet\\.mcad\\.txt · [\\d,]+ (B|kB) · textové příkazy, ${f2 ? f2.text.split('\n').length - 1 : '?'} řádků – staženo \\(bez dialogu\\)`).test(logD), 'D: protokol: název, velikost, počet řádků');
   ok(/\d+ prvků: \d+ vlastním příkazem, 0 obecným příkazem „prvek“, 0 jako JSON/.test(logD), 'D: protokol: pokrytí (vlastní příkaz / prvek / JSON)');
   ok(/ℹ vygenerované kóty výkresů/.test(logD), 'D: protokol: poznámka o vygenerovaných kótách');
   const logDe = await consoleRun('export skript de "priprava-de"');
   const f3 = await nextDownload(n0 + 2);
-  ok(!!f3 && f3.name === 'priprava-de.mncad.txt' && /^neu baugruppe /m.test(f3.text) && /^einfügen /m.test(f3.text) && /^baugruppe verknüpfung konzentrisch #2 F\d+ #1 F\d+$/m.test(f3.text) && !/^✗/m.test(logDe), 'D: „export skript de <název>“ – německá klíčová slova a zadaný název');
-  ok((await p.evaluate(() => window.mncad.commands())).some((c) => c.startsWith('export skript')), 'D: příkaz je ve window.mncad.commands()');
-  ok(/Dokument → textový skript/.test(await p.evaluate(() => window.mncad.guide())), 'D: návod pro AI má oddíl „Dokument → textový skript“');
+  ok(!!f3 && f3.name === 'priprava-de.mcad.txt' && /^neu baugruppe /m.test(f3.text) && /^einfügen /m.test(f3.text) && /^baugruppe verknüpfung konzentrisch #2 F\d+ #1 F\d+$/m.test(f3.text) && !/^✗/m.test(logDe), 'D: „export skript de <název>“ – německá klíčová slova a zadaný název');
+  ok((await p.evaluate(() => window.mcad.commands())).some((c) => c.startsWith('export skript')), 'D: příkaz je ve window.mcad.commands()');
+  ok(/Dokument → textový skript/.test(await p.evaluate(() => window.mcad.guide())), 'D: návod pro AI má oddíl „Dokument → textový skript“');
 
   // anglické rozhraní: export script → anglická slova; skript jde přečíst a dá stejný objem
   const pe = await ctx.newPage();
@@ -202,22 +202,22 @@ let b;
   pe.on('download', (d) => dle.push(d));
   pe.on('pageerror', (e) => errs.push(e.message));
   await ready(pe, BASE + '/en/cad');
-  await pe.evaluate(() => window.mncad.run('new part Bracket\nbox 50 30 8\nhole 6 through at 10 10 8\nfillet 2 edges vertical'));
-  await pe.waitForFunction(() => window.mncad.getDocument().name === 'Bracket', null, { timeout: 120000 });
+  await pe.evaluate(() => window.mcad.run('new part Bracket\nbox 50 30 8\nhole 6 through at 10 10 8\nfillet 2 edges vertical'));
+  await pe.waitForFunction(() => window.mcad.getDocument().name === 'Bracket', null, { timeout: 120000 });
   await pe.waitForTimeout(600);
-  const vE = volumeOf(await pe.evaluate(() => window.mncad.status()));
-  const logE = await pe.evaluate(() => window.mncad.run('export script'));
+  const vE = volumeOf(await pe.evaluate(() => window.mcad.status()));
+  const logE = await pe.evaluate(() => window.mcad.run('export script'));
   const t0 = Date.now();
   while (!dle.length && Date.now() - t0 < 60000) await pe.waitForTimeout(200);
-  const pathE = S + 'Bracket.mncad.txt';
+  const pathE = S + 'Bracket.mcad.txt';
   if (dle[0]) await dle[0].saveAs(pathE);
   const textE = dle[0] ? fs.readFileSync(pathE, 'utf8') : '';
-  ok(!!dle[0] && dle[0].suggestedFilename() === 'Bracket.mncad.txt' && /^new part "Bracket"$/m.test(textE) && /^box 50 30 8$/m.test(textE) && /^hole 6 through at 10 10 8$/m.test(textE) && /^fillet 2 edges E\d+/m.test(textE), 'D: /en/cad „export script“ – anglická klíčová slova');
-  ok(/✓ text script: Bracket\.mncad\.txt/.test(logE) && !/[áčěířšžůú]/.test(logE.split('\n').filter((l) => /text script|features:/.test(l)).join(' ')), 'D: anglický protokol exportu (bez českých slov)');
-  const logE2 = await pe.evaluate((t) => window.mncad.run(t), textE.replace('"Bracket"', '"Bracket back"'));
-  await pe.waitForFunction(() => window.mncad.getDocument().name === 'Bracket back', null, { timeout: 120000 });
+  ok(!!dle[0] && dle[0].suggestedFilename() === 'Bracket.mcad.txt' && /^new part "Bracket"$/m.test(textE) && /^box 50 30 8$/m.test(textE) && /^hole 6 through at 10 10 8$/m.test(textE) && /^fillet 2 edges E\d+/m.test(textE), 'D: /en/cad „export script“ – anglická klíčová slova');
+  ok(/✓ text script: Bracket\.mcad\.txt/.test(logE) && !/[áčěířšžůú]/.test(logE.split('\n').filter((l) => /text script|features:/.test(l)).join(' ')), 'D: anglický protokol exportu (bez českých slov)');
+  const logE2 = await pe.evaluate((t) => window.mcad.run(t), textE.replace('"Bracket"', '"Bracket back"'));
+  await pe.waitForFunction(() => window.mcad.getDocument().name === 'Bracket back', null, { timeout: 120000 });
   await pe.waitForTimeout(600);
-  const vE2 = volumeOf(await pe.evaluate(() => window.mncad.status()));
+  const vE2 = volumeOf(await pe.evaluate(() => window.mcad.status()));
   ok(!/^✗/m.test(logE2) && vE > 0 && rel(vE, vE2) < 1e-6, `D: anglický skript → stejný objem (${vE} → ${vE2} cm³)`);
 
   // ════════════ E) nálezy kontroly: dokument → skript → NOVÉ sezení → stejný model ════════════
@@ -233,18 +233,18 @@ let b;
     await ready(q, BASE + path);
     const api = {
       q,
-      run: (t) => q.evaluate((x) => window.mncad.run(x), t),
-      setDoc: (d) => q.evaluate((x) => window.mncad.setDocument(x), d),
-      doc: () => q.evaluate(() => window.mncad.getDocument()),
-      status: () => q.evaluate(() => window.mncad.status()),
-      script: (o) => q.evaluate((x) => window.mncad.script(x), o || {}),
-      volume: () => q.evaluate(() => window.mncad.measure('těleso').then((r) => r.volume)),
-      bom: () => q.evaluate(() => window.mncad.bom().then((r) => r.rows.map((x) => [x.name, x.number || '', x.qty]))),
+      run: (t) => q.evaluate((x) => window.mcad.run(x), t),
+      setDoc: (d) => q.evaluate((x) => window.mcad.setDocument(x), d),
+      doc: () => q.evaluate(() => window.mcad.getDocument()),
+      status: () => q.evaluate(() => window.mcad.status()),
+      script: (o) => q.evaluate((x) => window.mcad.script(x), o || {}),
+      volume: () => q.evaluate(() => window.mcad.measure('těleso').then((r) => r.volume)),
+      bom: () => q.evaluate(() => window.mcad.bom().then((r) => r.rows.map((x) => [x.name, x.number || '', x.qty]))),
       /** aktivuje poslední záložku se zadaným názvem (dokument, který skript právě postavil) */
       activate: async (name) => {
-        await q.waitForFunction((n) => window.mncad.tabs().some((t) => t.title === n), name, { timeout: 120000 });
-        await q.evaluate((n) => { const t = window.mncad.tabs().filter((x) => x.title === n); const last = t[t.length - 1]; if (last && !last.active) window.mncad.activateTab(last.id); }, name);
-        await q.waitForFunction((n) => window.mncad.getDocument().name === n, name, { timeout: 120000 });
+        await q.waitForFunction((n) => window.mcad.tabs().some((t) => t.title === n), name, { timeout: 120000 });
+        await q.evaluate((n) => { const t = window.mcad.tabs().filter((x) => x.title === n); const last = t[t.length - 1]; if (last && !last.active) window.mcad.activateTab(last.id); }, name);
+        await q.waitForFunction((n) => window.mcad.getDocument().name === n, name, { timeout: 120000 });
         await q.waitForTimeout(500);
       },
       close: () => c2.close(),
@@ -278,7 +278,7 @@ let b;
     const volB = rt.kind === 'assembly' || rt.kind === 'draft' ? null : await B.volume();
     const bomB = rt.kind === 'assembly' ? await B.bom() : null;
     const statusB = await B.status();
-    const tabsB = await B.q.evaluate(() => window.mncad.tabs().map((t) => t.title));
+    const tabsB = await B.q.evaluate(() => window.mcad.tabs().map((t) => t.title));
     await B.close();
     return { orig, script, volA, bomA, statusA, rt, volB, bomB, statusB, tabsB, log: lb, buildLog: la };
   };

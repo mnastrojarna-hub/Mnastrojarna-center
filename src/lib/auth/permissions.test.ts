@@ -190,7 +190,7 @@ describe("plný přístup (2. 11. — Vzorný, Špejbl)", () => {
   });
 });
 
-it("MNCAD (licence, platby, vypínač) jen skutečný super admin — ani obchodník, zaměstnanec, plný přístup", () => {
+it("MCAD (licence, platby, vypínač) jen skutečný super admin — ani obchodník, zaměstnanec, plný přístup", () => {
   expect(can(admin, "mncad", ctx())).toBe(true);
   for (const s of [{ ...admin, fullAccess: true }, { ...admin, active: false }, sales, staff, null]) expect(can(s, "mncad", ctx())).toBe(false);
 });

@@ -1,11 +1,11 @@
 /**
- * Projekt `.mncad` s revizí modelu (vlna 22, bod 12 – „uložení pracuje s jasně určeným dokončeným stavem“): soubor nese
+ * Projekt `.mcad` s revizí modelu (vlna 22, bod 12 – „uložení pracuje s jasně určeným dokončeným stavem“): soubor nese
  * `modelRev` = krátkou revizi modelu (`r·a1b2c3`, engine/result-key.ts), ze které vznikl – stejnou hodnotu ukazuje záznam
  * exportu, řádek F (`rev=`) a stav běhu (`inputRev`). Revize se počítá z dokumentu s vloženými daty importů (tak, jak se
  * zapíše), takže prohlížeč i CLI dají pro tentýž model totéž.
  *
- * Jediné místo, kde vzniká text projektu: příkaz `uložit` / `export mncad` (engine/files.ts `projectFile`), Soubor › Uložit
- * a `window.mncad.exportFile("mncad")` v aplikaci. Při otevření se `modelRev` z dokumentu odebere (`stripModelRev`) – revize
+ * Jediné místo, kde vzniká text projektu: příkaz `uložit` / `export mcad` (engine/files.ts `projectFile`), Soubor › Uložit
+ * a `window.mcad.exportFile("mcad")` v aplikaci. Při otevření se `modelRev` z dokumentu odebere (`stripModelRev`) – revize
  * se při dalším uložení spočítá znovu; nesouhlas uložené a spočítané revize (`savedRevMismatch`) prozradí ručně upravený soubor.
  */
 import { embedBlobs } from "../blobs";
@@ -14,7 +14,7 @@ import type { CadDoc } from "../types";
 import type { SealedBox } from "../w28hlaseni/sealed";
 import { modelRev } from "./result-key";
 
-/** text projektu `.mncad` (formát jako dřív – odsazení 1 – a navíc `modelRev` na konci objektu) */
+/** text projektu `.mcad` (formát jako dřív – odsazení 1 – a navíc `modelRev` na konci objektu) */
 export function projectJson(doc: CadDoc, space: number | undefined = 1, unsent: readonly CadIssueRequest[] | SealedBox = []): { json: string; modelRev: string } {
   const rest = stripModelRev(embedBlobs(doc));
   const rev = modelRev(rest);

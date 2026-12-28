@@ -121,7 +121,7 @@ Legenda: ✅ splněno a ověřeno · 🟡 částečně / čeká na podklady · �
 ### Mnástrojárna CAD
 | # | Požadavek | Stav | Poznámka / co zbývá |
 | --- | --- | --- | --- |
-| 21 | Plnohodnotný CAD jako ZW3D/Inventor, „nakreslit cokoli“, uložit do počítače | 🟡 | historie prvků 30+ typů, uložení .mncad/STEP; **chybí plošné modelování (surfacing), více těles v dílu, proměnné zaoblení** |
+| 21 | Plnohodnotný CAD jako ZW3D/Inventor, „nakreslit cokoli“, uložit do počítače | 🟡 | historie prvků 30+ typů, uložení .mcad/STEP; **chybí plošné modelování (surfacing), více těles v dílu, proměnné zaoblení** |
 | 22 | Dramaticky lepší UI, barevné ikony, 1:1 ZW3D (UX, UI, grafika, ovládání) | 🟡 | ribbon, správce, formulář OK/Storno, ViewCube, schéma myši ZW3D hotovo; **dokončují se: výběrový filtr entit, kontextové nabídky dle entity, gizmo, inspektor** (pracovník M) |
 | 23 | Import/export všech formátů, nejnovější i historické verze | 🟡/⛔ | STEP/IGES/BREP/STL/OBJ/3MF/glTF/PLY/OFF/DXF ✅. **⛔ nativní SLDPRT/IPT/Z3/CATPart/PRT/X_T – uzavřené formáty, bez licence ODA/Spatial nečitelné** → návod na STEP. **❌ JT (ISO 14306) a 3D PDF – otevřené, lze doplnit později** |
 | 24 | Výkresy PDF, DXF, **DWG** | ✅ | PDF/DXF/SVG/**DWG R2000–R2018** (acad-ts, MIT). Ověřit otevření v reálném AutoCAD/ZWCAD |

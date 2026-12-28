@@ -1,5 +1,5 @@
 /**
- * `export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]`
+ * `export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]`
  * (vlna 28, PR28-04) – EN `export whole project [list] [only …] [formats …]`, DE `exportieren ganzes projekt [liste] [nur …] [formate …]`.
  * Čísla `#n` jsou pořadí v soupisu (`… seznam`). Čistý rozbor bez jádra; týž příkaz spouští i okno Exportovat celý projekt.
  */
@@ -22,9 +22,9 @@ const TYPES: [Set<string>, ItemType[]][] = [
   [set("dily", "dil", "parts", "part", "teile", "teil"), ["part"]],
   [set("sestavy", "sestava", "assemblies", "assembly", "baugruppen", "baugruppe"), ["assembly"]],
 ];
-const KNOWN = ["step", "stl", "mncad", "pdf", "dxf", "dwg", "csv"];
+const KNOWN = ["step", "stl", "mcad", "pdf", "dxf", "dwg", "csv"];
 
-export const PROJECT_USAGE = () => tr('export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]');
+export const PROJECT_USAGE = () => tr('export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]');
 
 export const isOnly = (w: string): boolean => ONLY.has(fold(w));
 /** výběr za slovem `jen` od pozice `i` – druhy, názvy v uvozovkách, #čísla; null = nic vybraného (stejně export i sdílení) */
@@ -78,7 +78,7 @@ export function parseProjectCmd(w: readonly string[], q: readonly boolean[]): Pr
 export function formatsOf(list: readonly string[] | undefined): ProjectFormats {
   if (!list?.length) return DEFAULT_FORMATS;
   const pick = <T extends string>(...of: T[]): T[] => of.filter((f) => list.includes(f));
-  return { model: pick("step", "stl", "mncad"), drawing: pick("pdf", "dxf", "dwg"), draft: pick("dxf", "dwg", "mncad"), bom: list.includes("csv") };
+  return { model: pick("step", "stl", "mcad"), drawing: pick("pdf", "dxf", "dwg"), draft: pick("dxf", "dwg", "mcad"), bom: list.includes("csv") };
 }
 
 /** klíče vybraných položek; název sestavy vybere celou větev, druh zúží výběr názvem (`jen "Rám" výkresy`) */

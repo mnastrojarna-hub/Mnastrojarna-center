@@ -4,17 +4,18 @@
  * a listu, přichycení ke geometrii jako myš, značky (poznámka, drsnost, GD&T, základna, text) a ruční kóty, úpravy,
  * rozsahy souřadnic pohledů pro „výkres stav“. Čisté funkce nad výsledkem výkresu – testovatelné v Node.
  */
-import { fitOfSuffix } from "./drawing-fits";
+import { virtualArm } from "./w25pravda18/angle-fallback";
+import { fitOfSuffix, fitSuffix } from "./drawing-fits";
 import { isAuxDim } from "./dim-tol";
 import { symbolText } from "./ext/weld-symbol";
 import { arcLenText, resolveArcLen } from "./w27vykres/arc-len";
-import { gdtWidth, ringText } from "./w27znacky/kresba";
+import { gdtHeight, gdtLeaderFrom, gdtWidth, ringText } from "./w27znacky/kresba";
 import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
+import { devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
-import { calloutLines } from "./drawing-symbols";
+import { calloutLines, textWidth } from "./drawing-symbols";
 import { dimTextSize } from "./w27vykres/dim-look";
 import { segInBox } from "./drawing-overlaps";
 import { sameSize } from "./drawing-functional";
@@ -298,7 +299,11 @@ export function dimAnchorDir(views: PlacedView[], a: DrawingAnnotation): { p: Ve
   if (a.type === "callout") {
     const T = S(a.tip);
     const K = S(a.at);
-    const w = Math.max(6, ...calloutLines(a).map((l) => l.length * 3.5 * 0.6)) + 2;
+    // MO28: skutečná délka police jako v calloutGeometry (odhad 0,6 na znak ji přestřelil o ~8 mm a odkaz mířil do prázdna)
+    const code = fitOfSuffix(a.tol);
+    const m = code ? /Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "") : null;
+    const tail = m ? devWidth(fitSuffix(Number(m[1].replace(",", ".")), code!, a.tolShow ?? "dev")) : 0;
+    const w = Math.max(6, ...calloutLines(a).map((l, i) => textWidth(l, dimTextSize()) + (i ? 0 : tail))) + 2;
     return shelfEnd(K, K[0] >= T[0], w);
   }
   if (a.type !== "dim") throw new Error(tr("značka se váže na kótu nebo popis"));
@@ -373,6 +378,11 @@ function bodyBox(res: DrawingResult, a: DrawingAnnotation): [number, number, num
   const pts = [...g.polys.flatMap((p) => p.pts), ...g.texts.flatMap((t) => { const b = textBox(t); return [[b[0], b[1]], [b[2], b[3]]] as Vec2[]; })];
   if (!pts.length) return null;
   return [Math.min(...pts.map((p) => p[0])) - 0.5, Math.min(...pts.map((p) => p[1])) - 0.5, Math.max(...pts.map((p) => p[0])) + 0.5, Math.max(...pts.map((p) => p[1])) + 0.5];
+}
+/** protínají se dvě úsečky (společný konec se nepočítá) */
+function segsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const o = (p: Vec2, q: Vec2, x: Vec2) => (q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]);
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 /** co už na listu zabírá místo: texty výkresu a kót, těla značek */
 function obstacles(res: DrawingResult, anns: DrawingAnnotation[]): [number, number, number, number][] {
@@ -449,11 +459,25 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
     // vlna 26: rámeček tolerance ani poznámka nemají ležet přes hrany dílu – nejdřív místo bez hran (i dál od kóty), pak jako dřív
     const edges = mark.type === "gdt" || mark.type === "note" ? res.polys.filter((p) => !p.fill && !p.img && (p.layer === "visible" || p.layer === "thin")) : null;
     const far: Vec2[] = edges ? [20, 32, 44].flatMap((y) => [-12, 5, 24, 40].flatMap((x): Vec2[] => (left ? [[-x - fw, -y], [-x - fw, y]] : [[x, -y], [x, y]]))) : [];
-    for (const strict of edges ? [true, false] : [false]) {
+    // MO28: nejdřív místo, kde rámeček neleží na kótovacích čarách a jeho odkaz nevede přes hrany dílu (napříč stěnou v řezu)
+    const dimLines = mark.type === "gdt" ? annotationGeometry(res, anns).polys.filter((p) => !p.fill) : [];
+    const clean = (a: DrawingAnnotation, b: readonly number[]): boolean => {
+      if (a.type !== "gdt" || !a.leader) return true;
+      if (dimLines.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])))) return false;
+      const at = annToSheet(res.views, a.view, a.at);
+      const from = gdtLeaderFrom(at, anchor, gdtWidth(a.value, a.datum, a.rows), gdtHeight(a.rows));
+      const l = Math.hypot(anchor[0] - from[0], anchor[1] - from[1]);
+      if (l < 3) return false;
+      // konec odkazu smí ležet na hraně, ke které míří – kříží se jen úsek do 0,8 mm před šipkou
+      const end: Vec2 = [anchor[0] + ((from[0] - anchor[0]) * 0.8) / l, anchor[1] + ((from[1] - anchor[1]) * 0.8) / l];
+      return !edges!.some((p) => p.pts.some((q, i) => i > 0 && segsCross(from, end, p.pts[i - 1], q)));
+    };
+    for (const [strict, tidy] of edges ? (mark.type === "gdt" ? [[true, true], [true, false], [false, false]] : [[true, false], [false, false]]) : [[false, false]]) {
       const hit = (strict ? [...cands, ...far] : cands).map(make).find((a) => {
         const b = bodyBox(res, a);
         if (!b || b[0] < 12 || b[1] < 12 || b[2] > W - 12 || b[3] > H - 12) return false;
         if (obst.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) return false;
+        if (tidy && !clean(a, b)) return false;
         return !strict || !edges!.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
       });
       if (hit) {
@@ -496,7 +520,7 @@ const KIND_NAME: Record<ManualDim["kind"], string> = { horizontal: "vodorovně",
  * = kóta hrany (sleduje hranu), kružnice se dohledá podle středu a poloměru, úhel dvou hran. `offset` [mm listu]:
  * kladné = vně pohledu (dál od jeho středu), záporné = na druhou stranu.
  */
-export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
+export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string, /** odsazení je jen výchozí (automatické kótování): vzdálený vrchol úhlu ho smí změnit */ auto = offset === undefined): { ann: DimAnn; where: string } {
   if (dim.view.startsWith("detail:")) return detailDim(res, o, dim, offset, text);
   const v = findView(res, o, dim.view);
   const name = NAME(v.key, o);
@@ -529,20 +553,26 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   } else if ("l1" in dim) {
     // vazba ramen (R4O1-19, kolo 6): "e" hrana, "x" osa, "" rameno neleží na hraně ani ose – hlášení to řekne hned při vložení
     // a pozdější ⚠ / ✗ drawing.dim-detached neříká „po změně modelu“ (model se neměnil)
-    const arms: ("e" | "x" | "")[] = [];
+    const arms: ("e" | "x" | "h" | "")[] = [];
     const seg = (l: [Vec2, Vec2]): [Vec2, Vec2] => {
       const a = agentToView(l[0]);
       const b = agentToView(l[1]);
       inView(v, a, name);
       inView(v, b, name);
       // rameno na ose válce / kužele (osa šikmé díry, osa kužele – M1-18), není-li to hrana pohledu
-      const e = lineEnt(ents, a, b, tol);
+      const same = (x: ViewEnt) => x.t === "line" && ((near(x.a, a, 1e-3) && near(x.b, b, 1e-3)) || (near(x.a, b, 1e-3) && near(x.b, a, 1e-3)));
+      const e = lineEnt(ents, a, b, tol) ?? (ents.some(same) ? ([a, b] as [Vec2, Vec2]) : null); // hrana kratší než tolerance výběru
       const x = e ? null : lineEnt(axisEnts(v), a, b, tol);
       arms.push(e ? "e" : x ? "x" : "");
       return e ?? x ?? [a, b];
     };
-    const [a, b] = seg(dim.l1);
-    const [a2, b2] = seg(dim.l2);
+    const L1 = seg(dim.l1);
+    const L2 = seg(dim.l2);
+    // KT28-10: vodorovné / svislé rameno vedené z konce šikmé hrany – úhel hrany od osy pochází z modelu
+    if (!arms[1] && arms[0] && virtualArm(L2, L1, 0.02)) arms[1] = "h";
+    else if (!arms[0] && arms[1] && virtualArm(L1, L2, 0.02)) arms[0] = "h";
+    const [a, b] = L1;
+    const [a2, b2] = L2;
     const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const l2 = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]);
     if (l1 < 1e-9 || l2 < 1e-9) throw new Error(tr("kóta úhel: hrana má nulovou délku"));
@@ -556,7 +586,8 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     // R4O1-19 (kolo 6, A6): vrchol ramen daleko mimo jejich úsečky (osa šikmé díry × hrana dílu) – oblouk 12 mm kolem
     // vzdáleného vrcholu vyjel za rám (⚠ překryv, ✗ výstup neodpovídá listu); bez zadaného odsazení se oblouk položí přes
     // úsečky ramen (sektor, ve kterém úsečky leží, poloměr v jejich společném rozsahu) – kóta zůstane u dílu uvnitř listu
-    if (offset === undefined) {
+    // KT28-10: totéž u automatické kóty (`auto`) – vrchol téměř rovnoběžných hran leží i metr mimo papír
+    if (auto) {
       const P = [S(a), S(b), S(a2), S(b2)];
       const g = angleGeom(P[0], P[1], P[2], P[3], angDeg);
       const span = (p: Vec2, q: Vec2) => {

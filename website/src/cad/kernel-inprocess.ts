@@ -1,6 +1,6 @@
 /**
  * In-process transport CAD jádra (CAD-HEADLESS-NAVRH.md kap. 2.2, 2.3, balík B1): jádro (`kernel-ops.ts` `handleKernel`)
- * běží ve stejném vlákně jako klient – ve vlákně běhu CLI / `mncad serve` (`worker_threads`) a v testech v Node.
+ * běží ve stejném vlákně jako klient – ve vlákně běhu CLI / `mcad serve` (`worker_threads`) a v testech v Node.
  *
  * * Zprávy obou směrů se kopírují `structuredClone` (s přenosem bufferů) jako u `postMessage` Web Workeru: klient a jádro
  *   nesdílí objekty, výsledky se chovají stejně jako v prohlížeči. Požadavek se obslouží v mikroúloze (ne uvnitř `post`),
@@ -21,7 +21,7 @@
  *   vlna 24 kolo 6). Replicad maže objekty OCCT až v úklidu `FinalizationRegistry` a ten běží jen mezi makroúlohami: při
  *   doručení v mikroúloze se celý běh CLI nedostal k úklidu ani jednou – obaly i objekty OCCT všech operací zůstaly v paměti
  *   (sada ozubení G_06_11: halda JS 1,5 GB + WASM 0,8 GB, ✗ run.memory 2048 MB na 5. soukolí). V prohlížeči to platilo vždy
- *   (worker), teď stejně i ve vlákně běhu CLI, `mncad serve` a v testech.
+ *   (worker), teď stejně i ve vlákně běhu CLI, `mcad serve` a v testech.
  */
 import { tr } from "./i18n";
 import { configureKernel, handleKernel, resetKernel, type KernelInit } from "./kernel-ops";
@@ -44,7 +44,7 @@ export type InProcessOptions = KernelInit & {
 };
 
 export type InProcessTransport = KernelTransport & {
-  /** zkušební závada: doručí zprávu běžící instanci, jako by ji poslalo jádro (`MNCAD_TEST_FAULT=fatal`) */
+  /** zkušební závada: doručí zprávu běžící instanci, jako by ji poslalo jádro (`MCAD_TEST_FAULT=fatal`) */
   inject(m: KernelMsg): void;
 };
 

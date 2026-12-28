@@ -2,7 +2,7 @@
  * Balík B5 na skutečném dokumentu zkoušky 959 (NDA – soubor jen v `website/.local/fixtures/`, mimo git; bez něj se test
  * přeskočí). Ověřuje bez čísel z dokumentu: `kolize` zařadí všechny statické kolize jako šroub v závitu / pod hlavou
  * (žádná skutečná ani nevyhodnotitelná), `kontrola sestava` uvede V.sum i V.union (sjednocení menší o průniky šroubů) a
- * stejné V.sum jako stav sestavy; `porovnat … sestava` proti vlastnímu STEP je shoda. Cesta k souboru: `MNCAD_959_DOC`, jinak `.local/fixtures/959-dokument.json` hlavního checkoutu.
+ * stejné V.sum jako stav sestavy; `porovnat … sestava` proti vlastnímu STEP je shoda. Cesta k souboru: `MCAD_959_DOC`, jinak `.local/fixtures/959-dokument.json` hlavního checkoutu.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +16,7 @@ import { runScript } from "./run";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
-const DOC = process.env.MNCAD_959_DOC ?? [path.resolve(__dirname, "../../../.local/fixtures/959-dokument.json"), "/home/user/Mnastrojarna-center/website/.local/fixtures/959-dokument.json"].find((p) => fs.existsSync(p));
+const DOC = process.env.MCAD_959_DOC ?? [path.resolve(__dirname, "../../../.local/fixtures/959-dokument.json"), "/home/user/Mnastrojarna-center/website/.local/fixtures/959-dokument.json"].find((p) => fs.existsSync(p));
 
 describe.skipIf(!DOC || !fs.existsSync(DOC))("B5 na skutečném dokumentu 959 (přeskočeno bez souboru)", () => {
   let kernel0: ReturnType<typeof makeKernelClient> | null = null;

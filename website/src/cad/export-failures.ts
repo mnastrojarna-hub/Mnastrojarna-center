@@ -1,7 +1,7 @@
 /**
  * Neúspěšné a zrušené exporty v dokumentu (vlna 22 kolo 7, bod 22h – „trvalý stav, čas běhu, diagnostika“).
  *
- * Dřív zůstal neúspěšný export jen v seznamu Exporty relace (run-chip.tsx) – po uložení a novém otevření .mncad o něm nebyla
+ * Dřív zůstal neúspěšný export jen v seznamu Exporty relace (run-chip.tsx) – po uložení a novém otevření .mcad o něm nebyla
  * stopa. Záznam `CadDoc.exportFailures` nese formát, cílový soubor, stav (chyba / zrušeno), fázi úlohy, ve které skončila,
  * text chyby (s příčinou ze zapisovače STEP – formats/export.ts writeStepFile), revizi exportovaného modelu, čas a dobu běhu.
  * Není to výstup: soubor nevznikl, takže záznam nikdy neříká „odpovídá modelu“ a do zastaralých výstupů nepatří.

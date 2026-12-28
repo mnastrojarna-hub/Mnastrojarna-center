@@ -130,7 +130,7 @@ export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, 
     layout: [],
     output: [
       // export a otevření DWG / DXF: skupina „DWG / DXF“ balíku io (ui-io.tsx) – zde jen uložení
-      { label: tr("Soubor"), big: 1, items: [{ id: "save", label: tr("Uložit .mncad"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: d.save }] },
+      { label: tr("Soubor"), big: 1, items: [{ id: "save", label: tr("Uložit .mcad"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: d.save }] },
       { label: tr("Sdílet"), big: 1, items: [{ id: "share", label: tr("Sdílet odkazem"), icon: "share", tone: "file", onClick: d.share }] },
     ],
   };

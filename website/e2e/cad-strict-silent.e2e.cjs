@@ -1,5 +1,5 @@
 // E2E: žádné tiché změny a přísný režim v prohlížeči (balík B4 strict-silent, CAD-HEADLESS-NAVRH.md kap. 5) – konzole
-// a window.mncad.run používají tentýž engine jako CLI, takže kódy ⚠/✗ a STOP přísného režimu platí i tady:
+// a window.mcad.run používají tentýž engine jako CLI, takže kódy ⚠/✗ a STOP přísného režimu platí i tady:
 //  * řádek `přísně` + varování rozboru = nic se neprovede, konzole „■ přísný režim: zastaveno na řádku N (kód)“;
 //  * přísný běh se zastaví na řádku prvku, který se nepostavil (stavba po každé operaci), další řádky se neprovedou;
 //  * prvek dílu, ze kterého běh odešel (nový díl), se ohlásí až po stavbě – chybné zaoblení je ✗, ne ✓ (zkouška 959);
@@ -26,11 +26,11 @@ async function fresh(browser) {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 3000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(500);
   return { ctx, p, errs };
 }
-const run = (p, text) => p.evaluate((t) => window.mncad.run(t), text);
+const run = (p, text) => p.evaluate((t) => window.mcad.run(t), text);
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -41,7 +41,7 @@ const run = (p, text) => p.evaluate((t) => window.mncad.run(t), text);
       const out = await run(p, 'přísně\nnový díl A\nkvádr 40 40 10\ndíra 5 v 10 10 10');
       ok(/⚠ řádek 4: díra bez hloubky – vrtá se skrz/.test(out), 'přísně: ⚠ hole.depth-default na řádku 4');
       ok(/■ přísný režim: zastaveno na řádku 4 \(hole\.depth-default\)/.test(out), 'přísně: konzole hlásí STOP na řádku 4');
-      const tabs = await p.evaluate(() => window.mncad.tabs().map((t) => t.title));
+      const tabs = await p.evaluate(() => window.mcad.tabs().map((t) => t.title));
       ok(!tabs.includes('A'), `přísně: nic se neprovedlo (záložky ${JSON.stringify(tabs)})`);
       ok(!errs.length, `bez chyb stránky (${errs.join(' | ')})`);
       await ctx.close();
@@ -51,7 +51,7 @@ const run = (p, text) => p.evaluate((t) => window.mncad.run(t), text);
       const { ctx, p } = await fresh(browser);
       const out = await run(p, 'přísně\nnový díl B\nkvádr 10 10 10\nzaoblit 40\nválec 2 2');
       ok(/■ přísný režim: zastaveno na řádku 4 \(feature\.failed\)/.test(out), 'přísně za běhu: STOP na řádku 4 (feature.failed)');
-      const types = await p.evaluate(() => window.mncad.getDocument().features.map((f) => f.type));
+      const types = await p.evaluate(() => window.mcad.getDocument().features.map((f) => f.type));
       ok(!types.includes('cylinder'), `přísně za běhu: válec (ř. 5) se neprovedl (${JSON.stringify(types)})`);
       await ctx.close();
     }
@@ -65,12 +65,12 @@ const run = (p, text) => p.evaluate((t) => window.mncad.run(t), text);
       ok(!/zahloubení Ø16 se u díry se závitem M8 nepostaví/.test(out) && /✓ Díra 1 \(hole\)/.test(out), 'zahloubení u závitové díry se postaví (rozhodnutí 15.3), bez ⚠ hole.cbore-dropped');
       const many = await run(p, Array.from({ length: 27 }, (_, i) => `nový díl P${i + 1}\nkvádr 1 1 ${i + 1}`).join('\n'));
       await p.waitForTimeout(800);
-      const tabs = await p.evaluate(() => window.mncad.tabs().filter((t) => /^P\d+$/.test(t.title)).length);
+      const tabs = await p.evaluate(() => window.mcad.tabs().filter((t) => /^P\d+$/.test(t.title)).length);
       ok(tabs === 27, `27× nový díl = 27 záložek (${tabs})`);
       ok(!/^✗/m.test(many), '27× nový díl bez řádku ✗');
       await run(p, 'nová sestava S\nnový díl E\nkvádr 1 1 1');
       await p.waitForTimeout(500);
-      const t2 = await p.evaluate(() => window.mncad.tabs().map((t) => t.title));
+      const t2 = await p.evaluate(() => window.mcad.tabs().map((t) => t.title));
       ok(t2.includes('S') && t2.includes('E'), 'nová sestava + nový díl: obě záložky (B1)');
       ok(!errs.length, `bez chyb stránky (${errs.join(' | ')})`);
       await ctx.close();

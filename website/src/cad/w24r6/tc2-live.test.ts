@@ -1,4 +1,4 @@
-// R4O2-13 (vlna 24, kolo 6, tc2): text z živé relace (`mncad run --live`) jde přes repliku a nikdy tiše neztratí / nevrátí změnu.
+// R4O2-13 (vlna 24, kolo 6, tc2): text z živé relace (`mcad run --live`) jde přes repliku a nikdy tiše neztratí / nevrátí změnu.
 // Závěrečná stavba běhu posílá rozpracovaný dokument (dřív stav záložky PŘED během – hostitel viděl změnu vrácenou a
 // „odesláno změn 3“ za jednu změnu); práce mimo sdílenou záložku (nový díl, ukázka, JSON dokument v nové záložce) = ⚠ live.local-only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

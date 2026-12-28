@@ -94,7 +94,7 @@ komponenta {0} v sestavě není – komponenty: {1}	component {0} is not in the 
 konflikt	conflict
 kruhové, úhel {0}°, osa {1}, střed {2}	circular, angle {0}°, axis {1}, centre {2}
 Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}	BOM „{0}“ ({1}): items {2}, pieces {3}, mass Σ {4} kg{5}
-kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()	BOM of the open assembly as a table in the log (item, name, number / standard, qty, material, mass); structured = sub-assemblies with their parts; also window.mncad.bom()
+kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mcad.bom()	BOM of the open assembly as a table in the log (item, name, number / standard, qty, material, mass); structured = sub-assemblies with their parts; also window.mcad.bom()
 kusovník: neznámá volba „{0}“ – kusovník [strukturovaně] [csv]	bom: unknown option „{0}“ – bom [structured] [csv]
 kusovník: otevřený dokument „{0}“ není sestava	bom: the open document „{0}“ is not an assembly
 lineární, rozteč {0} mm, směr {1}	linear, spacing {0} mm, direction {1}
@@ -112,7 +112,7 @@ nepřepočteno	not recomputed
 neznámý podpříkaz sestavy „{0}“ – podpříkazy: {1} (bez podpříkazu vypíše komponenty)	unknown assembly subcommand „{0}“ – subcommands: {1} (without a subcommand it lists the components)
 obráceně	flipped
 odsazení	offset
-otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()	open documents: list, switch (the following commands work on the selected tab), close; also window.mncad.tabs(), activateTab(), closeTab()
+otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mcad.tabs(), activateTab(), closeTab()	open documents: list, switch (the following commands work on the selected tab), close; also window.mcad.tabs(), activateTab(), closeTab()
 otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka "…"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)	the open document „{0}“ is not an assembly – first „new assembly“, „tab "…"“ or „assembly done“ (when editing a part in context)
 otočení	rotation
 plocha {0} není válcová plocha díry	face {0} is not the cylindrical face of a hole

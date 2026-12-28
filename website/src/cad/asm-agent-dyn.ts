@@ -32,7 +32,7 @@ export async function compInertias(doc: CadDoc, env: AsmEnv, masses: Record<stri
     const rel = composePlacement(invertPlacement(top.placement), l.placement);
     if (r.metrics.bbox) boxes.set(top.id, joinBox(boxes.get(top.id) ?? null, placedBox(r.metrics.bbox, rel)));
     // vlastní hustota / hmotnost kusu před třídou; otisk vstupu studie nese totéž (motion-mass.ts massMaterialId)
-    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
+    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, inertia: r.metrics.inertia, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
     if (!mp) {
       unknown.add(top.id); // podsestava s dílem neznámé hmotnosti: raději „neznámá“ než část vydávaná za celek
       continue;
@@ -128,7 +128,7 @@ export async function applyDynCmd(d: CadDoc, cmd: DynCmd, study: MotionStudy, ct
   }
 }
 
-/** Text pro `window.mncad.motion({...})`: objekt nastavení → řádky příkazů `pohyb …` (bez slova pohyb). */
+/** Text pro `window.mcad.motion({...})`: objekt nastavení → řádky příkazů `pohyb …` (bez slova pohyb). */
 export function motionApiLines(o: { mode?: "dynamic" | "kinematic"; duration?: number; dt?: number; gravity?: Vec3 | "off" | null | string; damping?: number; restitution?: number; frames?: number; collisions?: boolean; masses?: Record<string, number | null>; forces?: { mate: string | number; value: number | null }[]; torques?: { mate: string | number; value: number | null }[]; run?: string }): string[] {
   const out: string[] = [];
   const q = (s: string) => `"${s.replace(/"/g, "")}"`;

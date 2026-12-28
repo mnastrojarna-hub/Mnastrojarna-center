@@ -41,7 +41,7 @@ odkaz ověřit: za „{0}“ chybí heslo	link prüfen: nach „{0}“ fehlt das
 odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}	der Link öffnet sich ({0} Zeichen, {1}, gültig bis: {2}, {3}): {4}
 omezení	Einschränkungen
 perspektiva – náhled je vždy pravoúhlý	Perspektive – die Vorschau ist immer orthografisch
-Po běhu ukázat souhrn – stručný protokol MNCAD/1 (stejný jako mncad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail	Nach dem Lauf eine Zusammenfassung zeigen – das kurze MNCAD/1-Protokoll (wie mncad run in der Kommandozeile): Kopfzeile, ✗ / ⚠, D-Zeilen der Dokumente und Σ – bis 2 kB; der volle Konsolentext ist im Reiter Detail
+Po běhu ukázat souhrn – stručný protokol MCAD/1 (stejný jako mcad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail	Nach dem Lauf eine Zusammenfassung zeigen – das kurze MCAD/1-Protokoll (wie mcad run in der Kommandozeile): Kopfzeile, ✗ / ⚠, D-Zeilen der Dokumente und Σ – bis 2 kB; der volle Konsolentext ist im Reiter Detail
 pohledy a otáčení fungují	Ansichten und Drehen funktionieren
 poloha číslem v panelu komponenty nebo textem „sestava komponenta …“	Lage als Zahl im Komponentenpanel oder als Text „baugruppe komponente …“
 pomocné roviny, osy a body	Hilfsebenen, -achsen und -punkte
@@ -53,11 +53,11 @@ skici v modelu	Skizzen im Modell
 Softwarové zobrazení – WebGL není dostupné	Software-Ansicht – WebGL ist nicht verfügbar
 Souhrn	Zusammenfassung
 Souhrn běhu	Zusammenfassung des Laufs
-Stáhne strukturovaný protokol běhu (JSON jako mncad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)	Lädt das strukturierte Laufprotokoll herunter (JSON wie mncad run --json: Einträge mit stabilen IDs, Dokumente, Dateien, Links, volles Protokoll)
+Stáhne strukturovaný protokol běhu (JSON jako mcad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)	Lädt das strukturierte Laufprotokoll herunter (JSON wie mcad run --json: Einträge mit stabilen IDs, Dokumente, Dateien, Links, volles Protokoll)
 Stáhnout JSON	JSON herunterladen
 Stručný souhrn (výchozí)	Kurze Zusammenfassung (Standard)
 Text není sdílený odkaz Mnástrojárna CAD ani kód odkazu (čeká se …/s#KÓD, …/cad#s=…, …/cad#q=… nebo desetimístný kód).	Der Text ist weder ein geteilter Mnástrojárna-CAD-Link noch ein Link-Code (erwartet …/s#CODE, …/cad#s=…, …/cad#q=… oder ein zehnstelliger Code).
-textem „vyber F3 E2“ nebo window.mncad.select([…])	als Text „wähle F3 E2“ oder window.mncad.select([…])
+textem „vyber F3 E2“ nebo window.mcad.select([…])	als Text „wähle F3 E2“ oder window.mcad.select([…])
 všechny dokumenty	alle Dokumente
 Výběr hran a ploch bez 3D okna	Kanten und Flächen ohne 3D-Ansicht auswählen
 Výběr hran a ploch bez 3D okna:	Kanten und Flächen ohne 3D-Ansicht auswählen:

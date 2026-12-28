@@ -18,7 +18,7 @@ beforeEach(() => {
   checkFeature.mockReset().mockResolvedValue({ user: { id: "u1", email: "správce@example.test" } });
 });
 
-describe("akce záložky MNCAD", () => {
+describe("akce záložky MCAD", () => {
   it("bez práva neodejde nic, a to u žádné akce", async () => {
     checkFeature.mockResolvedValue({ error: "Nemáš oprávnění." });
     for (const [name, fn] of Object.entries(actions)) {

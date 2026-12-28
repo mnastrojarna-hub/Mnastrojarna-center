@@ -122,10 +122,10 @@ const enableVault = (p) => p.evaluate(async () => {
   if (!ONLY || ONLY.test('akce')) {
     const b = await launch();
     const p = await open(b);
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     const gone = () => p.locator(R).waitFor({ state: 'detached', timeout: 15000 }).then(() => true, () => false);
     const click = (id) => p.locator(`[data-start-action="${id}"]`).click();
-    const kind = () => p.evaluate(() => window.mncad.getDocument().kind || 'part');
+    const kind = () => p.evaluate(() => window.mcad.getDocument().kind || 'part');
     const EXPECT = {
       part: async () => (await gone()) && (await kind()) === 'part',
       asm: async () => (await gone()) && (await kind()) === 'assembly',
@@ -161,7 +161,7 @@ const enableVault = (p) => p.evaluate(async () => {
     ok(/Nastavení → Soubory/.test(await p.locator('[data-start-privacy]').innerText()), 'rozbalené vysvětlení říká, kde zapnout šifrované úložiště');
     // ukázkový model se opravdu postaví
     await p.locator('[data-start-example="bolt"]').click();
-    ok((await gone()) && (await p.waitForFunction(() => window.mncad.getDocument().features?.length > 1 && !window.mncad.progress(), null, { timeout: 120000 }).then(() => true, () => false)), 'ukázkový model Čep se otevře');
+    ok((await gone()) && (await p.waitForFunction(() => window.mcad.getDocument().features?.length > 1 && !window.mcad.progress(), null, { timeout: 120000 }).then(() => true, () => false)), 'ukázkový model Čep se otevře');
     ok(!p.errs.length, `akce: bez chyb stránky (${p.errs[0] || ''})`);
     await b.close();
   }
@@ -169,7 +169,7 @@ const enableVault = (p) => p.evaluate(async () => {
   if (!ONLY || ONLY.test('klavesy')) {
     const b = await launch();
     const p = await open(b);
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     await p.getByRole('button', { name: 'Pokračovat v práci' }).focus();
     const seen = [];
     let ring = true;
@@ -180,7 +180,7 @@ const enableVault = (p) => p.evaluate(async () => {
     }
     ok(seen.join() === 'part,asm,drawing,draft,open,gears,lib,palette,agent,assistants,live,settings,docs,pdf' && ring, `Tab projde akce v pořadí s viditelným rámečkem (${seen.join()})`);
     await p.locator('[data-start-action="asm"]').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
-    ok((await p.locator(R).count()) === 0 && (await p.evaluate(() => window.mncad.getDocument().kind)) === 'assembly', 'Enter na Nová sestava ji založí');
+    ok((await p.locator(R).count()) === 0 && (await p.evaluate(() => window.mcad.getDocument().kind)) === 'assembly', 'Enter na Nová sestava ji založí');
     await reopen(p);
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     ok((await p.locator(R).count()) === 0, 'Esc obrazovku zavře (Pokračovat v práci)');
@@ -191,7 +191,7 @@ const enableVault = (p) => p.evaluate(async () => {
     if (ONLY && !ONLY.test('nedavne')) continue;
     const b = await launch();
     const p = await open(b, { colorScheme, viewport: { width: 1366, height: 1100 } });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     const f = p.getByLabel('Kód sdíleného dokumentu');
     await f.fill('nesmysl'); await f.press('Escape'); await p.waitForTimeout(200);
     ok(await p.locator(R).isVisible(), 'Esc v rozepsaném poli obrazovku nezavře');
@@ -202,9 +202,9 @@ const enableVault = (p) => p.evaluate(async () => {
     for (const id of ['bolt', 'funnel']) {
       await p.evaluate(() => sessionStorage.removeItem('mn-cad-started'));
       await p.reload({ waitUntil: 'load' }); await p.locator(R).waitFor({ timeout: 120000 });
-      await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       await p.locator(`[data-start-example="${id}"]`).click();
-      await p.waitForFunction(() => window.mncad.getDocument().features?.length > 1 && !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {});
+      await p.waitForFunction(() => window.mcad.getDocument().features?.length > 1 && !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {});
       await p.waitForFunction(() => document.body.innerText.includes("OCCT"), null, { timeout: 120000 });
       await p.waitForTimeout(7000); // stavba + náhled 1,5 s po ní
     }

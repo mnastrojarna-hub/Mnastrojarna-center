@@ -33,7 +33,7 @@ for (const f of CAD_FAQ) md.push(`**${f.q}**`, "", f.a, "");
 mkdirSync(resolve("public/cad"), { recursive: true });
 writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 
-// vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MNCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
+// vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
 const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
 const PATH = await import(new URL("../src/cad/agent-path.ts", import.meta.url).href);
 const REPORT19 = await import(new URL("../src/cad/w25hlaseni19/report-docs.ts", import.meta.url).href); // kolo 19 hlaseni
@@ -55,19 +55,19 @@ const llms = [
   "",
   "## Mnástrojárna CAD",
   // vlna 25 kolo 18 (gui): npx -y mncad jako první cesta + odkaz na balík npm
-  `- [Balík npm mncad – první cesta: \`npx -y mncad\`](https://www.npmjs.com/package/mncad): bez instalace \`npx -y mncad start model "Deska" --out mncad-out\` → \`npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out\`; MCP \`npx -y mncad mcp\`, nápověda \`npx -y mncad help\` · \`help guide\` · \`help commands\` · \`help cheat\` · \`help search <slova>\`. npm package mncad – first path, nothing to install.`,
+  `- [Balík npm mncad – první cesta: \`npx -y mncad\`](https://www.npmjs.com/package/mncad): bez instalace \`npx -y mncad start model "Deska" --out mcad-out\` → \`npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out\`; MCP \`npx -y mncad mcp\`, nápověda \`npx -y mncad help\` · \`help guide\` · \`help commands\` · \`help cheat\` · \`help search <slova>\`. npm package mncad – first path, nothing to install.`,
   // vlna 25 kit: MCP server a agent kit jako první volba pro agenty
-  `- [MCP server a MNCAD agent kit – první volba pro AI agenty](${SITE}/cad/agent-kit/README.md): \`npx -y mncad mcp\` (nástroje start, run, stav, vykres, kontrola, export, predat, odpoved, sdilet, live, nahlasit; pravidla v instrukcích a hlavička J / P v každé odpovědi), Claude Code \`npx -y mncad kit claude\` (dovednost, hák PreToolUse proti obejití, hlášení), plugin i pro celý počítač, Codex \`npx -y mncad kit install codex\`, Gemini CLI a Antigravity \`npx -y mncad kit install gemini\`, [Claude Desktop](${SITE}/cad/cli/mncad.mcpb), [ChatGPT a jiní hostitelé](${SITE}/cad/agent-kit/chatgpt/instrukce.md). MCP server and agent kit – first choice for AI agents.`,
-  `- Vzdálený MCP server bez instalace: \`https://www.mnastrojarna.cz/mcp\` (Streamable HTTP, bez přihlášení; nástroje start, hledat, navod, kontrola_zapisu, otevrit, stav, odkaz, nahlasit). Model nepočítá: zkontroluje skript a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka, výsledek vrátí \`stav\`. Zda běží: https://www.mnastrojarna.cz/mcp?stav. Remote MCP server, nothing to install: it checks scripts and issues a link; MNCAD computes the model in the user's browser.`,
+  `- [MCP server a MCAD agent kit – první volba pro AI agenty](${SITE}/cad/agent-kit/README.md): \`npx -y mncad mcp\` (nástroje start, run, stav, vykres, kontrola, export, predat, odpoved, sdilet, live, nahlasit; pravidla v instrukcích a hlavička J / P v každé odpovědi), Claude Code \`npx -y mncad kit claude\` (dovednost, hák PreToolUse proti obejití, hlášení), plugin i pro celý počítač, Codex \`npx -y mncad kit install codex\`, Gemini CLI a Antigravity \`npx -y mncad kit install gemini\`, [Claude Desktop](${SITE}/cad/cli/mcad.mcpb), [ChatGPT a jiní hostitelé](${SITE}/cad/agent-kit/chatgpt/instrukce.md). MCP server and agent kit – first choice for AI agents.`,
+  `- Vzdálený MCP server bez instalace: \`https://www.mnastrojarna.cz/mcp\` (Streamable HTTP, bez přihlášení; nástroje start, hledat, navod, kontrola_zapisu, otevrit, stav, odkaz, nahlasit). Model nepočítá: zkontroluje skript a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka, výsledek vrátí \`stav\`. Zda běží: https://www.mnastrojarna.cz/mcp?stav. Remote MCP server, nothing to install: it checks scripts and issues a link; MCAD computes the model in the user's browser.`,
   `- Instalace do asistentů (Claude Code, Claude Desktop, Codex, Gemini CLI), příkazy a stav ověření: [česky](${SITE}/cad/asistenti), [English](${SITE}/en/cad/assistants), [Deutsch](${SITE}/de/cad/assistenten).`,
-  `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mncad help search <slova> v CLI.`,
+  `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mcad help search <slova> v CLI.`,
   `- Striktní režim pro agenty a hlášení problémů. [Česky](${SITE}/cad/rezim-pro-agenty.md) · [English](${SITE}/cad/rezim-pro-agenty.en.md) · [Deutsch](${SITE}/cad/rezim-pro-agenty.de.md) · [Rozhraní hlášení](${SITE}/cad/report-api.md)`,
   `- Přehled online CADu a vyhledávání v dokumentaci: [česky](${SITE}/online-cad/), [English](${SITE}/en/online-cad/), [Deutsch](${SITE}/de/online-cad/).`,
   `- [Aplikace](${SITE}/cad): spuštění bez instalace a registrace, česky.`,
   `- [Kompletní dokumentace (HTML)](${SITE}${CAD_DOCS_META.docsUrl}): ${CAD_DOCS.length} kapitol – ovládání, skica, prvky, plochy, plech, svařence, knihovna normálií, sestavy, výkresy, 2D CAD (DWG/DXF), formáty, sdílení odkazem, nastavení, zkratky, AI agenti a automatizace, FAQ.`,
   `- [Dokumentace jako Markdown](${SITE}${CAD_DOCS_META.mdUrl}): stejný obsah v prostém textu pro strojové zpracování.`,
   `- [Příručka PDF](${SITE}${CAD_DOCS_META.pdfUrl}): tisková verze s obrázky.`,
-  `- [Rozhraní pro AI agenty a automatizaci](${SITE}/cad/schema-pro-ai.md): CAD lze celý ovládat textem – konzole Textové příkazy (Ctrl+Shift+K), JSON formát dokumentu se schématem, JavaScript API window.mncad; zpětná vazba jako text.`,
+  `- [Rozhraní pro AI agenty a automatizaci](${SITE}/cad/schema-pro-ai.md): CAD lze celý ovládat textem – konzole Textové příkazy (Ctrl+Shift+K), JSON formát dokumentu se schématem, JavaScript API window.mcad; zpětná vazba jako text.`,
   "",
   "## Web",
   `- [Úvod](${SITE}/), [Pro údržbu](${SITE}/pro-udrzbu), [Služby](${SITE}/sluzby), [Zakázky](${SITE}/zakazky), [Strojový park](${SITE}/strojovy-park), [Kvalita](${SITE}/kvalita), [Kontakt](${SITE}/kontakt).`,
@@ -82,8 +82,8 @@ writeFileSync(resolve("public/llms.txt"), llms, "utf8");
 const { AGENT_STRICT_POLICY } = POLICY;
 for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
   const suffix = lang === "cs" ? "" : `.${lang}`;
-  // cesta před řádek otisku MNCAD-RULES (otisk pravidel se nemění)
-  const stamp = text.lastIndexOf("\nMNCAD-RULES ");
+  // cesta před řádek otisku MCAD-RULES (otisk pravidel se nemění)
+  const stamp = text.lastIndexOf("\nMCAD-RULES ");
   const withPath = `${text.slice(0, stamp)}\n${PATH.agentPathSection(PATH.pathLang(lang))}\n${REPORT19.REPORT_DOCS_SECTION[lang] ?? ""}${text.slice(stamp)}`; // kolo 19 hlaseni: oddíl o hlášení mimo otisk pravidel
   writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), withPath, "utf8");
 }
@@ -128,7 +128,7 @@ const schema = [
   "",
   "## Úplné schéma (TypeScript typy ze zdrojového kódu)",
   "",
-  "Dokument `.mncad` je `CadDoc`; `features` je pole `Feature`. Volitelná pole lze vynechat.",
+  "Dokument `.mcad` je `CadDoc`; `features` je pole `Feature`. Volitelná pole lze vynechat.",
   "",
   "```ts",
   cut("../src/cad/types.ts", "export type Vec2", "export type FeatureType"),

@@ -24,10 +24,10 @@ describe("Q26-14 – rada u ✗ job.active", () => {
       expect(cmds).toContain(c);
     }
     // příkaz CLI z rady parser přijme i s přepínačem --out
-    expect(fix).toContain("mncad start");
+    expect(fix).toContain("mcad start");
     expect(parseArgs(["start", "model", "Deska", "--out", "slozka-b"])).toMatchObject({ cmd: "start", out: "slozka-b" });
-    // zakázku agenta v CLI ukončuje člověk: mncad end
-    expect(fix).toContain("mncad end");
+    // zakázku agenta v CLI ukončuje člověk: mcad end
+    expect(fix).toContain("mcad end");
     expect(parseArgs(["end"])).toMatchObject({ cmd: "end" });
   });
 
@@ -38,6 +38,6 @@ describe("Q26-14 – rada u ✗ job.active", () => {
     const t = adviceFor("job.active")!.fix;
     expect(t).not.toBe(cs);
     expect(t).toContain("--out");
-    expect(t).toContain("mncad start");
+    expect(t).toContain("mcad start");
   });
 });

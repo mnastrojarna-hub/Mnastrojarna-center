@@ -392,7 +392,7 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
   }
 
   // ── razítka ──
-  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MN CAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
+  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MCAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
   // popisky razítka nejsou položkami soupisu, hodnoty údajů razítka (název, číslo, materiál, hmotnost…) jsou položkami razítka
   const titleTexts = new Set<TextItem>();
   for (const sh of sheets) {
@@ -492,7 +492,7 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
   const skipDimText = (t: TextItem) => tableTexts.has(t) || titleTexts.has(t) || inTable(t.p) || labelRe.test(t.s.trim());
   if (!dims.length) dims.push(...textDims(texts, geom, sheets, sheetOf, viewOf, skipDimText));
   else {
-    // výkres s entitami DIMENSION (vlna 24 kolo 4 – i export MN CAD): popisy děr s odkazem jsou dál texty → kóty průměru;
+    // výkres s entitami DIMENSION (vlna 24 kolo 4 – i export MCAD): popisy děr s odkazem jsou dál texty → kóty průměru;
     // měřítko listu, jinak poměr délka / hodnota kót DIMENSION téhož listu (medián)
     const ids = new Set(dims.map((d) => d.id));
     for (const d of holeCallouts(texts, geom, sheetOf, skipDimText, (id) => ids.has(id))) {
@@ -669,7 +669,9 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     const a = (t.rot * Math.PI) / 180;
     const u: Vec2 = [Math.cos(a), Math.sin(a)];
     const nrm: Vec2 = [-u[1], u[0]];
-    const wlen = 0.6 * t.h * s.length;
+    // úchylky („20 +0,1 -0,05“) stojí nad sebou za číslem: střed jen podle čísla – s celou šířkou vyšel mimo kótovací čáru
+    // a text se svázal se sousední (vlna 28)
+    const wlen = 0.6 * t.h * s.replace(/(\d)\s*[+-]\s*[\d.,]+(?:\s*[+-]\s*[\d.,]+)?(?=\)?$)/, "$1").length;
     const c: Vec2 = [t.p[0] + u[0] * wlen * 0.5 + nrm[0] * t.h * 0.5, t.p[1] + u[1] * wlen * 0.5 + nrm[1] * t.h * 0.5];
     let best: { a: Vec2; b: Vec2; d: number; L: number } | null = null;
     // vlna 26 N21-01: čára s vynášecími čarami na obou koncích a s délkou podle textu (měřítko listu) má přednost před
@@ -693,7 +695,7 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     if (exact) best = exact;
     if (!best) continue;
     const sheet = sheetOf(t.p);
-    // kolo 4 (REG-1-4, K2-3): body kóty = začátky vynášecích čar (rozložená kóta – export MN CAD, PDF), ne konce kótovací
+    // kolo 4 (REG-1-4, K2-3): body kóty = začátky vynášecích čar (rozložená kóta – export MCAD, PDF), ne konce kótovací
     // čáry – jinak se body předlohy v modelu nenajdou (rozteč děr „nemodelováno“, celková délka „bod mimo pohled“)
     const p1 = extOrigin(best.a, best.b, lines);
     const p2 = extOrigin(best.b, best.a, lines);
@@ -749,7 +751,7 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
 
 /**
  * Popisy děr s odkazem („2× Ø10 skrz“) jako kóty průměru – textové kóty (textDims) i výkres s entitami DIMENSION (export
- * MN CAD od kola 4 píše kóty jako DIMENSION, popis díry zůstává textem s odkazovou čarou). `raw` = průměr kružnice v
+ * MCAD od kola 4 píše kóty jako DIMENSION, popis díry zůstává textem s odkazovou čarou). `raw` = průměr kružnice v
  * jednotkách listu; měřítko doplní volající.
  */
 function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) => number, skipText: (t: TextItem) => boolean, taken: (id: string) => boolean): (RefDim & { _r: number; _rs?: number[] })[] {
@@ -834,7 +836,7 @@ function extOrigin(e: Vec2, o: Vec2, lines: { a: Vec2; b: Vec2 }[]): Vec2 {
 /** popis díry: [počet×] Ø číslo / M závit[×stoupání], za ním uložení, úchylky, třída závitu, skrz, hloubka, zahloubení */
 const CALLOUT = /^(?:(\d+)\s*[x×*]\s*)?(?:[Ø∅⌀]\s*(\d+(?:[.,]\d+)?)|M(\d+(?:[.,]\d+)?)(?:\s*[x×]\s*(\d+(?:[.,]\d+)?))?)(?:\s*(?:skrz|thru|through|durch|LH|-?\s*\d[gGhH](?:\s*\d[gGhH])?|[A-Za-z]{1,2}\d{1,2}|±\s*[\d.,]+|[+−-]\s*[\d.,]+(?:\s*\/?\s*[+−-]?\s*[\d.,]+)?|\([^()]*\)|↧\s*[\d.,]+|[⌴⌵].*|hl(?:\.|oubka)?\s*[\d.,]+))*\s*$/i;
 
-/** popisky polí razítka (cs / en / de) – text razítka bez atributů (export MN CAD, PDF) */
+/** popisky polí razítka (cs / en / de) – text razítka bez atributů (export MCAD, PDF) */
 const TITLE_LABEL = /^(?:Název|Nazev|Title|Benennung|Číslo výkresu|Cislo vykresu|Drawing No\.?|Zeichnungsnummer|Materiál|Material|Werkstoff|Hmotnost|Mass|Weight|Gewicht|Měřítko|Meritko|Scale|Maßstab|Formát|Format|Kreslil|Drawn|Gezeichnet|Datum|Date|Rev\.?|Revize|Revision|Schválil|Approved|Kontroloval|Checked|Polotovar|Stock|Počet|Qty|Hrany|Edges|Nepředepsané tolerance|General tolerances?|Obecná drsnost|General roughness|Tepelné zpracování|Heat treatment|Tvrdost|Hardness|Povrchová úprava|Surface treatment|Zákazník|Customer|Projekt|Project|Promítání|Projection)\s*:?$/i;
 /** popisky údajů razítka, jejichž hodnota je položkou razítka (ne volným textem soupisu) */
 const TITLE_DATA_LABEL = /^(?:Název|Nazev|Title|Benennung|Číslo výkresu|Cislo vykresu|Drawing No\.?|Zeichnungsnummer|Materiál|Material|Werkstoff|Hmotnost|Mass|Weight|Gewicht|Měřítko|Meritko|Scale|Maßstab|Formát|Format|Kreslil|Drawn|Gezeichnet|Datum|Date|Rev\.?|Revize|Revision|Schválil|Approved|Kontroloval|Checked)\s*:?$/i;

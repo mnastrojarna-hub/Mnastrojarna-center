@@ -66,12 +66,12 @@ async function session(env) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const load = async (features, name) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(features, name))); await p.waitForTimeout(1500); await idle(); };
   const tree = (name) => p.locator('aside').first().getByText(name, { exact: true }).first();
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
@@ -300,7 +300,7 @@ async function session(env) {
     await p.waitForTimeout(2000); await idle();
     const lv = (await getDoc()).features.find((x) => x.id === 'lv');
     ok(lv && lv.data.count === 4, `${T} Q-U04: změna počtu v poli se propíše do prvku (count ${lv && lv.data.count})`);
-    const st = await p.evaluate(() => (window.mncad.status ? window.mncad.status() : null)).catch(() => null);
+    const st = await p.evaluate(() => (window.mcad.status ? window.mcad.status() : null)).catch(() => null);
     const info = String(await run('info'));
     ok(/\(\d+ ✓, 0 ✗\)/.test(info), `${T} Q-U04: model se postavil (${info.replace(/\s+/g, ' ').slice(0, 100)}${st ? '' : ''})`);
     await p.screenshot({ path: S + `${env.id}-qu04.png` });
@@ -374,7 +374,7 @@ async function session(env) {
     await p.keyboard.press('Escape').catch(() => {});
     const t0 = Date.now();
     await p.locator('input[type=file]').first().setInputFiles(file);
-    await p.waitForFunction(() => { const d = window.mncad.getDocument(); return d.features.some((f) => f.type === 'import'); }, null, { timeout: 120000 });
+    await p.waitForFunction(() => { const d = window.mcad.getDocument(); return d.features.some((f) => f.type === 'import'); }, null, { timeout: 120000 });
     await idle();
     const ms = Date.now() - t0;
     const d = await getDoc();

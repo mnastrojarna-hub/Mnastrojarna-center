@@ -1,7 +1,7 @@
 /**
  * Vlna 26 (noční oprava 24. 12.) – `run.killed` a hlášení agenta o velké sestavě (N22-13): záznam rozběhnutého běhu nese
  * fázi, posun průběhu, čas v operaci a paměť z doby těsně před zabitím (zapisuje se i během dlouhé operace) a konec výpisu
- * dokončených řádků – další volání `mncad` je vypíše, takže se výsledky před zabitím neztratí.
+ * dokončených řádků – další volání `mcad` je vypíše, takže se výsledky před zabitím neztratí.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -12,7 +12,7 @@ import { killedIssue, killedTailLines, killedWhere, RUN_FILE, runBegin, takeKill
 
 const dirs: string[] = [];
 const tmp = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-killed-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-killed-"));
   dirs.push(d);
   return d;
 };

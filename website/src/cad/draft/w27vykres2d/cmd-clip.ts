@@ -15,7 +15,7 @@ import { noteBug } from "../../w28hlaseni/quiet";
 
 /** obsah schránky: malý výkres jen s vybranými prvky a tím, co potřebují; `base` = levý dolní roh */
 export type DraftClip = { model: DraftModel; base: Vec2; n: number };
-const KEY = "mncad.2d.schranka";
+const KEY = "mcad.2d.schranka";
 let clip: DraftClip | null = null;
 export const clipOf = (): DraftClip | null => {
   if (clip) return clip;

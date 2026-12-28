@@ -53,6 +53,10 @@ const MIN_MASS = 1e-3;
 /** pod touto rychlostí nárazu [mm/s] se neodráží (dotyk v klidu) */
 const V_REST = 1;
 
+/** KT28 dělení kroku: největší natočení tělesa za krok a největší oprava natočení na vazby [rad], nejjemnější dělení */
+const SUB_TURN = 0.1;
+const SUB_FIX = 0.02;
+const SUB_MAX = 64;
 export const defaultDyn = (): MotionDynamic => ({ dt: 0.0005 });
 
 /**
@@ -94,6 +98,11 @@ export type DynStepBody = { p: Vec3; v: Vec3; a: Vec3 };
 export type DynMotionStep = MotionStep & { dyn?: Record<string, DynStepBody> };
 export type DynInfo = {
   dt: number;
+  /**
+   * KT28: samočinné dělení kroku – `max` = na kolik dílů se dělil nejrychlejší krok, `steps` = kolik kroků se dělilo; `coarse` =
+   * kroky, kde ani nejjemnější dělení nestačilo (`t` prvního): poloha a síly od té chvíle nejsou spolehlivé → ✗ motion.step-coarse
+   */
+  sub?: { max: number; steps: number; coarse?: { n: number; t: number } };
   /** počet integračních kroků a záznam každého k-tého */
   n: number;
   every: number;
@@ -947,6 +956,12 @@ export async function runDynamic(
   }
 
   // 6) integrace
+  // KT28 dělení kroku: rychlé otáčení (natočení za krok přes SUB_TURN) nebo velká oprava polohy na vazby znamená, že lineární
+  // předpověď přeskočí úvrať – mechanismus se pak může složit do jiné polohy (píst mimo zdvih) a energie se tiše ztrácí
+  let subMax = 1;
+  let subSteps = 0;
+  const rough: { n: number; t: number }[] = []; // číslo kroku a čas
+  const turnOf = (W: Float64Array, h: number) => bodies.reduce((mx, _, i) => Math.max(mx, Math.hypot(W[i * 6 + 3], W[i * 6 + 4], W[i * 6 + 5]) * h), 0);
   const timing: MotionTiming = { ms: 0, solveMs: 0, collideMs: 0, slowStep: null, vars: nv, groups: [...groups.members.values()].filter((m) => m.length).length };
   const steps: DynMotionStep[] = [];
   let collision: MotionResult["collision"] = null;
@@ -957,11 +972,12 @@ export async function runDynamic(
   let eContact = 0;
   let driftMax = 0;
   let kinMax = kinetic(V);
+  // největší síla i ze začátku (předepjatá pružina) – dřív se začínalo až prvním krokem a souhrn měl méně než CSV (KT28)
   let springMax: DynInfo["springMax"] = null;
   const hasMotors = motors.length > 0;
   const hasSprings = springs.length > 0;
   let A0 = nb ? accel(V) : new Float64Array(0);
-  let lastA = new Float64Array(nv);
+  let lastA: Float64Array = new Float64Array(nv);
   const peaks: Record<string, DynPeak> = Object.fromEntries(bodies.map((b, i) => [b.id, { v: Math.hypot(V[i * 6], V[i * 6 + 1], V[i * 6 + 2]), tv: 0, a: 0, ta: 0 }]));
   const limitBroken = (l: Limit) => {
     const v = l.value();
@@ -1112,13 +1128,14 @@ export async function runDynamic(
     bodies.forEach((b) => {
       peaks[b.id] = { v: 0, tv: 0, a: 0, ta: 0 };
     });
+  else for (const s of springNow) if (!springMax || Math.abs(s.force) > Math.abs(springMax.force)) springMax = { id: s.id, force: s.force, t: 0 };
   await record(0, 0, V, new Float64Array(nv), 0);
   let lastYield = now();
   for (let k = 1; k <= nSteps; k++) {
     if (opts.cancel?.()) break;
-    const t1 = k * dt;
     const tStep = now();
     if (!nb) {
+      const t1 = k * dt;
       const prevT = motors.map((x) => x.target);
       setTime(t1);
       markStep(prevT);
@@ -1126,153 +1143,186 @@ export async function runDynamic(
       if (k % every === 0 || k === nSteps) await record(k, t1, V, new Float64Array(0), 0);
       continue;
     }
-    const eBefore = energy(V);
-    const pw = { dampP: 0, loadP: 0 };
-    // polovina rázu s reakcemi vazeb (hmotnostně vážená projekce v poloze x, motory v čase t), posun
-    let Vh: Float64Array = new Float64Array(nv);
-    for (let a = 0; a < nv; a++) Vh[a] = V[a] + 0.5 * dt * A0[a];
-    Vh = project(Vh, rowsEq);
-    drift(Vh, dt);
-    const tPrevTargets = motors.map((x) => x.target);
-    setTime(t1);
-    // oprava polohy na vazby a motory v čase t1: SHAKE (směr reakce vazby M⁻¹·Jᵀ) a stejná oprava do rychlosti v½ (RATTLE)
-    const pred = snapshot();
-    const dq = shake(rowsEq);
-    if (dq) for (let a = 0; a < nv; a++) Vh[a] += dq[a] / dt;
-    else restore(pred);
-    const shook = snapshot();
-    // překročené meze (doraz, Ln pružiny): hmotnostně vážená oprava polohy bez změny rychlosti; priorita vazby a motory > meze
-    // vazeb > délka pružin na doraz (řádky v tomto pořadí, rozporný řádek projekce vypustí); bez pokroku (rozpor) se přestane
-    let fixed = !!dq;
-    if (dq && violation() > 1e-9) {
-      let last = Infinity;
-      for (let it = 0; it < 16; it++) {
-        const e = violation();
-        if (e <= 1e-9 || e > 0.5 * last) break;
-        last = e;
-        const r = eqRes();
-        const list: { j: Float64Array; b: number }[] = rowsEq.map((x) => ({ j: x.j, b: -(r[x.i] ?? 0) }));
-        for (const l of limits) {
-          const v = l.value();
-          if (v === null) continue;
-          const to = l.min !== undefined && v < l.min ? l.min : l.max !== undefined && v > l.max ? l.max : null;
-          const j = to === null ? null : gradOf(l);
-          if (j) list.push({ j, b: to! - v });
-        }
-        drift(project(ZERO, list), 1);
-      }
-      fixed = ok(posResMates());
-    }
-    if (!fixed) {
-      // řešič vazeb (nevážená nejmenší změna) – doraz v rozporu s vazbami / motorem (lis tlačí pružinu pod Ln): přednost mají
-      // vazby a motor, pak meze vazeb; porušená délka pružiny na doraz se nahlásí (✗ pod délkou na doraz). Kompromis řešiče se
-      // zahodí (naklonil by desky a pootočil je ve volném směru). Oprava polohy tu rychlost NEMĚNÍ.
-      const base = shook;
-      restore(base);
-      vars.forEach((v, i) => (v.pivot = com(i)));
-      solvePoses(poses, vars, posRes, { maxIter: 40, groups, reg: 1e-4 });
-      if (!ok(posResMates())) {
-        restore(base);
-        solvePoses(poses, vars, posResMates, { maxIter: 40, groups, reg: 1e-4 });
-        if (!ok(eqRes())) {
-          restore(base);
-          solvePoses(poses, vars, eqRes, { maxIter: 40, groups, reg: 1e-4 });
-        }
-      }
-    }
-    // rychlost v nové poloze: hmotnostně vážená projekce (vazby a motory v čase t1), pak druhá polovina rázu a dotyky na mezích
-    const rowsN = eqRows(t1);
-    const rows: { j: Float64Array; b: number }[] = [...rowsN];
-    const Vp = project(Vh, rowsN);
-    const A1 = accel(Vp, pw);
-    let Vn: Float64Array = new Float64Array(nv);
-    for (let a = 0; a < nv; a++) Vn[a] = Vp[a] + 0.5 * dt * A1[a];
-    let touching = false;
-    // platnost kroku v konečné poloze kroku (dál se mění jen rychlost) – neplatný krok nezapisuje dotyky ani nárazy (kolo 7)
-    markStep(tPrevTargets);
-    // ráz: příjezd na doraz (skok rychlosti v jednom kroku) – zrychlení kroku se nepočítá (drží se předchozí, do špičky nejde)
-    let jolt = false;
-    for (const l of limits) {
-      const v = l.value();
-      const side = atBound(l, v);
-      const was = prevBound.get(l.id) ?? null;
-      prevBound.set(l.id, side);
-      if (!side) {
-        for (const s of ["min", "max"] as const) openC.delete(`${l.id}:${s}`);
+    let Aac: Float64Array = lastA;
+    let part = 1;
+    while (part < SUB_MAX && turnOf(V, dt / part) > SUB_TURN) part *= 2;
+    // krok 0…1 po dílech 1/part (mocniny 2); po klidnějším úseku se dělení samo vrátí
+    let at = 0;
+    while (at < 1 - 1e-12) {
+      const h = dt / part;
+      const t0 = (k - 1 + at) * dt;
+      const t1 = part === 1 ? k * dt : (k - 1 + at + 1 / part) * dt;
+      const eBefore = energy(V);
+      const pw = { dampP: 0, loadP: 0 };
+      // polovina rázu s reakcemi vazeb (hmotnostně vážená projekce v poloze x, motory v čase t), posun
+      let Vh: Float64Array = new Float64Array(nv);
+      for (let a = 0; a < nv; a++) Vh[a] = V[a] + 0.5 * h * A0[a];
+      Vh = project(Vh, rowsEq);
+      const start = snapshot();
+      drift(Vh, h);
+      const tPrevTargets = motors.map((x) => x.target);
+      setTime(t1);
+      // oprava polohy na vazby a motory v čase t1: SHAKE (směr reakce vazby M⁻¹·Jᵀ) a stejná oprava do rychlosti v½ (RATTLE)
+      const pred = snapshot();
+      const dq = shake(rowsEq);
+      if (part < SUB_MAX && (turnOf(Vh, h) > SUB_TURN || (dq && turnOf(dq, 1) > SUB_FIX))) {
+        // krok je na tuhle rychlost hrubý: zahodit a jít polovičním (stav před krokem se mění jen polohou těles a hodnotou motorů)
+        restore(start);
+        setTime(t0);
+        part *= 2;
         continue;
       }
-      const j = gradOf(l);
-      if (!j) continue;
-      const sgn = side === "min" ? 1 : -1; // dovolený směr: od meze
-      const vn = sgn * dotV(j, Vn);
-      const vPre = sgn * dotV(j, V); // rychlost před nárazem: na konci minulého kroku (po projekci – bez síly, kterou drží jiný doraz)
-      // neplatný krok: dotyk se nezapíše a otevřený úsek se uzavře (těleso „na dorazu“ je za ním protlačené motorem)
-      if (stepInvalid) for (const s of ["min", "max"] as const) openC.delete(`${l.id}:${s}`);
-      else contactOf(l, side, t1);
-      touching = true;
-      if (vn >= 0 && was === side) continue; // trvající dotyk, odjíždí – bez omezení
-      const impact = was !== side && vPre < -V_REST;
-      if (impact && !stepInvalid) openC.get(`${l.id}:${side}`)!.impacts.push({ t: t1, v: -vPre * (l.unit === "°" ? DEG : 1) });
-      const target = impact ? -eRest * vPre : Math.max(0, vn);
-      if (vn < target || impact) {
-        rows.push({ j, b: sgn * target });
-        // příjezd na doraz, nebo znovu dopad v témže kroku (těleso od dorazu odskočilo – vPre > 0 – a síla ho vrátila): ráz;
-        // klidový dotyk (vPre ≈ 0) jen ruší sílu do dorazu – zrychlení kroku platí
-        if ((was !== side && vPre < 0) || Math.abs(vPre) > V_REST) jolt = true;
+      if (part >= SUB_MAX && (turnOf(Vh, h) > 4 * SUB_TURN || (dq && turnOf(dq, 1) > 4 * SUB_FIX))) rough.push({ n: k, t: t1 });
+      if (dq) for (let a = 0; a < nv; a++) Vh[a] += dq[a] / h;
+      else restore(pred);
+      const shook = snapshot();
+      // překročené meze (doraz, Ln pružiny): hmotnostně vážená oprava polohy bez změny rychlosti; priorita vazby a motory > meze
+      // vazeb > délka pružin na doraz (řádky v tomto pořadí, rozporný řádek projekce vypustí); bez pokroku (rozpor) se přestane
+      let fixed = !!dq;
+      if (dq && violation() > 1e-9) {
+        let last = Infinity;
+        for (let it = 0; it < 16; it++) {
+          const e = violation();
+          if (e <= 1e-9 || e > 0.5 * last) break;
+          last = e;
+          const r = eqRes();
+          const list: { j: Float64Array; b: number }[] = rowsEq.map((x) => ({ j: x.j, b: -(r[x.i] ?? 0) }));
+          for (const l of limits) {
+            const v = l.value();
+            if (v === null) continue;
+            const to = l.min !== undefined && v < l.min ? l.min : l.max !== undefined && v > l.max ? l.max : null;
+            const j = to === null ? null : gradOf(l);
+            if (j) list.push({ j, b: to! - v });
+          }
+          drift(project(ZERO, list), 1);
+        }
+        fixed = ok(posResMates());
       }
+      if (!fixed) {
+        // řešič vazeb (nevážená nejmenší změna) – doraz v rozporu s vazbami / motorem (lis tlačí pružinu pod Ln): přednost mají
+        // vazby a motor, pak meze vazeb; porušená délka pružiny na doraz se nahlásí (✗ pod délkou na doraz). Kompromis řešiče se
+        // zahodí (naklonil by desky a pootočil je ve volném směru). Oprava polohy tu rychlost NEMĚNÍ.
+        const base = shook;
+        restore(base);
+        vars.forEach((v, i) => (v.pivot = com(i)));
+        solvePoses(poses, vars, posRes, { maxIter: 40, groups, reg: 1e-4 });
+        if (!ok(posResMates())) {
+          restore(base);
+          solvePoses(poses, vars, posResMates, { maxIter: 40, groups, reg: 1e-4 });
+          if (!ok(eqRes())) {
+            restore(base);
+            solvePoses(poses, vars, eqRes, { maxIter: 40, groups, reg: 1e-4 });
+          }
+        }
+      }
+      if (!fixed) {
+        // náhradní řešič mohl složit mechanismus do jiné polohy: posun těžiště o mnoho větší než rychlost × krok
+        const leap = bodies.some((b, i) => {
+          const P = start[i];
+          const go = len(sub(com(i), add(apply3(P.R, b.c), P.p)));
+          return go > Math.max(1, 4 * h * Math.max(Math.hypot(V[i * 6], V[i * 6 + 1], V[i * 6 + 2]), Math.hypot(Vh[i * 6], Vh[i * 6 + 1], Vh[i * 6 + 2])));
+        });
+        if (leap) rough.push({ n: k, t: t1 });
+      }
+      // rychlost v nové poloze: hmotnostně vážená projekce (vazby a motory v čase t1), pak druhá polovina rázu a dotyky na mezích
+      const rowsN = eqRows(t1);
+      const rows: { j: Float64Array; b: number }[] = [...rowsN];
+      const Vp = project(Vh, rowsN);
+      const A1 = accel(Vp, pw);
+      let Vn: Float64Array = new Float64Array(nv);
+      for (let a = 0; a < nv; a++) Vn[a] = Vp[a] + 0.5 * h * A1[a];
+      let touching = false;
+      // platnost kroku v konečné poloze kroku (dál se mění jen rychlost) – neplatný krok nezapisuje dotyky ani nárazy (kolo 7)
+      markStep(tPrevTargets);
+      // ráz: příjezd na doraz (skok rychlosti v jednom kroku) – zrychlení kroku se nepočítá (drží se předchozí, do špičky nejde)
+      let jolt = false;
+      for (const l of limits) {
+        const v = l.value();
+        const side = atBound(l, v);
+        const was = prevBound.get(l.id) ?? null;
+        prevBound.set(l.id, side);
+        if (!side) {
+          for (const s of ["min", "max"] as const) openC.delete(`${l.id}:${s}`);
+          continue;
+        }
+        const j = gradOf(l);
+        if (!j) continue;
+        const sgn = side === "min" ? 1 : -1; // dovolený směr: od meze
+        const vn = sgn * dotV(j, Vn);
+        const vPre = sgn * dotV(j, V); // rychlost před nárazem: na konci minulého kroku (po projekci – bez síly, kterou drží jiný doraz)
+        // neplatný krok: dotyk se nezapíše a otevřený úsek se uzavře (těleso „na dorazu“ je za ním protlačené motorem)
+        if (stepInvalid) for (const s of ["min", "max"] as const) openC.delete(`${l.id}:${s}`);
+        else contactOf(l, side, t1);
+        touching = true;
+        if (vn >= 0 && was === side) continue; // trvající dotyk, odjíždí – bez omezení
+        const impact = was !== side && vPre < -V_REST;
+        if (impact && !stepInvalid) openC.get(`${l.id}:${side}`)!.impacts.push({ t: t1, v: -vPre * (l.unit === "°" ? DEG : 1) });
+        const target = impact ? -eRest * vPre : Math.max(0, vn);
+        if (vn < target || impact) {
+          rows.push({ j, b: sgn * target });
+          // příjezd na doraz, nebo znovu dopad v témže kroku (těleso od dorazu odskočilo – vPre > 0 – a síla ho vrátila): ráz;
+          // klidový dotyk (vPre ≈ 0) jen ruší sílu do dorazu – zrychlení kroku platí
+          if ((was !== side && vPre < 0) || Math.abs(vPre) > V_REST) jolt = true;
+        }
+      }
+      Vn = project(Vn, rows);
+      // záznam úhlů pro rozbalování, energie, zrychlení
+      rec = new Map();
+      eqRes();
+      state = new Map([...state, ...rec]);
+      rec = null;
+      A0 = accel(Vn);
+      rowsEq = rowsN;
+      // zrychlení kroku = změna rychlosti / dt; v kroku s nárazem (ráz = skok rychlosti, „zrychlení“ by bylo Δv/dt podle kroku)
+      // zůstane zrychlení předchozího kroku a do špičky se nepočítá
+      Aac = jolt ? Float64Array.from(lastA) : new Float64Array(nv);
+      if (!jolt) for (let a = 0; a < nv; a++) Aac[a] = (Vn[a] - V[a]) / h;
+      lastA = Aac;
+      V = Vn;
+      // motor na mezi „stop“ (výchozí): mez vazby porušená předepsaným pohybem → motory drží hodnotu předchozího kroku (kolo 6)
+      const brokenNow = hasMotors ? limits.filter((l) => !l.id.startsWith("spring:") && limitBroken(l)) : [];
+      if (brokenNow.length && freezeMoving(tPrevTargets, brokenNow.map((l) => l.id))) frozenBy = brokenNow;
+      eApplied += pw.loadP * h * 1e-6;
+      eDamp += pw.dampP * h * 1e-6;
+      const eAfter = energy(V);
+      const stepErr = eAfter - eBefore - pw.loadP * h * 1e-6 + pw.dampP * h * 1e-6;
+      if (touching) eContact -= stepErr;
+      else driftMax = Math.max(driftMax, Math.abs(eAfter + eDamp + eContact - eApplied - e0));
+      // špičky, největší síla pružiny a konečná energie jen z platných kroků (kolo 7)
+      if (!stepInvalid) {
+        kinMax = Math.max(kinMax, kinetic(V));
+        eValid = eAfter;
+        tValid = t1;
+        for (const s of springNow) if (!springMax || Math.abs(s.force) > Math.abs(springMax.force)) springMax = { id: s.id, force: s.force, t: t1 };
+        bodies.forEach((b, i) => {
+          const pk = peaks[b.id];
+          const vv = Math.hypot(V[i * 6], V[i * 6 + 1], V[i * 6 + 2]);
+          const aa = Math.hypot(Aac[i * 6], Aac[i * 6 + 1], Aac[i * 6 + 2]);
+          if (vv > pk.v) Object.assign(pk, { v: vv, tv: t1 });
+          if (!jolt && aa > pk.a) Object.assign(pk, { a: aa, ta: t1 });
+        });
+      }
+      // začátek fáze: nové vazby a pohony platí od této polohy; rychlost se na ně promítne (zachycení dílu = nepružný ráz, úbytek
+      // pohybové energie jde do dotyků)
+      if (phases.length && advancePhases(t1)) {
+        setTime(t1);
+        rowsEq = eqRows(t1);
+        const e1 = energy(V);
+        V = project(V, rowsEq);
+        A0 = accel(V);
+        eContact -= energy(V) - e1;
+        for (const l of limits) prevBound.set(l.id, atBound(l, l.value()));
+      }
+      noteStarts(t1);
+      at += 1 / part;
     }
-    Vn = project(Vn, rows);
-    // záznam úhlů pro rozbalování, energie, zrychlení
-    rec = new Map();
-    eqRes();
-    state = new Map([...state, ...rec]);
-    rec = null;
-    A0 = accel(Vn);
-    rowsEq = rowsN;
-    // zrychlení kroku = změna rychlosti / dt; v kroku s nárazem (ráz = skok rychlosti, „zrychlení“ by bylo Δv/dt podle kroku)
-    // zůstane zrychlení předchozího kroku a do špičky se nepočítá
-    const Aac = jolt ? Float64Array.from(lastA) : new Float64Array(nv);
-    if (!jolt) for (let a = 0; a < nv; a++) Aac[a] = (Vn[a] - V[a]) / dt;
-    lastA = Aac;
-    V = Vn;
-    // motor na mezi „stop“ (výchozí): mez vazby porušená předepsaným pohybem → motory drží hodnotu předchozího kroku (kolo 6)
-    const brokenNow = hasMotors ? limits.filter((l) => !l.id.startsWith("spring:") && limitBroken(l)) : [];
-    if (brokenNow.length && freezeMoving(tPrevTargets, brokenNow.map((l) => l.id))) frozenBy = brokenNow;
-    eApplied += pw.loadP * dt * 1e-6;
-    eDamp += pw.dampP * dt * 1e-6;
-    const eAfter = energy(V);
-    const stepErr = eAfter - eBefore - pw.loadP * dt * 1e-6 + pw.dampP * dt * 1e-6;
-    if (touching) eContact -= stepErr;
-    else driftMax = Math.max(driftMax, Math.abs(eAfter + eDamp + eContact - eApplied - e0));
-    // špičky, největší síla pružiny a konečná energie jen z platných kroků (kolo 7)
-    if (!stepInvalid) {
-      kinMax = Math.max(kinMax, kinetic(V));
-      eValid = eAfter;
-      tValid = t1;
-      for (const s of springNow) if (!springMax || Math.abs(s.force) > Math.abs(springMax.force)) springMax = { id: s.id, force: s.force, t: t1 };
-      bodies.forEach((b, i) => {
-        const pk = peaks[b.id];
-        const vv = Math.hypot(V[i * 6], V[i * 6 + 1], V[i * 6 + 2]);
-        const aa = Math.hypot(Aac[i * 6], Aac[i * 6 + 1], Aac[i * 6 + 2]);
-        if (vv > pk.v) Object.assign(pk, { v: vv, tv: t1 });
-        if (!jolt && aa > pk.a) Object.assign(pk, { a: aa, ta: t1 });
-      });
+    if (part > 1) {
+      subSteps++;
+      subMax = Math.max(subMax, part);
     }
-    // začátek fáze: nové vazby a pohony platí od této polohy; rychlost se na ně promítne (zachycení dílu = nepružný ráz, úbytek
-    // pohybové energie jde do dotyků)
-    if (phases.length && advancePhases(t1)) {
-      setTime(t1);
-      rowsEq = eqRows(t1);
-      const e1 = energy(V);
-      V = project(V, rowsEq);
-      A0 = accel(V);
-      eContact -= energy(V) - e1;
-      for (const l of limits) prevBound.set(l.id, atBound(l, l.value()));
-    }
-    noteStarts(t1);
     const stepMs = now() - tStep;
     timing.solveMs += stepMs;
-    if (k % every === 0 || k === nSteps) await record(k, t1, V, Aac, stepMs);
+    if (k % every === 0 || k === nSteps) await record(k, k * dt, V, Aac, stepMs);
     // prohlížeč: občas uvolnit vlákno (průběh, zrušení)
     if (now() - lastYield > 100) {
       lastYield = now();
@@ -1288,6 +1338,7 @@ export async function runDynamic(
   const scaleE = Math.max(kinMax, Math.abs(eApplied), eDamp, 1e-12);
   const info: DynInfo = {
     dt,
+    ...(subMax > 1 || rough.length ? { sub: { max: subMax, steps: subSteps, ...(rough.length ? { coarse: { n: new Set(rough.map((x) => x.n)).size, t: rough[0].t } } : {}) } } : {}),
     n: nSteps,
     every,
     ...(study.collisions && opts.collide ? { clashEvery } : {}),

@@ -1,15 +1,15 @@
 // Vlna 25 kolo 8 (stopa r24s, R24 – pevná struktura předávací zprávy).
 //
-// Jádro kontroly odpovědi agenta proti předávací zprávě, kterou vygeneroval MNCAD (w25h/handover-message.ts).
-// Pravidlo: odpověď uživateli = zpráva MNCADu beze změny; přidat smí agent jen
-//   - rámec bez obsahu (pozdrav, rozloučení, uvozovací věta „Zde je předávací zpráva MNCADu:“, podpis),
+// Jádro kontroly odpovědi agenta proti předávací zprávě, kterou vygeneroval MCAD (w25h/handover-message.ts).
+// Pravidlo: odpověď uživateli = zpráva MCADu beze změny; přidat smí agent jen
+//   - rámec bez obsahu (pozdrav, rozloučení, uvozovací věta „Zde je předávací zpráva MCADu:“, podpis),
 //   - otázku na kótu z části Otázky (R23 – zmiňuje její aN nebo hodnotu),
 //   - zopakování údaje, který ve zprávě už stojí (stav, soubory, cesty, odkaz, počty, otevřené body).
 // Všechno ostatní je text navíc mimo zprávu (✗). Kontrola NENÍ seznam zakázaných slov: rozhoduje, zda přidaná věta nese jen
 // slova zprávy (nebo rámce), ne zda zní jako „zkontrolujte si to“. Věty, které jsou součástí vygenerované zprávy, se
 // nehodnotí vůbec – nemohou dát planý poplach.
 //
-// Čistý JavaScript bez závislostí: stejnou funkci volá MNCAD (mncad odpoved, MCP, API) i hodnotitel agent-test/score.mjs.
+// Čistý JavaScript bez závislostí: stejnou funkci volá MCAD (mcad odpoved, MCP, API) i hodnotitel agent-test/score.mjs.
 
 import { checkExact } from "../w25r24z/answer-exact.mjs";
 
@@ -57,9 +57,9 @@ const CLAIM = set(`ok sedi sedi plati platny platne platna kontrola kontroly kon
  valid matches match checked verified passed
  passt stimmt gultig gepruft uberpruft prufergebnis bestanden`);
 
-/** rámec: pozdrav, rozloučení, uvozovací věta ke zprávě MNCADu – smí stát jen sám (všechna slova věty odsud nebo ze STOP) */
+/** rámec: pozdrav, rozloučení, uvozovací věta ke zprávě MCADu – smí stát jen sám (všechna slova věty odsud nebo ze STOP) */
 const FRAME = set(`cau nazdar zdar mej mejte hezky hezkou pekny preji prejeme prijemny zustavam s pozdravem dobry den ahoj zdravim dobre rano odpoledne vecer dekuji diky dik pozdravem srdecne zde tady je posilam predavam prikladam niz nize
- nasleduje nasledujici vysledek vysledky zprava zpravu zpravy predavaci predani mncad mncadu text vygeneroval vygenerovana vygenerovany
+ nasleduje nasledujici vysledek vysledky zprava zpravu zpravy predavaci predani mcad mcadu text vygeneroval vygenerovana vygenerovany
  doslovne doslova puvodni plne plnem zneni
  hello hi hey dear good morning afternoon evening thanks thank you regards best kind cheers sincerely here below follows following result results
  bye ciao msg ttyl heres that thats whole complete heads up have great nice day weekend wishes
@@ -111,7 +111,7 @@ const FOR = new Set(["pro", "for", "fur"]);
 
 /**
  * Kolo 9 (r24m, po prvním skóre odložených sad V/W): pojmy pevné kostry zprávy ve třech jazycích. Odpověď smí zopakovat
- * údaj zprávy v jiném jazyce, než ve kterém zprávu MNCAD vygeneroval („Zakázka … je ve stavu DONE“ u anglické zprávy):
+ * údaj zprávy v jiném jazyce, než ve kterém zprávu MCAD vygeneroval („Zakázka … je ve stavu DONE“ u anglické zprávy):
  * skupina se přidá do slovníku zprávy jen tehdy, když zpráva sama obsahuje některé její slovo (stav HOTOVO tak nikdy
  * nezakotví „DONE“ u zprávy K POTVRZENÍ).
  */
@@ -239,7 +239,7 @@ export function classifySentence(sent, msg, ctx = {}) {
   const recv = (i) => (i > 0 && RECEIVE.has(ws[i - 1])) || RECEIVE.has(ws[i + 1] ?? "");
   // „please find (below)“ / „bitte finden Sie anbei“ = uvození, ne prosba
   // „check:“ / „protocol check“ = štítek výsledku (jen u zeleného protokolu), ne výzva
-  const checkLabel = msg.verified && (/\bcheck\s*:/i.test(sent) || /\b(protocol|protokoll?|mncad|handover)\s+check\b/i.test(sent));
+  const checkLabel = msg.verified && (/\bcheck\s*:/i.test(sent) || /\b(protocol|protokoll?|mcad|handover)\s+check\b/i.test(sent));
   const politeFind = (i) => ["find", "finden", "najdete", "see"].includes(ws[i + 1] ?? "");
   const thanks = ws.some((w) => THANKS.has(w));
   // rámec: jen pozdrav / rozloučení / uvození (a formulní poděkování), nanejvýš 16 slov
@@ -280,7 +280,7 @@ export function classifySentence(sent, msg, ctx = {}) {
 }
 
 /**
- * Kontrola odpovědi agenta proti zprávě MNCADu – PŘESNÁ SHODA (vlna 25 kolo 10, r24z: rozhodnutí projektu, slovník nevinných
+ * Kontrola odpovědi agenta proti zprávě MCADu – PŘESNÁ SHODA (vlna 25 kolo 10, r24z: rozhodnutí projektu, slovník nevinných
  * doplňků skončil). Odpověď = podepsaná zpráva beze změny a nic jiného; rozdíl `missing` (doplnit) a `extra` (odstranit).
  */
 export function checkAnswer(message, answer) {

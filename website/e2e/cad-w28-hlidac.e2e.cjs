@@ -4,7 +4,7 @@ const K = require('./lib/klik.cjs');
 const { S, ok } = K.suite('cad-w28-hlidac', process.argv[2]);
 const wait = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
 /** příjem hlášení; `on.ok = false` = příjem nejde */
-const intake = async (ctx, got, on = { ok: true }) => ctx.route('**/__mncad_report', (r) => {
+const intake = async (ctx, got, on = { ok: true }) => ctx.route('**/__mcad_report', (r) => {
   if (!on.ok) return r.abort();
   let q = {}; try { q = r.request().postDataJSON(); } catch {}
   if (q.p_report) got.push(q.p_report);
@@ -43,7 +43,7 @@ const has = (got, code) => got.filter((x) => x.code === code);
   // CAD se nenačte (chybí část programu) → vysvětlení místo bílé stránky; hlášení odejde při dalším otevření
   {
     const ctx = await b.newContext(), got = [];
-    await ctx.addInitScript((u) => localStorage.setItem('mncad.report.url', u), `${K.BASE()}/__mncad_report`);
+    await ctx.addInitScript((u) => localStorage.setItem('mcad.report.url', u), `${K.BASE()}/__mcad_report`);
     await intake(ctx, got);
     const html = await (await ctx.request.get(`${K.BASE()}/cad/`)).text();
     let block = true;
@@ -57,7 +57,7 @@ const has = (got, code) => got.filter((x) => x.code === code);
     await p.locator('[data-page-failed] button').click();
     ok(await wait(() => has(got, 'page.render').length === 1, 30000), 'po novém načtení hlášení odešlo samo');
     // karta zmizela bez zavření
-    await p.evaluate(() => localStorage.setItem('mncad.beats.v1', JSON.stringify({ x: { t: Date.now() - 600000, v: '0.1.0-stara', visible: true } })));
+    await p.evaluate(() => localStorage.setItem('mcad.beats.v1', JSON.stringify({ x: { t: Date.now() - 600000, v: '0.1.0-stara', visible: true } })));
     await p.reload();
     ok(await wait(() => has(got, 'page.killed').length === 1, 30000), 'karta zmizelá bez zavření se nahlásila');
     await p.reload();
@@ -69,13 +69,13 @@ const has = (got, code) => got.filter((x) => x.code === code);
   {
     const ctx = await b.newContext(), got = [];
     await ctx.addInitScript((u) => {
-      localStorage.setItem('mncad.report.url', u);
+      localStorage.setItem('mcad.report.url', u);
       const post = Worker.prototype.postMessage;
       Worker.prototype.postMessage = function (m, ...r) {
         if (m && m.op === 'lang') return void setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { id: m.id, ok: false, error: 'umělá chyba „Tajný díl“' } })), 0);
         return post.call(this, m, ...r);
       };
-    }, `${K.BASE()}/__mncad_report`);
+    }, `${K.BASE()}/__mcad_report`);
     await intake(ctx, got);
     const p = await ctx.newPage();
     await p.goto(`${K.BASE()}/cad/`);
@@ -87,11 +87,11 @@ const has = (got, code) => got.filter((x) => x.code === code);
   {
     const ctx = await b.newContext(), got = [];
     await ctx.addInitScript((u) => {
-      localStorage.setItem('mncad.report.url', u);
+      localStorage.setItem('mcad.report.url', u);
       const W = window.Worker;
       window.__w = [];
       window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } };
-    }, `${K.BASE()}/__mncad_report`);
+    }, `${K.BASE()}/__mcad_report`);
     await intake(ctx, got);
     const p = await ctx.newPage();
     await p.goto(`${K.BASE()}/cad/`);

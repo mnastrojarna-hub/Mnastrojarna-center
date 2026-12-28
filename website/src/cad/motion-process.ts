@@ -998,7 +998,7 @@ export function processCsvCells(res: MotionResult, k: number): string[] {
   });
 }
 
-/** API `window.mncad.motion().process` – operace a stav výrobku po krocích */
+/** API `window.mcad.motion().process` – operace a stav výrobku po krocích */
 export function processApi(res: MotionResult, doc: CadDoc) {
   const proc = processOf(res);
   if (!proc) return null;

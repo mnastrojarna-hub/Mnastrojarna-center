@@ -50,10 +50,10 @@ const probe = () => {
         const errs = [];
         p.on('pageerror', (e) => errs.push(e.message));
         await startCad(p, BASE);
-        if (kind === 'jeden díl') await p.evaluate(() => window.mncad.run('kvádr 60 40 25').then(String));
+        if (kind === 'jeden díl') await p.evaluate(() => window.mcad.run('kvádr 60 40 25').then(String));
         else {
           await p.locator('input[type=file]').first().setInputFiles(big);
-          await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
+          await p.waitForFunction(() => window.mcad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
           await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
           // karta „otevírat příště rychleji“ leží na telefonu přes střed obrazu; zavře se, jako by to udělal člověk
           await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 8000 }).catch(() => undefined);
@@ -79,7 +79,7 @@ const probe = () => {
             for (let i = 1; i <= 8; i++) { await two('touchMove', 40 + i * 8); await p.waitForTimeout(12); }
             await two('touchEnd');
           } } : { kolečko: async () => { await p.mouse.move(x, y); await p.mouse.wheel(0, -240); } }),
-          přizpůsobit: async () => { await p.evaluate(() => { window.__go = performance.now(); }); await p.evaluate(() => window.mncad.run('zobraz přizpůsobit').then(String)); },
+          přizpůsobit: async () => { await p.evaluate(() => { window.__go = performance.now(); }); await p.evaluate(() => window.mcad.run('zobraz přizpůsobit').then(String)); },
         };
         for (const [name, act] of Object.entries(acts)) {
           await p.evaluate(() => { window.__cam = []; window.__raf = []; window.__go = 0; });

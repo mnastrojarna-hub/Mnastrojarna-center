@@ -1,6 +1,6 @@
 // E2E: velké sestavy STEP (chyba „sestava 46 MB se otevře, ale nic není vidět“).
 // Vygeneruje (nebo použije z dočasné složky) realistickou sestavu STEP AP214 ~47 MB, ~12 MB a ~12 MB v metrech
-// (scripts/gen-big-step.mjs), otevře ji přes výběr souboru v záložce dílu a v záložce sestavy, přetažením, jako .mncad
+// (scripts/gen-big-step.mjs), otevře ji přes výběr souboru v záložce dílu a v záložce sestavy, přetažením, jako .mcad
 // a useknutou, a ověří: obraz (pixely modelu v 3D okně) do 60 s, komponenty s názvy ze stromu výrobku, úspěch až po
 // zobrazení, srozumitelnou chybu u useknutého souboru, jednotky (metry = milimetry) a vypíše naměřené kroky (perf).
 // Spuštění: E2E_BASE=http://localhost:3209 node e2e/cad-big-step.e2e.cjs <složka>   (výchozí server http://localhost:3100)
@@ -56,7 +56,7 @@ const watchTexts = () => {
   new MutationObserver(() => { if (!timer) timer = setTimeout(() => { timer = 0; rec(); }, 80); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] }) /* zásobník se ukáže až na svém místě (visibility) */;
 };
 const seen = (p) => p.evaluate(() => window.__seen || []);
-const perf = (p) => p.evaluate(() => (window.mncad.perf ? window.mncad.perf() : []));
+const perf = (p) => p.evaluate(() => (window.mcad.perf ? window.mcad.perf() : []));
 /** kroky po dílech (opakují se u každého dílu) se sečtou; ostatní kroky se vypíšou jednotlivě */
 const PER_PART = /^(kernel\.step\.(read|transfer)|kernel\.(bounds|mesh|part)|ui\.fromKernel|ui\.three\.firstRender|ui\.fit)$/;
 const fmtPerf = (list, from) => {
@@ -116,13 +116,13 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
   ok(r1.first !== null && r1.first < 60000, `47 MB sestava: první obraz za ${r1.first} ms (cíl < 60 s)`);
   ok(/Sestava .* zobrazena za/.test(r1.doneText), `47 MB sestava: dokončení ohlášeno až po načtení (${(r1.done / 1000).toFixed(1)} s): ${r1.doneText}`);
   ok(!r1.early, 'úspěch se nehlásí dřív, než je model vidět');
-  const d1 = await p.evaluate(() => window.mncad.getDocument());
+  const d1 = await p.evaluate(() => window.mcad.getDocument());
   const names = JSON.stringify(d1).match(/"name":"(Ram_svarenec|Stanice_\d+|Podelnik_3000|Sroub_zavit_\d+)"/g) || [];
   ok(d1.kind === 'assembly' && (d1.components || []).length >= 10 && names.length >= 10, `otevřeno jako sestava: ${(d1.components || []).length} komponent nejvyšší úrovně, názvy ze stromu výrobku (${[...new Set(names)].slice(0, 4).join(', ')}…)`);
   const tree = await p.locator('aside').first().innerText();
   ok(/Ram_svarenec/.test(tree) && /Stanice_01/.test(tree), 'strom sestavy vypisuje komponenty (Ram_svarenec, Stanice_01…)');
   ok(!/"data":"[A-Za-z0-9+/]{1000}/.test(JSON.stringify(d1)), 'dokument nese odkazy na data (mnblob:), ne megabajty base64');
-  const st1 = await p.evaluate(() => window.mncad.status());
+  const st1 = await p.evaluate(() => window.mcad.status());
   const env1 = (st1.match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
   ok(/Sestava: \d+ komponent \((\d+) dílů/.test(st1) && env1, `stav sestavy: ${(st1.match(/Sestava[^\n]*/) || [''])[0].slice(0, 160)}`);
   // hláška o dokončení přijde dřív než poslední obraz: bez grafické karty se dokresluje až po klidu (kontrola 52193413837)
@@ -135,43 +135,43 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
   ok(pf1.some((e) => e.stage === 'ui.three.firstRender' && e.at >= r1.t0) && !pf1.some((e) => e.stage === 'ui.webgl.lost'), 'síť nahrána do WebGL, kontext WebGL nebyl ztracen');
   await p.screenshot({ path: S + 'big-step-46.png' });
 
-  // ── 2. .mncad (~60 MB, data vložená do souboru) – uložit, otevřít v nové kartě (studené jádro) ──
-  const mncadFile = path.join(DIR, 'mn-big-sestava.mncad');
+  // ── 2. .mcad (~60 MB, data vložená do souboru) – uložit, otevřít v nové kartě (studené jádro) ──
+  const mcadFile = path.join(DIR, 'mn-big-sestava.mcad');
   const [dl, savedBytes] = await Promise.all([
     p.waitForEvent('download', { timeout: 180000 }),
     p.evaluate(async () => {
-      const r = await window.mncad.exportFile('mncad');
+      const r = await window.mcad.exportFile('mcad');
       const bin = atob(r.base64);
       const u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([u], { type: 'application/json' }));
-      a.download = 'mn-big-sestava.mncad';
+      a.download = 'mn-big-sestava.mcad';
       document.body.appendChild(a);
       a.click();
       return r.bytes;
     }),
   ]);
-  await dl.saveAs(mncadFile);
-  ok(savedBytes > 40 * 1048576 && fs.statSync(mncadFile).size === savedBytes, `.mncad uložen jako samostatný soubor se vloženými daty (${(savedBytes / 1048576).toFixed(1)} MB, každý díl jednou)`);
+  await dl.saveAs(mcadFile);
+  ok(savedBytes > 40 * 1048576 && fs.statSync(mcadFile).size === savedBytes, `.mcad uložen jako samostatný soubor se vloženými daty (${(savedBytes / 1048576).toFixed(1)} MB, každý díl jednou)`);
   await p.close();
   p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const r2 = await openAndWait(p, mncadFile, `.mncad ${(savedBytes / 1048576).toFixed(0)} MB (nová karta)`);
-  ok(r2.first !== null && r2.first < 60000 && /Sestava .* zobrazena za/.test(r2.doneText), `.mncad sestava: první obraz za ${r2.first} ms, ${r2.doneText}`);
-  const d2 = await p.evaluate(() => window.mncad.getDocument());
-  ok(d2.kind === 'assembly' && JSON.stringify(d2).length < 2 * 1048576, `otevřený .mncad drží odkazy (dokument ${(JSON.stringify(d2).length / 1024).toFixed(0)} kB místo ${(savedBytes / 1048576).toFixed(0)} MB)`);
-  console.log('   naměřené kroky (.mncad):\n   ' + fmtPerf(await perf(p), r2.t0));
+  const r2 = await openAndWait(p, mcadFile, `.mcad ${(savedBytes / 1048576).toFixed(0)} MB (nová karta)`);
+  ok(r2.first !== null && r2.first < 60000 && /Sestava .* zobrazena za/.test(r2.doneText), `.mcad sestava: první obraz za ${r2.first} ms, ${r2.doneText}`);
+  const d2 = await p.evaluate(() => window.mcad.getDocument());
+  ok(d2.kind === 'assembly' && JSON.stringify(d2).length < 2 * 1048576, `otevřený .mcad drží odkazy (dokument ${(JSON.stringify(d2).length / 1024).toFixed(0)} kB místo ${(savedBytes / 1048576).toFixed(0)} MB)`);
+  console.log('   naměřené kroky (.mcad):\n   ' + fmtPerf(await perf(p), r2.t0));
   await p.close();
 
-  // ── 2b. starší .mncad: jeden díl s celou sestavou 47 MB v prvku Import (base64) – přesná cesta jádra ──
-  const partMncad = path.join(DIR, 'mn-big-dil.mncad');
-  if (!fs.existsSync(partMncad)) fs.writeFileSync(partMncad, JSON.stringify({ app: 'mnastrojarna-cad', version: 2, name: 'Stroj jako dil', material: 'ocel', features: [{ id: 'imp1', name: 'Import mn-big-46.step', type: 'import', fileName: 'mn-big-46.step', format: 'step', data: fs.readFileSync(f46).toString('base64') }] }));
+  // ── 2b. starší .mcad: jeden díl s celou sestavou 47 MB v prvku Import (base64) – přesná cesta jádra ──
+  const partMcad = path.join(DIR, 'mn-big-dil.mcad');
+  if (!fs.existsSync(partMcad)) fs.writeFileSync(partMcad, JSON.stringify({ app: 'mnastrojarna-cad', version: 2, name: 'Stroj jako dil', material: 'ocel', features: [{ id: 'imp1', name: 'Import mn-big-46.step', type: 'import', fileName: 'mn-big-46.step', format: 'step', data: fs.readFileSync(f46).toString('base64') }] }));
   p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const r2b = await openAndWait(p, partMncad, `starší .mncad ${(fs.statSync(partMncad).size / 1048576).toFixed(0)} MB (jeden díl)`, { expectAsm: false });
+  const r2b = await openAndWait(p, partMcad, `starší .mcad ${(fs.statSync(partMcad).size / 1048576).toFixed(0)} MB (jeden díl)`, { expectAsm: false });
   ok(r2b.first !== null && r2b.first < 60000 && /Model .* zobrazen za/.test(r2b.doneText) && !r2b.early, `jeden díl 47 MB (přesné těleso): první obraz za ${r2b.first} ms, ${r2b.doneText}`);
   const pf2 = await perf(p);
   console.log('   naměřené kroky (jeden díl):\n   ' + fmtPerf(pf2, r2b.t0));
@@ -192,17 +192,17 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
   await p.waitForTimeout(500);
 
   // ── 4. sestava v metrech = stejné rozměry v mm; v záložce sestavy jako podsestava ──
-  await p.evaluate(() => window.mncad.run('nová sestava Linka'));
+  await p.evaluate(() => window.mcad.run('nová sestava Linka'));
   await p.waitForTimeout(1200);
   const r4 = await openAndWait(p, f10m, '12 MB v metrech v záložce sestavy', { limit: 180000, insert: true });
   ok(r4.first !== null && r4.first < 60000 && /zobrazena za/.test(r4.doneText), `sestava v metrech vložena do otevřené sestavy a zobrazena (první obraz ${r4.first} ms)`);
-  const d4 = await p.evaluate(() => window.mncad.getDocument());
+  const d4 = await p.evaluate(() => window.mcad.getDocument());
   ok(d4.name === 'Linka' && (d4.components || []).length === 1 && d4.components[0].source.kind === 'asm', 'v otevřené sestavě se soubor vloží jako podsestava');
-  const env4 = ((await p.evaluate(() => window.mncad.status())).match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
-  await p.evaluate(() => window.mncad.run('nový díl Prázdný'));
+  const env4 = ((await p.evaluate(() => window.mcad.status())).match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
+  await p.evaluate(() => window.mcad.run('nový díl Prázdný'));
   await p.waitForTimeout(800);
   const r5 = await openAndWait(p, f10, '12 MB v mm', { limit: 180000 });
-  const env5 = ((await p.evaluate(() => window.mncad.status())).match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
+  const env5 = ((await p.evaluate(() => window.mcad.status())).match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
   const nums = (s) => s.replace(/\s/g, '').replace(/,/g, '.').split('×').map(Number);
   const e4 = nums(env4);
   const e5 = nums(env5);
@@ -210,7 +210,7 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
   ok(r5.first !== null && /zobrazena za/.test(r5.doneText), `12 MB sestava zobrazena (první obraz ${r5.first} ms, hotovo ${r5.done} ms)`);
 
   // ── 5. přetažení souboru do okna ──
-  await p.evaluate(() => window.mncad.run('nový díl Prázdný 2'));
+  await p.evaluate(() => window.mcad.run('nový díl Prázdný 2'));
   await p.waitForTimeout(800);
   const small = path.join(DIR, 'mn-big-2.step');
   if (!fs.existsSync(small)) execFileSync(process.execPath, [GEN, '--mb', '2', '--out', small], { stdio: 'inherit', timeout: 600000 });

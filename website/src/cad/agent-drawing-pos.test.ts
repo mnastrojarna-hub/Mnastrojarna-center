@@ -3,7 +3,7 @@
  * - `výkres pozice …` (přehled, přiřazení pohledu, zámek), `výkres vygenerované zamknout pos:7 [x y odshora]`,
  *   `výkres kusovník nad|sloupce|auto|list`; `výkres pozice ano|ne` zůstává volbou listu;
  * - `výkres hlavička uložit|použít|smazat`, `výkres razítko šablona="Název"` (pojmenovaná šablona má přednost), výchozí
- *   šablona z Nastavení na novém listu, kopie šablony v dokumentu (jde do .mncad, sdílení a skriptu).
+ *   šablona z Nastavení na novém listu, kopie šablony v dokumentu (jde do .mcad, sdílení a skriptu).
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseAgentText } from "./agent";
@@ -97,7 +97,7 @@ describe("šablony hlavičky s logem (bod 22j)", () => {
     expect(m2).toMatchObject({ template: "toolmaker", company: "Firma s.r.o.", titleTpl: "Firma" });
     expect((m2.logo as { src: string }).src).toBe(LOGO);
     expect(r2.doc.titleTemplates?.[0].name).toBe("Firma");
-    // jiný dokument bez šablony v Nastavení: šablona jen v dokumentu (např. otevřený .mncad / sdílený odkaz)
+    // jiný dokument bez šablony v Nastavení: šablona jen v dokumentu (např. otevřený .mcad / sdílený odkaz)
     saveSettings({ ...loadSettings(), titleTemplates: [], titleTemplateDefault: undefined });
     let d3 = { ...part(), titleTemplates: doc.titleTemplates } as CadDoc;
     const r3 = await applyDrawingCmd(d3, cmdOf('výkres razítko šablona="Firma" číslo="DA-2"') as never, noCompute);

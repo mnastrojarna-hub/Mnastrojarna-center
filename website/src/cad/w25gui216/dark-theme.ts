@@ -4,7 +4,7 @@
  * CAD (panely, pás karet, dialogy, nabídky) je napsaný utilitními třídami Tailwindu se světlými barvami (bg-white,
  * text-[#4a5664], border-[#cfd6de] …) – stovky míst. Místo přepisování každé komponenty se tmavé téma odvozuje z tříd
  * samotných: pro každou barevnou třídu, která se v dokumentu objeví, vznikne tmavé pravidlo (`darkRuleFor`) platné jen pod
- * `html[data-mncad-theme="dark"]`. Pravidla jsou čistá funkce třídy (testovatelná bez prohlížeče):
+ * `html[data-mcad-theme="dark"]`. Pravidla jsou čistá funkce třídy (testovatelná bez prohlížeče):
  *
  *  * světlá pozadí → antracitové plochy (korporátní antracit #272425 dle logomanuálu, odstíny S0–S3); pastelové štítky
  *    (žlutá, červená, zelená, modrá) → tmavé tónované plochy téhož odstínu; průsvitné tmavé překryvy → průsvitná bílá;
@@ -14,7 +14,7 @@
  *  * plná barevná tlačítka s bílým textem (korporátní červená, zelená OK) se ztmaví na kontrast bílé ≥ 4,5 : 1;
  *  * světlé okraje → tmavé okraje; tmavé průsvitné okraje (ink/10) → průsvitná bílá.
  *
- * Výkres zůstává na bílém papíře: pravidla neplatí uvnitř `[data-sheet]` (list výkresu) ani `[data-mncad-light]`.
+ * Výkres zůstává na bílém papíře: pravidla neplatí uvnitř `[data-sheet]` (list výkresu) ani `[data-mcad-light]`.
  * 3D pohled má vlastní pozadí (Zobrazení → Pozadí). Přepínač: Nastavení → Zobrazení → Motiv (podle systému / světlý / tmavý).
  */
 import twColors from "tailwindcss/colors";
@@ -177,9 +177,9 @@ function lightText(c: RGB, a: number): RGB {
 type Prop = "bg" | "text" | "border" | "ring" | "divide" | "from" | "via" | "to" | "placeholder" | "outline";
 const VARIANT_PSEUDO: Record<string, string> = { hover: ":hover", focus: ":focus", "focus-visible": ":focus-visible", "focus-within": ":focus-within", active: ":active", disabled: ":disabled", checked: ":checked", "aria-selected": '[aria-selected="true"]', first: ":first-child", last: ":last-child", odd: ":nth-child(odd)", even: ":nth-child(even)" };
 const MEDIA: Record<string, string> = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", xl: "(min-width: 1280px)", "max-sm": "not all and (min-width: 640px)", "max-md": "not all and (min-width: 768px)", "max-lg": "not all and (min-width: 1024px)" };
-const ROOT = 'html[data-mncad-theme="dark"]';
+const ROOT = 'html[data-mcad-theme="dark"]';
 /** kde téma neplatí: list výkresu (bílý papír) a výslovně světlé ostrovy */
-const NOT_PAPER = ":not([data-sheet] *):not([data-mncad-light] *):not([data-mncad-light])";
+const NOT_PAPER = ":not([data-sheet] *):not([data-mcad-light] *):not([data-mcad-light])";
 
 /** CSS.escape pro názvy tříd Tailwindu (lomítko, hranaté závorky, #, dvojtečka, tečka, %) */
 export const escClass = (c: string) => c.replace(/([^a-zA-Z0-9_-])/g, "\\$1").replace(/^(\d)/, "\\3$1 ");
@@ -238,7 +238,7 @@ export function darkDecl(prop: Prop, rgba: RGBA): string | null {
 
 const CLASS_RE = /^((?:[a-z-]+:)*)(bg|text|border(?:-[trblxy])?|ring|divide(?:-[xy])?|from|via|to|placeholder|outline)-(.+)$/;
 
-/** celé tmavé pravidlo pro třídu (selektor pod html[data-mncad-theme="dark"], mimo papír výkresu), nebo null */
+/** celé tmavé pravidlo pro třídu (selektor pod html[data-mcad-theme="dark"], mimo papír výkresu), nebo null */
 export function darkRuleFor(cls: string): string | null {
   const m = CLASS_RE.exec(cls);
   if (!m) return null;

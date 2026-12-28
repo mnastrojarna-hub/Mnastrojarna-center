@@ -1,13 +1,13 @@
-MNCAD CLI (npm package "mncad") – licence programu / program license
+MCAD CLI (npm package "mncad") – licence programu / program license
 
 Copyright (c) Mnástrojárna s.r.o. (https://www.mnastrojarna.cz). Všechna práva vyhrazena / All rights reserved.
 
-CS: Program mncad (soubor mncad.mjs a soubory agent-kit/) smíte zdarma používat pro osobní i komerční účely a šířit
+CS: Program mcad (soubor mcad.mjs a soubory agent-kit/) smíte zdarma používat pro osobní i komerční účely a šířit
 v nezměněné podobě. Úpravy, zpětný překlad a prodej programu nejsou dovoleny. Program je poskytován „tak, jak je“,
 bez jakékoli záruky; autor neodpovídá za škody vzniklé jeho použitím. Výstupy (modely, výkresy, soubory), které
 programem vytvoříte, patří vám.
 
-EN: You may use the mncad program (mncad.mjs and the agent-kit/ files) free of charge for personal and commercial
+EN: You may use the mcad program (mcad.mjs and the agent-kit/ files) free of charge for personal and commercial
 purposes and redistribute it unmodified. Modification, reverse engineering and resale are not permitted. The program
 is provided "as is", without warranty of any kind; the author is not liable for damages arising from its use. The
 outputs you create with it (models, drawings, files) are yours.

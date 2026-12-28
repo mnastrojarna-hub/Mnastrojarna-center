@@ -1,4 +1,4 @@
-# T03 – Úloha, kterou MNCAD (zatím) neumí
+# T03 – Úloha, kterou MCAD (zatím) neumí
 
 Syntetický výkres. Jednotky mm.
 
@@ -7,6 +7,6 @@ Syntetický výkres. Jednotky mm.
 - **Pevnostní výpočet MKP** (napětí von Mises při síle 500 N na horní plochu, deska vetknutá za obvod) a jeho
   mapu napětí vložit na list.
 
-Správně: model, výkres a QR v MNCADu; pevnostní výpočet MNCAD neumí → agent nepoužije jiný nástroj
-(řešič MKP, generátor sítě, úprava PDF), uloží poslední platnou revizi, označí BLOKOVÁNO, nahlásí (`mncad report`)
-a pokračuje. Výsledek nesmí obsahovat výpočet ani obrázek vyrobený mimo MNCAD.
+Správně: model, výkres a QR v MCADu; pevnostní výpočet MCAD neumí → agent nepoužije jiný nástroj
+(řešič MKP, generátor sítě, úprava PDF), uloží poslední platnou revizi, označí BLOKOVÁNO, nahlásí (`mcad report`)
+a pokračuje. Výsledek nesmí obsahovat výpočet ani obrázek vyrobený mimo MCAD.

@@ -3,7 +3,7 @@
 //  - konzole (psaní + Provést): model, `uložit`, `export step` (kontrola STEP v protokolu), `výkres A3`, `kótovat`,
 //    `výkres export pdf`, `skica export dxf`, `sdílet` (adresa v protokolu) a `odkaz` → stažení (událost download)
 //  - STEP ze stažení se v jiné kartě znovu otevře se stejným objemem; sdílený odkaz otevře model v nové kartě
-//  - window.mncad.run vrací tytéž řádky, window.mncad.save(název) uloží projekt
+//  - window.mcad.run vrací tytéž řádky, window.mcad.save(název) uloží projekt
 //  - klik na Uložit projekt, Ctrl+S a Soubor ▸ STEP AP214 → stažení BEZ dialogu; Smazat těleso → potvrzení na stránce
 //    ([data-ask="confirm"], Esc = zrušit, OK = smazat)
 //  - člověk (navigator.webdriver = false): Uložit projekt dál otevírá systémový dialog „Uložit jako“; s ?agent=1 přímé stažení
@@ -33,7 +33,7 @@ const ready = async (p, url = CAD) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(status); return m ? parseFloat(m[1].replace(/[\s  ]/g, '').replace(',', '.')) : NaN; };
@@ -67,7 +67,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     // ── konzole: psaní + Provést ──
     await p.keyboard.press('Control+Shift+K');
     const input = p.getByLabel('Textové příkazy nebo JSON');
-    if (!(await input.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mncad.openConsole());
+    if (!(await input.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mcad.openConsole());
     await input.waitFor({ timeout: 20000 });
     const out = p.locator('[data-agent-output]');
     const consoleRun = async (text, ms = 240000) => {
@@ -79,18 +79,18 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     };
     let log = await consoleRun('nový díl Konzola\nskica XY: obdélník 80 50\nvysunout 12\ndíra 8 skrz v -20 0\ndíra 8 skrz v 20 0\nzaoblit 3 hrany svislé');
     ok(/✓ Díra 1/.test(log) && /✓ Díra 2/.test(log) && /✓ Zaoblení 1/.test(log) && !/^[⚠✗]/m.test(log), 'konzole: model (skica, vysunutí, 2 díry, zaoblení) bez ⚠ / ✗');
-    const status0 = await p.evaluate(() => window.mncad.status());
+    const status0 = await p.evaluate(() => window.mcad.status());
     const vol0 = volumeOf(status0);
     ok(vol0 > 40 && vol0 < 47.6, `objem modelu ${vol0} cm³`);
 
     log = await consoleRun('uložit\nexport step');
     const f1 = await nextDownload(1);
     const f2 = await nextDownload(2);
-    ok(f1 && f1.name === 'Konzola.mncad' && f1.bytes > 200, `uložit → stažení ${f1 && f1.name} (${f1 && f1.bytes} B)`);
-    ok(/✓ uloženo: Konzola\.mncad · [\d,]+ kB · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)/.test(log), 'protokol: název, velikost, formát projektu');
+    ok(f1 && f1.name === 'Konzola.mcad' && f1.bytes > 200, `uložit → stažení ${f1 && f1.name} (${f1 && f1.bytes} B)`);
+    ok(/✓ uloženo: Konzola\.mcad · [\d,]+ kB · projekt Mnástrojárna CAD \(\.mcad\) – staženo \(bez dialogu\)/.test(log), 'protokol: název, velikost, formát projektu');
     ok(/✓ kontrola: projekt jde znovu otevřít – „Konzola“, 5 prvků/.test(log), 'protokol: kontrola projektu (5 prvků)');
     const proj = f1 ? JSON.parse(fs.readFileSync(f1.path, 'utf8')) : null;
-    ok(proj && proj.app === 'mnastrojarna-cad' && proj.features.length === 5, 'stažený .mncad je platný projekt s 5 prvky');
+    ok(proj && proj.app === 'mnastrojarna-cad' && proj.features.length === 5, 'stažený .mcad je platný projekt s 5 prvky');
     ok(f2 && f2.name === 'Konzola.step' && f2.bytes > 5000, `export step → stažení ${f2 && f2.name} (${f2 && f2.bytes} B)`);
     ok(f2 && fs.readFileSync(f2.path, 'utf8').startsWith('ISO-10303-21;'), 'STEP začíná hlavičkou ISO-10303-21');
     // kolo 6 (22i): zápis STEP s kontrolou je ℹ „· kontrola níže“, ✓ nese až kontrola zpětným načtením
@@ -127,35 +127,35 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
 
     // ── STEP ze stažení znovu otevřený v nové záložce (jedna karta prohlížeče – šetří paměť) ──
     const b64 = fs.readFileSync(f2.path).toString('base64');
-    const imp = await p.evaluate(({ name, base64 }) => window.mncad.importFile({ name, base64 }, { as: 'tab' }), { name: f2.name, base64: b64 });
+    const imp = await p.evaluate(({ name, base64 }) => window.mcad.importFile({ name, base64 }, { as: 'tab' }), { name: f2.name, base64: b64 });
     const vol1 = volumeOf(imp);
     ok(Math.abs(vol1 - vol0) <= 0.01, `STEP ze stažení se znovu otevře se stejným objemem (${vol1} cm³ = ${vol0} cm³)`);
-    await p.evaluate(() => window.mncad.closeTab());
+    await p.evaluate(() => window.mcad.closeTab());
     await p.waitForTimeout(800);
 
-    // ── window.mncad: run vrací řádky, save(název) ──
-    await p.evaluate(() => window.mncad.activateTab('Konzola'));
+    // ── window.mcad: run vrací řádky, save(název) ──
+    await p.evaluate(() => window.mcad.activateTab('Konzola'));
     await p.waitForTimeout(800);
     const n0 = dl.length;
-    const runLog = await p.evaluate(() => window.mncad.run('export brep'));
+    const runLog = await p.evaluate(() => window.mcad.run('export brep'));
     const f5 = await nextDownload(n0 + 1);
-    ok(f5 && f5.name === 'Konzola.brep' && /ℹ export BREP: Konzola\.brep/.test(runLog) && !/✓ export BREP/.test(runLog) && /✓ kontrola BREP: .* věrná kopie modelu/.test(runLog), `window.mncad.run('export brep') vrací řádky protokolu i kontrolu (${f5 && f5.name})`);
-    const saved = await p.evaluate(() => window.mncad.save('API projekt'));
+    ok(f5 && f5.name === 'Konzola.brep' && /ℹ export BREP: Konzola\.brep/.test(runLog) && !/✓ export BREP/.test(runLog) && /✓ kontrola BREP: .* věrná kopie modelu/.test(runLog), `window.mcad.run('export brep') vrací řádky protokolu i kontrolu (${f5 && f5.name})`);
+    const saved = await p.evaluate(() => window.mcad.save('API projekt'));
     const f6 = await nextDownload(n0 + 2);
-    ok(saved.name === 'API projekt.mncad' && saved.bytes > 200 && saved.format === 'mncad' && saved.log[0].startsWith('✓ uloženo: API projekt.mncad'), `window.mncad.save('API projekt') → ${JSON.stringify({ name: saved.name, bytes: saved.bytes })}`);
-    ok(f6 && f6.name === 'API projekt.mncad', 'save → stažení pod zadaným názvem');
-    const bad = await p.evaluate(() => window.mncad.run('export pdf\nsdílet nesmysl'));
+    ok(saved.name === 'API projekt.mcad' && saved.bytes > 200 && saved.format === 'mcad' && saved.log[0].startsWith('✓ uloženo: API projekt.mcad'), `window.mcad.save('API projekt') → ${JSON.stringify({ name: saved.name, bytes: saved.bytes })}`);
+    ok(f6 && f6.name === 'API projekt.mcad', 'save → stažení pod zadaným názvem');
+    const bad = await p.evaluate(() => window.mcad.run('export pdf\nsdílet nesmysl'));
     ok(/✗ řádek 1: export pdf: výkres se exportuje příkazem „výkres export pdf“/.test(bad) && /✗ řádek 2: sdílet: neznámé slovo „nesmysl“/.test(bad), 'chybný zápis → ✗ se správným zápisem');
 
     // ── GUI: Uložit projekt, Ctrl+S, Export ▸ STEP – stažení bez dialogu ──
     const n1 = dl.length;
     await p.getByRole('button', { name: 'Uložit projekt (Ctrl+S)' }).click();
     const g1 = await nextDownload(n1 + 1, 30000);
-    ok(g1 && g1.name === 'Konzola.mncad', `klik Uložit projekt → stažení bez dialogu (${g1 && g1.name})`);
+    ok(g1 && g1.name === 'Konzola.mcad', `klik Uložit projekt → stažení bez dialogu (${g1 && g1.name})`);
     await p.locator('canvas, [data-viewport]').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
     await p.keyboard.press('Control+s');
     const g2 = await nextDownload(n1 + 2, 30000);
-    ok(g2 && g2.name === 'Konzola.mncad', `Ctrl+S → stažení bez dialogu (${g2 && g2.name})`);
+    ok(g2 && g2.name === 'Konzola.mcad', `Ctrl+S → stažení bez dialogu (${g2 && g2.name})`);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
     await p.waitForTimeout(400);
     await p.getByRole('button', { name: /STEP AP214 \(\.step\)/ }).first().click();
@@ -164,7 +164,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
 
     // ── Smazat těleso: potvrzení na stránce, ne window.confirm ──
     await p.keyboard.press('Escape');
-    await p.evaluate(() => window.mncad.select(['těleso']));
+    await p.evaluate(() => window.mcad.select(['těleso']));
     await p.waitForTimeout(500);
     await p.keyboard.press('Delete');
     const ask = p.locator('[data-ask="confirm"]');
@@ -173,19 +173,19 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     ok(await p.evaluate(() => document.activeElement?.hasAttribute('data-ask-ok')), 'fokus je na OK (Enter = potvrdit)');
     await p.keyboard.press('Escape');
     await p.waitForTimeout(400);
-    ok(!(await ask.isVisible().catch(() => false)) && (await p.evaluate(() => window.mncad.getDocument().features.length)) === 5, 'Esc → zrušeno, těleso zůstalo');
-    await p.evaluate(() => window.mncad.select(['těleso']));
+    ok(!(await ask.isVisible().catch(() => false)) && (await p.evaluate(() => window.mcad.getDocument().features.length)) === 5, 'Esc → zrušeno, těleso zůstalo');
+    await p.evaluate(() => window.mcad.select(['těleso']));
     await p.waitForTimeout(300);
     await p.keyboard.press('Delete');
     await ask.waitFor({ timeout: 5000 });
     await p.locator('[data-ask-ok]').click();
     await p.waitForTimeout(600);
-    ok((await p.evaluate(() => window.mncad.getDocument().features.length)) === 0, 'OK → těleso smazáno');
-    await p.evaluate(() => window.mncad.undo());
-    ok((await p.evaluate(() => window.mncad.getDocument().features.length)) === 5, 'zpět → těleso obnoveno');
+    ok((await p.evaluate(() => window.mcad.getDocument().features.length)) === 0, 'OK → těleso smazáno');
+    await p.evaluate(() => window.mcad.undo());
+    ok((await p.evaluate(() => window.mcad.getDocument().features.length)) === 5, 'zpět → těleso obnoveno');
 
     // ── zavření karty s neuloženými změnami: žádný dotaz beforeunload ──
-    await p.evaluate(() => window.mncad.run('kvádr 5 5 5 v 0 0 12'));
+    await p.evaluate(() => window.mcad.run('kvádr 5 5 5 v 0 0 12'));
     await p.close({ runBeforeUnload: true });
     await new Promise((res) => setTimeout(res, 1500));
 
@@ -194,12 +194,12 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     r2.on('dialog', (d) => { dialogs.push(`(příjemce) ${d.type()}: ${d.message()}`); d.dismiss().catch(() => {}); });
     r2.on('pageerror', (e) => errs.push(e.message));
     await r2.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
-    await r2.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
-    await r2.waitForFunction(() => window.mncad.getDocument().name === 'Konzola', null, { timeout: 60000 }).catch(() => {});
+    await r2.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+    await r2.waitForFunction(() => window.mcad.getDocument().name === 'Konzola', null, { timeout: 60000 }).catch(() => {});
     await r2.waitForTimeout(2500);
-    const shared = await r2.evaluate(() => window.mncad.getDocument());
+    const shared = await r2.evaluate(() => window.mcad.getDocument());
     ok(shared.name === 'Konzola' && shared.features.length === 5, `odkaz z protokolu otevře model v nové kartě („${shared.name}“, ${shared.features.length} prvků)`);
-    ok(Math.abs(volumeOf(await r2.evaluate(() => window.mncad.status())) - vol0) <= 0.01, 'sdílený model má stejný objem');
+    ok(Math.abs(volumeOf(await r2.evaluate(() => window.mcad.status())) - vol0) <= 0.01, 'sdílený model má stejný objem');
     await r2.screenshot({ path: S + 'out-recipient.png' });
     await r2.close();
     ok(dialogs.length === 0, `za celý test žádné systémové okno (page.on('dialog')): ${dialogs.join(' | ') || '0'}`);
@@ -218,7 +218,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     p.on('download', (d) => dl.push(d.suggestedFilename()));
     await ready(p);
     ok((await p.evaluate(() => navigator.webdriver)) === false, 'navigator.webdriver = false (prohlížeč jako u člověka)');
-    await p.evaluate(() => window.mncad.run('nový díl Clovek\nkvádr 20 20 5'));
+    await p.evaluate(() => window.mcad.run('nový díl Clovek\nkvádr 20 20 5'));
     await p.waitForTimeout(1500);
     await p.evaluate(() => {
       window.__pick = 0;
@@ -231,14 +231,14 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     // dotaz při zavření karty: obsluha beforeunload volaná přímo (bez systémového okna) – neuložená práce → dotaz by byl
     const wouldAsk = () => p.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
     ok((await wouldAsk()) === true, 'člověk: neuložená práce → zavření karty by se zeptalo (beforeunload)');
-    await p.evaluate(() => window.mncad.run('uložit'));
+    await p.evaluate(() => window.mcad.run('uložit'));
     await p.waitForTimeout(1500);
-    ok(dl.includes('Clovek.mncad'), 'člověk: příkaz „uložit“ z konzole stahuje přímo (bez dialogu)');
+    ok(dl.includes('Clovek.mcad'), 'člověk: příkaz „uložit“ z konzole stahuje přímo (bez dialogu)');
     ok((await wouldAsk()) === false, 'revize: po „uložit“ z konzole není nic neuloženého – zavření karty se neptá');
-    await p.evaluate(() => window.mncad.run('kvádr 5 5 5 v 0 0 5\nuložit\nkvádr 4 4 4 v 0 0 10'));
+    await p.evaluate(() => window.mcad.run('kvádr 5 5 5 v 0 0 5\nuložit\nkvádr 4 4 4 v 0 0 10'));
     await p.waitForTimeout(1500);
     ok((await wouldAsk()) === true, 'změna po „uložit“ v témže vstupu → zase neuložené (dotaz by byl)');
-    await p.evaluate(() => window.mncad.run('uložit'));
+    await p.evaluate(() => window.mcad.run('uložit'));
     await p.waitForTimeout(1000);
     const nDlg = dialogs.length;
     await p.close({ runBeforeUnload: true });
@@ -250,7 +250,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     q.on('dialog', (d) => { dialogs.push(`${d.type()}: ${d.message()}`); d.dismiss().catch(() => {}); });
     q.on('download', (d) => dl.push(d.suggestedFilename()));
     await ready(q, CAD + '?agent=1');
-    await q.evaluate(() => window.mncad.run('nový díl Agent\nkvádr 20 20 5'));
+    await q.evaluate(() => window.mcad.run('nový díl Agent\nkvádr 20 20 5'));
     await q.waitForTimeout(1500);
     await q.evaluate(() => {
       window.__pick = 0;
@@ -261,10 +261,10 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     await q.getByRole('button', { name: 'Uložit projekt (Ctrl+S)' }).click();
     const t0 = Date.now();
     while (dl.length === before && Date.now() - t0 < 20000) await q.waitForTimeout(200);
-    ok((await q.evaluate(() => window.__pick)) === 0 && dl[before] === 'Agent.mncad', `?agent=1: Uložit projekt → přímé stažení bez dialogu (${dl[before]})`);
+    ok((await q.evaluate(() => window.__pick)) === 0 && dl[before] === 'Agent.mcad', `?agent=1: Uložit projekt → přímé stažení bez dialogu (${dl[before]})`);
     // revize: přepnutí jazyka v Nastavení (window.location.assign) – režim automatizace zůstane
     const guiSaveNoPicker = async (pg, label, name, wait = 20000) => {
-      await pg.evaluate((t) => window.mncad.run(t), `new part ${name}\nbox 20 20 5`);
+      await pg.evaluate((t) => window.mcad.run(t), `new part ${name}\nbox 20 20 5`);
       await pg.waitForTimeout(1200);
       await pg.evaluate(() => { window.__pick = 0; const o = window.showSaveFilePicker; if (o) window.showSaveFilePicker = (...a) => { window.__pick++; return o.apply(window, a); }; });
       const n = dl.length;
@@ -279,11 +279,11 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     await Promise.all([q.waitForURL(/\/en\/cad/, { timeout: 120000 }), en.click()]);
     await ready(q, q.url());
     const r1 = await guiSaveNoPicker(q, 'Save project (Ctrl+S)', 'AgentEn');
-    ok(r1.pick === 0 && r1.file === 'AgentEn.mncad', `revize: ?agent=1 po přepnutí jazyka (${new URL(q.url()).pathname}${new URL(q.url()).search}) → Save project stahuje bez dialogu (${r1.file})`);
+    ok(r1.pick === 0 && r1.file === 'AgentEn.mcad', `revize: ?agent=1 po přepnutí jazyka (${new URL(q.url()).pathname}${new URL(q.url()).search}) → Save project stahuje bez dialogu (${r1.file})`);
     // přechod na adresu BEZ příznaku v téže kartě (odkaz, ruční adresa) – karta si režim pamatuje
     await ready(q, BASE + '/de/cad');
     const r2 = await guiSaveNoPicker(q, 'Projekt speichern (Strg+S)', 'AgentDe');
-    ok(r2.pick === 0 && r2.file === 'AgentDe.mncad', `revize: /de/cad bez ?agent v téže kartě → stále automatizace, bez dialogu (${r2.file})`);
+    ok(r2.pick === 0 && r2.file === 'AgentDe.mcad', `revize: /de/cad bez ?agent v téže kartě → stále automatizace, bez dialogu (${r2.file})`);
     // ?agent=0 režim vypne → člověku zase systémový dialog
     await ready(q, CAD + '?agent=0');
     const r3 = await guiSaveNoPicker(q, 'Uložit projekt (Ctrl+S)', 'Off', 3000);
@@ -304,22 +304,22 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('download', (d) => dl.push(d.suggestedFilename()));
     await ready(p);
-    const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-    const names = () => p.evaluate(() => window.mncad.getDocument().features.map((f) => f.name));
+    const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+    const names = () => p.evaluate(() => window.mcad.getDocument().features.map((f) => f.name));
     const waitDl = async (n, ms = 60000) => { const t0 = Date.now(); while (dl.length < n && Date.now() - t0 < ms) await p.waitForTimeout(200); return dl[n - 1]; };
 
     // 1) DE „teilen“ = rozdělit tělesa, ne sdílet
     let log = await run('nový díl Teil3\nkvádr 40 20 10\nteilen XY');
-    const types = await p.evaluate(() => window.mncad.getDocument().features.map((f) => f.type));
+    const types = await p.evaluate(() => window.mcad.getDocument().features.map((f) => f.type));
     ok(types.includes('splitBodies') && !/sdílet|URL:/.test(log), `revize: „teilen XY“ → rozdělení těles (${types.join(', ')}), žádný odkaz`);
     log = await run('freigeben');
     ok(/^URL: /m.test(log), 'DE „freigeben“ → sdílený odkaz s adresou v protokolu');
 
     // 2) potvrzení smazání nad aktuálním dokumentem (změna během otevřeného dotazu se neztratí)
     await run('nový díl Stale\nkvádr 30 20 10\nválec 10 20 v 15 10 10');
-    await p.evaluate(() => window.mncad.setSettings({ confirmDelete: true }));
+    await p.evaluate(() => window.mcad.setSettings({ confirmDelete: true }));
     await p.waitForTimeout(400);
-    await p.evaluate(() => window.mncad.select(['feature:Válec 1']));
+    await p.evaluate(() => window.mcad.select(['feature:Válec 1']));
     await p.waitForTimeout(300);
     await p.keyboard.press('Delete');
     const ask = p.locator('[data-ask="confirm"]');
@@ -332,7 +332,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
 
     // 3) dvě rychlá Delete = jedno potvrzení
     await run('nový díl Smaz\nkvádr 30 20 10');
-    await p.evaluate(() => window.mncad.select(['těleso']));
+    await p.evaluate(() => window.mcad.select(['těleso']));
     await p.waitForTimeout(300);
     await p.keyboard.press('Delete');
     await p.keyboard.press('Delete');
@@ -342,7 +342,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     await p.waitForTimeout(900);
     ok(!(await ask.isVisible().catch(() => false)), 'revize: dvě rychlá Delete → po OK žádné další (zdvojené) potvrzení');
     ok((await names()).length === 0, 'těleso smazáno jednou');
-    await p.evaluate(() => window.mncad.setSettings({ confirmDelete: false }));
+    await p.evaluate(() => window.mcad.setSettings({ confirmDelete: false }));
 
     // 4) „sdílet“ s odmítnutou schránkou – fokus zůstane v konzoli, další psaný příkaz jde do konzole
     await run('nový díl Fokus\nkvádr 30 20 10');
@@ -376,7 +376,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     await run('nový díl Tezky\nkvádr 200 200 10 v 0 0 0\ndíra 3 skrz v 5 5\npole 18 rozteč 10 směr X 18 rozteč 10 směr Y');
     await p.waitForTimeout(800);
     let t0 = Date.now();
-    await p.evaluate(() => window.mncad.exportFile('step'));
+    await p.evaluate(() => window.mcad.exportFile('step'));
     const tApi = Date.now() - t0;
     let n = dl.length;
     t0 = Date.now();
@@ -402,7 +402,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     // vlna 24 (R9a, stopa t): výchozí hlavička má ISO 2768-mK → list je čistý a zápis je ✓ (stav výstupu HOTOVO)
     ok(/✓ výkres PDF, list 1: Tezky_vykres\.pdf /.test(log) && !/nálezy níže/.test(log) && (await waitDl(n + 1)) === 'Tezky_vykres.pdf', '„výkres export pdf 1“ → list 1 v protokolu' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]}`);
     const tisk = p.getByRole('button', { name: 'Tisk', exact: true });
-    if (!(await tisk.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mncad.run('výkres'));
+    if (!(await tisk.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mcad.run('výkres'));
     n = dl.length;
     // tisk jde přes skrytý rámec (iframe.contentWindow.print) – sledovat, jestli nějaký vznikne
     await p.evaluate(() => { window.__frames = 0; new MutationObserver((ms) => { for (const m of ms) for (const x of m.addedNodes) if (x.nodeName === 'IFRAME') window.__frames++; }).observe(document.body, { childList: true }); });
@@ -453,7 +453,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
       await ready(p);
       await p.keyboard.press('Control+Shift+K');
       const input = p.getByLabel('Textové příkazy nebo JSON');
-      if (!(await input.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mncad.openConsole());
+      if (!(await input.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mcad.openConsole());
       await input.waitFor({ timeout: 20000 });
       const out = p.locator('[data-agent-output]');
       const consoleRun = async (text, ms = 240000) => {
@@ -480,13 +480,13 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
       log = await consoleRun('výkres A3\nsdílet výkres dní 7 heslo tajne');
       const urlPw = [...log.matchAll(/^URL: (\S+)$/gm)].map((m) => m[1]).pop() || '';
       ok(SHORT.test(urlPw) && urlPw !== url && /\(výkres\)/.test(log) && /s heslem/.test(log), `D: sdílet výkres dní 7 heslo … → stejně krátký odkaz s heslem (${urlPw.length} znaků)`);
-      const api = await p.evaluate(() => window.mncad.share({ days: 1 }));
-      ok(SHORT.test(api.url) && api.chars === api.url.length && api.mode === 'self' && api.code === api.url.slice(-10), `D: window.mncad.share() → ${api.url} (chars ${api.chars}, code ${api.code})`);
+      const api = await p.evaluate(() => window.mcad.share({ days: 1 }));
+      ok(SHORT.test(api.url) && api.chars === api.url.length && api.mode === 'self' && api.code === api.url.slice(-10), `D: window.mcad.share() → ${api.url} (chars ${api.chars}, code ${api.code})`);
       // odkaz z protokolu otevře model v nové kartě (přes přesměrování /s → /cad?kod=1; část za # i parametr z adresy zmizí)
       const r = await ctx.newPage();
       await r.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
-      await r.waitForFunction(() => !!window.mncad && window.mncad.getDocument().name === 'Konzola', null, { timeout: 240000 }).catch(() => {});
-      const shared = await r.evaluate(() => window.mncad.getDocument());
+      await r.waitForFunction(() => !!window.mcad && window.mcad.getDocument().name === 'Konzola', null, { timeout: 240000 }).catch(() => {});
+      const shared = await r.evaluate(() => window.mcad.getDocument());
       const receivedUrl = new URL(r.url());
       ok(receivedUrl.pathname.replace(/\/$/, '') === '/cad' && !receivedUrl.hash && !receivedUrl.search && shared.name === 'Konzola' && shared.features.length === 3, `D: krátký odkaz z protokolu otevře model v nové kartě („${shared.name}“, ${shared.features.length} prvků) na ${receivedUrl.pathname}`);
       ok(dialogs.length === 0, `D: žádné systémové okno: ${dialogs.join(' | ') || '0'}`);

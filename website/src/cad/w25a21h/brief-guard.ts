@@ -17,7 +17,7 @@ const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 export function guardVerdict(v: BriefVerdict, i: { briefs: readonly string[]; realized: readonly number[]; log: BriefChangeLog | null }): void {
   if (!i.briefs.length) return;
   for (const u of unreadSentences(i.briefs, i.realized)) {
-    v.open.push(tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MNCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst", u.text, u.nums.map(fmt).join(", ")));
+    v.open.push(tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst", u.text, u.nums.map(fmt).join(", ")));
     v.pending += 1;
   }
   for (const l of i.log?.later ?? []) {

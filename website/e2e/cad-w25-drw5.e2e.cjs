@@ -1,4 +1,4 @@
-// Vlna 25, kolo 14, stopa drw5 – konzole Textové příkazy v prohlížeči (window.mncad.run; žádná síť na skutečné úložiště
+// Vlna 25, kolo 14, stopa drw5 – konzole Textové příkazy v prohlížeči (window.mcad.run; žádná síť na skutečné úložiště
 // ani produkci – požadavky na supabase.co / mnastrojarna.cz se ruší a počítají):
 //  1) popis díry s H7 a „?“ polohy jde posunout (`výkres upravit aN posun`), tolerance H7 zůstane
 //  2) `díra … polárně Ø60 5 v 0 0 70` = chyba s radou (žádná druhá poloha díry)
@@ -22,7 +22,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -36,9 +36,9 @@ async function open(ctx) {
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const msgOf = (r) => { const i = r.lastIndexOf('MNCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
+  const msgOf = (r) => { const i = r.lastIndexOf('MCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
   const POS = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník"', 'kvádr 100 60 10', 'díra 6 skrz v 20 30', 'díra 6 skrz v 80 30', 'výkres z modelu', 'výkres dokótovat'];
   const jOf = (r) => { const m = r.match(/^J .*$/gm); return m ? m[m.length - 1] : ''; };
 

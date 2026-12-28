@@ -133,7 +133,7 @@ function save(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 /** kompaktní režim (jen lišta přehrávání) – pamatuje se v prohlížeči */
-const COMPACT_KEY = "mncad.motion.compact";
+const COMPACT_KEY = "mcad.motion.compact";
 const readCompact = () => {
   try {
     return localStorage.getItem(COMPACT_KEY) === "1";
@@ -281,7 +281,7 @@ export function MotionPanel({
   const envRef = useRef(env);
   envRef.current = env;
   /**
-   * běh textových příkazů probíhá nebo ČEKÁ ve frontě běhů (run-host.ts `appRuns`): `window.mncad.run(…)` běh jen zařadí a engine
+   * běh textových příkazů probíhá nebo ČEKÁ ve frontě běhů (run-host.ts `appRuns`): `window.mcad.run(…)` běh jen zařadí a engine
    * začne až v další mikroúloze – klik na „Vypočítat pohyb“ hned po zařazení by jinak spočítal dokument PŘED během (fáze 2, bod 12)
    */
   const busyRef = useRef<(() => boolean) | undefined>(undefined);
@@ -346,7 +346,7 @@ export function MotionPanel({
     setBusy({ k: 0, n });
     try {
       // výsledek se uloží pod otiskem `d`; platí-li pak pro zobrazený dokument, panel ho ukáže sám (stav z úložiště)
-      // záznam ve sdíleném modelu výpočtů (id v…, revize vstupu, stavy – vlna 22, bod 12): týž jako window.mncad.motion()
+      // záznam ve sdíleném modelu výpočtů (id v…, revize vstupu, stavy – vlna 22, bod 12): týž jako window.mcad.motion()
       return (await trackedMotion(d, () => motionRun(d, e0, { onStep: (k, nn) => setBusy({ k, n: nn }), cancel: () => cancel.current, ...(resume ? { resume } : {}) }))).res;
     } catch (e) {
       // chyba patří dokumentu a stavu, pro který se počítalo – nad jinou sestavou / po změně se neukáže

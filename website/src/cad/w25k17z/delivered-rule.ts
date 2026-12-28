@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 4 – ověření kola 15 kap. 7): řádek P běhu, který SÁM provedl `předat` s výsledkem
- * HOTOVO, říkal „R24: předej příkazem předat …“ (CLI `mncad run … předat`, MCP `run` s `předat`) – teprve následný `stav`
+ * HOTOVO, říkal „R24: předej příkazem předat …“ (CLI `mcad run … předat`, MCP `run` s `předat`) – teprve následný `stav`
  * ukázal „R24: předáno …“ (w25msg4/carry-handover.ts). Teď platí totéž hned v běhu předání: poslední výsledek předání
  * v běhu je ✓ HOTOVO (`handover.ready`) → P „předáno / delivered / übergeben“ (stejný text jako po `stav`).
  * Napojení: engine/agent-state.ts `nextRule` (jeden řádek, až po pravidlech chyby, ⚠ a neověřeného odkazu).
@@ -20,4 +20,4 @@ export function deliveredInRun(entries: readonly Entry[]): boolean {
 }
 
 /** text P po předání (týž klíč jako w25msg4/carry-handover.ts – překlady EN/DE už existují) */
-export const deliveredRule = (): string => tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného");
+export const deliveredRule = (): string => tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MCADu (predani.txt, znovu ji vypíše mcad zprava) beze změny a nic jiného");

@@ -6,7 +6,7 @@
  *   - SCENARIOS: modelovací příkaz, výchozí stav (setup), kanonický řádek cs + en + de, lidské varianty (jiné pořadí,
  *     jednotky, čárka/tečka, bez diakritiky, synonyma) a překlepy, které musí skončit ✗ s radou (nikdy tiše jiný model);
  *   - scriptFor(): stejný skript pro každou cestu (setup + řádek + `měřit těleso` + `stav`);
- *   - parseMetrics(): z textu protokolu (CLI --full, odpověď MCP, log window.mncad.run, záznamy runScript) objem, obálka,
+ *   - parseMetrics(): z textu protokolu (CLI --full, odpověď MCP, log window.mcad.run, záznamy runScript) objem, obálka,
  *     počet ploch / hran / těles a strom prvků (typy v pořadí) – porovnává se výsledek, ne jen to, že nepřišla chyba.
  * Jen syntetická geometrie, žádná zákaznická data, žádná síť.
  */
@@ -271,7 +271,7 @@ export function datumOf(text) {
   // CLI: `= measure datum=…`; MCP (úsporný protokol) vkládá název dílu: `= L3 measure "Díl" datum=…`
   const ls = all.filter((l) => /\bmeasure (?:"[^"]*" )?datum=/.test(l));
   if (ls.length) return ls.at(-1).replace(/^.*?\bmeasure (?:"[^"]*" )?(datum=)/, "$1").trim();
-  // prohlížeč (window.mncad.run, GUI) vypisuje čitelný řádek téhož měření (engine/ops/feature.ts datumMeasure) – stejný klíč
+  // prohlížeč (window.mcad.run, GUI) vypisuje čitelný řádek téhož měření (engine/ops/feature.ts datumMeasure) – stejný klíč
   const v = (t) => t.split(";").map((x) => String(Number(x.trim().replace(",", ".")))).join(",");
   for (let i = all.length - 1; i >= 0; i--) {
     const l = all[i];
@@ -304,10 +304,10 @@ export const fmtMetrics = (m) => (m ? `V=${Number.isFinite(m.V) ? m.V.toFixed(3)
 export const hasAdvice = (line) => /myslíte|did you mean|meinten|použijte|zkuste|nápověd|např\.|příklad|očekáv|chybí|neznám|unknown|expected|→|:/i.test(String(line ?? ""));
 
 /** cesty matice (sloupce) */
-export const PATHS = ["text-cs", "text-en", "text-de", "lidské", "překlep", "GUI", "API (window.mncad)", "CLI", "MCP"];
+export const PATHS = ["text-cs", "text-en", "text-de", "lidské", "překlep", "GUI", "API (window.mcad)", "CLI", "MCP"];
 
 /**
- * Úsporný protokol MNCAD/1 (odpověď MCP s rozpočtem 2048 B nemá lidské detaily): řádek `measure` (V v cm³ na 3 desetinná
+ * Úsporný protokol MCAD/1 (odpověď MCP s rozpočtem 2048 B nemá lidské detaily): řádek `measure` (V v cm³ na 3 desetinná
  * místa, min/max obálky, faces/edges/solids) a `status` (feat=počet prvků). Strom typů tu není – porovná se jeho délka.
  */
 export function parseKv(text) {

@@ -6,7 +6,7 @@ Balík projektu má víc než 65 535 souborů – vyberte méně položek nebo f
 celý projekt, souborů {0}{1}	whole project, files: {0}{1}
 Celý projekt…	Whole project…
 Číslo	Number
-export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]	export whole project [list] [only drawings|parts|assemblies|"Name"|#3|#5-#9 …] [formats step,stl,mncad,pdf,dxf,dwg,csv] ["file"]
+export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]	export whole project [list] [only drawings|parts|assemblies|"Name"|#3|#5-#9 …] [formats step,stl,mcad,pdf,dxf,dwg,csv] ["file"]
 export celý projekt: nečekané slovo „{0}“ – {1}	export whole project: unexpected word “{0}” – {1}
 export celý projekt: neznámý formát „{0}“ – {1}	export whole project: unknown format “{0}” – {1}
 export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	export whole project: no file matches the selection – change the selection or the formats
@@ -24,10 +24,10 @@ Podle data změny	By date changed
 Podle druhu	By type
 Podle názvu	By name
 Podle stromu	By tree
-Projekt .mncad	.mncad project
+Projekt .mcad	.mcad project
 Řadit podle	Sort by
 sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty	assembly, parts and drawings in one ZIP – you choose the items and formats
-sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	assembly, subassemblies, parts and their drawings in one ZIP with folders by subassembly and a list of contents (default STEP, PDF, CSV bill of materials); “list” prints the project with numbers; selection: only drawings | parts | assemblies | "Name" (with its whole branch) | #3 | #5-#9; formats step, stl, mncad, pdf, dxf, dwg, csv; an item that fails does not stop the others; an interrupted export continues with the same command
+sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mcad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	assembly, subassemblies, parts and their drawings in one ZIP with folders by subassembly and a list of contents (default STEP, PDF, CSV bill of materials); “list” prints the project with numbers; selection: only drawings | parts | assemblies | "Name" (with its whole branch) | #3 | #5-#9; formats step, stl, mcad, pdf, dxf, dwg, csv; an item that fails does not stop the others; an interrupted export continues with the same command
 soubor nevznikl	the file was not created
 soupis projektu	project list
 soupis projektu: položek {0}	project list: {0} items

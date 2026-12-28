@@ -13,7 +13,7 @@ export const EXPECTED_ELSEWHERE: Record<string, string> = {
 };
 /** příkazy, které nejsou v AGENT_COMMANDS (přepínače CLI) nebo mají v menu jen část – hlídané jinde */
 export const CLI_ONLY_WAIT: [string, keyof typeof EXPECTED_ELSEWHERE][] = [
-  ["mncad run --live", "M26-01"],
+  ["mcad run --live", "M26-01"],
 ];
 
 const TABLE = `
@@ -29,6 +29,7 @@ nhranol => g:prim.prism
 jehlan => g:prim.pyramid
 klín => g:prim.wedge
 prstenec => g:prim.torus
+trubka ohýbaná => g:tube.bent
 trubka => g:tube
 pružina, pružina tlačná, pružina tažná, pružina zkrutná, pružina talířová => g:spring
 pružina tabulka => u:springs/spring-wizard.tsx#Pružina – tabulka s výpočtem

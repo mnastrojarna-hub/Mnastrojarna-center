@@ -1,4 +1,4 @@
-// Vlna 25 kolo 8 (integrace): souhra r24s (předávací zpráva MNCADu, otázky na „?“) × a21e („?“ jen u části kóty).
+// Vlna 25 kolo 8 (integrace): souhra r24s (předávací zpráva MCADu, otázky na „?“) × a21e („?“ jen u části kóty).
 // Kóta s „?“ jen u tolerance polohy se ve zprávě ptá na toleranci polohy, ne na hodnotu, a agent smí tu otázku zopakovat.
 // Syntetická deska, žádná zákaznická data.
 import fs from "node:fs";
@@ -48,7 +48,7 @@ describe("souhra kola 8: otázka předávací zprávy u „?“ jen části kót
     const d = handoverDataOf(r)!;
     expect(d.state).toBe("k-potvrzeni");
     expect(d.questions).toEqual([expect.objectContaining({ ann: "a3", part: "pos" })]);
-    const msg = handoverMessage(d, r.files, { j: null, file: "mncad-out/predani.txt" });
+    const msg = handoverMessage(d, r.files, { j: null, file: "mcad-out/predani.txt" });
     expect(msg).toMatch(/kóta a3 „[^“]*\(poloha\?\)“ – jaká je tolerance polohy\?/);
     expect(msg).not.toMatch(/jaká je správná hodnota/);
     expect(checkAnswer(msg, msg).ok).toBe(true);

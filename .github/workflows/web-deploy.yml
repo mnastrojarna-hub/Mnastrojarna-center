@@ -27,7 +27,7 @@ concurrency:
 
 env:
   WEB: https://www.mnastrojarna.cz
-  MNCAD_REPORT_URL: http://127.0.0.1:9/
+  MCAD_REPORT_URL: http://127.0.0.1:9/
 
 jobs:
   # Brána: bez zelených testů se nic nevydá ani nenasadí (audit 25. 12. 2026).
@@ -103,7 +103,7 @@ jobs:
           (cd out && zip -qr "$RUNNER_TEMP/rel/mnastrojarna-web.zip" .)
           V=$(node -p "require('./out/cad/cli/latest.json').version")
           gh release create "$TAG" "$RUNNER_TEMP"/rel/* --target "$GITHUB_SHA" --latest \
-            --title "Web $TAG (MNCAD $V)" --notes "Automatické sestavení webu. Ruční nahrání: mnastrojarna-web.zip."
+            --title "Web $TAG (MCAD $V)" --notes "Automatické sestavení webu. Ruční nahrání: mnastrojarna-web.zip."
           echo "verze=$V" >> "$GITHUB_OUTPUT"
           # nech posledních 5 vydání webu, starší smaž (jen značky web-*)
           gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("web-"))' | tail -n +6 | while read -r t; do gh release delete "$t" --yes --cleanup-tag || true; done

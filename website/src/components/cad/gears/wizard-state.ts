@@ -317,7 +317,7 @@ export const protocolErrors = (log: string): string[] =>
 
 // ---------------- naposledy použité hodnoty ----------------
 
-const STORE = (k: GearKind) => `mncad.gears.${k}`;
+const STORE = (k: GearKind) => `mcad.gears.${k}`;
 
 /** jen hodnoty odlišné od výchozích, bez umístění a výstupu */
 export function storable(kind: GearKind, d: GearData): GearData {

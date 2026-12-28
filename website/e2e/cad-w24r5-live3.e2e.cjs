@@ -83,18 +83,18 @@ async function openCad(b, ctxOpts, url, name, init) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !!window.mncadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !!window.mcadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
   return { p, ctx, errs };
 }
-const live = (p) => p.waitForFunction(() => window.mncadLive?.status() === 'live', null, { timeout: 120000 });
-const sizeOf = (p, id) => p.evaluate((id) => { try { return window.mncad.getDocument().features.find((f) => f.id === id)?.size ?? null; } catch { return null; } }, id);
-const waitSize = (p, id, k, v, ms = 30000) => p.waitForFunction(([id, k, v]) => { try { return window.mncad.getDocument().features.find((f) => f.id === id)?.size?.[k] === v; } catch { return false; } }, [id, k, v], { timeout: ms, polling: 10 }).then(() => true).catch(() => false);
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
+const live = (p) => p.waitForFunction(() => window.mcadLive?.status() === 'live', null, { timeout: 120000 });
+const sizeOf = (p, id) => p.evaluate((id) => { try { return window.mcad.getDocument().features.find((f) => f.id === id)?.size ?? null; } catch { return null; } }, id);
+const waitSize = (p, id, k, v, ms = 30000) => p.waitForFunction(([id, k, v]) => { try { return window.mcad.getDocument().features.find((f) => f.id === id)?.size?.[k] === v; } catch { return false; } }, [id, k, v], { timeout: ms, polling: 10 }).then(() => true).catch(() => false);
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
 /** zpoždění změny src → dst: od příkazu po dokument u příjemce (stejné hodiny stroje) */
 async function latency(src, dst, id, k, v) {
   await dst.evaluate(() => { window.__seenAt = 0; });
-  const w = dst.waitForFunction(([id, k, v]) => { let s = null; try { s = window.mncad.getDocument().features.find((f) => f.id === id)?.size?.[k]; } catch { /* */ } if (s === v) { window.__seenAt = window.__seenAt || Date.now(); return true; } return false; }, [id, k, v], { timeout: 40000, polling: 5 });
-  const at = await src.evaluate(([id, k, v]) => { const t = Date.now(); void window.mncad.run(`upravit "${id === 'b1' ? 'Kvádr 1' : 'Kvádr 2'}" size.${k}=${v}`); return t; }, [id, k, v]);
+  const w = dst.waitForFunction(([id, k, v]) => { let s = null; try { s = window.mcad.getDocument().features.find((f) => f.id === id)?.size?.[k]; } catch { /* */ } if (s === v) { window.__seenAt = window.__seenAt || Date.now(); return true; } return false; }, [id, k, v], { timeout: 40000, polling: 5 });
+  const at = await src.evaluate(([id, k, v]) => { const t = Date.now(); void window.mcad.run(`upravit "${id === 'b1' ? 'Kvádr 1' : 'Kvádr 2'}" size.${k}=${v}`); return t; }, [id, k, v]);
   await w;
   return (await dst.evaluate(() => window.__seenAt)) - at;
 }
@@ -113,7 +113,7 @@ async function latency(src, dst, id, k, v) {
     const cont = A.getByText('Pokračovat v práci');
     if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();
     await run(A, JSON.stringify(DOC));
-    await A.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await A.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
     await A.locator('[data-share-cta]').first().click();
     await A.locator('[data-share-live]').click();
     await A.locator('[data-live-invite="view"] [data-live-url]').waitFor({ timeout: 30000 });
@@ -131,15 +131,15 @@ async function latency(src, dst, id, k, v) {
     const { p: B, errs: errB } = await openCad(bR, { viewport: { width: 1280, height: 800 } }, editUrl, 'Petr', { blockSupabase: true });
     await live(B);
     const joinB = Date.now() - tB;
-    await B.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
-    await B.waitForFunction(() => window.mncadLive.conn() === 'limited', null, { timeout: 30000 }).catch(() => {});
-    const bInfo = await B.evaluate(() => ({ conn: window.mncadLive.conn(), modes: window.mncadLive.modes(), via: window.mncadLive.viaStore(), stats: window.mncadLive.stats() }));
+    await B.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await B.waitForFunction(() => window.mcadLive.conn() === 'limited', null, { timeout: 30000 }).catch(() => {});
+    const bInfo = await B.evaluate(() => ({ conn: window.mcadLive.conn(), modes: window.mcadLive.modes(), via: window.mcadLive.viaStore(), stats: window.mcadLive.stats() }));
     ok(bInfo.conn === 'limited' && Object.values(bInfo.modes).includes('fallback'), `PHP-NOUZE: B bez Supabase připojen přes store.php – stav „omezené spojení“ (${JSON.stringify(bInfo.modes)}, obálka ze slotu: ${bInfo.via}, ${joinB} ms vč. načtení CADu)`);
     ok(await B.locator('[data-live-conn="limited"]').first().isVisible().catch(() => false), 'PHP-NOUZE: B – tečka spojení „omezené spojení“ (nouzový režim) v panelu');
     await B.screenshot({ path: S + 'b-limited.png' });
-    await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Petr'), null, { timeout: 30000 });
-    await A.waitForFunction(() => Object.values(window.mncadLive.modes()).includes('dual'), null, { timeout: 20000 }).catch(() => {});
-    const aModes = await A.evaluate(() => ({ conn: window.mncadLive.conn(), modes: window.mncadLive.modes() }));
+    await A.waitForFunction(() => window.mcadLive.peers().some((p) => p.name === 'Petr'), null, { timeout: 30000 });
+    await A.waitForFunction(() => Object.values(window.mcadLive.modes()).includes('dual'), null, { timeout: 20000 }).catch(() => {});
+    const aModes = await A.evaluate(() => ({ conn: window.mcadLive.conn(), modes: window.mcadLive.modes() }));
     ok(aModes.conn === 'online' && Object.values(aModes.modes).includes('dual'), `PHP-NOUZE: A vidí Petra, sama online, místnost v souběhu Supabase + PHP (${JSON.stringify(aModes.modes)})`);
     const latAB = [];
     const latBA = [];
@@ -154,7 +154,7 @@ async function latency(src, dst, id, k, v) {
     // ── L8: telefon (Pixel 7) upravuje v GUI ──
     const { p: C, ctx: ctxC, errs: errC } = await openCad(bR, { ...devices['Pixel 7'] }, editUrl, 'Eva');
     await live(C);
-    await C.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await C.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
     ok(await C.locator('[data-live-panel="mobile"]').isVisible(), 'L8: telefon – živý panel jako spodní lišta');
     const mobBtns = await C.locator('[data-live-panel="mobile"] [data-live-btn]').count();
     ok(mobBtns === 4, `L8: spodní lišta má 4 funkce pod palcem (${mobBtns})`);
@@ -186,9 +186,9 @@ async function latency(src, dst, id, k, v) {
 
     // ── L10: telefon offline ~12 s, oba upravují různé prvky ──
     const states = [];
-    const watchC = setInterval(async () => { try { const s = await C.evaluate(() => window.mncadLive.conn()); if (states[states.length - 1] !== s) states.push(s); } catch { /* */ } }, 150);
+    const watchC = setInterval(async () => { try { const s = await C.evaluate(() => window.mcadLive.conn()); if (states[states.length - 1] !== s) states.push(s); } catch { /* */ } }, 150);
     await ctxC.setOffline(true);
-    const offOk = await C.waitForFunction(() => window.mncadLive.conn() === 'offline', null, { timeout: 15000 }).then(() => true).catch(() => false);
+    const offOk = await C.waitForFunction(() => window.mcadLive.conn() === 'offline', null, { timeout: 15000 }).then(() => true).catch(() => false);
     ok(offOk && (await C.locator('[data-live-conn="offline"]').first().isVisible().catch(() => false)), 'L10: telefon bez sítě → šedá „offline“, pracuje se dál');
     await run(C, 'upravit "Kvádr 2" size.1=77');
     await run(A, 'upravit "Kvádr 1" size.2=33');
@@ -198,14 +198,14 @@ async function latency(src, dst, id, k, v) {
     await ctxC.setOffline(false);
     const merged = (await Promise.all([A, B, C].map((p) => Promise.all([waitSize(p, 'b2', 1, 77, 40000), waitSize(p, 'b1', 2, 33, 40000)])))).flat().every(Boolean);
     const tMerge = Date.now() - tOn;
-    await C.waitForFunction(() => window.mncadLive.conn() === 'online', null, { timeout: 30000 }).catch(() => {});
+    await C.waitForFunction(() => window.mcadLive.conn() === 'online', null, { timeout: 30000 }).catch(() => {});
     clearInterval(watchC);
     ok(merged, `L10: po obnovení slito u všech bez ztráty (telefon Y = 77 i Jana Z = 33) za ${tMerge} ms`);
     ok(states.includes('offline') && states[states.length - 1] === 'online', `L10: stav telefonu ${states.join(' → ')}`);
     await C.screenshot({ path: S + 'c-back-online.png' });
 
     // ── VERZE ──
-    const { p: D, ctx: ctxD } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Karel', { ls: { 'mncad-live-build': '1:jina-verze' } });
+    const { p: D, ctx: ctxD } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Karel', { ls: { 'mcad-live-build': '1:jina-verze' } });
     await live(D);
     const vD = await D.locator('[data-live-version]').first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
     const vA = await A.locator('[data-live-version]').first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
@@ -216,13 +216,13 @@ async function latency(src, dst, id, k, v) {
     await ctxD.close();
 
     // ── OTISK ──
-    const { p: E, ctx: ctxE } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Olga', { ls: { 'mncad-live-fp-skew': '0.01' } });
+    const { p: E, ctx: ctxE } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Olga', { ls: { 'mcad-live-fp-skew': '0.01' } });
     await live(E);
-    await E.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+    await E.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
     const fE = await E.locator('[data-live-fp-warn]').first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
     const fA = await A.locator('[data-live-fp-warn]').first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
     const fText = fA ? await A.locator('[data-live-fp-warn]').first().innerText() : '';
-    const fps = await A.evaluate(() => ({ me: window.mncadLive.fp(), warn: window.mncadLive.fpWarn() }));
+    const fps = await A.evaluate(() => ({ me: window.mcadLive.fp(), warn: window.mcadLive.fpWarn() }));
     ok(fE && fA && /Olga/.test(fText) && /objem/.test(fText), `OTISK: týž model spočítaný jinak → ⚠ u Olgy i u Jany („${fText.replace(/\s+/g, ' ').slice(0, 120)}“)`);
     ok((await B.locator('[data-live-fp-warn]').count()) === 0 || !(await B.locator('[data-live-fp-warn]').first().getAttribute('data-live-fp-warn').then((x) => /Jana|Eva/.test(x || ''))), `OTISK: Petr (stejný výsledek) nesouhlas s Janou ani Evou nehlásí; otisk Jany ${JSON.stringify(fps.me)}`);
     await A.screenshot({ path: S + 'a-fp-warn.png' });
@@ -237,36 +237,36 @@ async function latency(src, dst, id, k, v) {
     const t5 = Date.now();
     const outJoin = await run(F, `živě připojit ${editUrl} jako "Robot"`);
     const tJoin5 = Date.now() - t5;
-    ok(/^✓ .*Robot/.test(outJoin) && /Jana \(zakladatel\)/.test(outJoin) && (await F.evaluate(() => window.mncadLive.status())) === 'live', `L5: konzole „živě připojit … jako "Robot"“ → ${outJoin.split('\n')[0].slice(0, 140)} (${tJoin5} ms)`);
-    await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Robot' && p.role === 'edit'), null, { timeout: 20000 });
-    await F.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 30000 });
-    const wsA = JSON.stringify(await A.evaluate(() => window.mncadLive.workspace()));
-    await F.waitForFunction((w) => JSON.stringify(window.mncadLive.workspace()) === w, wsA, { timeout: 20000 }).catch(() => console.log('# L5: Robot – plocha se liší od Jany'));
+    ok(/^✓ .*Robot/.test(outJoin) && /Jana \(zakladatel\)/.test(outJoin) && (await F.evaluate(() => window.mcadLive.status())) === 'live', `L5: konzole „živě připojit … jako "Robot"“ → ${outJoin.split('\n')[0].slice(0, 140)} (${tJoin5} ms)`);
+    await A.waitForFunction(() => window.mcadLive.peers().some((p) => p.name === 'Robot' && p.role === 'edit'), null, { timeout: 20000 });
+    await F.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 30000 });
+    const wsA = JSON.stringify(await A.evaluate(() => window.mcadLive.workspace()));
+    await F.waitForFunction((w) => JSON.stringify(window.mcadLive.workspace()) === w, wsA, { timeout: 20000 }).catch(() => console.log('# L5: Robot – plocha se liší od Jany'));
     await sleep(500);
     const tR = Date.now();
     const outR = await run(F, 'upravit "Kvádr 1" size.0=66');
     const agentSeen = (await Promise.all([A, B, C].map((p) => waitSize(p, 'b1', 0, 66, 20000)))).every(Boolean);
-    if (!agentSeen) console.log('# L5 diag:', outR.split('\n').slice(0, 3).join(' | '), JSON.stringify(await Promise.all([A, B, C, F].map((p) => sizeOf(p, 'b1')))), JSON.stringify(await F.evaluate(() => window.mncadLive.stats())));
+    if (!agentSeen) console.log('# L5 diag:', outR.split('\n').slice(0, 3).join(' | '), JSON.stringify(await Promise.all([A, B, C, F].map((p) => sizeOf(p, 'b1')))), JSON.stringify(await F.evaluate(() => window.mcadLive.stats())));
     ok(agentSeen, `L5: Robot změnil Kvádr 1 (X = 66) → vidí Jana, Petr (PHP) i Eva (telefon) (${Date.now() - tR} ms vč. výpočtu)`);
     const st = await run(F, 'živě stav');
     ok(/^= role=edit .*účastníci=\d/.test(st) && /Robot/.test(st), `L5: „živě stav“ → ${st.slice(0, 140)}`);
     const out = await run(F, 'živě odejít');
     ok(/^✓ /.test(out), `L5: „živě odejít“ → ${out}`);
-    const gone = await A.waitForFunction(() => !window.mncadLive.peers().some((p) => p.name === 'Robot'), null, { timeout: 20000 }).then(() => true).catch(() => false);
+    const gone = await A.waitForFunction(() => !window.mcadLive.peers().some((p) => p.name === 'Robot'), null, { timeout: 20000 }).then(() => true).catch(() => false);
     ok(gone, 'L5: Robot z účastníků zmizel, relace běží dál');
     await ctxF.close();
 
     // ── L10: zakladatelka zavře kartu → pozdě příchozí bez ní ──
     await sleep(6500); // průběžný snímek (po 5 s klidu)
     await A.context().close();
-    await B.waitForFunction(() => !window.mncadLive.peers().some((p) => p.role === 'owner'), null, { timeout: 30000 }).catch(() => {});
+    await B.waitForFunction(() => !window.mcadLive.peers().some((p) => p.role === 'owner'), null, { timeout: 30000 }).catch(() => {});
     const tG = Date.now();
     const { p: G } = await openCad(bR, { viewport: { width: 1100, height: 760 } }, viewUrl, 'Vilém');
     await live(G);
-    const want = JSON.stringify(await B.evaluate(() => window.mncad.getDocument().features.map((f) => [f.id, f.size])));
-    const gOk = await G.waitForFunction((w) => JSON.stringify(window.mncad.getDocument().features.map((f) => [f.id, f.size])) === w, want, { timeout: 60000 }).then(() => true).catch(() => false);
-    if (!gOk) console.log('# L10 diag: G', JSON.stringify(await G.evaluate(() => window.mncad.getDocument().features.map((f) => [f.id, f.size]))), 'B', want);
-    const gInfo = await G.evaluate(() => ({ via: window.mncadLive.viaStore(), peers: window.mncadLive.peers().map((p) => p.name + ':' + p.role) }));
+    const want = JSON.stringify(await B.evaluate(() => window.mcad.getDocument().features.map((f) => [f.id, f.size])));
+    const gOk = await G.waitForFunction((w) => JSON.stringify(window.mcad.getDocument().features.map((f) => [f.id, f.size])) === w, want, { timeout: 60000 }).then(() => true).catch(() => false);
+    if (!gOk) console.log('# L10 diag: G', JSON.stringify(await G.evaluate(() => window.mcad.getDocument().features.map((f) => [f.id, f.size]))), 'B', want);
+    const gInfo = await G.evaluate(() => ({ via: window.mcadLive.viaStore(), peers: window.mcadLive.peers().map((p) => p.name + ':' + p.role) }));
     ok(gOk && gInfo.via, `L10: zakladatelka pryč → Vilém se připojil (obálka ze slotu: ${gInfo.via}) a má celý stav jako Petr ${want} (${Date.now() - tG} ms vč. načtení CADu; ${gInfo.peers.join(', ')})`);
     await G.screenshot({ path: S + 'g-late.png' });
     const errsAll = [...errA, ...errB, ...errC].filter((e) => !/ResizeObserver|WebGL|webgl/i.test(e));

@@ -5,7 +5,7 @@
  *    chybou, model nemění a končí hlavičkou J / P a otiskem pravidel;
  *  - bod 4 (cizí agent T05): změna modelu po předaném výkresu – druhý běh: řádek D bez `stale=export` (soubory přepsal
  *    tento běh v nové revizi) a ℹ drawing.revision-suggested (nabídka revize výkresu).
- * Hlášení vypnutá (MNCAD_REPORT=0, MNCAD_REPORT_URL na 127.0.0.1:9), domov dočasný, žádná síť ven.
+ * Hlášení vypnutá (MCAD_REPORT=0, MCAD_REPORT_URL na 127.0.0.1:9), domov dočasný, žádná síť ven.
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -21,20 +21,20 @@ const FONTS = path.join(WEB, "public", "fonts");
 let tmp: string;
 let cli: string;
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-drw5-cli-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-drw5-cli-")));
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
   fs.mkdirSync(path.join(tmp, "dist"));
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   await build.bundle({ outFile: cli });
 }, 180_000);
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/", MNCAD_ORIGIN: "http://127.0.0.1:9", MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: WASM, MCAD_FONTS: FONTS, MCAD_REPORT: "0", MCAD_REPORT_URL: "http://127.0.0.1:9/", MCAD_ORIGIN: "http://127.0.0.1:9", MCAD_LANG: "cs", HOME: path.join(tmp, "home") };
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR"]) delete e[k];
   return e;
 };
-const mncad = (cwd: string, ...args: string[]) => {
+const mcad = (cwd: string, ...args: string[]) => {
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, env: env(), encoding: "utf8", timeout: 300_000 });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
@@ -49,7 +49,7 @@ const kv = (j: string, k: string) => new RegExp(`\\b${k}=(\\S+)`).exec(j)?.[1];
 type Call = { name: string; arguments: Record<string, unknown> };
 type Res = { text: string; isError: boolean };
 async function mcp(dir: string, calls: Call[]): Promise<Res[]> {
-  const ch = spawn(process.execPath, [cli, "mcp", "--out", "mncad-out"], { cwd: dir, env: env(), stdio: ["pipe", "pipe", "pipe"] });
+  const ch = spawn(process.execPath, [cli, "mcp", "--out", "mcad-out"], { cwd: dir, env: env(), stdio: ["pipe", "pipe", "pipe"] });
   let buf = "";
   const waiting = new Map<number, (m: { result?: { content: { text: string }[]; isError?: boolean } }) => void>();
   ch.stdout.setEncoding("utf8");
@@ -84,7 +84,7 @@ async function mcp(dir: string, calls: Call[]): Promise<Res[]> {
 /** konec odpovědi nástroje: J, P a otisk pravidel */
 function expectTail(t: string) {
   const lines = t.trimEnd().split("\n");
-  expect(lines.at(-1)).toMatch(/^MNCAD-RULES /);
+  expect(lines.at(-1)).toMatch(/^MCAD-RULES /);
   expect(lines.some((l) => /^J job=/.test(l))).toBe(true);
   expect(lines.some((l) => /^P /.test(l))).toBe(true);
 }
@@ -150,9 +150,9 @@ describe("bod 4: změna modelu po vydaném souboru výkresu (T05)", () => {
     const s2 = ['zadání doplnit "Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."', 'upravit "Díra 1" diameter=42', "výkres přepočítat", "výkres tolerance Ø42 H7", "předat"];
     fs.writeFileSync(path.join(p, "s1.txt"), s1.join("\n") + "\n");
     fs.writeFileSync(path.join(p, "s2.txt"), s2.join("\n") + "\n");
-    const r1 = mncad(p, "run", "s1.txt", "--out", "o", "--full");
+    const r1 = mcad(p, "run", "s1.txt", "--out", "o", "--full");
     expect(r1.out + r1.err).toMatch(/^F pdf /m);
-    const r2 = mncad(p, "run", "s2.txt", "--resume", "o/session.mncad-ws", "--out", "o", "--full");
+    const r2 = mcad(p, "run", "s2.txt", "--resume", "o/session.mcad-ws", "--out", "o", "--full");
     const out = r2.out;
     expect(out, out + r2.err).toMatch(/^F pdf /m);
     const d = /^D .*$/m.exec(out)?.[0] ?? "";

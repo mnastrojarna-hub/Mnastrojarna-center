@@ -22,7 +22,7 @@ const dl = async (page, trigger) => { const [d] = await Promise.all([page.waitFo
   ok(true, 'jádro OpenCascade připraveno');
 
   // ukázka Příruba DN50
-  await page.waitForFunction(() => !!window.mncad); await page.evaluate(() => window.mncad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
+  await page.waitForFunction(() => !!window.mcad); await page.evaluate(() => window.mcad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
   await page.waitForTimeout(3000);
   ok((await page.locator('text=Díra 1').count()) > 0, 'ukázka načtena (historie obsahuje Díra 1)');
 

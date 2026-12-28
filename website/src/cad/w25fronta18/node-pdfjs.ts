@@ -1,5 +1,5 @@
 /**
- * Kolo 18 (fronta): pdf.js pro hostitele bez prohlížeče (CLI `mncad`, MCP). Dřív `předloha "výkres.pdf"` a
+ * Kolo 18 (fronta): pdf.js pro hostitele bez prohlížeče (CLI `mcad`, MCP). Dřív `předloha "výkres.pdf"` a
  * `vymodelovat podle "výkres.pdf"` v CLI končily ✗ host.app-only + op.failed a agent PDF obcházel jiným nástrojem.
  *
  * Sestavení „legacy“ z pdfjs-dist (stejná verze jako /public/vendor) se do svazku CLI přibalí; pracovní vlákno pdf.js

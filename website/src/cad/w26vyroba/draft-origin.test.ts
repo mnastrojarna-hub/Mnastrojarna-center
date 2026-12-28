@@ -1,5 +1,5 @@
 /**
- * Vlna 26 (N19-20, hlášení z fronty): `mncad overit` tisku samostatného 2D výkresu vracelo origin.mismatch „přehraný model nemá
+ * Vlna 26 (N19-20, hlášení z fronty): `mcad overit` tisku samostatného 2D výkresu vracelo origin.mismatch „přehraný model nemá
  * list výkresu“, ač výkres vznikl v zakázce jedním během. Kontroluje se tisk PDF i DXF, s rozvržením i bez, a že cizí soubor neprojde.
  */
 import fs from "node:fs";
@@ -40,7 +40,7 @@ describe("původ samostatného 2D výkresu", async () => {
 
   it("tisk PDF i export DXF z jednoho běhu jsou nativní", async () => {
     const f = await make([...JOB, "2d tisk rozvržení Vyroba", "2d export dxf", "uložit"]);
-    const [pdf, dxf, mn] = [pick(f, ".pdf"), pick(f, ".dxf"), pick(f, ".mncad")];
+    const [pdf, dxf, mn] = [pick(f, ".pdf"), pick(f, ".dxf"), pick(f, ".mcad")];
     expect(pdfOriginOf(f[pdf])?.kind).toBe("native");
     expect(dxfOriginOf(new TextDecoder().decode(f[dxf]))?.kind).toBe("native");
     for (const o of [pdf, dxf, mn]) {
@@ -52,13 +52,13 @@ describe("původ samostatného 2D výkresu", async () => {
 
   it("tisk z modelu bez rozvržení a zakázka začatá až po založení výkresu", async () => {
     const f = await make(['2d nový "Kryt" mm', 'zakázka začít "Kryt"', ...DRAW.slice(0, 4), "2d tisk model A4", "uložit"]);
-    const t = await verify(f, pick(f, ".pdf"), pick(f, ".mncad"));
+    const t = await verify(f, pick(f, ".pdf"), pick(f, ".mcad"));
     expect(t).not.toMatch(/origin\.mismatch/);
   }, 200_000);
 
   it("výkres změněný po tisku = není poslední revize, cizí tisk = nesoulad", async () => {
     const f = await make([...JOB, "2d tisk rozvržení Vyroba", "2d export dxf", "2d kružnice 60,25 9", "uložit"]);
-    const mn = pick(f, ".mncad");
+    const mn = pick(f, ".mcad");
     for (const o of [pick(f, ".pdf"), pick(f, ".dxf")]) expect(await verify(f, o, mn), o).toMatch(/origin\.not-latest/);
     const g = await make(['zakázka začít "Jiný"', '2d nový "Jiný" mm', "2d obdélník 0,0 30,30", "2d rozvržení nové Vyroba A3", "2d tisk rozvržení Vyroba", "uložit"]);
     expect(await verify({ "cizi.pdf": g[pick(g, ".pdf")], [mn]: f[mn] }, "cizi.pdf", mn)).toMatch(/origin\.mismatch/);
@@ -72,7 +72,7 @@ describe("původ samostatného 2D výkresu", async () => {
 
   it("SVG, DWG a binární DXF nesou týž štítek, čtou se dál a ověří se proti deníku (vlna 27)", async () => {
     const f = await make([...JOB, "2d tisk svg rozvržení Vyroba", "2d export dwg", '2d export dxf binární název "bin"', '2d export dwg verze R2000 název "stary"', "uložit"]);
-    const mn = pick(f, ".mncad");
+    const mn = pick(f, ".mcad");
     const [svg, bin] = [pick(f, ".svg"), "bin.dxf"];
     const dwg = Object.keys(f).find((n) => n.endsWith(".dwg") && n !== "stary.dwg")!;
     expect(fileOriginOf("svg", f[svg])?.kind).toBe("native");
@@ -89,7 +89,7 @@ describe("původ samostatného 2D výkresu", async () => {
     const png = { ...f, "obr.png": stampPng(PNG, fileOriginOf("svg", f[svg]) as unknown as Origin) };
     expect(await verify(png, "obr.png", mn)).not.toMatch(/✗|origin\.(mismatch|not-latest)/);
     const later = await make([...JOB, "2d tisk svg rozvržení Vyroba", "2d export dwg", "2d kružnice 60,25 9", "uložit"]);
-    const lmn = pick(later, ".mncad");
+    const lmn = pick(later, ".mcad");
     const old = { ...later, "obr.png": stampPng(PNG, fileOriginOf("svg", later[pick(later, ".svg")]) as unknown as Origin) };
     for (const n of [pick(later, ".svg"), pick(later, ".dwg"), "obr.png"]) expect(await verify(old, n, lmn), n).toMatch(/origin\.not-latest/);
     // upravená kresba SVG neprojde

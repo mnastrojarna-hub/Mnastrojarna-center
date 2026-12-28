@@ -43,7 +43,7 @@ export function refState(doc: CadDoc): RefState {
 /**
  * Stav ověření předlohy s přepočtem protokolu z dokumentu (kolo 4, OPP2-8): uložený protokol (počty, stavy položek), který
  * platí podle otisků, se přepočítá ze soupisu, kontrolního výkresu (jádro – `compute`) a modelu; jiný výsledek = neověřeno
- * („uložený protokol neodpovídá dokumentu“) – podvržené počty v .mncad / JSON výstup jako hotový neuvolní.
+ * („uložený protokol neodpovídá dokumentu“) – podvržené počty v .mcad / JSON výstup jako hotový neuvolní.
  */
 export async function refStateDeep(doc: CadDoc, compute: (doc: CadDoc, meta: never, opts: never) => Promise<unknown>, extras?: { massKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] }): Promise<RefState> {
   const st = refState(doc);

@@ -41,7 +41,7 @@ odkaz ověřit: za „{0}“ chybí heslo	link verify: the password is missing a
 odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}	the link opens ({0} characters, {1}, valid until: {2}, {3}): {4}
 omezení	limitations
 perspektiva – náhled je vždy pravoúhlý	perspective – the preview is always orthographic
-Po běhu ukázat souhrn – stručný protokol MNCAD/1 (stejný jako mncad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail	Show a summary after the run – the short MNCAD/1 protocol (the same as mncad run on the command line): header, ✗ / ⚠, D lines of the documents and Σ – up to 2 kB; the full console text is in the Detail tab
+Po běhu ukázat souhrn – stručný protokol MCAD/1 (stejný jako mcad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail	Show a summary after the run – the short MCAD/1 protocol (the same as mcad run on the command line): header, ✗ / ⚠, D lines of the documents and Σ – up to 2 kB; the full console text is in the Detail tab
 pohledy a otáčení fungují	views and rotating work
 poloha číslem v panelu komponenty nebo textem „sestava komponenta …“	position as a number in the component panel or as text “assembly component …”
 pomocné roviny, osy a body	reference planes, axes and points
@@ -53,11 +53,11 @@ skici v modelu	sketches in the model
 Softwarové zobrazení – WebGL není dostupné	Software view – WebGL is not available
 Souhrn	Summary
 Souhrn běhu	Run summary
-Stáhne strukturovaný protokol běhu (JSON jako mncad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)	Downloads the structured run protocol (JSON like mncad run --json: entries with stable ids, documents, files, links, full protocol)
+Stáhne strukturovaný protokol běhu (JSON jako mcad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)	Downloads the structured run protocol (JSON like mcad run --json: entries with stable ids, documents, files, links, full protocol)
 Stáhnout JSON	Download JSON
 Stručný souhrn (výchozí)	Short summary (default)
 Text není sdílený odkaz Mnástrojárna CAD ani kód odkazu (čeká se …/s#KÓD, …/cad#s=…, …/cad#q=… nebo desetimístný kód).	The text is neither a Mnástrojárna CAD shared link nor a link code (expected …/s#CODE, …/cad#s=…, …/cad#q=… or a ten-character code).
-textem „vyber F3 E2“ nebo window.mncad.select([…])	as text “select F3 E2” or window.mncad.select([…])
+textem „vyber F3 E2“ nebo window.mcad.select([…])	as text “select F3 E2” or window.mcad.select([…])
 všechny dokumenty	all documents
 Výběr hran a ploch bez 3D okna	Selecting edges and faces without the 3D view
 Výběr hran a ploch bez 3D okna:	Selecting edges and faces without the 3D view:

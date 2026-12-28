@@ -3,8 +3,8 @@
  * K POTVRZENÍ, podle pravidla w25msg4/open-point.ts – „otevřený bod k potvrzení není chyba, přísný režim ho nezastaví“.
  *
  * Měřítko: ⚠ je OTEVŘENÝ BOD, když jeho jediným správným vyřešením je rozhodnutí člověka (uživatel / zákazník) nebo stav
- * mimo MNCAD, který agent opravit nesmí ani nemůže – a předání pak končí K POTVRZENÍ. ⚠, které agent opraví příkazem
- * MNCADu (geometrie, kóty, výkres, výstup), zůstává CHYBOU a přísný režim na ní zastaví (STOP).
+ * mimo MCAD, který agent opravit nesmí ani nemůže – a předání pak končí K POTVRZENÍ. ⚠, které agent opraví příkazem
+ * MCADu (geometrie, kóty, výkres, výstup), zůstává CHYBOU a přísný režim na ní zastaví (STOP).
  *
  * Revize kódů, které stav K POTVRZENÍ zmiňují nebo k němu vedou (codes.ts + code-advice.ts), s rozhodnutím:
  *   handover.pending           otevřený bod – kóty „?“ potvrdí zákazník (R23)                      (kolo 4 / 13)

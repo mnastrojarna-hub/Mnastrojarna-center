@@ -40,7 +40,7 @@ async function ensureSeatGeo(doc: CadDoc, env: AsmEnv): Promise<void> {
 }
 
 /**
- * Dosedací plochy pružin, které v dílu NEJSOU (vlna 22, bod 7 – kolo 6): dokument z vnější úpravy / jiné verze dílu (JSON, .mncad,
+ * Dosedací plochy pružin, které v dílu NEJSOU (vlna 22, bod 7 – kolo 6): dokument z vnější úpravy / jiné verze dílu (JSON, .mcad,
  * `--open`) nese číslo plochy, které postavený díl nemá (`face` ≥ počet ploch). Taková strana dostane `MateRef.lost` (why „none“) –
  * stejně jako po změně dílu v `sestava hotovo` (cad/spring-lost.ts): délka a síla se z ní nepočítají a strojové řádky nesou
  * `springs.lost=N`. Díl, který nejde postavit (počet ploch neznámý), se nemění – `stav` pak řekne „nezkontrolováno“.

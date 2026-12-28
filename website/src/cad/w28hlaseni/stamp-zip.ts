@@ -1,5 +1,5 @@
 /**
- * Neodeslaná hlášení do projektu uvnitř balíku „celý projekt“ (HL28-04) – jen Node. Vymění se jediný soubor: projekt `.mncad` nejblíž
+ * Neodeslaná hlášení do projektu uvnitř balíku „celý projekt“ (HL28-04) – jen Node. Vymění se jediný soubor: projekt `.mcad` nejblíž
  * kořeni, ten člověk otevře. Ostatní soubory se přenesou beze změny tak, jak jsou zabalené.
  */
 import { deflateRawSync, inflateRawSync } from "node:zlib";
@@ -26,7 +26,7 @@ function rows(z: Buffer): { list: Row[]; tail: Buffer } | null {
 export function stampZip(z: Buffer, edit: (text: string) => string | null): Buffer | null | undefined {
   const r = rows(z);
   const depth = (x: Row) => x.name.split("/").length;
-  const hit = r?.list.filter((x) => /\.mncad$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0];
+  const hit = r?.list.filter((x) => /\.mn?cad$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0];
   if (!r || !hit) return undefined;
   const raw = z.subarray(hit.end - hit.head.readUInt32LE(20), hit.end);
   const next = edit((hit.head.readUInt16LE(10) === 8 ? inflateRawSync(raw) : raw).toString("utf8"));

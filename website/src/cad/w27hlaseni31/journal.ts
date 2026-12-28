@@ -1,5 +1,5 @@
 /**
- * Vlna 27: hotové části dlouhého výpočtu ve výstupní složce (`.mncad-prubeh.jsonl`) – dvojice kolizí pohybu po polohách a míry a
+ * Vlna 27: hotové části dlouhého výpočtu ve výstupní složce (`.mcad-prubeh.jsonl`) – dvojice kolizí pohybu po polohách a míry a
  * platnost dílů velké sestavy. Zapisuje se připisováním během výpočtu, takže i běh zabitý systémem (kód 137) nechá, co stihl,
  * a stejný příkaz se stejným `--out` pokračuje. Klíč vždy nese obsah dílu (a vzájemnou polohu), změněný díl se počítá znovu.
  * Jiná verze programu nebo jádra soubor zahodí; poškozený řádek se přeskočí; selhání zápisu výpočet nezastaví.
@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const JOURNAL_FILE = ".mncad-prubeh.jsonl";
+export const JOURNAL_FILE = ".mcad-prubeh.jsonl";
 /** po kolika ms se nasbírané výsledky zapíší */
 const FLUSH_MS = 2000;
 /** víc se do souboru nepřipisuje */
@@ -27,7 +27,7 @@ export type Journal = {
 
 export function journalIn(dir: string, stamp: string, now: () => number = Date.now): Journal {
   const file = path.join(dir, JOURNAL_FILE);
-  const head = JSON.stringify({ mncad: "prubeh", stamp });
+  const head = JSON.stringify({ mcad: "prubeh", stamp });
   let all: Map<string, unknown> | null = null;
   let fresh = false;
   let wait: string[] = [];

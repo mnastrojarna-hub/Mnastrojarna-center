@@ -11,7 +11,7 @@ import { MemoryWorkspace } from "../engine/memory-workspace";
 
 const from = AGENT_GUIDE.indexOf("## Od sestavy přes výkresy po protokol");
 const chapter = AGENT_GUIDE.slice(from, AGENT_GUIDE.indexOf("\n## ", from + 5));
-const blocks = [...chapter.matchAll(/```mncad\n([\s\S]*?)```/g)].map((m) => m[1]);
+const blocks = [...chapter.matchAll(/```mcad\n([\s\S]*?)```/g)].map((m) => m[1]);
 
 describe("návod vlny 26", () => {
   it("malý příklad od sestavy po předání skončí HOTOVO", async () => {
@@ -46,7 +46,7 @@ describe("návod vlny 26", () => {
     expect(bad).toEqual([]);
   });
   it("--files: soubor v podsložce podkladů se najde relativní cestou", async () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-pod-"));
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-pod-"));
     fs.mkdirSync(path.join(d, "vykresy/2026"), { recursive: true });
     fs.writeFileSync(path.join(d, "vykresy/2026/deska.step"), "x");
     const f = await new CliFileSource([d]).read("vykresy/2026/deska.step");

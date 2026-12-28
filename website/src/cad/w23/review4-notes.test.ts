@@ -267,11 +267,11 @@ describe("P7 – původ D1: uložit + otevřít text agenta nevypere (bod 10, F1
     const bad = { ...d, drawings: [{ ...s, annotations: [...s.annotations, ...notes] }] };
     const ws2 = new MemoryWorkspace();
     await run(ws2, [JSON.stringify(bad), 'uložit "Lndr"']);
-    const saved = out(".mncad")[0];
+    const saved = out(".mcad")[0];
     expect(saved).toBeTruthy();
-    inputs = { "Lndr.mncad": new Uint8Array(saved.data) };
+    inputs = { "Lndr.mcad": new Uint8Array(saved.data) };
     const ws3 = new MemoryWorkspace();
-    const r = await run(ws3, ['otevřít "Lndr.mncad"', "výkres export pdf"]);
+    const r = await run(ws3, ['otevřít "Lndr.mcad"', "výkres export pdf"]);
     expect(errs(r)).toContain("drawing.notes-limit");
     expect(out(".pdf").length).toBe(0);
     expect(txt(r)).not.toMatch(/agent ho nezměnil, export je povolen/);

@@ -21,7 +21,7 @@ describe("drawing.overlap: rada = provedený příkaz odstraní překryv", () =>
     const line = a.split("\n").filter((l) => /^⚠ L\d+ drawing\.overlap /.test(l)).pop() ?? "";
     expect(line, a.slice(-3000)).toMatch(/× (?:čára|šipka) kóty a\d+\b/);
     expect(line).not.toMatch(/× (?:čára|šipka) kóty (?!a\d+\b)\S+/);
-    const cmd = /oprava ověřená MNCADem: (výkres upravit a\d+ odsazení=\d+) \(překryvů na listu (\d+) → (\d+)\)/.exec(line);
+    const cmd = /oprava ověřená MCADem: (výkres upravit a\d+ odsazení=\d+) \(překryvů na listu (\d+) → (\d+)\)/.exec(line);
     expect(cmd, line).not.toBeNull();
     expect(Number(cmd![3])).toBeLessThan(Number(cmd![2]));
     const b = E.formatRun(await E.runReport(w, [cmd![1], "výkres stav vše"].join("\n"), E.host()), { protocol: "full" });

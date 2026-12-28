@@ -33,7 +33,7 @@ const probeFull = () => new Promise((res) => {
 });
 /** umělé brzdy: __slowGl = každé kreslení trvá déle, __slowJs = práce stránky mezi snímky, __fullMem = skoro plná paměť */
 const brakes = () => {
-  window.__mncadCloud = 'off';
+  window.__mcadCloud = 'off';
   const spin = (ms) => { const t = performance.now() + ms; while (performance.now() < t); };
   const clear = WebGL2RenderingContext.prototype.clear;
   let last = -1;
@@ -66,7 +66,7 @@ const brakes = () => {
       const ctx = await b.newContext({ viewport: view, hasTouch: phone, isMobile: phone, locale: 'cs-CZ' });
       await ctx.addInitScript(brakes);
       // karta o pomalé grafice patří ke kreslení přes WebGL; bez karty jinak kreslí vlákna (cad-w27-bez-karty) a brzda by nic nezpomalila
-      await ctx.addInitScript(() => localStorage.setItem('mncad.cpu3d', 'off'));
+      await ctx.addInitScript(() => localStorage.setItem('mcad.cpu3d', 'off'));
       return ctx;
     };
     const page = async (ctx) => {
@@ -81,7 +81,7 @@ const brakes = () => {
       await p.getByText(item, { exact: true }).first().click();
     };
     const open = async (p) => {
-      const n = await p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.asm.all').length);
+      const n = await p.evaluate(() => window.mcad.perf().filter((e) => e.stage === 'ui.asm.all').length);
       const w = p.waitForEvent('filechooser', { timeout: 20000 });
       w.catch(() => undefined);
       const from = Date.now();
@@ -93,7 +93,7 @@ const brakes = () => {
         console.log(`${who}: otevření se zaseklo po ${Date.now() - from} ms`);
         throw e;
       }
-      await p.waitForFunction((k) => window.mncad.perf().filter((e) => e.stage === 'ui.asm.all').length > k, n, { timeout: 300000, polling: 200 });
+      await p.waitForFunction((k) => window.mcad.perf().filter((e) => e.stage === 'ui.asm.all').length > k, n, { timeout: 300000, polling: 200 });
       await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
       await p.waitForTimeout(1500);
     };
@@ -118,10 +118,10 @@ const brakes = () => {
       await p.keyboard.press('Escape'); // na telefonu může puštění pravého tlačítka otevřít místní nabídku
       return hit;
     };
-    const causes = (p) => p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.slow.cause').map((e) => e.cause ?? e.info?.cause ?? e.data?.cause));
+    const causes = (p) => p.evaluate(() => window.mcad.perf().filter((e) => e.stage === 'ui.slow.cause').map((e) => e.cause ?? e.info?.cause ?? e.data?.cause));
     const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms; await new Promise((r) => setTimeout(r, 200))) if (await f()) return true; return false; };
-    const hits = async (p) => (await p.evaluate(() => window.mncad.perf())).filter((e) => e.stage === 'ui.asm.lite' || e.stage === 'ui.lite.hits').reduce((s, e) => s + (e.hits ?? e.info?.hits ?? e.data?.hits ?? 0), 0);
-    const seen = (p) => p.evaluate(() => window.mncad.run('zobraz odlehčit').then((r) => String(r)));
+    const hits = async (p) => (await p.evaluate(() => window.mcad.perf())).filter((e) => e.stage === 'ui.asm.lite' || e.stage === 'ui.lite.hits').reduce((s, e) => s + (e.hits ?? e.info?.hits ?? e.data?.hits ?? 0), 0);
+    const seen = (p) => p.evaluate(() => window.mcad.run('zobraz odlehčit').then((r) => String(r)));
     /** Zobrazení → Odlehčit → položka */
     const light = async (p, item) => {
       await p.getByRole('button', { name: 'Zobrazení', exact: true }).first().click();
@@ -173,14 +173,14 @@ const brakes = () => {
       const hiddenN = Number(await bar.getAttribute('data-light-bar'));
       ok(hiddenN > 5 && (await inside(p, bar)), `${who}: skryté normálie (${hiddenN}) a pruh s návratem`);
       const parts = (t) => (/\((\d+) dílů/.exec(t) || /(\d+) komponent/.exec(t) || [])[1];
-      ok(Number(parts(await p.evaluate(() => window.mncad.status()))) > 5, `${who}: v sestavě díly zůstávají (${parts(await p.evaluate(() => window.mncad.status()))})`);
+      ok(Number(parts(await p.evaluate(() => window.mcad.status()))) > 5, `${who}: v sestavě díly zůstávají (${parts(await p.evaluate(() => window.mcad.status()))})`);
       await shot(p, '2-bez-normalii');
       await p.locator('[data-light-all]').click();
       ok(await until(async () => (await bar.count()) === 0), `${who}: Ukázat vše vrátí celou sestavu`);
       await light(p, 'Při otáčení jen velké díly');
       ok(/motion=off/.test(await seen(p)), `${who}: v nabídce jde odlehčení vypnout`);
-      ok(/std=hidden/.test(await p.evaluate(() => window.mncad.run('zobraz odlehčit normálie'))) && (await bar.isVisible()), `${who}: totéž textem`);
-      await p.evaluate(() => window.mncad.run('zobraz odlehčit vyp'));
+      ok(/std=hidden/.test(await p.evaluate(() => window.mcad.run('zobraz odlehčit normálie'))) && (await bar.isVisible()), `${who}: totéž textem`);
+      await p.evaluate(() => window.mcad.run('zobraz odlehčit vyp'));
 
       step = 'plný disk';
       const cdp = await ctx.newCDPSession(p);
@@ -212,10 +212,10 @@ const brakes = () => {
       ok(await off.waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false) && !/poškozený|spuštěno znovu/.test(await v.evaluate(() => document.body.innerText)), `${who}: jádro se nestáhlo → okno řekne, že chybí připojení`);
       block = false;
       await v.evaluate(() => window.dispatchEvent(new Event('online')));
-      ok(await off.waitFor({ state: 'detached', timeout: 60000 }).then(() => true, () => false) && (await v.evaluate(() => window.mncad.run('nový díl "Zkouška sítě"\nkvádr 10 10 10').then((r) => String(r.text ?? r)))).length > 0, `${who}: po obnovení připojení se jádro načte samo a počítá`);
+      ok(await off.waitFor({ state: 'detached', timeout: 60000 }).then(() => true, () => false) && (await v.evaluate(() => window.mcad.run('nový díl "Zkouška sítě"\nkvádr 10 10 10').then((r) => String(r.text ?? r)))).length > 0, `${who}: po obnovení připojení se jádro načte samo a počítá`);
       await v.close();
       const q = await page(ctx); // druhá karta: stránka i jádro se načtou, pak vypadne síť
-      await q.waitForFunction(() => window.mncad && !document.querySelector('[data-core-status="loading"], [data-core-status="error"]'), null, { timeout: 120000 });
+      await q.waitForFunction(() => window.mcad && !document.querySelector('[data-core-status="loading"], [data-core-status="error"]'), null, { timeout: 120000 });
       await ctx.setOffline(true);
       await open(q);
       ok((await hits(q)) >= n * 0.9, `${who}: druhá karta bez sítě otevřela sestavu z počítače (${await hits(q)} dílů)`);
@@ -230,7 +230,7 @@ const brakes = () => {
       ok(await until(async () => (await count(q)) === 0), `${who}: tlačítko v Nastavení uložené sestavy smazalo`);
       await q.keyboard.press('Escape');
       // s jediným jádrem program pomocná vlákna nepouští a všechny díly jsou přesné – řádek o odlehčení tam být nemá, sestava musí být celá
-      const st = String(await p.evaluate(() => window.mncad.status()));
+      const st = String(await p.evaluate(() => window.mcad.status()));
       const one = (await p.evaluate(() => navigator.hardwareConcurrency)) === 1;
       const whole = Number(parts(st)) === 172 && (one ? !/lightweight=/.test(st) : /lightweight=\d+/.test(st));
       ok(whole && !p.errs.length, `${who}: první karta pracuje dál${whole ? '' : ` (stav: ${st.slice(0, 600)})`} ${p.errs.slice(0, 2).join(' | ')}`);
@@ -251,14 +251,14 @@ const brakes = () => {
       await p.close();
       p = await page(fresh);
       await open(p);
-      ok(/Sestava/.test(await p.evaluate(() => window.mncad.status())) && !p.errs.length, `${who}: po zavření uprostřed ukládání se sestava otevře bez chyby (z počítače ${await hits(p)} dílů)`);
+      ok(/Sestava/.test(await p.evaluate(() => window.mcad.status())) && !p.errs.length, `${who}: po zavření uprostřed ukládání se sestava otevře bez chyby (z počítače ${await hits(p)} dílů)`);
       await cloud(p, 'ask').getByRole('button', { name: 'Zavřít' }).click({ timeout: 8000 }).catch(() => undefined);
 
       step = 'výpočet a paměť';
       await p.evaluate(() => { window.__slowJs = 250; });
       // rozhoduje se nejméně ze 6 snímků; na pomalém stroji trvá jeden i přes sekundu
       await rotate(p, 40000, async () => (await causes(p)).length > 0);
-      const seenWin = await p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.slow.window').map((e) => `${(e.info ?? e.data ?? e).cause || 'nejisté'}: práce stránky ${(e.info ?? e.data ?? e).own} %, ${(e.info ?? e.data ?? e).frames} snímků za ${e.ms} ms`));
+      const seenWin = await p.evaluate(() => window.mcad.perf().filter((e) => e.stage === 'ui.slow.window').map((e) => `${(e.info ?? e.data ?? e).cause || 'nejisté'}: práce stránky ${(e.info ?? e.data ?? e).own} %, ${(e.info ?? e.data ?? e).frames} snímků za ${e.ms} ms`));
       console.log(`${who}: posouzení ${seenWin.join(' | ') || 'žádné'}`);
       ok((await causes(p))[0] === 'compute' && (await slow(p).count()) === 0, `${who}: brzdí-li práce stránky, příčina = výpočet a nic nepomáhajícího se nenabízí (${(await causes(p)).join(', ')})`);
       await p.close();

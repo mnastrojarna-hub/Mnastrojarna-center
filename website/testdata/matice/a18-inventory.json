@@ -51,6 +51,13 @@
    ],
    "rows": 2
   },
+  "trubka ohýbaná": {
+   "cat": "model",
+   "scenarios": [
+    "trubka-ohybana"
+   ],
+   "rows": 1
+  },
   "nhranol": {
    "cat": "model",
    "scenarios": [
@@ -2515,7 +2522,7 @@
    "cat": "model",
    "where": "Tvorba › Přímé úpravy",
    "cmd": "barva plochy horní #e03930",
-   "gap": "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC"
+   "gap": "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC"
   },
   "pattern": {
    "cat": "model",
@@ -2696,13 +2703,13 @@
    "cat": "model",
    "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
    "cmd": "barva plochy horní #e03930",
-   "gap": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)"
+   "gap": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC (● Červená)"
   },
   "menu:faceColor/reset": {
    "cat": "model",
    "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
    "cmd": "barva plochy horní výchozí",
-   "gap": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset"
+   "gap": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC-reset"
   },
   "menu:sketch/*": {
    "cat": "model",
@@ -4299,6 +4306,14 @@
    "cmd": "prstenec 40 5",
    "scenarios": [
     "prstenec"
+   ]
+  },
+  "tube.bent": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "trubka ohýbaná 30 26 r 60 body 0 0 0; 0 0 200; 200 0 200",
+   "scenarios": [
+    "trubka-ohybana"
    ]
   },
   "body.insert": {

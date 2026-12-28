@@ -5,7 +5,7 @@
  * J open ≥ 1) s příkazem obnovy. Kopie se automaticky neobnovuje: obnova přečísluje plochy vazeb a přepíše úpravy kopie
  * v sestavě – rozhodne uživatel (`sestava obnovit`).
  *
- * Jedno místo pro všechny cesty agenta (konzole, CLI, window.mncad, HTTP): volá ho run.ts před provedením operace.
+ * Jedno místo pro všechny cesty agenta (konzole, CLI, window.mcad, HTTP): volá ho run.ts před provedením operace.
  */
 import { staleCopies, staleCopyText, type StaleCopy } from "../asm-refresh";
 import { asmDocOf } from "../derived-part";
@@ -26,7 +26,7 @@ export const asmOfWs = (ws: Pick<Workspace, "listDocs">) => (n: string) => asmDo
 export function staleGuardWhat(op: AgentOp): ((copy: string) => string) | null {
   if (op.k === "clash") return (x) => tr("kolize se počítá z kopie dílu: {0}", x);
   if (op.k === "asm" && op.cmd.k === "mates") return (x) => tr("vazby se řeší na kopii dílu: {0}", x);
-  if (op.k === "out" && op.cmd.kind === "export" && op.cmd.format !== "mncad") {
+  if (op.k === "out" && op.cmd.kind === "export" && op.cmd.format !== "mcad") {
     const fmt = op.cmd.format.toUpperCase();
     return (x) => tr("{0} sestavy se zapisuje z kopie dílu: {1}", fmt, x);
   }

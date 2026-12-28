@@ -13,7 +13,7 @@ Do pracovní kopie původního dílu QA3_LOFT139_SMER_HRANA3 byl v GUI vložen v
 
 **SELHAL.** Strojní geometrie prvních tří výsledků je totožná až po bajty datové sekce STEP (SHA-256 62553e98519121f2826100096025566916c6f3e69902078f60e85bd919c3cf60). Tečna kružnice v rovině XY i normála válcového pláště s osou Z musí v každém jeho regulárním bodě ležet v rovině XY. Přitom ani jeden výsledek neodpovídá vodorovnému směru. Ukázat zvolený bod zakřivené reference a vyhodnotit v něm skutečný směr, případně nepodporované zadání srozumitelně odmítnout. Všechny čtyři jednotlivé STEP mají platnou topologii. B03 ze staršího testu roviny se týká příbuzného projevu.
 
-Seznam dovolil kliknout přesně určenou entitu. [E12 v uživatelském výběru](LOFT11_TECNA_vyber_E12.txt) · [F7 v uživatelském výběru](LOFT11_NORMALA_vyber_plaste.txt) · [model tečny](LOFT11_TECNA_E12.mncad) · [model normály](LOFT11_NORMALA_F7.mncad) · [měření všech výstupů](LOFT11_13_mereni.json).
+Seznam dovolil kliknout přesně určenou entitu. [E12 v uživatelském výběru](LOFT11_TECNA_vyber_E12.txt) · [F7 v uživatelském výběru](LOFT11_NORMALA_vyber_plaste.txt) · [model tečny](LOFT11_TECNA_E12.mcad) · [model normály](LOFT11_NORMALA_F7.mcad) · [měření všech výstupů](LOFT11_13_mereni.json).
 
 ## LOFT-13 · vodicí křivka, nesouměrné průřezy
 
@@ -25,4 +25,4 @@ V kopii QA3_LOFT139_VODICI byly přes skicu a funkci Body ze seznamu vytvořeny 
 
 **SELHAL, ostrý případ.** Samostatná zkouška měla v každém řezu trojúhelník (18;0), (−6;8), (−12;−8), těžiště (0;0). Vodicí lomená v XZ má (18;0), (−18;20), (18;40), čímž se směr vedení otočí na opačnou stranu. Prostřední bod průvodnice leží mimo zdrojový trojúhelník. Bez křivky 8 640 mm³ a přesně platný hranol. S křivkou 2 880 mm³, nativní přesná kontrola platná. Sám CAD po exportu varuje, že po načtení STEP neprojdou dvě z osmi ploch. Stejné dvě vady potvrdil nezávislý běh přesné topologické kontroly OCCT. Upozornit na neslučitelné vedení před potvrzením nebo zajistit platný výrobní výstup.
 
-[Nativní model ostrého vedení](LOFT13_S_VEDENIM.mncad) · [vadný STEP](LOFT13_S_VEDENIM.step) · [varování programu](LOFT13_S_VEDENIM.txt).
+[Nativní model ostrého vedení](LOFT13_S_VEDENIM.mcad) · [vadný STEP](LOFT13_S_VEDENIM.step) · [varování programu](LOFT13_S_VEDENIM.txt).

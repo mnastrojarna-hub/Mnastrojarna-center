@@ -1,7 +1,7 @@
 // E2E – akceptační zkouška vlny 11: polní hlášení AI agenta přehrané tak, jak by ho přehrál agent.
 // Agent má JEN (a) textovou konzoli (psaní do pole „Textové příkazy nebo JSON“ + Provést) a (b) klikání myší, a to
 // v prohlížeči BEZ WebGL (softwarový náhled). Úkol: podle malého referenčního výkresu namodelovat přírubovou desku,
-// ověřit 1 : 1, nakreslit výkres, uložit, exportovat STEP a PDF výkresu a vytvořit sdílený odkaz – vše uvnitř MN CAD.
+// ověřit 1 : 1, nakreslit výkres, uložit, exportovat STEP a PDF výkresu a vytvořit sdílený odkaz – vše uvnitř MCAD.
 //
 // Referenční výkres (kóty v mm): deska 120 × 80 × 12, střed v počátku; spodní rohy (−Y) sražené 5 × 45°, horní rohy
 // (+Y) R10, uprostřed horní hrany drážka 20 × 6; středový otvor Ø20 skrz; 6× Ø6,6 skrz na roztečné kružnici Ø50
@@ -10,7 +10,7 @@
 //
 // Kroky (každý vypíše ok:/FAIL: s důkazem – časy, velikosti, objemy; souhrn do <výstup>/journey.json):
 //  0. reference STEP (orákulum testu, jiná konstrukce stejné geometrie: jedna uzavřená čára s rohy „r 10“ a „r 2“,
-//     díry výčtem, kapsa ze skici XY odsazené) – stáhne se přes window.mncad.exportFile jen pro test
+//     díry výčtem, kapsa ze skici XY odsazené) – stáhne se přes window.mcad.exportFile jen pro test
 //  1. konzole otevřená kliknutím (Nápověda ▸ Textové příkazy), model obrysu + díry + pole, `stav` → profil platný
 //  2. popisky pro výběr kliknutím (Nápověda ▸ Popisky…), klik na horní plochu v náhledu → `vyber` → F…, `měřit F…`
 //     → `skica plocha F…` + kapsa (`vysunout 4 odebrat obráceně`)
@@ -19,7 +19,7 @@
 //  5. porovnání s referenčním STEP: Nástroje ▸ Porovnat s referencí ▸ Vybrat referenci… (výběr souboru, ne dialog
 //     prohlížeče) → „modely se shodují“
 //  6. výkres: `výkres A3 …`, `kótovat`, `výkres stav` → žádné duplicity, žádné chybějící kóty
-//  7. `uložit`, `export step`, `výkres export pdf`, `sdílet` → stažení (download): .mncad platný, STEP se znovu otevře
+//  7. `uložit`, `export step`, `výkres export pdf`, `sdílet` → stažení (download): .mcad platný, STEP se znovu otevře
 //     se stejným objemem, PDF má razítko, odkaz z protokolu otevře model v nové kartě
 //  – page.on('dialog') nesmí vystřelit nikdy, žádné chyby stránky.
 // Spuštění: E2E_BASE=http://localhost:3364 node e2e/cad-agent-journey.e2e.cjs <složka pro výstupy>
@@ -52,7 +52,7 @@ const ready = async (p, url = CAD) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
   // úvodní obrazovka se může objevit až po načtení jádra (pomalý první překlad)
   if (await c.isVisible().catch(() => false)) await c.click();
@@ -68,7 +68,7 @@ const ready = async (p, url = CAD) => {
     const ctx = await b.newContext({ viewport: { width: 1200, height: 800 } });
     const o = await ctx.newPage();
     await ready(o);
-    const log = await o.evaluate((t) => window.mncad.run(t), [
+    const log = await o.evaluate((t) => window.mcad.run(t), [
       'nový díl Reference',
       `skica XY: čára -60 -35 -55 -40 55 -40 60 -35 60 40 r ${R_CORNER} 10 40 10 34 -10 34 -10 40 r ${FILLET_R} -60 40 r ${R_CORNER} uzavřít`,
       `vysunout ${T}`,
@@ -80,7 +80,7 @@ const ready = async (p, url = CAD) => {
     ].join('\n'));
     fs.writeFileSync(S + 'oracle.log', log);
     const v = /objem ([\d\s  ]+,\d+) mm³/.exec(log);
-    const step0 = await o.evaluate(() => window.mncad.exportFile('step'));
+    const step0 = await o.evaluate(() => window.mcad.exportFile('step'));
     fs.writeFileSync(refPath, Buffer.from(step0.base64, 'base64'));
     step('0 reference STEP (orákulum)', v && Math.abs(num(v[1]) - VOL_REF) < 0.05 && !/^\s*[⚠✗]/m.test(log), `jiná konstrukce: objem ${v && v[1]} mm³ (výkres ${VOL_REF.toFixed(3)}), ${path.basename(refPath)} ${fs.statSync(refPath).size} B, ${sec(Date.now() - t)}`);
     await ctx.close();
@@ -219,10 +219,10 @@ const ready = async (p, url = CAD) => {
   await p.getByRole('button', { name: 'OK', exact: true }).waitFor({ timeout: 30000 });
   const tForm = Date.now() - t;
   await p.screenshot({ path: S + 'j3-fillet-form.png' });
-  const fForm = await p.evaluate(() => window.mncad.getDocument().features.slice(-1)[0]); // jen čtení stavu (důkaz)
+  const fForm = await p.evaluate(() => window.mcad.getDocument().features.slice(-1)[0]); // jen čtení stavu (důkaz)
   t = Date.now();
   await p.getByRole('button', { name: 'OK', exact: true }).click();
-  await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {});
   const tOk = Date.now() - t;
   r = await consoleRun('stav');
   const filletLine = (/Zaoblení 1 \[fillet[^\n]*/.exec(r.log) || [''])[0];
@@ -277,9 +277,9 @@ const ready = async (p, url = CAD) => {
   const fStep = await nextDownload(n0 + 2);
   const fPdf = await nextDownload(n0 + 3);
   ok(r.ms < 120000, `výstupy z konzole doběhly za ${sec(r.ms)}`);
-  // .mncad
+  // .mcad
   const proj = fSave ? JSON.parse(fs.readFileSync(fSave.path, 'utf8')) : null;
-  step('7a uložit → .mncad', fSave && fSave.name === 'Deska.mncad' && proj && proj.app === 'mnastrojarna-cad' && proj.features.length === 8 && /✓ uloženo: Deska\.mncad · [\d,]+ kB · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)/.test(outLog), `${fSave && fSave.name} ${fSave && fSave.bytes} B, prvků ${proj && proj.features.length}; ${(/✓ kontrola: projekt[^\n]*/.exec(outLog) || ['?'])[0]}`);
+  step('7a uložit → .mcad', fSave && fSave.name === 'Deska.mcad' && proj && proj.app === 'mnastrojarna-cad' && proj.features.length === 8 && /✓ uloženo: Deska\.mcad · [\d,]+ kB · projekt Mnástrojárna CAD \(\.mcad\) – staženo \(bez dialogu\)/.test(outLog), `${fSave && fSave.name} ${fSave && fSave.bytes} B, prvků ${proj && proj.features.length}; ${(/✓ kontrola: projekt[^\n]*/.exec(outLog) || ['?'])[0]}`);
   // STEP + kontrola v protokolu
   const chk = /✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem ([^(]+) \(rozdíl ([\d,]+) %\), obálka ([^m]+) mm \(odchylka ([\d,]+) mm\) → věrná kopie modelu/.exec(outLog);
   step('7b export step → .step + kontrola v protokolu', fStep && fStep.name === 'Deska.step' && fs.readFileSync(fStep.path, 'utf8').startsWith('ISO-10303-21;') && !!chk, `${fStep && fStep.name} ${fStep && fStep.bytes} B; kontrola: objem ${chk && chk[1].trim()} (rozdíl ${chk && chk[2]} %), obálka ${chk && chk[3].trim()} mm (odchylka ${chk && chk[4]} mm)`);
@@ -313,18 +313,18 @@ const ready = async (p, url = CAD) => {
   q.on('pageerror', (e) => errs.push(e.message));
   t = Date.now();
   await q.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
-  await q.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
-  await q.waitForFunction(() => window.mncad.getDocument().name === 'Deska', null, { timeout: 60000 }).catch(() => {});
+  await q.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+  await q.waitForFunction(() => window.mcad.getDocument().name === 'Deska', null, { timeout: 60000 }).catch(() => {});
   await q.waitForFunction(() => Number(document.querySelector('[data-soft-canvas]')?.dataset.tris) > 100, null, { timeout: 60000 }).catch(() => {});
-  const shared = await q.evaluate(() => window.mncad.getDocument());
-  const sharedVol = volOf(await q.evaluate(() => window.mncad.run('měřit těleso')));
+  const shared = await q.evaluate(() => window.mcad.getDocument());
+  const sharedVol = volOf(await q.evaluate(() => window.mcad.run('měřit těleso')));
   const tris = Number(await q.locator('[data-soft-canvas]').getAttribute('data-tris').catch(() => 0));
   await q.screenshot({ path: S + 'j7-recipient.png' });
   step('7e odkaz z protokolu otevře model v nové kartě', shared.name === 'Deska' && shared.features.length === 8 && Math.abs(sharedVol - vol) < 0.01 && tris > 100, `„${shared.name}“, ${shared.features.length} prvků, objem ${sharedVol} mm³ (agent ${vol}), náhled ${tris} trojúhelníků; ${sec(Date.now() - t)}`);
   if (fStep) {
-    const imp = await q.evaluate(({ name, base64 }) => window.mncad.importFile({ name, base64 }, { as: 'tab' }), { name: fStep.name, base64: fs.readFileSync(fStep.path).toString('base64') });
+    const imp = await q.evaluate(({ name, base64 }) => window.mcad.importFile({ name, base64 }, { as: 'tab' }), { name: fStep.name, base64: fs.readFileSync(fStep.path).toString('base64') });
     const m = /objem ([\d\s  ]+,\d+) cm³/.exec(imp);
-    const vImp = volOf(await q.evaluate(() => window.mncad.run('měřit těleso')));
+    const vImp = volOf(await q.evaluate(() => window.mcad.run('měřit těleso')));
     step('7f STEP ze stažení znovu otevřený', Math.abs(vImp - vol) < 0.05, `objem ${vImp} mm³ (model ${vol}, Δ ${(vImp - vol).toFixed(4)} mm³; stav ${m && m[1]} cm³)`);
   }
   await q.close();

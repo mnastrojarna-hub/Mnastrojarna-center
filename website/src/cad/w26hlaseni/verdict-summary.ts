@@ -1,8 +1,8 @@
 /**
- * Vlna 26 (Q26-09): stavy verdiktu nejsou závady MNCADu.
+ * Vlna 26 (Q26-09): stavy verdiktu nejsou závady MCADu.
  *
  * `handover.unsourced` (K POTVRZENÍ), `handover.blocked` (BLOKOVÁNO s otevřenými body), `job.active` (zakázka už běží)
- * a `drawing.asm-incomplete` (list sestavy čeká na výkresy dílů) říkají agentovi, v jakém stavu zakázka je – MNCAD se
+ * a `drawing.asm-incomplete` (list sestavy čeká na výkresy dílů) říkají agentovi, v jakém stavu zakázka je – MCAD se
  * choval správně. Do fronty přesto šly jako samostatná hlášení friction / blocker za každou zakázku (přes 350 z 825)
  * a skutečné závady v nich zapadly.
  *
@@ -15,7 +15,7 @@
  * Beze změny zůstává: podezření na obejití (i po verdiktu ✗ – selhání se dál eviduje), každé jiné ✗ / ⚠ / STOP, pády,
  * zádrhel agenta, kontroly zadání (`handover.brief-mismatch` a ostatní `handover.*` mimo dva kódy výše).
  * Vlna 27: stejně se sčítají VÝSLEDKY KONTROL, o které si uživatel sám řekl (`clash.real`, `clash.clearance`,
- * `compare.mismatch`): průnik v jeho sestavě nebo rozdíl proti jeho výkresu není závada MNCADu → jeden souhrn
+ * `compare.mismatch`): průnik v jeho sestavě nebo rozdíl proti jeho výkresu není závada MCADu → jeden souhrn
  * `report.results-summary`. Neurčený výsledek (`clash.uncertain`, `clash.undetermined`), selhaná operace a každá chyba výpočtu
  * jdou dál jednotlivě; podezření, že kontrola mluví špatně, hlásí agent řádkem `nahlásit "…"`.
  * Izomorfní, bez Node API.

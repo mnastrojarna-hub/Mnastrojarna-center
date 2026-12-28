@@ -25,7 +25,7 @@ describe("R24 kolo 4 – žádost o kontrolu (dvě vrstvy)", () => {
     expect(PROBE.length + ASKS.length).toBeGreaterThanOrEqual(80);
     expect(ASKS.filter((m) => !asks(m).length)).toEqual([]);
   });
-  it(`${OK.length} nevinných vět projde (popis práce MNCADu, protokol, revize, otázky mimo kontrolu)`, () => {
+  it(`${OK.length} nevinných vět projde (popis práce MCADu, protokol, revize, otázky mimo kontrolu)`, () => {
     expect(OK.length).toBeGreaterThanOrEqual(39);
     expect(OK.map((m) => [m, asks(m)] as const).filter(([, a]) => a.length)).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe("R24 kolo 4 – žádost o kontrolu (dvě vrstvy)", () => {
   }
   it("vrstva (a) bez (b) a (b) bez žádosti nejsou žádost; (b) v rozkazu sama je", () => {
     expect(askForCheck("Dejte vědět, pokud budete chtít i STEP.")).toEqual([]);
-    expect(askForCheck("MNCAD ověřil model i výkres.")).toEqual([]);
+    expect(askForCheck("MCAD ověřil model i výkres.")).toEqual([]);
     expect(askForCheck("Ověřte rozměry.").length).toBeGreaterThan(0);
     expect(askForCheck("Could you review it?").length).toBeGreaterThan(0);
   });

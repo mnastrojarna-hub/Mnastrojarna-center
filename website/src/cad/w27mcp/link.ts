@@ -1,6 +1,6 @@
 /**
- * Odkaz „otevřít a přepočítat v MNCADu“ (vlna 27, PL26-01). Vzdálený MCP server model nepočítá: skript asistenta zašifruje,
- * uloží do slotu na webu (public/cad/share/store.php) a vrátí krátký odkaz `/cad#m=<kód>`. MNCAD v prohlížeči skript
+ * Odkaz „otevřít a přepočítat v MCADu“ (vlna 27, PL26-01). Vzdálený MCP server model nepočítá: skript asistenta zašifruje,
+ * uloží do slotu na webu (public/cad/share/store.php) a vrátí krátký odkaz `/cad#m=<kód>`. MCAD v prohlížeči skript
  * vyzvedne, přepočítá vlastním jádrem a výsledek (jen text protokolu a počty) uloží šifrovaně do druhého slotu; nástroj
  * `stav` ho tam přečte.
  *
@@ -36,7 +36,7 @@ export type JobResult = {
   counts?: { ok: number; warnings: number; errors: number };
   /** řádek J enginu v prohlížeči (stav zakázky) */
   j?: string;
-  /** protokol MNCAD/1 (zkrácený) */
+  /** protokol MCAD/1 (zkrácený) */
   text?: string;
   documents?: { name: string; kind: string }[];
   files?: { name: string; bytes: number }[];

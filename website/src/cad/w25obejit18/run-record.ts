@@ -1,8 +1,8 @@
 /**
  * Vlna 25 kolo 18 (stopa obejit, OB18-09): tvrdě ukončený běh (SIGKILL, OOM, časový limit hostitele) už neztratí ✗ ani
- * zádrhel. `mncad run` průběžně zapisuje rozběhnutý běh (PID, poslední řádek a operaci, kódy ✗ a texty `nahlásit`) –
- * v zakázce do schránky mimo složku agenta (`vault.ts` → `runs`), mimo zakázku do `<out>/.mncad-beh.json`. Řádný konec
- * záznam smaže. Další volání `mncad` (run, report, end, overit…) najde záznam s mrtvým procesem a zařadí `run.killed`
+ * zádrhel. `mcad run` průběžně zapisuje rozběhnutý běh (PID, poslední řádek a operaci, kódy ✗ a texty `nahlásit`) –
+ * v zakázce do schránky mimo složku agenta (`vault.ts` → `runs`), mimo zakázku do `<out>/.mcad-beh.json`. Řádný konec
+ * záznam smaže. Další volání `mcad` (run, report, end, overit…) najde záznam s mrtvým procesem a zařadí `run.killed`
  * (poslední řádek, operace, kódy ✗) a zádrhele jako `report.friction` – stejnou frontou jako ostatní hlášení.
  */
 import fs from "node:fs";
@@ -17,7 +17,7 @@ import { killedMemoryHint } from "../w25vykres19/mem-budget";
 import { noteBug } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 
 export const RUN_KILLED = "run.killed";
-export const RUN_FILE = ".mncad-beh.json";
+export const RUN_FILE = ".mcad-beh.json";
 
 type Ev = { t: string; line?: number | null; op?: string; phase?: string; index?: number; total?: number; entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] };
 
@@ -147,7 +147,7 @@ export function killedIssue(r: VaultRun, version: string): CadIssueReport {
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad run killed · last op=${r.op.replace(/[^\p{L}\p{N}:._-]+/gu, "-")} · L${r.line ?? "-"}`,
+    operation: `mcad run killed · last op=${r.op.replace(/[^\p{L}\p{N}:._-]+/gu, "-")} · L${r.line ?? "-"}`,
     expected: "a run ends with a protocol (or ✗ run.timeout / run.interrupted) and its reports reach the queue",
     actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}${r.rssMB ? ` · rss=${r.rssMB}MB` : ""}${where ? ` · ${where}` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: RUN_KILLED,
@@ -171,7 +171,7 @@ function frictionIssue(f: { text: string; line: number | null }, version: string
 
 /**
  * mrtvé běhy ve výstupních složkách `outs`; záznamy se odeberou. `keep` (hlídač pádu, vlna 26 N22-13) = záznam zůstane
- * s poznámkou `reported`, aby další volání `mncad` ještě vypsalo výsledky dokončených řádků – ale nehlásilo podruhé.
+ * s poznámkou `reported`, aby další volání `mcad` ještě vypsalo výsledky dokončených řádků – ale nehlásilo podruhé.
  */
 export function takeKilledRuns(outs: string[], keep = false): VaultRun[] {
   const found: VaultRun[] = [];
@@ -196,7 +196,7 @@ export function takeKilledRuns(outs: string[], keep = false): VaultRun[] {
 }
 
 /**
- * Vlna 26 (hlášení agenta o velké sestavě): výsledky dokončených řádků zabitého běhu se neztratí – další volání `mncad`
+ * Vlna 26 (hlášení agenta o velké sestavě): výsledky dokončených řádků zabitého běhu se neztratí – další volání `mcad`
  * je vypíše (jen místně na stderr, do hlášení nejdou) s tím, kde běh stál.
  */
 export function killedTailLines(r: VaultRun): string[] {
@@ -228,7 +228,7 @@ export async function reportKilledRuns(o: { env: Record<string, string | undefin
     const rep = cliReporter({ env: o.env, version: o.version, dir: r.out, source: "cli", cwd: o.cwd });
     if (!rep) {
       lines.push(...killedTailLines(r));
-      lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"", RUN_KILLED, r.pid, r.line ?? "-"));
+      lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} – automatické hlášení je vypnuté, nahlaste ručně: mcad report \"{0}\"", RUN_KILLED, r.pid, r.line ?? "-"));
       continue;
     }
     rep.note(fingerprint(RUN_KILLED, r.op, o.version, fpKey(`${r.pid}>${r.started}`)), killedIssue(r, o.version));

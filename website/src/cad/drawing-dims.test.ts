@@ -247,7 +247,7 @@ describe("oběžné kolo 604200.001 B (rotační díl se 16 dírami)", async () 
   let d: Awaited<ReturnType<typeof smartDrawing>>;
   let doc: CadDoc;
   beforeAll(async () => {
-    doc = JSON.parse(fs.readFileSync(path.resolve(__dirname, "fixtures", "impeller-B.mncad.json"), "utf8")) as CadDoc;
+    doc = JSON.parse(fs.readFileSync(path.resolve(__dirname, "fixtures", "impeller-B.mcad.json"), "utf8")) as CadDoc;
     d = await smartDrawing(doc, { views: VIEWS3(["front", "top", "bottom"]) });
   }, 300_000);
   it("16 děr jedním popisem na roztečné kružnici ve spodním pohledu, 2 díry Ø2,5 roztečí", () => {

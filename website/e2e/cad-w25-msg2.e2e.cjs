@@ -1,4 +1,4 @@
-// Vlna 25, kolo 10, stopa msg2 – předávací zpráva a tabulka r23 v prohlížeči (window.mncad.run = konzole Textové příkazy;
+// Vlna 25, kolo 10, stopa msg2 – předávací zpráva a tabulka r23 v prohlížeči (window.mcad.run = konzole Textové příkazy;
 // žádná síť na skutečné úložiště ani produkci – požadavky na supabase.co / mnastrojarna.cz se ruší a počítají):
 //  1) V9-8: ✗ běhu po `předat pdf step` → zpráva „Stav: BLOKOVÁNO“ s důvodem z hlavičky J (cmd=fail), výstupy = zapsané
 //     soubory označené jako pracovní (nikdy „HOTOVO“ + „Výstupy: žádné“)
@@ -21,7 +21,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -35,9 +35,9 @@ async function open(ctx) {
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const msgOf = (r) => { const i = r.lastIndexOf('MNCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
+  const msgOf = (r) => { const i = r.lastIndexOf('MCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
   const DESKA = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, `zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15. Materiál ocel."`, 'kvádr 50 30 8', 'díra 6 skrz v 10 15'];
 
   await step('v9-8', async () => {

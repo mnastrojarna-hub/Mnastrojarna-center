@@ -220,9 +220,9 @@ export default {
   },
   // ── Output ──
   "draft/save": {
-    what: "Saves the drawing as .mncad with all layers, blocks and layouts (Ctrl+S).",
+    what: "Saves the drawing as .mcad with all layers, blocks and layouts (Ctrl+S).",
     when: "Regularly saving your own work.",
-    steps: ["Click Save .mncad or press Ctrl+S."],
+    steps: ["Click Save .mcad or press Ctrl+S."],
     note: "For AutoCAD use the DWG / DXF group ▸ Save as….",
   },
   "draft/share": {

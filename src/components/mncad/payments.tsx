@@ -45,7 +45,7 @@ export function Payments(c: Ctx) {
     if (v.kind === "amount") return `symbol patří firmě ${v.request!.firm}, ale částka má být ${moneyText(v.request!.total)}`;
     if (v.kind === "closed") return "výzva s tímto symbolem už není otevřená";
     if (v.kind === "guess") return `bez správného symbolu, částka sedí na firmu ${v.request!.firm}`;
-    return "nejspíš k MNCADu nepatří";
+    return "nejspíš k MCADu nepatří";
   };
   const others = st ? st.moves.filter((m) => judge(m, open).kind === "other").length : 0;
   const shown = st ? st.moves.filter((m) => all || judge(m, open).kind !== "other") : [];
@@ -70,7 +70,7 @@ export function Payments(c: Ctx) {
         {st && (
           <div className="space-y-2 rounded-md border p-3 text-sm" data-mncad-preview>
             <p className="break-words"><strong>{st.name}</strong>: příchozích plateb {st.moves.length}, odchozích a v cizí měně {st.skipped}{st.bad > 0 && <span className="text-destructive"> · nepřečtených řádků {st.bad}, zkontroluj je ve výpisu</span>}</p>
-            {!shown.length && <p>Žádná z plateb nevypadá jako platba za MNCAD.</p>}
+            {!shown.length && <p>Žádná z plateb nevypadá jako platba za MCAD.</p>}
             <ul className="divide-y">
               {shown.map((m) => (
                 <li key={m.ref}>
@@ -149,7 +149,7 @@ function Unmatched({ y, open, ...c }: Ctx & { y: Payment; open: OpenRequest[] })
         {open.map((r) => <option key={r.symbol} value={r.symbol}>{r.firm} · {moneyText(r.total)} · {r.symbol}</option>)}
       </select>
       <Button size="sm" disabled={c.busy || !to} onClick={assign}>Přiřadit</Button>
-      <Button size="sm" variant="ghost" disabled={c.busy} onClick={() => c.ask({ title: `Platba ${moneyText(y.amount)} k MNCADu nepatří?`, body: "Zmizí ze seznamu a příště se už nenabídne.", ok: "Nepatří sem", run: () => mncadAssign(y.ref, null) })}>Nepatří sem</Button>
+      <Button size="sm" variant="ghost" disabled={c.busy} onClick={() => c.ask({ title: `Platba ${moneyText(y.amount)} k MCADu nepatří?`, body: "Zmizí ze seznamu a příště se už nenabídne.", ok: "Nepatří sem", run: () => mncadAssign(y.ref, null) })}>Nepatří sem</Button>
     </div>
   );
 }

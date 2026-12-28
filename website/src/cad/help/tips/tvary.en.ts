@@ -30,10 +30,17 @@ export default {
     cmd: "torus 40 5",
     note: "The outer diameter must be greater than twice the section.",
   },
+  "tube.bent": {
+    what: "Inserts a tube or solid bar with bends along points in 3D.",
+    when: "Exhaust, piping, handrail, handle or tubular frame.",
+    steps: ["Enter the outer and inner diameter (0 = solid bar) and the Bend radius.", "In Path points write the points x y z separated by semicolons.", "Choose the Operation and confirm OK."],
+    cmd: "bent-tube 30 26 r 60 points 0 0 0; 0 0 200; 200 0 200",
+    note: "The points are intersections of the straight axes; own radius after a point: r 40.",
+  },
   "body.insert": {
     what: "Inserts another part into the open part as one more separate body.",
     when: "You want to subtract another part, merge two parts, or keep a screw in the part without an assembly.",
-    steps: ["Click Insert part.", "Choose an open part, a file (.mncad, STEP) or a standard part.", "Continue with Place at."],
+    steps: ["Click Insert part.", "Choose an open part, a file (.mcad, STEP) or a standard part.", "Continue with Place at."],
     cmd: 'insert "Pin" at 0 0 20',
     note: "If you change the open source part, an update is offered; nothing is overwritten by itself.",
   },
@@ -44,7 +51,7 @@ export default {
     note: "Take over changes of the source part with Update.",
   },
   "menu:body.insert/body-file": {
-    what: "Inserts a part from a .mncad, STEP, IGES or STL file as one more body.",
+    what: "Inserts a part from a .mcad, STEP, IGES or STL file as one more body.",
     when: "A purchased or previously saved part should be right in this part.",
     steps: ["Click From a file… and choose the file.", "Click Put in position (Place at…)."],
     note: "A separate copy is inserted, no longer linked to the file. STL is only a mesh; STEP is better for placing.",

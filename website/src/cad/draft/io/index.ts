@@ -1,6 +1,6 @@
 /**
  * BALÍK 4 (io) – DWG / DXF import a export 2D výkresu. Vstupní bod balíku: registruje příkazy EXPORT a IMPORT
- * a poskytuje funkce pro GUI (Výstup → Export / Otevřít, Ctrl+O, přetažení souboru) a API (window.mncad.draftImport).
+ * a poskytuje funkce pro GUI (Výstup → Export / Otevřít, Ctrl+O, přetažení souboru) a API (window.mcad.draftImport).
  *
  * Zápis: DXF R12 (vlastní zapisovač), DXF R2000–R2018 ASCII i binární, DWG R2000–R2018 (acad-ts, opravený zápis
  * velkých výkresů). Čtení: DWG R2000–R2018, DXF R12–R2018 ASCII i binární, kódové stránky. Převod pokrývá všechny
@@ -227,7 +227,7 @@ registerCommand({
     if (!args[1] && !near) {
       if (c.interactive && ioUiBridge.open) return ioUiBridge.open({ merge });
       if (!merge && c.ui?.pickFile) return c.ui.pickFile();
-      throw new Error(tr("import: zadejte název a obsah souboru v base64, nebo použijte window.mncad.draftImport"));
+      throw new Error(tr("import: zadejte název a obsah souboru v base64, nebo použijte window.mcad.draftImport"));
     }
     if (args.length > 2) throw new Error(tr("import: neznámá volba {0}", args[2]));
     const r = await draftImport(args[0], near ?? fromB64(args[1]));

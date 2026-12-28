@@ -1,6 +1,6 @@
-// Vlna 24, kolo 3, stopa o (výstupní brána R18–R21) – cesta window.mncad (agent) i GUI (člověk):
-//  R19 / R18c  deska se 12 kótami: `výkres ověřit výstup pdf|dxf` i window.mncad.exportDrawing → zpětné čtení najde kóty 12/12,
-//              šipky a Ø; stav HOTOVO. Uměle poškozený DXF (chybí text jedné kóty) připojený přes window.mncad.attach →
+// Vlna 24, kolo 3, stopa o (výstupní brána R18–R21) – cesta window.mcad (agent) i GUI (člověk):
+//  R19 / R18c  deska se 12 kótami: `výkres ověřit výstup pdf|dxf` i window.mcad.exportDrawing → zpětné čtení najde kóty 12/12,
+//              šipky a Ø; stav HOTOVO. Uměle poškozený DXF (chybí text jedné kóty) připojený přes window.mcad.attach →
 //              `výkres ověřit výstup "soubor"` = ✗ s výpisem (kóty: v souboru 11, na listu 12).
 //  R18b / R21  kóta rozteče děr uzavře řetězec → ⚠ drawing.dim-chain-closed, stav PRACOVNÍ se seznamem bodů (i v exportDrawing).
 //  GUI         panel „Kontrola kót – co chybí“: blok Řetězce a závorky kót s tlačítkem „Udělat pomocnou“ → řetězec vyřešen;
@@ -61,12 +61,12 @@ const PLATE = [
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mncad.exportDrawing(f); return { ok: true, ...r }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mcad.exportDrawing(f); return { ok: true, ...r }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
 
   // ── R19 / R18c: 12 kót, zpětné čtení PDF a DXF ──
   let log = String(await run(PLATE));
@@ -75,17 +75,17 @@ const PLATE = [
   ok(/DXF ověřeno zpětným čtením: kóty 12\/12 · šipky 22\/22/.test(log), 'R19: `výkres ověřit výstup dxf` – kóty 12/12, šipky 22/22');
   ok(/HOTOVO pro výrobu/.test(log) && !/PRACOVNÍ/.test(log) && !/^\s*✗/m.test(log), `R21: list bez nálezů = HOTOVO pro výrobu, bez ✗ (${log.split('\n').filter((l) => /^\s*✗|PRACOVNÍ/.test(l)).join(' | ').slice(0, 300)})`);
   const pdf = await exp('pdf');
-  ok(pdf.ok && pdf.check && pdf.check.state === 'ok' && /^PDF ověřeno zpětným čtením: kóty 12\/12 · šipky 22\/22/.test(pdf.check.line) && pdf.state && pdf.state.state === 'hotovo', `window.mncad.exportDrawing("pdf"): check ${pdf.check && pdf.check.line} · stav ${pdf.state && pdf.state.state}`);
+  ok(pdf.ok && pdf.check && pdf.check.state === 'ok' && /^PDF ověřeno zpětným čtením: kóty 12\/12 · šipky 22\/22/.test(pdf.check.line) && pdf.state && pdf.state.state === 'hotovo', `window.mcad.exportDrawing("pdf"): check ${pdf.check && pdf.check.line} · stav ${pdf.state && pdf.state.state}`);
   const dxf = await exp('dxf');
-  ok(dxf.ok && dxf.check && dxf.check.state === 'ok' && /kóty 12\/12/.test(dxf.check.line) && dxf.state.state === 'hotovo', `window.mncad.exportDrawing("dxf"): ${dxf.check && dxf.check.line}`);
+  ok(dxf.ok && dxf.check && dxf.check.state === 'ok' && /kóty 12\/12/.test(dxf.check.line) && dxf.state.state === 'hotovo', `window.mcad.exportDrawing("dxf"): ${dxf.check && dxf.check.line}`);
 
   // ── R19: uměle poškozený export → ✗ ──
   const cut = dropDxfText(Buffer.from(dxf.base64 || '', 'base64').toString('utf8'), '100');
   ok(cut.dropped, 'poškozený DXF: odebrán text kóty „100“');
-  await p.evaluate((t) => window.mncad.attach({ name: 'poskozeny.dxf', text: t }), cut.text);
+  await p.evaluate((t) => window.mcad.attach({ name: 'poskozeny.dxf', text: t }), cut.text);
   log = String(await run('výkres ověřit výstup "poskozeny.dxf"'));
   ok(/^\s*✗/m.test(log) && /neodpovídá listu/.test(log) && /kóty: v souboru 11, na listu 12/.test(log), `R19: poškozený DXF → ✗ s výpisem (${(/neodpovídá listu[^\n]*/.exec(log) || [''])[0].slice(0, 160)})`);
-  await p.evaluate((t) => window.mncad.attach({ name: 'dobry.dxf', text: t }), Buffer.from(dxf.base64, 'base64').toString('utf8'));
+  await p.evaluate((t) => window.mcad.attach({ name: 'dobry.dxf', text: t }), Buffer.from(dxf.base64, 'base64').toString('utf8'));
   log = String(await run('výkres ověřit výstup "dobry.dxf"'));
   ok(/DXF ověřeno zpětným čtením: kóty 12\/12/.test(log) && !/^\s*✗/m.test(log), `R19: nepoškozený soubor z exportu = ✓ ověřeno (${log.split('\n').filter((l) => /dobry|^\s*[✗⚠]/.test(l)).join(' | ').slice(0, 400)})`);
 

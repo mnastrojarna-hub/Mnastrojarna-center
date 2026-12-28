@@ -11,7 +11,7 @@ async function startCad(p, base) {
     await c.waitFor({ state: 'hidden', timeout: 10000 });
   }
   // na telefonu stavový řádek verzi jádra neukazuje – stačí, že se jádro nenačítá a aplikace odpovídá
-  await p.waitForFunction(() => (document.body.innerText.includes('OCCT') || (innerWidth < 600 && !!window.mncad)) && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => (document.body.innerText.includes('OCCT') || (innerWidth < 600 && !!window.mcad)) && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 240000 });
 }
 
 /** co je ve středu 3D okna – musí to být plátno, jinak myš neotáčí model, ale kliká do okna přes něj */

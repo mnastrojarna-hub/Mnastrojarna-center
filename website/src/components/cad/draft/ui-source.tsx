@@ -87,22 +87,22 @@ function PurposePanel({ api }: { api: DraftUiApi }) {
       <summary className="cursor-pointer py-1 font-medium">{tr("List není výkres modelu")}</summary>
       {now ? (
         <div className="space-y-1.5 pt-1">
-          <p className="text-[#92400e]">{purposeText(now)}</p>
+          <p className={now.kind === "building" ? "" : "text-[#92400e]"}>{purposeText(now)}</p>
           <button type="button" data-draft-purpose-drop className={btn} onClick={() => put(null)}>
             {tr("Zrušit účel listu")}
           </button>
         </div>
       ) : (
         <div className="space-y-1.5 pt-1">
-          <p className="text-[11px] leading-snug text-[#6b7785]">{tr("Skica, schéma nebo předloha: účel a důvod se vytisknou na okraj listu, aby ho nikdo nebral jako výrobní výkres.")}</p>
+          <p className="text-[11px] leading-snug text-[#6b7785]">{kind === "building" ? tr("Půdorys, řez, pohled nebo profese: názvy místností, legendy a výpisy nemají limit řádků.") : tr("Skica, schéma nebo předloha: účel a důvod se vytisknou na okraj listu, aby ho nikdo nebral jako výrobní výkres.")}</p>
           <select aria-label={tr("Účel listu")} data-draft-purpose-kind className="w-full rounded border border-[#cfd6de] bg-white px-1.5 py-1.5" value={kind} onChange={(e) => setKind(e.target.value as DraftPurpose["kind"])}>
-            {(["sketch", "schema", "reference", "other"] as const).map((k) => (
+            {(["building", "sketch", "schema", "reference", "other"] as const).map((k) => (
               <option key={k} value={k}>
                 {purposeLabel(k)}
               </option>
             ))}
           </select>
-          <input aria-label={tr("Důvod")} data-draft-purpose-why className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5" placeholder={tr("proč list nevzniká z modelu")} value={why} onChange={(e) => setWhy(e.target.value)} />
+          <input aria-label={kind === "building" ? tr("Co list ukazuje") : tr("Důvod")} data-draft-purpose-why className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5" placeholder={kind === "building" ? tr("co list ukazuje, např. půdorys 1. NP") : tr("proč list nevzniká z modelu")} value={why} onChange={(e) => setWhy(e.target.value)} />
           <button type="button" data-draft-purpose-set className={btn} disabled={why.trim().length < 10} onClick={() => put({ kind, why: why.trim() })}>
             {tr("Zapsat na list")}
           </button>

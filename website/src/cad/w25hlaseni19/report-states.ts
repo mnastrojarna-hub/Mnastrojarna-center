@@ -2,8 +2,8 @@
  * Vlna 25 kolo 19 (stopa hlaseni, N19-13, AG1-17): stavy hlášení a deduplikace pro agenta.
  *
  * Agent nevěděl, zda hlášení „došlo“, kdy je převezme vývoj a proč počet ID ≠ počet závad – potřeboval ruční
- * `report --flush`. `mncad report --status` teď vypíše druhý řádek se stavy:
- *   ve frontě (čeká na odeslání; odejde při dalším běhu nebo `mncad report --flush`)
+ * `report --flush`. `mcad report --status` teď vypíše druhý řádek se stavy:
+ *   ve frontě (čeká na odeslání; odejde při dalším běhu nebo `mcad report --flush`)
  *   → přijato (příjem potvrdil ID – jediný stav viditelný agentovi; opakované odeslání se stejným ID nic nezdvojí)
  *   → převzato / opraveno / zamítnuto (vidí jen správce: páteční oprava, `new → triaged → resolved | dismissed`).
  * Počet událostí (každý výskyt) ≠ počet různých závad (otisk: kód, typ prvku, verze, příkaz) – obojí zvlášť.
@@ -23,10 +23,10 @@ export function reportStates(st: Pick<AutoReportState, "seen" | "queue"> & { dea
   };
 }
 
-/** druhý řádek `mncad report --status` */
+/** druhý řádek `mcad report --status` */
 export function statesLine(st: Pick<AutoReportState, "seen" | "queue"> & { dead?: unknown[] }): string {
   const s = reportStates(st);
-  const flush = s.queued ? tr(" · odeslat hned: mncad report --flush") : "";
+  const flush = s.queued ? tr(" · odeslat hned: mcad report --flush") : "";
   return (
     tr("stavy hlášení: ve frontě {0} → přijato {1} (příjem potvrdil ID; stejné ID nic nezdvojí) → převzato / opraveno vidí jen správce (páteční oprava) · událostí {2}, různých závad {3}", s.queued, s.accepted, s.events, s.distinct) +
     (s.dead ? tr(" · odloženo {0}", s.dead) : "") +

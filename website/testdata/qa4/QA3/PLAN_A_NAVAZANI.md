@@ -1,4 +1,4 @@
-# MN CAD · závěrečný stav auditu
+# MCAD · závěrečný stav auditu
 
 ## Revize rozsahu GUI · 4. prosince 2026
 
@@ -16,7 +16,7 @@ REPORT_QA3_PRO_VYVOJARE.md (příloha auditora mimo repo) · QA3_GUI162_DUKAZY.z
 
 ## Původní plán a časová historie
 
-# MN CAD – úplný funkční audit GUI
+# MCAD – úplný funkční audit GUI
 Datum zahájení: 29. 11. 2026. Stav: PROBÍHÁ, nikoli dokončeno.
 
 ## Aktuální zadání a přesné místo pokračování · 3. 12. 2026
@@ -63,7 +63,7 @@ Po každém bloku aktualizovat CHECKLIST.csv, DENIK.md a tuto část. Nativní c
 
 ### Předchozí místo pokračování v bloku 140
 
-Blok 140 uzavřen 3. 12. 2026. Poslední dokončené zkoušky SURF-04 až 10, 12, 19, 21 a 28. Důkazy v QA3_SURF140_DUKAZY.zip. V běžném scénáři jsou otevřené nejméně 367 položky (66 čeká na test, 280 s dílčím výsledkem, 21 s překážkou). Pokračovat nejprve zbylými plošnými výběry SURF-14 a SURF-30 na připraveném volném válci, dále SURF-23, 34, 36, 39 a 40. U šablonování zůstává prověřit vliv vodicí křivky na nesouměrný průřez a zakřivené směrové reference přímo v příkazu šablonování. Navazující stav je model QA3_SURF140_VOLNY_VALEC_R20.mncad. Poslední nové vady B125 a B126, další volné B127 a U159. Historické zkoušky neopakovat bez konkrétního cíle.
+Blok 140 uzavřen 3. 12. 2026. Poslední dokončené zkoušky SURF-04 až 10, 12, 19, 21 a 28. Důkazy v QA3_SURF140_DUKAZY.zip. V běžném scénáři jsou otevřené nejméně 367 položky (66 čeká na test, 280 s dílčím výsledkem, 21 s překážkou). Pokračovat nejprve zbylými plošnými výběry SURF-14 a SURF-30 na připraveném volném válci, dále SURF-23, 34, 36, 39 a 40. U šablonování zůstává prověřit vliv vodicí křivky na nesouměrný průřez a zakřivené směrové reference přímo v příkazu šablonování. Navazující stav je model QA3_SURF140_VOLNY_VALEC_R20.mcad. Poslední nové vady B125 a B126, další volné B127 a U159. Historické zkoušky neopakovat bez konkrétního cíle.
 
 ## Aktuální priorita a navázání (aktualizace)
 Sestavy: doplnit inventář poddialogů a testovat neprovedené vazby. Historické checkpointy níže jsou archiv, rozhoduje Přesné místo pokračování a nejnovější checkpoint. Následně otevřené položky 2DOR, dimstyles, importní formáty, nápověda/nastavení a další explicitně NE v checklistu.
@@ -82,11 +82,11 @@ Hotové scénáře viz DENIK: anuloid360/180, zesílení0,5/2, ořezYZ±, přesu
 
 
 ## Checkpoint 6 – aktuální navázání
-Tab 15, model QA-FULL-06 REFERENCE r8d770a, bez dialogu. Soubor QA3_REFERENCE_10_ROVIN_TECNA_MIMOBEZNE.mncad. Všechny typy rovin již mají alespoň běžný scénář, nikoli celé pokrytí. Rovina 7 obsahuje chybnou tečnu; Rovina 9 přijaté mimoběžky. Volič bodu základní geometrické režimy projety, viz deník. DALŠÍ: osy/body/souřadný systém, doplnit souřadnice/aktuální výběr/vymazat; uložení/obnova a následná skica na vlastním systému. Pak neotestované modelovací operace a plochy dle checklistu. Stále neukončovat na dílčím reportu.
+Tab 15, model QA-FULL-06 REFERENCE r8d770a, bez dialogu. Soubor QA3_REFERENCE_10_ROVIN_TECNA_MIMOBEZNE.mcad. Všechny typy rovin již mají alespoň běžný scénář, nikoli celé pokrytí. Rovina 7 obsahuje chybnou tečnu; Rovina 9 přijaté mimoběžky. Volič bodu základní geometrické režimy projety, viz deník. DALŠÍ: osy/body/souřadný systém, doplnit souřadnice/aktuální výběr/vymazat; uložení/obnova a následná skica na vlastním systému. Pak neotestované modelovací operace a plochy dle checklistu. Stále neukončovat na dílčím reportu.
 
 
 ## Checkpoint 7 – aktuální stav
-Tab 15, bez dialogu, r b1132b. QA3_REFERENCE_ROVINY_OSY_BODY_CS.mncad má 10 rovin, 4 osy, bod a CS; kopie pro načtení /workspace/shared/QA3_REFERENCE_ROVINY_OSY_BODY_CS.mncad. Další krok: nová záložka + otevřít tento soubor přes dialog a ověřit obnovené reference, následně skica na vlastní rovině a souřadném systému, osy z průniku pomocných rovin, negativní a návazné scénáře. Poté pokračovat dalšími nezpracovanými bloky checklistu.
+Tab 15, bez dialogu, r b1132b. QA3_REFERENCE_ROVINY_OSY_BODY_CS.mcad má 10 rovin, 4 osy, bod a CS; kopie pro načtení /workspace/shared/QA3_REFERENCE_ROVINY_OSY_BODY_CS.mcad. Další krok: nová záložka + otevřít tento soubor přes dialog a ověřit obnovené reference, následně skica na vlastní rovině a souřadném systému, osy z průniku pomocných rovin, negativní a návazné scénáře. Poté pokračovat dalšími nezpracovanými bloky checklistu.
 
 
 ## Checkpoint 8 – navázání
@@ -107,7 +107,7 @@ Uložena obnova a další reprodukce nenásledování skici po změně roviny. T
 
 
 ## Checkpoint13
-Všech12typůpřevodůmázákladníscénář,nikolivšechnypodvolby/dynamiku. Novéobjemovétesty:kužel,koule,kopie,posunmezi2body,3booleans. QA3-B10nestabilnívrcholzživéhonáhledu;B01referencejinéhotělesaselháváiposunu;B11invalidníprůnik/odebrat. Živýtab15,QA-FULL-16OBJEM,návratkeSjednocenír aa9c78hlásíChybaCADjádra. DalšíNEJPRVEotevřítkopii/workspace/shared/QA3_BOOLEAN_NAVRAT_SJEDNOCENI.mncad přesGUI a ověřitčistýpřepočet. PakpokračovatneotestovanéTVoperace(dělení,tah,loft,příméúpravy,pružina,žebro)aPL/SK. Chybnéreprodukcezachovány. Neskončitpoudílčímreportu.
+Všech12typůpřevodůmázákladníscénář,nikolivšechnypodvolby/dynamiku. Novéobjemovétesty:kužel,koule,kopie,posunmezi2body,3booleans. QA3-B10nestabilnívrcholzživéhonáhledu;B01referencejinéhotělesaselháváiposunu;B11invalidníprůnik/odebrat. Živýtab15,QA-FULL-16OBJEM,návratkeSjednocenír aa9c78hlásíChybaCADjádra. DalšíNEJPRVEotevřítkopii/workspace/shared/QA3_BOOLEAN_NAVRAT_SJEDNOCENI.mcad přesGUI a ověřitčistýpřepočet. PakpokračovatneotestovanéTVoperace(dělení,tah,loft,příméúpravy,pružina,žebro)aPL/SK. Chybnéreprodukcezachovány. Neskončitpoudílčímreportu.
 
 
 ## Checkpoint 14 – AKTUÁLNÍ místo pokračování
@@ -147,7 +147,7 @@ Tab17, QA-FULL-21 ZEBRO r20d57b, model uložen. Dílčí scénáře TV-015 a SK-
 
 
 ## Checkpoint22 – AKTUÁLNÍ MÍSTO, předchozí instrukce navázání jsou historické
-464 řádků inventáře. Živý tab1 / cleanQaTab, QA-FULL-27 POKROCILE_TVARY, r9ab509, bez dialogu, Levý pohled. Uloženo QA3_TEXT_VALEC_RELIEF_2.mncad; aktivní válecØ40H40 a Text na válci I, podél osy,vystouplý,10/2,posun0,úhel0. Předchozí kvádr/měřítko/opakovaný nástroj/zkrut/kopule potlačené. Kontrola geometrie1 za textem. Další: změřit charakter a hloubku válcového textu, dokončit jeho subvolby; potlačit text a kontrolu a otestovat TV051 Lem/drážka. Poté zbývající PL/SK a další operace checklistu. Nová chybaB20 a UXU15 uloženy. Neopakovat dříve doložené scénáře bez důvodu, neukončit po checkpointu. Audit zůstává neúplný.
+464 řádků inventáře. Živý tab1 / cleanQaTab, QA-FULL-27 POKROCILE_TVARY, r9ab509, bez dialogu, Levý pohled. Uloženo QA3_TEXT_VALEC_RELIEF_2.mcad; aktivní válecØ40H40 a Text na válci I, podél osy,vystouplý,10/2,posun0,úhel0. Předchozí kvádr/měřítko/opakovaný nástroj/zkrut/kopule potlačené. Kontrola geometrie1 za textem. Další: změřit charakter a hloubku válcového textu, dokončit jeho subvolby; potlačit text a kontrolu a otestovat TV051 Lem/drážka. Poté zbývající PL/SK a další operace checklistu. Nová chybaB20 a UXU15 uloženy. Neopakovat dříve doložené scénáře bez důvodu, neukončit po checkpointu. Audit zůstává neúplný.
 
 
 ## Checkpoint23 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -169,7 +169,7 @@ Další:GUIobnova právěuloženého nativního neboSTEP vnové interní zálož
 
 
 ## Checkpoint27 – AKTUÁLNÍ NAVÁZÁNÍ
-538řádků inventáře. Živý tab1/cleanQaTab:QA-FULL-33 PLOSNE_TAZENI,r4f8794,bezdialogu,kartaTvorba. Skica1XYúsečka20,Skica2YZpůlkruhR20,Taženíplochy1Frenet0,PL013zesílení2protinormále(platnýpůlválecR20..22),TV027Zesílit1potlačeno(chybný zápornývýsledek uložen zvlášť). Dvěplochyobarvenymodře. NativeQA3_BARVA_DVOU_PLOCH_MODRA.mncad uložen,také/workspace/shared. QA32 vlastnískicaŠroubovétažení r410fc6,uloženo. B27/B28,U22/U23 aU17doplněny.6nových souborů.
+538řádků inventáře. Živý tab1/cleanQaTab:QA-FULL-33 PLOSNE_TAZENI,r4f8794,bezdialogu,kartaTvorba. Skica1XYúsečka20,Skica2YZpůlkruhR20,Taženíplochy1Frenet0,PL013zesílení2protinormále(platnýpůlválecR20..22),TV027Zesílit1potlačeno(chybný zápornývýsledek uložen zvlášť). Dvěplochyobarvenymodře. NativeQA3_BARVA_DVOU_PLOCH_MODRA.mcad uložen,také/workspace/shared. QA32 vlastnískicaŠroubovétažení r410fc6,uloženo. B27/B28,U22/U23 aU17doplněny.6nových souborů.
 Další:GUIobnova modrého modelu a ověření obou barev; PL005Šablonováníploch (dosudneotestováno) aPL017Promítnoutskicunaplochu; pak SKrůznékreslicínástroje a úpravy, dalšíplech/svařence/nástroje dlechecklistu. Nepřepisovat modelprogramově. Neopakovat hotovéscénáře; po checkpointu ihned pokračovat, neskončit turnjenuložením.
 
 
@@ -216,7 +216,7 @@ QA44,cleanQaTabbrowser1/tab5,Data,r7aab90,Žebro podél dráhy2 aktivní; Ohybč
 
 
 ## Checkpoint38 – AKTUÁLNÍ NAVÁZÁNÍ
-QA44 browser1/tab5,cleanQaTab,Nástroje,r4c560e: Křížovýzlom2°dolůaktivní; Výřez1aRohováúleva1NYNÍpotlačené pro čistýkontrolnípanel. Všechny ostatníplechovétestovacíprvkypotlačené. Nativekomplexnívarianty předtěmitodvěmapotlačeními jeQA3_PLECH_JAZYCEK_VODITKO_KRIZOVY_ZLOM.mncad v/workspace/shared; taobsahujeotvoryiúlevuaktivní. Nově uloženýcleanpanelodlišit. U37,B34 doplněny. PE016/019/020 základníscénářeodškrtnuty;netvrditvšechnykonfigurace. Další: obnovitkomplexnínativepřesGUIprokontroluuložení,nebo novýQA45 svařenec pro SV004Víčko,005Styčník,006Ořezatrovinou,008platnýtupýsvar,009děrový,010bodový,011značka,013tabulka. OstatníSV001/002/003/007/012základQA1neopakovatbezúčelu,využítjakozákladpro novéfunkce. Upload38potřebaověřit,oček.verze36/27.
+QA44 browser1/tab5,cleanQaTab,Nástroje,r4c560e: Křížovýzlom2°dolůaktivní; Výřez1aRohováúleva1NYNÍpotlačené pro čistýkontrolnípanel. Všechny ostatníplechovétestovacíprvkypotlačené. Nativekomplexnívarianty předtěmitodvěmapotlačeními jeQA3_PLECH_JAZYCEK_VODITKO_KRIZOVY_ZLOM.mcad v/workspace/shared; taobsahujeotvoryiúlevuaktivní. Nově uloženýcleanpanelodlišit. U37,B34 doplněny. PE016/019/020 základníscénářeodškrtnuty;netvrditvšechnykonfigurace. Další: obnovitkomplexnínativepřesGUIprokontroluuložení,nebo novýQA45 svařenec pro SV004Víčko,005Styčník,006Ořezatrovinou,008platnýtupýsvar,009děrový,010bodový,011značka,013tabulka. OstatníSV001/002/003/007/012základQA1neopakovatbezúčelu,využítjakozákladpro novéfunkce. Upload38potřebaověřit,oček.verze36/27.
 
 
 ## Checkpoint39 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -224,7 +224,7 @@ cleanQaTabbrowser1/tab5,aktivníQA45SVARENCE,Data,r7b04c3,úspěšnýSTEPmodalZa
 
 
 ## Checkpoint40 – AKTUÁLNÍ NAVÁZÁNÍ
-cleanQaTabbrowser1/tab5,QA45SVARENCE,Nástroje,re548bd. Ořezatrovinou1aktivní poslední;styčníkramena40×30,t4,sražení0. AktuálnímodelnativeQA3_SVARENCE_STYCNIK_OREZ_OD_PLOCHY.mncad;/workspace/sharedcopy. Nadlimitnístyčník100uloženodděleně,U38. PokračovatpotlačitOřezatrovinou1 (rightclickhistory),pakSV008platnýtupýsvar,009děrový,010bodový,011značka,013tabulka. Možná vytvořitčistýplechovýspoj prosvary,přesGUI. Počettabulky591,jennovýstav2řádků. Upload40ověřit oček38/29. Nepřestatpocheckpointu.
+cleanQaTabbrowser1/tab5,QA45SVARENCE,Nástroje,re548bd. Ořezatrovinou1aktivní poslední;styčníkramena40×30,t4,sražení0. AktuálnímodelnativeQA3_SVARENCE_STYCNIK_OREZ_OD_PLOCHY.mcad;/workspace/sharedcopy. Nadlimitnístyčník100uloženodděleně,U38. PokračovatpotlačitOřezatrovinou1 (rightclickhistory),pakSV008platnýtupýsvar,009děrový,010bodový,011značka,013tabulka. Možná vytvořitčistýplechovýspoj prosvary,přesGUI. Počettabulky591,jennovýstav2řádků. Upload40ověřit oček38/29. Nepřestatpocheckpointu.
 
 
 ## Checkpoint41 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -236,7 +236,7 @@ cleanQaTab browser1/tab5; QA47 PREPLATOVANY SPOJ,r9f3779. Výkres zavřen, dialo
 
 
 ## Checkpoint43 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload42 ověřen14/14 succeeded metadataTrue; verze40/31. cleanQaTab browser1/tab5; stránka po neobjasněnémabout:blank obnovena, nativníQA47cp42 načten. Ostatní interní taby ztraceny, podklady jsou voutput/shared. NyníQA47r23dc3c,Tvorba,dialogy zavřeny;Bodovýaktivní,Děrovýpotlačen,QA Bodovy symbol je nyní typDěrovýØ3/20(40),135. UloženýQA3_ZNACKY_SVARU_TEST_TYP_UX.mncad. Všech15typůznačekzáklad hotov; neopakovat. B38 UndoobnovíStornemzrušené7, U41Entervnitřníhotlačítka=OK, U42negativy→0. 14SVG+dvanativyuloženy. Inventář617bezzměnypočtu. Pokračovat chybějícímiSVP03–10 profilů: otevřít GUIimport QA3_SVARENCE_VICKO_ZAPUSTENE.mncad nebo QA45 jiný uložený bez přepisování, potlačit následnéVíčko,případněStyčník/Ořez,editovatProfil. Pak zbývajícíNA/ZO/DA po kontrole deníku. Upload43 očekverze41/32,ověřit. NEUKONČOVAT po checkpointu.
+Upload42 ověřen14/14 succeeded metadataTrue; verze40/31. cleanQaTab browser1/tab5; stránka po neobjasněnémabout:blank obnovena, nativníQA47cp42 načten. Ostatní interní taby ztraceny, podklady jsou voutput/shared. NyníQA47r23dc3c,Tvorba,dialogy zavřeny;Bodovýaktivní,Děrovýpotlačen,QA Bodovy symbol je nyní typDěrovýØ3/20(40),135. UloženýQA3_ZNACKY_SVARU_TEST_TYP_UX.mcad. Všech15typůznačekzáklad hotov; neopakovat. B38 UndoobnovíStornemzrušené7, U41Entervnitřníhotlačítka=OK, U42negativy→0. 14SVG+dvanativyuloženy. Inventář617bezzměnypočtu. Pokračovat chybějícímiSVP03–10 profilů: otevřít GUIimport QA3_SVARENCE_VICKO_ZAPUSTENE.mcad nebo QA45 jiný uložený bez přepisování, potlačit následnéVíčko,případněStyčník/Ořez,editovatProfil. Pak zbývajícíNA/ZO/DA po kontrole deníku. Upload43 očekverze41/32,ověřit. NEUKONČOVAT po checkpointu.
 
 
 ## Checkpoint44 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -257,7 +257,7 @@ Upload46ověřen11/11True,verze44/35. cleanQaTab5,QA49r04f187,NA Stavy dílu ote
 
 
 ## Checkpoint48 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload47 ověřen7/7True, verze45/36. QA50 v tab5, aktivní60BEZOTVORU r8fc856, Data+Stavy. Vše uloženo voutput i/workspace/shared. Nativní QA3_PROMENNE_DVA_STAVY.mncad obsahuje aktivní80r213f79, Výchozídelka100/sirka=delka/2, stav80delka80/sirka40, stav60delka60/sirka40 a potlačenáDíra1. **Dále GUI import tohoto native do nové internítab a ověřit obnovu80/60**, neníještěprovedeno. B41P1renameparam+fallbackexport, B42unlink50→40; U45configoverridevzorceskrytý. 6nových souborů vcp48. Checklist706. Upload48 oček46/37,ověřit. PakNA009Formařské aNA012Tloušťky, NA010topologieOFF/NA011pozitivnísjednocení; dáleZO/DA nedokončené. NEKONČIT po checkpointu.
+Upload47 ověřen7/7True, verze45/36. QA50 v tab5, aktivní60BEZOTVORU r8fc856, Data+Stavy. Vše uloženo voutput i/workspace/shared. Nativní QA3_PROMENNE_DVA_STAVY.mcad obsahuje aktivní80r213f79, Výchozídelka100/sirka=delka/2, stav80delka80/sirka40, stav60delka60/sirka40 a potlačenáDíra1. **Dále GUI import tohoto native do nové internítab a ověřit obnovu80/60**, neníještěprovedeno. B41P1renameparam+fallbackexport, B42unlink50→40; U45configoverridevzorceskrytý. 6nových souborů vcp48. Checklist706. Upload48 oček46/37,ověřit. PakNA009Formařské aNA012Tloušťky, NA010topologieOFF/NA011pozitivnísjednocení; dáleZO/DA nedokončené. NEKONČIT po checkpointu.
 
 
 ## Checkpoint49 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -273,7 +273,7 @@ AktuálnítoolbarTvorba kvůliUndo; Nástroje37, topSave7Undo8Redo9, menuData40.
 
 
 ## Checkpoint51 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload50 ověřen9/9 succeeded, metadataTrue, verze48/39. cleanQaTab5browser1, QA52 SJEDNOCENI PLOCH reefee9, Zobrazení, bez dialogu, Iso/Fit. Model90×40×20 uložen QA3_MERENI_FILTRY_SJEDNOCENI.mncad voutput/shared. Měření/vlastnosti/filtry včetně skryté8/4, kontrola topologieOFF, idempotentní sjednocení a Undo/Redo provedeno. Všechny5 stylů,8 barev,4 pozadí vizuálněPASS; neopakovat. U51 neoznačený střed hrany, U52 Touchpad levé tažení bez rotace v software rendereru. ZW3D,Ocel,modrošedépozadí obnoveno. Mřížka/osystavneověřen, vizuálENV. Pravý pohled zatím bez konkrétního dokladu, ostatní6 doloženy dříve. Gesta pravé/prostřední neprovedena kvůli dostupnému vstupu, neoznačovat za chybu CAD.
+Upload50 ověřen9/9 succeeded, metadataTrue, verze48/39. cleanQaTab5browser1, QA52 SJEDNOCENI PLOCH reefee9, Zobrazení, bez dialogu, Iso/Fit. Model90×40×20 uložen QA3_MERENI_FILTRY_SJEDNOCENI.mcad voutput/shared. Měření/vlastnosti/filtry včetně skryté8/4, kontrola topologieOFF, idempotentní sjednocení a Undo/Redo provedeno. Všechny5 stylů,8 barev,4 pozadí vizuálněPASS; neopakovat. U51 neoznačený střed hrany, U52 Touchpad levé tažení bez rotace v software rendereru. ZW3D,Ocel,modrošedépozadí obnoveno. Mřížka/osystavneověřen, vizuálENV. Pravý pohled zatím bez konkrétního dokladu, ostatní6 doloženy dříve. Gesta pravé/prostřední neprovedena kvůli dostupnému vstupu, neoznačovat za chybu CAD.
 Pokračovat DA: Data export BREP/STL/3MF/OBJ/GLB/VRML a jejich GUI importy, Soubor/demos/nastavení/klávesy/help/úvodní. Dále VY podinventář a sestavové vazby. Export skriptu pouze jako tlačítko; nevyužívat ke konstrukci. Otevření dalších tabů zachovává QA52 pro reprodukciU51. Aktuální toolbarData40,Soubor35,Save7. Checklist783. Upload51 oček49/40; ověřit. Pokračovat po uložení, NEKONČIT na checkpointu.
 
 
@@ -290,7 +290,7 @@ Dále **NastaveníSkica** snap/gridStep5/autoConstraintsOFF/showConstraintsOFF v
 
 
 ## Checkpoint54 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload53verified8/8True51/42. Checklist913řádků, nepočet dokončených testů. cleanQaTab5browser1 aktivníQA52reef ee9, nastavení zavřeno, baseline původníJSON obnovenGUIimportem+OK. QA54 vtabu4lines13DOF r·ead7bb uloženýQA3_NASTAVENI_SKICA_IGNOROVANA.mncad. B50grid5ignorován/−5bezvalidace;B51showConstraintsOFFignorován;B52autoConstraintsglobálníignorován vsmanuálníAVfunguje. B53Shiftztracen aCtrlBnefunkční;Qfunguje aVýchozí→Bfunkční. U54duplikátH bezvarování přebijeDíru. Reset/Storno/OK,closeX,askWhereOFF skutečnýdownloadPASS. 0..6,P,X,H,B,N,CtrlK,CtrlS,Ctrlcomma,L,V,Hsketchprovedeno. E bezskicysprávnávalidace, pozitivníE zbývá. CtrlO, zbývajícísketchKEY24..40 krom26/38,CtrlL/ShiftF, nastaveníVýkresu aDA019/sestavy zůstávají. Dalšísketchtests dělat vnovémQA55,nezahlcovatpředchozífixture. ImportQA54přesCtrlOověříobnovu. NEKONČIT po checkpointu. Upload54oček52/43ověřit.
+Upload53verified8/8True51/42. Checklist913řádků, nepočet dokončených testů. cleanQaTab5browser1 aktivníQA52reef ee9, nastavení zavřeno, baseline původníJSON obnovenGUIimportem+OK. QA54 vtabu4lines13DOF r·ead7bb uloženýQA3_NASTAVENI_SKICA_IGNOROVANA.mcad. B50grid5ignorován/−5bezvalidace;B51showConstraintsOFFignorován;B52autoConstraintsglobálníignorován vsmanuálníAVfunguje. B53Shiftztracen aCtrlBnefunkční;Qfunguje aVýchozí→Bfunkční. U54duplikátH bezvarování přebijeDíru. Reset/Storno/OK,closeX,askWhereOFF skutečnýdownloadPASS. 0..6,P,X,H,B,N,CtrlK,CtrlS,Ctrlcomma,L,V,Hsketchprovedeno. E bezskicysprávnávalidace, pozitivníE zbývá. CtrlO, zbývajícísketchKEY24..40 krom26/38,CtrlL/ShiftF, nastaveníVýkresu aDA019/sestavy zůstávají. Dalšísketchtests dělat vnovémQA55,nezahlcovatpředchozífixture. ImportQA54přesCtrlOověříobnovu. NEKONČIT po checkpointu. Upload54oček52/43ověřit.
 
 
 ## Checkpoint55 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -303,7 +303,7 @@ Checkpoint55 upload ověřen: všech12 succeeded a metadata True, PLAN/CHECKLIST
 
 
 ## Checkpoint56 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload55verified12/12True53/44. Checklist má1110řádků INVENTÁŘE, nikoli completedtests. Nové2DK24základníchcest provedeny,B56Počátek-střed-konec špatný režim. 2DS34průběžných podvoleb,2DE15exportních variant rozepsány s výslovnými statusy. QA56 aktivní kartaVýstup,23entit,radd0dc; poslední e23 je správný oblouk vytvořený přepnutímStřed v dolní nabídce. Základ22entit mncad/dxf/svg uložen; doplňkový23entitnative také. 2Dcanvasx0..1457,y180..1057; spodnívýzvy1060..1145,status1158. Koordinátynad1057nejsouplátno. Novýdiagramzatímnesměrovatmimoplochu. MřížkaON,polárníON,uchopON,krokOFF,orthoOFF. Předvybranáe1stáleaktivní; před úpravami vyčistit tlačítkemÚpravy→Zrušitvýběr. Další: zpětnýnative/DXFimport a doplnit2DSsubvarianty; pakÚpravy/Hladiny/Kóty/Bloky/Rozvržení/Výstup podlecsv. Ve2DKnerepeat základ, jen chybějícívolby. Samostatný2Dmodul nemá souvislost s WebGLomezením3D. Nejsouhotovyvšechnyfunkce; NEKONČIT po checkpointu.
+Upload55verified12/12True53/44. Checklist má1110řádků INVENTÁŘE, nikoli completedtests. Nové2DK24základníchcest provedeny,B56Počátek-střed-konec špatný režim. 2DS34průběžných podvoleb,2DE15exportních variant rozepsány s výslovnými statusy. QA56 aktivní kartaVýstup,23entit,radd0dc; poslední e23 je správný oblouk vytvořený přepnutímStřed v dolní nabídce. Základ22entit mcad/dxf/svg uložen; doplňkový23entitnative také. 2Dcanvasx0..1457,y180..1057; spodnívýzvy1060..1145,status1158. Koordinátynad1057nejsouplátno. Novýdiagramzatímnesměrovatmimoplochu. MřížkaON,polárníON,uchopON,krokOFF,orthoOFF. Předvybranáe1stáleaktivní; před úpravami vyčistit tlačítkemÚpravy→Zrušitvýběr. Další: zpětnýnative/DXFimport a doplnit2DSsubvarianty; pakÚpravy/Hladiny/Kóty/Bloky/Rozvržení/Výstup podlecsv. Ve2DKnerepeat základ, jen chybějícívolby. Samostatný2Dmodul nemá souvislost s WebGLomezením3D. Nejsouhotovyvšechnyfunkce; NEKONČIT po checkpointu.
 
 
 ## Checkpoint57 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -327,15 +327,15 @@ Upload60 ověřen 9/9, verze58/49. Inventář 1296 řádků, nikoli dokončené 
 
 
 ## Checkpoint62 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload61 ověřen9/9, verze59/50. Inventář 1313 řádků. Prohlížeč tab5 se ztratil při browser recovery; nová tab7/browser1, cleanQaTab. Screenshot opakovaně timeout i po jednom reloadu prázdné karty; AX/formuláře fungují. Nelze označit za CAD crash. QA64 neuložených7odkazů+1obláček ztracen, UIprůběh zapsán2DML12/2DRC5. NEREPEAT všechna stará díla. Aktuální tab7 má původníQA65 a importovaný QA3_2D_KOTOVACI_STYLY_SPRAVA32entit rd0ded4, panelStyly, vybranýQA_DIM_FINAL. Zdroj QA65 rb06cf9 uložen+DXF, roundtripnativeuložen. B62DXFztrácí13typůšipek,DIMTDEC3→2,DIMARCSYM1→0. U64číselnékódy/anglickéšipky,U65selectionjumpafterreject. All28fields+14arrowchoices UI/native tested, rendering NOTYET. Další: zdrojQA65 (ne roundtrip) použít pro změnu QA_BASE_RENAMED stylu, který je přiřazen20kótám, a ověřit vykreslení/exportSVG. Pole nastavena vQA_DIM_FINAL nemajídosudžádnoukótu! Vizuální kontrola lze přes skutečnýGUIexportSVG/PNG, negeometrickýskript. Pak zbývající2Dobláček/šrafy/úpravy/hladiny/bloky/rozvržení. Při dlouhýchsmyčkách max4styly/nástrojcall;14najednoupřekročilo30s a byloověřenonavázáníod10, nicneduplikovat. Native zdroje voutput/mn_qa_full, sharedSPRAVA.mncad/dxf. NEKONČIT po checkpointu.
+Upload61 ověřen9/9, verze59/50. Inventář 1313 řádků. Prohlížeč tab5 se ztratil při browser recovery; nová tab7/browser1, cleanQaTab. Screenshot opakovaně timeout i po jednom reloadu prázdné karty; AX/formuláře fungují. Nelze označit za CAD crash. QA64 neuložených7odkazů+1obláček ztracen, UIprůběh zapsán2DML12/2DRC5. NEREPEAT všechna stará díla. Aktuální tab7 má původníQA65 a importovaný QA3_2D_KOTOVACI_STYLY_SPRAVA32entit rd0ded4, panelStyly, vybranýQA_DIM_FINAL. Zdroj QA65 rb06cf9 uložen+DXF, roundtripnativeuložen. B62DXFztrácí13typůšipek,DIMTDEC3→2,DIMARCSYM1→0. U64číselnékódy/anglickéšipky,U65selectionjumpafterreject. All28fields+14arrowchoices UI/native tested, rendering NOTYET. Další: zdrojQA65 (ne roundtrip) použít pro změnu QA_BASE_RENAMED stylu, který je přiřazen20kótám, a ověřit vykreslení/exportSVG. Pole nastavena vQA_DIM_FINAL nemajídosudžádnoukótu! Vizuální kontrola lze přes skutečnýGUIexportSVG/PNG, negeometrickýskript. Pak zbývající2Dobláček/šrafy/úpravy/hladiny/bloky/rozvržení. Při dlouhýchsmyčkách max4styly/nástrojcall;14najednoupřekročilo30s a byloověřenonavázáníod10, nicneduplikovat. Native zdroje voutput/mn_qa_full, sharedSPRAVA.mcad/dxf. NEKONČIT po checkpointu.
 
 
 ## Checkpoint63 – AKTUÁLNÍ NAVÁZÁNÍ
-Uložení62 ověřeno8/8; plán/checklist/deník60, report51. Inventář1313, nikoli počet dokončených testů. Browser1/tab7/cleanQaTab: zdroj QA-FULL-65 2D KOTOVACI STYLY32entit, r11bf7b, druhý importovaný SPRAVA nechat. Zdroj právě panel Kótovací styly, aktuální/vybraný QA_DIM_INVALID;18stylů; e89 používá QA_DIM_FINAL a má čáruY220; anotativní měřítko1:2. Native QA3_2D_STYLY_VALIDACE.mncad uložen. Neplatné hodnoty se nepřenesly do native; pouze DIMSCALE0 a DIMTFAC0 jsou nově povolené v QA_DIM_INVALID. Při dalším kreslení nastavit aktuální QA_BASE_RENAMED/rozumný styl, NEpoužívat QA_DIM_INVALID omylem. Všech14šipek použito+SVG vizuálně ověřeno na izolované kótě80; neopakovat. B63 svislý překryv tolerancí a mezí v SVG, B64 formulář po neplatném vstupu ukazuje nesprávná čísla i ujinéhostylu; zavřít/otevřít opraví. Anotativní dimstyle1:2 funguje, NErozšiřovatB57. Doklady v QA3_2D_KOTOVANI_DUKAZY.zip. Screenshot občas funguje. Další: uzavřít zbylé kombinace DIMTAD/JUST, DIMTIH/TOH, DIMCEN/ARCSYM/DIMDLI, anebo pokračovat2D revizní obláček (objekt/polygon/obrátit) a šrafy, úpravy, hladiny, bloky, rozvržení. Staré13/40/47/etc dokončené bloky neopakovat. 3D pokročilé vazby sestavy dál otevřené. NEKONČIT po checkpointu.
+Uložení62 ověřeno8/8; plán/checklist/deník60, report51. Inventář1313, nikoli počet dokončených testů. Browser1/tab7/cleanQaTab: zdroj QA-FULL-65 2D KOTOVACI STYLY32entit, r11bf7b, druhý importovaný SPRAVA nechat. Zdroj právě panel Kótovací styly, aktuální/vybraný QA_DIM_INVALID;18stylů; e89 používá QA_DIM_FINAL a má čáruY220; anotativní měřítko1:2. Native QA3_2D_STYLY_VALIDACE.mcad uložen. Neplatné hodnoty se nepřenesly do native; pouze DIMSCALE0 a DIMTFAC0 jsou nově povolené v QA_DIM_INVALID. Při dalším kreslení nastavit aktuální QA_BASE_RENAMED/rozumný styl, NEpoužívat QA_DIM_INVALID omylem. Všech14šipek použito+SVG vizuálně ověřeno na izolované kótě80; neopakovat. B63 svislý překryv tolerancí a mezí v SVG, B64 formulář po neplatném vstupu ukazuje nesprávná čísla i ujinéhostylu; zavřít/otevřít opraví. Anotativní dimstyle1:2 funguje, NErozšiřovatB57. Doklady v QA3_2D_KOTOVANI_DUKAZY.zip. Screenshot občas funguje. Další: uzavřít zbylé kombinace DIMTAD/JUST, DIMTIH/TOH, DIMCEN/ARCSYM/DIMDLI, anebo pokračovat2D revizní obláček (objekt/polygon/obrátit) a šrafy, úpravy, hladiny, bloky, rozvržení. Staré13/40/47/etc dokončené bloky neopakovat. 3D pokročilé vazby sestavy dál otevřené. NEKONČIT po checkpointu.
 
 
 ## Checkpoint64 – AKTUÁLNÍ NAVÁZÁNÍ
-Upload63 ověřen9/9, verze61/52. Browser1/tab7/cleanQaTab: zdrojQA65,32entit, r f9fdde,20stylů. Aktuální styl QA_DIM_JUST4, e89 přiřazen JUST4 (dimjust4), čáraY220, směr0°, textPos prázdný; e109 oblouková kóta QA_DIM_POS, symbol2 bez. Měřítko1:1. Poslední native QA3_2D_POLOHY_A_SYMBOL_OBLOUKU.mncad. B65 DIMJUST3/4 ignorovány, DIMTAD2 při kótě pod součástí chybná strana. B66 ruční text vně řídíTIH,TOH ignorován. TIH uvnitř0/1 funguje, ARCSYM všechny3 fungují. Všech5TAD a5JUST zadáno+SVG; JIS3 není plně ověřen. Díly neskriptovány; jen skutečnéGUIexporty a jejich čtení/render. Uloženy3native a21SVG v ZIP checkpoint64. Další: DIMCEN/DIMDLI a nuly pod1 pokud dokončit styly; nebo2Dobláček/šrafy/úpravy/hladiny/bloky/rozvržení. Většina těchto tlačítek dosud neprovedena, nepřeskakovat. Zkontrolovat aktuální styl před novými kótami (JUST4 máhlášenouchybu; QA_DIM_POS je základní). NEKONČIT po checkpointu. Funkce exportPosition64 vCUA pouzeklikáVýstup/SVG,vyplňuje jméno,čekádownload a zapisuje cestu; positionExports64 drží seznam. Předpřepnutímna tools browsermark a completion.
+Upload63 ověřen9/9, verze61/52. Browser1/tab7/cleanQaTab: zdrojQA65,32entit, r f9fdde,20stylů. Aktuální styl QA_DIM_JUST4, e89 přiřazen JUST4 (dimjust4), čáraY220, směr0°, textPos prázdný; e109 oblouková kóta QA_DIM_POS, symbol2 bez. Měřítko1:1. Poslední native QA3_2D_POLOHY_A_SYMBOL_OBLOUKU.mcad. B65 DIMJUST3/4 ignorovány, DIMTAD2 při kótě pod součástí chybná strana. B66 ruční text vně řídíTIH,TOH ignorován. TIH uvnitř0/1 funguje, ARCSYM všechny3 fungují. Všech5TAD a5JUST zadáno+SVG; JIS3 není plně ověřen. Díly neskriptovány; jen skutečnéGUIexporty a jejich čtení/render. Uloženy3native a21SVG v ZIP checkpoint64. Další: DIMCEN/DIMDLI a nuly pod1 pokud dokončit styly; nebo2Dobláček/šrafy/úpravy/hladiny/bloky/rozvržení. Většina těchto tlačítek dosud neprovedena, nepřeskakovat. Zkontrolovat aktuální styl před novými kótami (JUST4 máhlášenouchybu; QA_DIM_POS je základní). NEKONČIT po checkpointu. Funkce exportPosition64 vCUA pouzeklikáVýstup/SVG,vyplňuje jméno,čekádownload a zapisuje cestu; positionExports64 drží seznam. Předpřepnutímna tools browsermark a completion.
 
 
 ## Checkpoint65 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -443,7 +443,7 @@ NEXT Hladiny2DHneotestovanélock/freeze/delete/color/type/weight/plot/isolate/re
 Upload84 ověřen6/6 succeeded,metadataTrue; verze82/73. Inventář2075 (nové2DH012..047,2DHC001..255,2DHL001..025,2DHW001..025). Nová B84P2 skrytý předvýběr po zmrazení umožníDelete; U91 výběrová nekonzistence, U92 aktuálníhladina feedback, U93 nesprávnýtooltipdvojklik. B64 rozšíření zamčená vlastnostR15 zůstáváUI, skutečnýR10. NextB85/U94.
 Browser1/tab1/cleanQaTab:12CADkaret. Aktivní10.původníQA85HLADINY r5e9566,3entity e1circleR10RED/e2lineBLUE/e3rect0,4hladiny0/QA_RED/QA_BLUE/QA_UNUSED; všechny on,unfrozen,unlocked,plottrue. AktuálníQA_BLUE, popisRED český textØ20. Výstuptoolbar,správcehladin; žádnývýběr/příkaz.11.nativeimport85r7b2a5f,12.DXFimport85r7206ec, oba kontrolní kombinované stavy.8.QA84r607c2b,9.DXF84r01851c,4.QA80r4d4ed4 beze změn. Kamera po přepnutí karet jiná, předklikemobjektuSS.
 Dokončeno základnílock/freeze/on/off/current/delete/rename/desc/plot a17exportů. /tmp/checkpoint85.py NERUNAGAINappend. HLADINY_EXPORT_MANIFEST85.json17files+VALIDACE_CHECKPOINT85.json. Nativeexacttrue,DXFlayers+geomexact,plotSVGcorrect. Upload85expected82/73→83/74ověřit.
-NEXT2DH009Načísttypčáry,010LTSCALE,011Zobrazittloušťky;2DHL25typů,2DHW25vah,2DHC255ACI(1a5done),2DH046colorwell047HEX. PakPurgeHladiny/Typyčar/Textstyles/Vše aRozvržení. Neopakovat hotové stavy a bloky. U91 bezpředvýběruLocknespustíprompt; U92currentFreeze toolbar silent vsrowexplain. Nejnovější důkazovýnativní souborKONEC85.mncad.
+NEXT2DH009Načísttypčáry,010LTSCALE,011Zobrazittloušťky;2DHL25typů,2DHW25vah,2DHC255ACI(1a5done),2DH046colorwell047HEX. PakPurgeHladiny/Typyčar/Textstyles/Vše aRozvržení. Neopakovat hotové stavy a bloky. U91 bezpředvýběruLocknespustíprompt; U92currentFreeze toolbar silent vsrowexplain. Nejnovější důkazovýnativní souborKONEC85.mcad.
 
 
 ## Checkpoint86 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -470,7 +470,7 @@ NEXT: vrátit17original(přes2shodnétabyvybratprvní),Rozvržení→Výřezlist
 
 
 ## Checkpoint90 – AKTUÁLNÍ NAVÁZÁNÍ, starší taby již nejsou dostupné
-Upload89 ověřen6/6succeeded,metadataTrue87/78. Browser1/tab2/cleanQaTab: jediný dokument QA-FULL-89 ROZVRZENI, r1dcf99, aktivníL7QA_KOPIE, kartaRozvržení, Vlastnosti bezvýběru, žádný příkaz. Obnoveno přes GUI z /workspace/shared/QA90_OBNOVA.mncad (přesná kopieODEMCENY_ZOOM). Původní tab1 běhemcp90zaniklENV, všechnyexportydostupnézachovány. Neopakovat hotové testy!
+Upload89 ověřen6/6succeeded,metadataTrue87/78. Browser1/tab2/cleanQaTab: jediný dokument QA-FULL-89 ROZVRZENI, r1dcf99, aktivníL7QA_KOPIE, kartaRozvržení, Vlastnosti bezvýběru, žádný příkaz. Obnoveno přes GUI z /workspace/shared/QA90_OBNOVA.mcad (přesná kopieODEMCENY_ZOOM). Původní tab1 běhemcp90zaniklENV, všechnyexportydostupnézachovány. Neopakovat hotové testy!
 41actualexports vVYREZY_EXPORT_MANIFEST90.json+VALIDACE_CHECKPOINT90.json+ZIP. /tmp/checkpoint90.py NERUNAGAINappend; validate90.py+validate90b.py jižprovedeny. 19scalePage+toolbar hotové;R5MS/PS,on/off,freeze,lock,fit2/3/4výřezyhotové. KONEC90 celýJSON=ODEMCENY_ZOOM. Nové2DR075..103; inventář2197. PříštíB88/U98 (U97zapsaná). Upload90expected87/78→88/79ověřit.
 NEXT: Výřezlistu→Mnohoúhelník,Objekt(kružnice/uzavřenákřivka),vyzkoušetořez/úpravy/export. NabídkaObdélník obsahuje klikacíDva/Tři/Čtyři/Polygon/Objekt/Zapnout/Vypnout/Zamknout/Odemknout/Měřítko/Střed; jednotlivé nové cestyNE. 7listů zachovat, novédokončenévarianty lzeUndo; vždy inspectUndoAX (U85).
 CUA: helperfinishSave90(name)nověvázántab2;finishSave87 odkazujestarýtab1 NEPOUŽÍVAT. exports90b9posledníchsouborů. Canvas přiZoomrozsah: listx138..1320,y237..1074; hlavnívp207..1278,279..874; modelrect511..974,411..741,kruhcentrum743587R84. Vpravo panel1458..1817. Parametryrohy příkazovépole jen běžnéčíslo povoleno, žádnýprogramovýCAD. Aktivita uzavřenakpersistenci, pokračovat.
@@ -480,7 +480,7 @@ CUA: helperfinishSave90(name)nověvázántab2;finishSave87 odkazujestarýtab1 NE
 Upload90ověřen6/6succeeded,metadataTrue88/79. Browser1/tab2/cleanQaTab má4interníCADdokumenty: 1QA-FULL-89 ROZVRZENI r3d6e9c aktivníL7QA_KOPIE,originvp e116 off,2modelentity+3paperentity;2QA91_POLYGON r1a6d7c;3QA91_KRUZNICE rce1715;4aktivníQA91_SPLINE rcbdbe2,QA_KOPIE,kartaVýstup,žádnýpříkaz. Vše3ownDXFimportyzkontrolovány aSVGpřed/po byteexact. Původnítab1nedostupný, nepokoušetotevírat.
 21exports vOREZ_EXPORT_MANIFEST91.json+VALIDACE_CHECKPOINT91.json+ZIP. /tmp/checkpoint91.py NERUNAGAINappend; validate91.py/91b.pyjižprovedeno. Inventář2213nové2DR104..119. B88P1chybíDXF340hranicenepravoúhléhoVP,flags65536jenXDATA;U98circleR50→48verticesgripšpička;B64odmítnutáŠířka80zůstávávUI. NextB89/U99. Upload91expected88/79→89/80ověřit.
 NEXT: vrátit1original,QA_KOPIE. OtestovatObdélníkpodvolbyZapnout/Vypnout/Zamknout/Odemknout/Měřítko/Střed/Dva;potéVlastnostiVPpapercenter,width/height/viewcenter/viewtwist/frozenfields,griptransformmenu a+výřezpanel. Zbývající obecnýGripmenu zcp83:Základní-bod,Kopie,Zpět,Konec,Posun,Otočit,Měřítko,Zrcadlit. PrvnívýřezOFFnutnozapnoutGUI(nehlásitprázdnýobsahjakochybu!).
-CUAcurrenthelpers poREPLresetu: cleanQaTabtab2,finishSave91(name),exports91obsahuje20souborybezPOLYGON.mncad (tenvmanifestuje). StaréfinishSave90/87neexistují. Popupfileexportvyžadujepotvrditnázev,nečekatdownloadpředtím. 3actualDXFs v/workspace/shared/QA91_POLYGON.dxf,/QA91_KRUZNICE.dxf,/QA91_SPLINE.dxf. Aktivita uzavřenakpersistenci,pokračovatbezopakováníhotovýchtestů.
+CUAcurrenthelpers poREPLresetu: cleanQaTabtab2,finishSave91(name),exports91obsahuje20souborybezPOLYGON.mcad (tenvmanifestuje). StaréfinishSave90/87neexistují. Popupfileexportvyžadujepotvrditnázev,nečekatdownloadpředtím. 3actualDXFs v/workspace/shared/QA91_POLYGON.dxf,/QA91_KRUZNICE.dxf,/QA91_SPLINE.dxf. Aktivita uzavřenakpersistenci,pokračovatbezopakováníhotovýchtestů.
 
 
 ## Checkpoint92 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -500,7 +500,7 @@ LIST_EXPORT_MANIFEST94.json, VALIDACE_CHECKPOINT94.json, QA3_2D_LIST94_DUKAZY.zi
 
 
 ## Checkpoint95 – AKTUÁLNÍ NAVÁZÁNÍ
-Browser1/tab2/cleanQaTab: po neočekávanémresetu jediný obnovený dokument QA-FULL-89 ROZVRZENI rev31436f v2,18modelentit,7listů, Výstup/panelVlastnosti, žádnýpříkaz. UI polar30 (OFF či stavověověřit), Uchopstavověověřit, světlé, LWfalse z obnovenéhonative. Zdroj QA3_2D_STAV95_POLARNI30_PRISTUPNOST.mncad; reexportOBNOVENY celýJSONexact. Dalšícp96: panelJednotky10voleb/Přesnost9voleb/Výškatextu/neplatné; případně zbývající importníformáty/sestavy. Neopakovat cp90–95 hotové; samostatnésnaprežimy blokujeB91 a musí být vedenyBLOKOVÁNO, nePASS. Inventář2280 není početúspěchů. DalšíB92/U103.
+Browser1/tab2/cleanQaTab: po neočekávanémresetu jediný obnovený dokument QA-FULL-89 ROZVRZENI rev31436f v2,18modelentit,7listů, Výstup/panelVlastnosti, žádnýpříkaz. UI polar30 (OFF či stavověověřit), Uchopstavověověřit, světlé, LWfalse z obnovenéhonative. Zdroj QA3_2D_STAV95_POLARNI30_PRISTUPNOST.mcad; reexportOBNOVENY celýJSONexact. Dalšícp96: panelJednotky10voleb/Přesnost9voleb/Výškatextu/neplatné; případně zbývající importníformáty/sestavy. Neopakovat cp90–95 hotové; samostatnésnaprežimy blokujeB91 a musí být vedenyBLOKOVÁNO, nePASS. Inventář2280 není početúspěchů. DalšíB92/U103.
 STAV_EXPORT_MANIFEST95.json, VALIDACE_CHECKPOINT95.json, QA3_2D_STAV95_DUKAZY.zip. /tmp/checkpoint95.py NERUNAGAINappend. Upload95expected92/83→93/84ověřit.
 
 
@@ -545,7 +545,7 @@ Browser1tab2cleanQaTab QA-FULL-100 POLE DRAHA rb36f61 v157,3entity,PapírAutoA3,
 
 
 ## Checkpoint104 – AKTUÁLNÍ NAVÁZÁNÍ
-Browser1tab2cleanQaTab QA-FULL-100 POLE DRAHA rb36f61 v157 bezzměn;cp1045nativevalidated. Tab5code104TabNovýdílpoEscapeformuláře;tab3/4zavřeny. Dalšícp1052DMP020speciálníformáty: načíst dřívějšíhotovýfixtureQA3_2D_MATCH_SRAFY_ROZDIL_MERITKA_UHLU_PO.mncad přesGUI do novézáložky, pokračovatMTEXT/font/šířka/šikmost aUSER/gradienthatch,neopakovatcp78běžnéflagy. DalšíB93/U112. Inventář2464nenípočetPASS.
+Browser1tab2cleanQaTab QA-FULL-100 POLE DRAHA rb36f61 v157 bezzměn;cp1045nativevalidated. Tab5code104TabNovýdílpoEscapeformuláře;tab3/4zavřeny. Dalšícp1052DMP020speciálníformáty: načíst dřívějšíhotovýfixtureQA3_2D_MATCH_SRAFY_ROZDIL_MERITKA_UHLU_PO.mcad přesGUI do novézáložky, pokračovatMTEXT/font/šířka/šikmost aUSER/gradienthatch,neopakovatcp78běžnéflagy. DalšíB93/U112. Inventář2464nenípočetPASS.
 /tmp/checkpoint104.pyNERUNAGAINappend. Upload104expected101/92→102/93ověřit.
 
 
@@ -615,7 +615,7 @@ Browser1tab7qaTab110 QA-FULL-117 POHYB MOTORY v285rc61aa0,5dílů9vazeb,motor4ú
 
 
 ## Checkpoint118 – AKTUÁLNÍ NAVÁZÁNÍ
-Browser1 tab7 qaTab110, QA-FULL-118 MOTOR VE FAZI;5dílů9vazeb,4úseky4s48kroků,3fáze, poslední MOTOR NAD45; otevřený panel studie. Cp118 hotovo, neopakovat. /workspace/shared/mn_qa/QA118_FINAL.mncad; QA118_PHASES.mncad (4fáze36kroků); QA118_MOTOR_PHASE.mncad (3fáze, aftermotor). Další cp119 lineární motory a meze stop/chyba. B106/U133, AS332. Inventář2813. save118/csv118. Upload118 připraven expected115/106.
+Browser1 tab7 qaTab110, QA-FULL-118 MOTOR VE FAZI;5dílů9vazeb,4úseky4s48kroků,3fáze, poslední MOTOR NAD45; otevřený panel studie. Cp118 hotovo, neopakovat. /workspace/shared/mn_qa/QA118_FINAL.mcad; QA118_PHASES.mcad (4fáze36kroků); QA118_MOTOR_PHASE.mcad (3fáze, aftermotor). Další cp119 lineární motory a meze stop/chyba. B106/U133, AS332. Inventář2813. save118/csv118. Upload118 připraven expected115/106.
 Skripty /tmp/validate118.py, /tmp/append_validate118.py a /tmp/checkpoint118.py již běžely, neopakovat.
 
 
@@ -649,7 +649,7 @@ Browser1 tab7 qaTab110, aktivní obnovená QA-FULL-124 VYSTUPY STUDIE;3 díly3va
 
 
 ## Checkpoint125 – AKTUÁLNÍ NAVÁZÁNÍ
-Browser1/tab8,tab125; aktivní QA-FULL-125 VULE KOLIZE,obnovený dynamický přípravek3díly3vazby,v18 hotovo;10snímků,kolizeON/spojitěOFF,vůlePohyblivélimit60,stopaOFF,0.5s−20N/−0.001Nm. Jiná interní QA-FULL-125 KOLIZE MEZI KROKY 2díly2vazby,motor40→−160za2s,4kroky,kolizeONspojitěOFF,vůleNesledovat. Cp125hotovo35souborů,8JSONpřesně. Dalšícp126procesnívrstva; otevřítstagedQA125_PASSAGE.mncad (4kroky,pairlimit1),zpomalení/zvýšitkroky dlepotřebyGUI. QA125_CONTINUOUS2krokyjereprodukceB111/U144; QA125_DYNAMICdynamikabezstopy. DalšíB112/U145;AS534;inventář3015. Upload125expected122/113,ověřitreceipt. Helperstab125+obs125/field125/save125/csv125; exportyexp125jenčástporesetu,manifest125má35vše.
+Browser1/tab8,tab125; aktivní QA-FULL-125 VULE KOLIZE,obnovený dynamický přípravek3díly3vazby,v18 hotovo;10snímků,kolizeON/spojitěOFF,vůlePohyblivélimit60,stopaOFF,0.5s−20N/−0.001Nm. Jiná interní QA-FULL-125 KOLIZE MEZI KROKY 2díly2vazby,motor40→−160za2s,4kroky,kolizeONspojitěOFF,vůleNesledovat. Cp125hotovo35souborů,8JSONpřesně. Dalšícp126procesnívrstva; otevřítstagedQA125_PASSAGE.mcad (4kroky,pairlimit1),zpomalení/zvýšitkroky dlepotřebyGUI. QA125_CONTINUOUS2krokyjereprodukceB111/U144; QA125_DYNAMICdynamikabezstopy. DalšíB112/U145;AS534;inventář3015. Upload125expected122/113,ověřitreceipt. Helperstab125+obs125/field125/save125/csv125; exportyexp125jenčástporesetu,manifest125má35vše.
 
 
 ## Checkpoint126 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -665,31 +665,31 @@ Browser1/tab9 cad; QA-FULL-128 POLE KOMPONENT,3díly1vazba, vybrán původní QA
 
 
 ## Checkpoint129 – AKTUÁLNÍ NAVÁZÁNÍ
-Browser1/tab9 cad; druhýinterníQA-FULL-129 METADATA obnoveno,3komponenty1vazba,čepvybraný. Metadatahotova27exportů6JSONpřesně. AS040barvaENV,nativnípickerDOM.resolveNode,nePASS. Dalšícp130základnívazbyAS018/019/021/022/023 aodebránísvazbou; pak dalšíNE. ZdrojGUIimportu /workspace/shared/mn_qa/QA129_FINAL.mncad. DalšíB116/U151,AS603. HelperysaveQa/finishQa/ evidence v CUA; evidence užobsahuje i starší129.
+Browser1/tab9 cad; druhýinterníQA-FULL-129 METADATA obnoveno,3komponenty1vazba,čepvybraný. Metadatahotova27exportů6JSONpřesně. AS040barvaENV,nativnípickerDOM.resolveNode,nePASS. Dalšícp130základnívazbyAS018/019/021/022/023 aodebránísvazbou; pak dalšíNE. ZdrojGUIimportu /workspace/shared/mn_qa/QA129_FINAL.mcad. DalšíB116/U151,AS603. HelperysaveQa/finishQa/ evidence v CUA; evidence užobsahuje i starší129.
 
 
 ## Checkpoint130 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint130 uzavřen:29exportů,11JSONpřesně,3STEPvalid. Browser1/tab9 cad, posledníinterníQA-FULL-130 ZAKLADNI VAZBY:2komponenty,1vazba po ruční opravěB116,uloženo. Žádnýdialog. Následuje cp131 nastavení SETG zbývající volby, nápověda DA028/029/031; pak zbývajícíNE. Všechny dosavadní interní dokumenty jsou uložené v nativních checkpointových souborech. DalšíB117/U152/AS608. HelperysaveQa/finishQa/evidence v CUA; datovýexport přesData→Export. Zdroj pro geometrické kontroly /workspace/shared/mn_qa/QA130_UHEL30.mncad.
+Checkpoint130 uzavřen:29exportů,11JSONpřesně,3STEPvalid. Browser1/tab9 cad, posledníinterníQA-FULL-130 ZAKLADNI VAZBY:2komponenty,1vazba po ruční opravěB116,uloženo. Žádnýdialog. Následuje cp131 nastavení SETG zbývající volby, nápověda DA028/029/031; pak zbývajícíNE. Všechny dosavadní interní dokumenty jsou uložené v nativních checkpointových souborech. DalšíB117/U152/AS608. HelperysaveQa/finishQa/evidence v CUA; datovýexport přesData→Export. Zdroj pro geometrické kontroly /workspace/shared/mn_qa/QA130_UHEL30.mcad.
 
 
 ## Checkpoint131 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint131 uzavřen31souborů,2JSONpřesně. Browser1/tab9 cad, jedinýinterníQA-FULL-131 PRESNOST,kvádr12.34567×23.45678×34.56789,obnovenýzGUIexportu. Českýjazyk,původnínastavenívrácenopřesnýmpůvodnímJSON. Pomocnékarty10–13 zavřené. Žádnýdialog. Dalšícp132 zbývajícívysunutíEXT a směry/počátky; předopakovánímsrovnatQA1aostatnídůkazy. DalšíB118/U153/AS608. saveQa/finishQa/evidence vCUA. Původnísettings/model ve /workspace/shared/mn_qa/QA3_SET131_VYCHOZI.json aQA3_SET131_PRESNOST_MODEL.mncad.
+Checkpoint131 uzavřen31souborů,2JSONpřesně. Browser1/tab9 cad, jedinýinterníQA-FULL-131 PRESNOST,kvádr12.34567×23.45678×34.56789,obnovenýzGUIexportu. Českýjazyk,původnínastavenívrácenopřesnýmpůvodnímJSON. Pomocnékarty10–13 zavřené. Žádnýdialog. Dalšícp132 zbývajícívysunutíEXT a směry/počátky; předopakovánímsrovnatQA1aostatnídůkazy. DalšíB118/U153/AS608. saveQa/finishQa/evidence vCUA. Původnísettings/model ve /workspace/shared/mn_qa/QA3_SET131_VYCHOZI.json aQA3_SET131_PRESNOST_MODEL.mcad.
 
 
 ## Checkpoint132 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint132 uzavřen59exportů,7JSONpřesně,21STEPvalidních. Browser1/tab9 cad, posledníinterníQA-FULL-132 VYSUNUTI obnovenýpoStornu,kvádr100×80×40+XYobdélník10×10od20;20,cut20tečnaE7. Žádnýdialog. Pokračovatcp133 zbývajícíEXTvarianty: osa válce/zakřivenátečna,druhýsměr/tenkéstěny podleQA1,pakSURFROT. PůvodníKvrcholu/odsazeněcp2neopakovatjenchybějícínávaznost. DalšíB118/U153/AS608. saveOpenQa/stepOpenQa/evidence jsouaktuálníhelpery;saveQanepoužívatpřiotevřenémformuláři. StagedQA3_EXT132_REDO.mncad.
+Checkpoint132 uzavřen59exportů,7JSONpřesně,21STEPvalidních. Browser1/tab9 cad, posledníinterníQA-FULL-132 VYSUNUTI obnovenýpoStornu,kvádr100×80×40+XYobdélník10×10od20;20,cut20tečnaE7. Žádnýdialog. Pokračovatcp133 zbývajícíEXTvarianty: osa válce/zakřivenátečna,druhýsměr/tenkéstěny podleQA1,pakSURFROT. PůvodníKvrcholu/odsazeněcp2neopakovatjenchybějícínávaznost. DalšíB118/U153/AS608. saveOpenQa/stepOpenQa/evidence jsouaktuálníhelpery;saveQanepoužívatpřiotevřenémformuláři. StagedQA3_EXT132_REDO.mcad.
 
 
 ## Checkpoint133 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint133 uzavřen74exportů,7JSONpřesně,3STEPkrouceníFAILB26/ostatních25přesněPASS. Browser1/tab9 cad, posledníinterníQA-FULL-133 VYSUNUTI VOLBY obnovenávariantaKROUCENI360,GUIpřesněplatná16ploch,bezdialogu. Dalšícp134: otevřenýtenkýprofil,Jenvnějšíobrys,kladnéXYZ,válcováosa/zakřivenátečna;pakSURFROT. DalšíB118/U155. saveOpenQa/stepCleanQa/evidence;stepCleanQazavírápřekrývajícípanelExporty. StagedQA3_EXT133_REDO.mncad (2směry10+5,start20),KROUCENI360,UKOS2_BRIT3_OBLY,TENKA_DOVNITR6_INVALID. Inventář3106.
+Checkpoint133 uzavřen74exportů,7JSONpřesně,3STEPkrouceníFAILB26/ostatních25přesněPASS. Browser1/tab9 cad, posledníinterníQA-FULL-133 VYSUNUTI VOLBY obnovenávariantaKROUCENI360,GUIpřesněplatná16ploch,bezdialogu. Dalšícp134: otevřenýtenkýprofil,Jenvnějšíobrys,kladnéXYZ,válcováosa/zakřivenátečna;pakSURFROT. DalšíB118/U155. saveOpenQa/stepCleanQa/evidence;stepCleanQazavírápřekrývajícípanelExporty. StagedQA3_EXT133_REDO.mcad (2směry10+5,start20),KROUCENI360,UKOS2_BRIT3_OBLY,TENKA_DOVNITR6_INVALID. Inventář3106.
 
 
 ## Checkpoint134 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint134 uzavřen31exportů,3celéJSONpřesně+2shodykroměoutputs. Browser1/tab9 cad, posledníinterníQA-FULL-134 VALCOVE REFERENCE:obnovenáB118tečnakružniceXY→chybnýZřez,6prvků(ztohoVysunutí2potlačeno),GUIpřesněplatný10ploch. Žádnýdialog. Dalšícp135dosudNEplošnárotace SURF-ROT dlechecklistu,neopakovatcp3/4. DalšíB119/U155. saveOpenQa/stepCleanQa/evidence. StagedQA3_EXT134_TECNA_XY_FINAL.mncad,OTEVRENY_OSAX_CHYBA,OTEVRENE_L_OSAX. Inventář3108.
+Checkpoint134 uzavřen31exportů,3celéJSONpřesně+2shodykroměoutputs. Browser1/tab9 cad, posledníinterníQA-FULL-134 VALCOVE REFERENCE:obnovenáB118tečnakružniceXY→chybnýZřez,6prvků(ztohoVysunutí2potlačeno),GUIpřesněplatný10ploch. Žádnýdialog. Dalšícp135dosudNEplošnárotace SURF-ROT dlechecklistu,neopakovatcp3/4. DalšíB119/U155. saveOpenQa/stepCleanQa/evidence. StagedQA3_EXT134_TECNA_XY_FINAL.mcad,OTEVRENY_OSAX_CHYBA,OTEVRENE_L_OSAX. Inventář3108.
 
 
 ## Checkpoint135 – AKTUÁLNÍ NAVÁZÁNÍ
-Checkpoint135 uzavřen43exportů,17STEP přesně platných,16ploch analyticky,4celéJSON přesně. Browser1/tab9 cad, dvě interníQA-FULL-135 PLOSNA ROTACE;aktivní obnovenýREDO,8prvků,plošnárotace2 úhel90 kolemZ souř.systému(globalY),GUI přesněplatný8ploch. Žádnýdialog. Dalšícp136DA-018 sestava z aktuálního dílu aDA-019 rámformy, dosudNETESTOVÁNO. DalšíB119/U155. saveOpenQa/stepCleanQa/evidence. StagedQA3_SURF135_REDO/NORMALA_ROVINY/UHEL_0.mncad. Inventář3108. Neopakovat hotovéosysurfrotace.
+Checkpoint135 uzavřen43exportů,17STEP přesně platných,16ploch analyticky,4celéJSON přesně. Browser1/tab9 cad, dvě interníQA-FULL-135 PLOSNA ROTACE;aktivní obnovenýREDO,8prvků,plošnárotace2 úhel90 kolemZ souř.systému(globalY),GUI přesněplatný8ploch. Žádnýdialog. Dalšícp136DA-018 sestava z aktuálního dílu aDA-019 rámformy, dosudNETESTOVÁNO. DalšíB119/U155. saveOpenQa/stepCleanQa/evidence. StagedQA3_SURF135_REDO/NORMALA_ROVINY/UHEL_0.mcad. Inventář3108. Neopakovat hotovéosysurfrotace.
 
 
 ## Checkpoint136 – AKTUÁLNÍ NAVÁZÁNÍ
@@ -699,11 +699,11 @@ Checkpoint136 uzavřen43exportů,3celéJSON přesně. B119rám16kolizí;B120duti
 
 Po bloku 136 bylo mezi 3 145 řádky v běžném scénáři 86 označených jako neprovedené, 290 jako dílčí a 21 jako blokované. Po bloku 137 je to 86 / 283 / 21, tedy 390 výslovně otevřených záznamů. Jde o výpočet ze slovního stavu běžného scénáře. Další zkoušky mohou chybět ve sloupcích pro meze, Storno, historii a výměnu. Procento úspěšně vyzkoušených tlačítek z tohoto počtu určit nelze.
 
-Pokračovat u SPRING-12 původním modelem QA3_PRUZINA_TALIROVA_C40_SLOUPEC_3x2.mncad. V bloku 17 již byla velikost 40 vyzkoušena ve třech řadách. U zbývajících velikostí ověřit výpočet, vznik a export tělesa. Dále SPRING-09 přímé měření mezi očky a dosud neprovedené varianty objemového šablonování a plošného vysunutí. Protokol obsahuje nově QA3-B121.
+Pokračovat u SPRING-12 původním modelem QA3_PRUZINA_TALIROVA_C40_SLOUPEC_3x2.mcad. V bloku 17 již byla velikost 40 vyzkoušena ve třech řadách. U zbývajících velikostí ověřit výpočet, vznik a export tělesa. Dále SPRING-09 přímé měření mezi očky a dosud neprovedené varianty objemového šablonování a plošného vysunutí. Protokol obsahuje nově QA3-B121.
 
 ## Blok 138 · stav k 3. 12. 2026
 
-Dokončen katalog SPRING-12 (87/87), přímo změřen rozměr mezi očky SPRING-09. U 84 nových katalogových modelů prošla geometrie i analytická kontrola. Celý audit nadále otevřený(388 výslovně otevřených běžných scénářů). Pokračovat neprovedenými LOFT-04/06/08/11–13/18–20. Původní model QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mncad obsahuje tři použitelné skici, Ø40 na Z0, Ø52 na Z20 a Ø20 na Z40. Před novým objemovým šablonováním potlačit původní plošnou operaci; původní kružnice znovu nekreslit. Další volné identifikátory B124 a U158.
+Dokončen katalog SPRING-12 (87/87), přímo změřen rozměr mezi očky SPRING-09. U 84 nových katalogových modelů prošla geometrie i analytická kontrola. Celý audit nadále otevřený(388 výslovně otevřených běžných scénářů). Pokračovat neprovedenými LOFT-04/06/08/11–13/18–20. Původní model QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mcad obsahuje tři použitelné skici, Ø40 na Z0, Ø52 na Z20 a Ø20 na Z40. Před novým objemovým šablonováním potlačit původní plošnou operaci; původní kružnice znovu nekreslit. Další volné identifikátory B124 a U158.
 
 ## Blok 139 · stav k 3. 12. 2026
 
@@ -711,7 +711,7 @@ Aktuální součet otevřených stavů v běžném scénáři je 378 z 3 145 (77
 
 ## Blok 140 · stav k 3. 12. 2026
 
-Blok 140 uzavřen 3. 12. 2026. Poslední dokončené zkoušky SURF-04 až 10, 12, 19, 21 a 28. Důkazy v QA3_SURF140_DUKAZY.zip. V běžném scénáři jsou otevřené nejméně 367 položky (66 čeká na test, 280 s dílčím výsledkem, 21 s překážkou). Pokračovat nejprve zbylými plošnými výběry SURF-14 a SURF-30 na připraveném volném válci, dále SURF-23, 34, 36, 39 a 40. U šablonování zůstává prověřit vliv vodicí křivky na nesouměrný průřez a zakřivené směrové reference přímo v příkazu šablonování. Navazující stav je model QA3_SURF140_VOLNY_VALEC_R20.mncad. Poslední nové vady B125 a B126, další volné B127 a U159. Historické zkoušky neopakovat bez konkrétního cíle.
+Blok 140 uzavřen 3. 12. 2026. Poslední dokončené zkoušky SURF-04 až 10, 12, 19, 21 a 28. Důkazy v QA3_SURF140_DUKAZY.zip. V běžném scénáři jsou otevřené nejméně 367 položky (66 čeká na test, 280 s dílčím výsledkem, 21 s překážkou). Pokračovat nejprve zbylými plošnými výběry SURF-14 a SURF-30 na připraveném volném válci, dále SURF-23, 34, 36, 39 a 40. U šablonování zůstává prověřit vliv vodicí křivky na nesouměrný průřez a zakřivené směrové reference přímo v příkazu šablonování. Navazující stav je model QA3_SURF140_VOLNY_VALEC_R20.mcad. Poslední nové vady B125 a B126, další volné B127 a U159. Historické zkoušky neopakovat bez konkrétního cíle.
 
 ## Blok 141 · stav k 3. 12. 2026
 
@@ -731,35 +731,35 @@ Dosud samostatně rozpoznáno 490 příkazů. Prošel / selhal / blokován / neo
 
 ## Blok 145 · Výrobní výkres a kontextové nabídky sestavy a dílu
 
-468 / 40 / 4 / 2 z 514. HI-003 Posunout níž, potom HI-004 Duplikovat prvek ve stromu dílu. Použít kopii QA3_GUI144_SESTIUHELNIK.mncad nebo archivovaný víceprvkový díl. Navázat systematickým průchodem zbývajících kontextových nabídek a porovnáním příkazů s checklistem.
+468 / 40 / 4 / 2 z 514. HI-003 Posunout níž, potom HI-004 Duplikovat prvek ve stromu dílu. Použít kopii QA3_GUI144_SESTIUHELNIK.mcad nebo archivovaný víceprvkový díl. Navázat systematickým průchodem zbývajících kontextových nabídek a porovnáním příkazů s checklistem.
 
 ## Blok 146 · Strom dílu, měření, formařské příkazy, proměnné a nastavení
 
-499 / 61 / 8 / 7 z 575. SETG-010 Přesnost úhlu. Ověřit konkrétní šikmé měření při změně přesnosti; použít QA3_GUI146_HISTORIE.mncad (rovinné hrany šestihranu). Další SETV-010/014/019, SETD-014, SETF-002/004. Souběžně doplnit zbylé samostatné příkazy z 2D rozvržení, dialogů pohybu, palet a kontextových nabídek. Před finálním předáním je třeba doložit toto porovnání.
+499 / 61 / 8 / 7 z 575. SETG-010 Přesnost úhlu. Ověřit konkrétní šikmé měření při změně přesnosti; použít QA3_GUI146_HISTORIE.mcad (rovinné hrany šestihranu). Další SETV-010/014/019, SETD-014, SETF-002/004. Souběžně doplnit zbylé samostatné příkazy z 2D rozvržení, dialogů pohybu, palet a kontextových nabídek. Před finálním předáním je třeba doložit toto porovnání.
 
 ## Blok 147 · Přesnost úhlu, předvolby náhledu a registr samostatného 2D CADu
 
-542 / 74 / 9 / 4 z 629. 2DSH-015 Ochrana sdíleného dokumentu heslem: použít samostatný neutrální testovací soubor QA3_2D_ZAKLADNI_GEOMETRIE.mncad. Následuje zneplatnění vlastního dočasného odkazu a ověření obou cest přípravy zprávy bez odeslání. Poté zbývající různé akce palet 2D, sestavy/pohybu, kontextů skici a importních dialogů. Důkaz o inventuře: QA3_GUI147_ZIVE_NABIDKY.json v QA3_GUI147_DUKAZY.zip.
+542 / 74 / 9 / 4 z 629. 2DSH-015 Ochrana sdíleného dokumentu heslem: použít samostatný neutrální testovací soubor QA3_2D_ZAKLADNI_GEOMETRIE.mcad. Následuje zneplatnění vlastního dočasného odkazu a ověření obou cest přípravy zprávy bez odeslání. Poté zbývající různé akce palet 2D, sestavy/pohybu, kontextů skici a importních dialogů. Důkaz o inventuře: QA3_GUI147_ZIVE_NABIDKY.json v QA3_GUI147_DUKAZY.zip.
 
 ## Blok 148 · Sdílení neutrálního výkresu a jednotlivé příkazy pohybové studie
 
-573 / 74 / 9 / 1 z 657. MOT-UI-003 Stopa bodu komponenty. Pracovat na kopii QA3_GUI148_POHYB.mncad (QA-FULL-118 FAZE STUDIE, r·c61aa0). Nejprve dohledat stávající běh stopy, potom porovnat další příkazy dialogu studie a dosud nezahrnuté palety 2D, kontext skici a importní nabídky. Výchozí stav skutečného panelu je v QA3_GUI148_DUKAZY.zip.
+573 / 74 / 9 / 1 z 657. MOT-UI-003 Stopa bodu komponenty. Pracovat na kopii QA3_GUI148_POHYB.mcad (QA-FULL-118 FAZE STUDIE, r·c61aa0). Nejprve dohledat stávající běh stopy, potom porovnat další příkazy dialogu studie a dosud nezahrnuté palety 2D, kontext skici a importní nabídky. Výchozí stav skutečného panelu je v QA3_GUI148_DUKAZY.zip.
 
 ## Blok 149 · Pravé tlačítko ve skice, měření zaoblení a editace křivek a šraf
 
-593 / 77 / 10 / 1 z 681. 2DHE-001 Načíst definici PAT. Otevřít kopii šrafy z bloku 66/67 (v archivu QA3_2D_SRAFY_EDITACE_DUKAZY.zip nebo odpovídajícím originálu), vložit platnou definici a ověřit soubor. Dále zkontrolovat seznam importů, nástrojů příkazové palety a kontexty skici. Výchozí stav posledního dílu QA3_GUI149_R3_15.mncad r·544142.
+593 / 77 / 10 / 1 z 681. 2DHE-001 Načíst definici PAT. Otevřít kopii šrafy z bloku 66/67 (v archivu QA3_2D_SRAFY_EDITACE_DUKAZY.zip nebo odpovídajícím originálu), vložit platnou definici a ověřit soubor. Dále zkontrolovat seznam importů, nástrojů příkazové palety a kontexty skici. Výchozí stav posledního dílu QA3_GUI149_R3_15.mcad r·544142.
 
 ## Blok 150 · Načtení PAT, výměna výkresů a odebrání úseku motoru
 
-597 / 81 / 10 / 3 z 691. PART-UI-001 Materiál existujícího dílu. Otevřít kopii QA3_GUI149_R3_15.mncad r·544142 (R3, H20, ocel 0,112 kg), dohledat hotový běh nebo ověřit hmotnost po změně. Dále PART-UI-002 označení materiálu v razítku a SITE-UI-001 příprava poptávky z neutrálního modelu. Po těchto třech příkazech zkontrolovat poddialogy normálií, svařenců, kót a ovládací prvky v kontextu modelu.
+597 / 81 / 10 / 3 z 691. PART-UI-001 Materiál existujícího dílu. Otevřít kopii QA3_GUI149_R3_15.mcad r·544142 (R3, H20, ocel 0,112 kg), dohledat hotový běh nebo ověřit hmotnost po změně. Dále PART-UI-002 označení materiálu v razítku a SITE-UI-001 příprava poptávky z neutrálního modelu. Po těchto třech příkazech zkontrolovat poddialogy normálií, svařenců, kót a ovládací prvky v kontextu modelu.
 
 ## Blok 151 · Materiál dílu a razítko, poptávka výroby a katalog normálií
 
-606 / 81 / 11 / 1 z 699. PART-UI-003 Výstupy aktuálního modelu. Použít QA3_GUI151_HLINIK.mncad r·544142 s uloženým výkresem a záznamem výstupu, nebo otevřít výkres a uložit SVG jako zkušební podklad. Ověřit konkrétní záznam a akce v seznamu. Pak porovnat další kontexty výkresu, svařenců, pohledů a normálií s registrem a provést závěrečnou kontrolu shodných příkazů.
+606 / 81 / 11 / 1 z 699. PART-UI-003 Výstupy aktuálního modelu. Použít QA3_GUI151_HLINIK.mcad r·544142 s uloženým výkresem a záznamem výstupu, nebo otevřít výkres a uložit SVG jako zkušební podklad. Ověřit konkrétní záznam a akce v seznamu. Pak porovnat další kontexty výkresu, svařenců, pohledů a normálií s registrem a provést závěrečnou kontrolu shodných příkazů.
 
 ## Blok 152 · Evidence názvu souboru a přepočet po změně skutečné geometrie
 
-607 / 82 / 11 / 3 z 703. VYK-DIM-001 ISO pole tolerance na jednotlivé kótě ve výrobním výkresu. Pracovat na kopii dílu s kruhovou dírou nebo čepem z bloků 141–147 a jeho výkresem. Nejprve dohledat hotový běh ve výrobním výkresu. Poté VYK-DIM-002 odsazení a VYK-DIM-003 jednotlivé odebrání. Pro změnu výšky a práci s jedinou anotací je připraven QA3_GUI151_HLINIK.mncad (r·544142) a následný SVG H30 v QA3_GUI152_DUKAZY.zip. Následuje porovnání kontextů svařenců a výroby, odstranění zdvojených položek a uzavření auditu.
+607 / 82 / 11 / 3 z 703. VYK-DIM-001 ISO pole tolerance na jednotlivé kótě ve výrobním výkresu. Pracovat na kopii dílu s kruhovou dírou nebo čepem z bloků 141–147 a jeho výkresem. Nejprve dohledat hotový běh ve výrobním výkresu. Poté VYK-DIM-002 odsazení a VYK-DIM-003 jednotlivé odebrání. Pro změnu výšky a práci s jedinou anotací je připraven QA3_GUI151_HLINIK.mcad (r·544142) a následný SVG H30 v QA3_GUI152_DUKAZY.zip. Následuje porovnání kontextů svařenců a výroby, odstranění zdvojených položek a uzavření auditu.
 
 ## Blok 153 · Tolerance a poloha kót na výkresu čepu
 
@@ -767,31 +767,31 @@ Dosud samostatně rozpoznáno 490 příkazů. Prošel / selhal / blokován / neo
 
 ## Blok 154 · Kusovník řezů předává do CSV jiné označení kolmého řezu
 
-615 / 83 / 11 / 2 z 711. HI-008 potlačení prvku v základní historii a HI-009 smazání prvku. Kopie QA3_GUI154_SVAR_I.mncad v archivu 154. Po kontrole pokračovat inventurou samostatných příkazů z poddialogů.
+615 / 83 / 11 / 2 z 711. HI-008 potlačení prvku v základní historii a HI-009 smazání prvku. Kopie QA3_GUI154_SVAR_I.mcad v archivu 154. Po kontrole pokračovat inventurou samostatných příkazů z poddialogů.
 
 ## Blok 155 · Modelová historie, hlavní pásy dílu a čtrnáct generátorů ozubení
 
-633 / 84 / 12 / 2 z 731. ASM-DOC-001 vygenerování výrobní dokumentace obou komponent, potom ASM-DOC-002 obnova z dílů. Vstup QA3_GUI144_VSTUP_QA3_SESTAVA106_VYCHOZI_2DILY.mncad v archivu 144. Využít hotové dřívější důkazy. Potom zbývající poddialogy sestavy a výrobního listu.
+633 / 84 / 12 / 2 z 731. ASM-DOC-001 vygenerování výrobní dokumentace obou komponent, potom ASM-DOC-002 obnova z dílů. Vstup QA3_GUI144_VSTUP_QA3_SESTAVA106_VYCHOZI_2DILY.mcad v archivu 144. Využít hotové dřívější důkazy. Potom zbývající poddialogy sestavy a výrobního listu.
 
 ## Blok 156 · Výrobní dokumentace soukolí, obnova komponent, rozložení a statická kolize
 
-637 / 84 / 12 / 2 z 735. ASM-COL-002, potom ASM-COL-003 v pravidlech statické kolize. Vstup s doloženým průnikem QA3_SOUKOLI_HYPOIDNI_11_41_LEVE_KOLIZE.mncad, případně jednodušší přípravek se dvěma díly QA3_GUI156_VSTUP.mncad. Dále inventura kusovníku sestavy, výrobního výkresu a samostatného 2D editoru.
+637 / 84 / 12 / 2 z 735. ASM-COL-002, potom ASM-COL-003 v pravidlech statické kolize. Vstup s doloženým průnikem QA3_SOUKOLI_HYPOIDNI_11_41_LEVE_KOLIZE.mcad, případně jednodušší přípravek se dvěma díly QA3_GUI156_VSTUP.mcad. Dále inventura kusovníku sestavy, výrobního výkresu a samostatného 2D editoru.
 
 ## Blok 157 · Stejný průnik jako kolize, pracovní kontakt a dotyk
 
-642 / 84 / 11 / 1 z 738. ASM-BOM-001 strukturovaný a plochý kusovník na QA3_GUI144_VNORENA.mncad (r·1db8af). Následuje porovnání exportu tohoto kusovníku, skutečných příkazů v dialogu výrobních revizí a samostatného 2D editoru.
+642 / 84 / 11 / 1 z 738. ASM-BOM-001 strukturovaný a plochý kusovník na QA3_GUI144_VNORENA.mcad (r·1db8af). Následuje porovnání exportu tohoto kusovníku, skutečných příkazů v dialogu výrobních revizí a samostatného 2D editoru.
 
 ## Blok 158 · Kusovník podsestavy a odstranění výkresové revize
 
-643 / 85 / 11 / 0 z 739. Samostatný 2D CAD – pravé tlačítko nad existující entitou a nad prázdným výkresem v uloženém QA3_2D_MENU98_KONEC_FINAL.mncad. Porovnat s řadami 2D a zpracovat první skutečně chybějící samostatnou akci. Poté zbývající uzavírací kontrola skici a výkresu.
+643 / 85 / 11 / 0 z 739. Samostatný 2D CAD – pravé tlačítko nad existující entitou a nad prázdným výkresem v uloženém QA3_2D_MENU98_KONEC_FINAL.mcad. Porovnat s řadami 2D a zpracovat první skutečně chybějící samostatnou akci. Poté zbývající uzavírací kontrola skici a výkresu.
 
 ## Blok 159 · Kontextové nabídky 2D CADu, formátování odstavcového textu a mazání ve skice
 
-655 / 86 / 11 / 1 z 753. SK-ENT-003 zrušení uživatelských tečen spline na kopii QA3_SKICI_KRUZNICE_OBDELNIK_OBLOUK_SPLINE.mncad. Zachytit počáteční hodnotu, zapnutou tečnu, zrušení a nativní stav skici. Potom zkontrolovat další samostatné konstrukční ovladače důležité pro výrobu.
+655 / 86 / 11 / 1 z 753. SK-ENT-003 zrušení uživatelských tečen spline na kopii QA3_SKICI_KRUZNICE_OBDELNIK_OBLOUK_SPLINE.mcad. Zachytit počáteční hodnotu, zapnutou tečnu, zrušení a nativní stav skici. Potom zkontrolovat další samostatné konstrukční ovladače důležité pro výrobu.
 
 ## Blok 160 · Tečny, práce s podkladem, výrobní výsledky dvanácti převodů a čtyř pružin
 
-663 / 90 / 12 / 0 z 765. Výrobní výkres, panel „Uložení, revize a zóny“. Přiřazení uložení je vyzkoušeno v 153; VY-035 má pouze původní číselný dotaz, shodný s kalkulátorem VY-048. Zbývá ověřit skutečnou tabulku uložení na papíru i v SVG. Použít kopii QA3_GUI153_CEP.mncad. Po ní kontrola evidence zbylých samostatných příkazů a závěrečný souhrn.
+663 / 90 / 12 / 0 z 765. Výrobní výkres, panel „Uložení, revize a zóny“. Přiřazení uložení je vyzkoušeno v 153; VY-035 má pouze původní číselný dotaz, shodný s kalkulátorem VY-048. Zbývá ověřit skutečnou tabulku uložení na papíru i v SVG. Použít kopii QA3_GUI153_CEP.mcad. Po ní kontrola evidence zbylých samostatných příkazů a závěrečný souhrn.
 
 ## Blok 161 · Skutečná tabulka uložení ve výkresu a exportu; polární trasování
 

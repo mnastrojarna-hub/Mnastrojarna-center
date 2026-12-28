@@ -5,7 +5,7 @@
  * téhož dokumentu. Teď je šablona hlavičky pojmenovaný záznam: druh razítka, logo (PNG i SVG – `TitleLogo.svg`), firma,
  * zákazník, projekt, kreslil / kontroloval / schválil, nepředepsané tolerance, hrany, úpravy. Ukládá se:
  * - v Nastavení (`Settings.titleTemplates`, výchozí pro nové listy `Settings.titleTemplateDefault`) – pro další dokumenty,
- * - v dokumentu (`CadDoc.titleTemplates`) – jde s ním do .mncad, do sdíleného odkazu (payload = dokument) i do skriptu
+ * - v dokumentu (`CadDoc.titleTemplates`) – jde s ním do .mcad, do sdíleného odkazu (payload = dokument) i do skriptu
  *   (`výkres hlavička uložit "…" pole=…`, doc-script-sheet.ts); list nese název použité šablony (`meta.titleTpl`).
  * Text: `výkres hlavička [uložit "X" [výchozí] [pole=…] | použít "X" | smazat "X"]`, `výkres razítko šablona="X"`.
  */
@@ -89,7 +89,7 @@ export function findTemplate(doc: Pick<CadDoc, "titleTemplates">, name: string):
 
 const upsert = (list: TitleTemplateRec[] | undefined, rec: TitleTemplateRec) => [...(list ?? []).filter((t) => !sameName(t.name, rec.name)), rec];
 
-/** kopie šablony v dokumentu (jde s ním do .mncad, sdílení a skriptu) */
+/** kopie šablony v dokumentu (jde s ním do .mcad, sdílení a skriptu) */
 export function withDocTemplate(doc: CadDoc, rec: TitleTemplateRec): CadDoc {
   return { ...doc, titleTemplates: upsert(doc.titleTemplates, rec) };
 }

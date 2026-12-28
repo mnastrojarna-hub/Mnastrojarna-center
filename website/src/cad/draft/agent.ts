@@ -1,6 +1,6 @@
 /**
  * 2D výkres pro AI agenty: textové příkazy `2d …` (cs), `2d …` / `draft …` (en), `2d …` / `zeichnen …` (de)
- * a JavaScript API `window.mncad.draft(text)` se strukturovaným výsledkem. Příkaz za předponou je libovolný příkaz
+ * a JavaScript API `window.mcad.draft(text)` se strukturovaným výsledkem. Příkaz za předponou je libovolný příkaz
  * 2D výkresu (jako na příkazovém řádku: `2d čára 0,0 100,0 @0,50`), více příkazů na řádku odděluje „;“.
  */
 import { newRadiusLines } from "../w26pohyb/radius-label";
@@ -19,7 +19,7 @@ import { parseUnits } from "./units";
 import { draftDimTextHints, draftExportGuard, draftNotesGuard, stampDraftAgent, type DraftNotesFinding } from "./agent-notes";
 import { loadedDraftText } from "./notes-sort";
 import type { DraftModel, DraftUnits } from "./model";
-import { drawsByHand, handDrawn, handText, isPurposeCmd, MANUAL_CODE, purposeText, PURPOSE_CODE, runPurposeCmd, type HandState, type NearModel } from "../w27rucne/manual-draft";
+import { drawsByHand, handDrawn, handText, isPurposeCmd, MANUAL_CODE, purposeText, purposeWarns, PURPOSE_CODE, runPurposeCmd, type HandState, type NearModel } from "../w27rucne/manual-draft";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
@@ -29,9 +29,15 @@ const NEW = ["novy", "nova", "new", "neu"];
 
 export { draftLine, draftUndoLine };
 
-/** sběr strukturovaných výsledků pro window.mncad.draft */
+/**
+ * ST28-04: odmítnutý příkaz spotřebuje čísla objektů, která by založil. Skript psaný předem počítá s čísly podle pořadí
+ * příkazů – bez toho by každý další příkaz ukazoval na jiný objekt.
+ */
+const keepSeq = (kept: DraftModel, rejected: DraftModel): DraftModel => (rejected.seq > kept.seq ? { ...kept, seq: rejected.seq } : kept);
+
+/** sběr strukturovaných výsledků pro window.mcad.draft */
 let collector: DraftCmdResult[] | null = null;
-/** běh window.mncad.draft změnil dokument (počká se na jeho zápis v aplikaci) */
+/** běh window.mcad.draft změnil dokument (počká se na jeho zápis v aplikaci) */
 let collectorChanged = false;
 
 /**
@@ -128,7 +134,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
         continue;
       }
       const u = cur.draft.ext?.purpose;
-      if (u) logCode[log.push(`⚠ ${purposeText(u)}`) - 1] = PURPOSE_CODE;
+      if (purposeWarns(u, env.docs?.() ?? [])) logCode[log.push(`⚠ ${purposeText(u)}`) - 1] = PURPOSE_CODE;
     }
     if (cur.draftSource && checksSource(t[0])) {
       const st = sourceState(cur, env.docs?.() ?? []);
@@ -158,6 +164,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
       const h = await handOf(cur);
       if (h) {
         const msg = handText(h);
+        cur = { ...cur, draft: keepSeq(model, r.model) };
         if (!stopped.has(model.id)) logCode[log.push(`✗ ${msg}`) - 1] = MANUAL_CODE;
         stopped.add(model.id);
         results.push({ ...res, ok: false, error: msg, created: [], changed: [], deleted: [] });
@@ -168,6 +175,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
     if (res?.ok && r.model !== model) {
       const bad = draftNotesGuard(model, r.model);
       if (bad.length) {
+        cur = { ...cur, draft: keepSeq(model, r.model) };
         const msg = `${bad[0].text}${bad.length > 1 ? tr(" (a dalších {0})", bad.length - 1) : ""}`;
         log.push(`✗ ${res.cmd}: ${tr("pravidla výkresu pro agenty – {0}", msg)}`);
         logCode[log.length - 1] = bad[0].code;
@@ -230,11 +238,11 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
   return { doc: newDoc || into ? doc : cur, changed: into ? false : changed, newDoc, ...(into ? { into } : {}), log, logSrc, results, ...(Object.keys(logCode).length ? { logCode } : {}) };
 }
 
-/** výsledek window.mncad.draft */
+/** výsledek window.mcad.draft */
 export type DraftApiResult = { ok: boolean; log: string; results: DraftCmdResult[]; status: DraftStatus | null; doc: string };
 
 /**
- * window.mncad.draft(text): každý řádek / příkaz za „;“ je 2D příkaz (předpona „2d“ se doplní). Provede se stejnou cestou
+ * window.mcad.draft(text): každý řádek / příkaz za „;“ je 2D příkaz (předpona „2d“ se doplní). Provede se stejnou cestou
  * jako textové příkazy (historie, nová záložka) a vrátí strukturované výsledky + stav výkresu.
  */
 export async function draftApi(text: string, run: (t: string) => Promise<string>, getDoc: () => CadDoc): Promise<DraftApiResult> {
@@ -270,7 +278,7 @@ export function draftDocStatus(d: CadDoc): string {
 
 setDraftStatusHook(draftDocStatus);
 
-/** window.mncad.draftImport: DXF / DWG jako nový 2D výkres (otevře ho aplikace) */
+/** window.mcad.draftImport: DXF / DWG jako nový 2D výkres (otevře ho aplikace) */
 export async function draftImportApi(file: { name: string; base64?: string; text?: string }, open: (d: CadDoc) => void): Promise<{ ok: boolean; note: string; status: DraftStatus }> {
   const { draftImport, fromB64 } = await import("./io");
   const bytes = file.base64 !== undefined ? fromB64(file.base64) : new TextEncoder().encode(file.text ?? "");

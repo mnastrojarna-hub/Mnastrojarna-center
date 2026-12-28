@@ -220,9 +220,9 @@ export default {
   },
   // ── Ausgabe ──
   "draft/save": {
-    what: "Speichert die Zeichnung als .mncad mit allen Layern, Blöcken und Layouts (Strg+S).",
+    what: "Speichert die Zeichnung als .mcad mit allen Layern, Blöcken und Layouts (Strg+S).",
     when: "Regelmäßiges Speichern der eigenen Arbeit.",
-    steps: ["Speichern .mncad anklicken oder Strg+S drücken."],
+    steps: ["Speichern .mcad anklicken oder Strg+S drücken."],
     note: "Für AutoCAD die Gruppe DWG / DXF ▸ Speichern unter… verwenden.",
   },
   "draft/share": {

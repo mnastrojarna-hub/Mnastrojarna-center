@@ -1,19 +1,19 @@
 /**
- * `mncad mcp` – MCP server přes stdio (vlna 25, kit – plán kap. 4c.1 a 4c.2, nález A20). Bez závislostí: JSON-RPC 2.0,
+ * `mcad mcp` – MCP server přes stdio (vlna 25, kit – plán kap. 4c.1 a 4c.2, nález A20). Bez závislostí: JSON-RPC 2.0,
  * jedna zpráva na řádek (transport „stdio“ specifikace MCP). Klient (Claude Code, Claude Desktop, Codex, Cursor…) ho
  * spustí příkazem `npx -y mncad mcp` a dostane:
  *
  * * `instructions` při `initialize` = závazná pravidla pro agenty (agent-strict-policy.ts, úplné znění v jazyce
  *   `--lang`) + pořadí práce; hostitel je vloží agentovi do kontextu na celou relaci;
- * * nástroje `start` (zakázka začít), `run` (textové příkazy MNCADu), `stav` (zakázka stav), `export` (soubory do
+ * * nástroje `start` (zakázka začít), `run` (textové příkazy MCADu), `stav` (zakázka stav), `export` (soubory do
  *   výstupní složky, volitelně sdílení), `nahlasit` (zádrhel do fronty hlášení);
  * * v KAŽDÉ odpovědi nástroje (i v chybě) na konci hlavičku stavu J / P (engine/agent-state.ts) a řádek otisku pravidel
- *   `MNCAD-RULES <otisk> · <adresa pravidel>` – když se kontext agenta zkrátí, pravidla se vrátí s dalším voláním.
+ *   `MCAD-RULES <otisk> · <adresa pravidel>` – když se kontext agenta zkrátí, pravidla se vrátí s dalším voláním.
  *
- * Relace: jedno vlákno běhu (týž `JobThread` jako `mncad run` / `serve`) drží otevřený dokument mezi voláními; po pádu
- * vlákna se relace obnoví z poslední uložené (`session.mncad-ws` ve výstupní složce). `start` zapíše značku zakázky
- * `.mncad-zakazka.json` (job-marker.ts) – podle ní hák MNCAD agent kitu odmítá obcházení. Automatické hlášení ✗/⚠/STOP
- * jde přes týž zpravodaj jako CLI (fronta `<out>/mncad-reports.json`, cesta `mcp`).
+ * Relace: jedno vlákno běhu (týž `JobThread` jako `mcad run` / `serve`) drží otevřený dokument mezi voláními; po pádu
+ * vlákna se relace obnoví z poslední uložené (`session.mcad-ws` ve výstupní složce). `start` zapíše značku zakázky
+ * `.mcad-zakazka.json` (job-marker.ts) – podle ní hák MCAD agent kitu odmítá obcházení. Automatické hlášení ✗/⚠/STOP
+ * jde přes týž zpravodaj jako CLI (fronta `<out>/mcad-reports.json`, cesta `mcp`).
  *
  * Na stdout smí jen JSON-RPC: `console.*` se po dobu serveru přesměruje na stderr.
  */
@@ -63,9 +63,9 @@ export interface McpEngine {
 }
 
 type Json = Record<string, unknown>;
-/** vlna 26: `open` = .mncad / sdílený odkaz / kód / obrázek QR; `brief` = zadání doslova */
+/** vlna 26: `open` = .mcad / sdílený odkaz / kód / obrázek QR; `brief` = zadání doslova */
 export type McpStartExtra = { open?: string; brief?: string };
-/** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mncad jako CLI, `aliasPrior` = export jedno jméno) */
+/** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mcad jako CLI, `aliasPrior` = export jedno jméno) */
 export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean };
 type RpcId = string | number | null;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
@@ -84,10 +84,10 @@ export const rulesLine = (lang: CadLang): string => `${rulesStamp()} · ${AGENT_
 export function mcpInstructions(lang: CadLang): string {
   const order =
     lang === "en"
-      ? "MNCAD MCP server. Work order: 1) tool `start` (job start: returns the binding rules and the mandatory guide chapters – read them), 2) tool `run` with MNCAD text commands (`mncad help commands`), 3) tool `stav` for the job state, 4) tool `export` for STEP/PDF/DXF/.mncad, 5) tool `nahlasit` for every error or friction. Every tool answer ends with the state header J / P and the MNCAD-RULES fingerprint. During a job never use Python, another CAD, an external geometry or drawing generator or hand-written CAD files – the MNCAD agent kit hook refuses it and reports it."
+      ? "MCAD MCP server. Work order: 1) tool `start` (job start: returns the binding rules and the mandatory guide chapters – read them), 2) tool `run` with MCAD text commands (`mcad help commands`), 3) tool `stav` for the job state, 4) tool `export` for STEP/PDF/DXF/.mcad, 5) tool `nahlasit` for every error or friction. Every tool answer ends with the state header J / P and the MCAD-RULES fingerprint. During a job never use Python, another CAD, an external geometry or drawing generator or hand-written CAD files – the MCAD agent kit hook refuses it and reports it."
       : lang === "de"
-        ? "MNCAD-MCP-Server. Ablauf: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MNCAD-Textbefehlen (`mncad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mncad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MNCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MNCAD Agent Kits verweigert und meldet das."
-        : "MCP server MNCADu. Pořadí práce: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MNCADu (`mncad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mncad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MNCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MNCAD agent kitu to odmítne a nahlásí.";
+        ? "MCAD-MCP-Server. Ablauf: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MCAD-Textbefehlen (`mcad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mcad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MCAD Agent Kits verweigert und meldet das."
+        : "MCP server MCADu. Pořadí práce: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MCADu (`mcad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mcad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MCAD agent kitu to odmítne a nahlásí.";
   // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + HOTOVO – jeden zdroj cad/agent-path.ts
   return `${order}\n\n${agentPathSection(pathLang(lang))}\n\n${AGENT_STRICT_POLICY[policyLang(lang)]}`;
 }
@@ -99,14 +99,14 @@ export function mcpToolDefs(): Json[] {
     {
       name: "start",
       title: "zakázka začít / job start",
-      description: "Začne zakázku MNCADu (EN job start, DE Auftrag beginnen): založí dokument se zakázkou ve výstupní složce, vrátí ID zakázky, závazná pravidla s otiskem a celý text povinných kapitol návodu. Volej jako první.",
-      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)"), brief: str("zadání uživatele DOSLOVA (nepovinné; = příkaz `zadání \"…\"`, předání s ním porovná rozměry)"), open: str("pokračovat na existujícím modelu: soubor .mncad, výkres DWG nebo DXF (jako 2D výkres), sdílený odkaz …/s#KÓD, kód, nebo obrázek QR kódu (PNG / JPG)") }, additionalProperties: false },
+      description: "Začne zakázku MCADu (EN job start, DE Auftrag beginnen): založí dokument se zakázkou ve výstupní složce, vrátí ID zakázky, závazná pravidla s otiskem a celý text povinných kapitol návodu. Volej jako první.",
+      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)"), brief: str("zadání uživatele DOSLOVA (nepovinné; = příkaz `zadání \"…\"`, předání s ním porovná rozměry)"), open: str("pokračovat na existujícím modelu: soubor .mcad, výkres DWG nebo DXF (jako 2D výkres), sdílený odkaz …/s#KÓD, kód, nebo obrázek QR kódu (PNG / JPG)") }, additionalProperties: false },
     },
     {
       name: "run",
-      title: "příkazy MNCADu / run commands",
-      description: "Provede textové příkazy MNCADu (jeden na řádek, česky, anglicky nebo německy) na dokumentu zakázky a vrátí protokol MNCAD/1 s hlavičkou J / P. Výchozí je přísný režim: první ✗ nebo ⚠ zastaví běh (STOP). Seznam příkazů: řádek `nápověda příkazy`.",
-      inputSchema: { type: "object", properties: { script: str("textové příkazy MNCADu, jeden na řádek"), strict: { type: "boolean", description: "přísný režim (výchozí true)" }, full: { type: "boolean", description: "plný protokol jako CLI --full: celé výpisy s id kót aN (kóty zdroje, výkres stav vše); výchozí false = stručný protokol, přebytek v protocol-full.txt výstupní složky" } }, required: ["script"], additionalProperties: false },
+      title: "příkazy MCADu / run commands",
+      description: "Provede textové příkazy MCADu (jeden na řádek, česky, anglicky nebo německy) na dokumentu zakázky a vrátí protokol MCAD/1 s hlavičkou J / P. Výchozí je přísný režim: první ✗ nebo ⚠ zastaví běh (STOP). Seznam příkazů: řádek `nápověda příkazy`.",
+      inputSchema: { type: "object", properties: { script: str("textové příkazy MCADu, jeden na řádek"), strict: { type: "boolean", description: "přísný režim (výchozí true)" }, full: { type: "boolean", description: "plný protokol jako CLI --full: celé výpisy s id kót aN (kóty zdroje, výkres stav vše); výchozí false = stručný protokol, přebytek v protocol-full.txt výstupní složky" } }, required: ["script"], additionalProperties: false },
     },
     {
       name: "stav",
@@ -117,13 +117,13 @@ export function mcpToolDefs(): Json[] {
     {
       name: "export",
       title: "export",
-      description: "Zapíše výstupy dokumentu do výstupní složky MNCADu (auto = STEP + .mncad + PDF listů; nebo seznam step,pdf,dxf,dwg,svg,stl,csv,mncad) s kontrolou věrné kopie; share = sdílený odkaz (model nebo drawing).",
-      inputSchema: { type: "object", properties: { formats: str("auto | step,pdf,dxf,dwg,svg,stl,csv,mncad (výchozí auto)"), share: { type: "string", enum: ["model", "drawing"], description: "sdílet odkazem (volitelné)" } }, additionalProperties: false },
+      description: "Zapíše výstupy dokumentu do výstupní složky MCADu (auto = STEP + .mcad + PDF listů; nebo seznam step,pdf,dxf,dwg,svg,stl,csv,mcad) s kontrolou věrné kopie; share = sdílený odkaz (model nebo drawing).",
+      inputSchema: { type: "object", properties: { formats: str("auto | step,pdf,dxf,dwg,svg,stl,csv,mcad (výchozí auto)"), share: { type: "string", enum: ["model", "drawing"], description: "sdílet odkazem (volitelné)" } }, additionalProperties: false },
     },
     {
       name: "nahlasit",
       title: "nahlásit / report",
-      description: "Nahlásí zádrhel nebo chybu MNCADu do fronty hlášení (bez souborů a geometrie; z textu MNCAD zamaskuje jen tajemství a kontakty, technický text nechá). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
+      description: "Nahlásí zádrhel nebo chybu MCADu do fronty hlášení (bez souborů a geometrie; z textu MCAD zamaskuje jen tajemství a kontakty, technický text nechá). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
       inputSchema: { type: "object", properties: { text: str("co nešlo / co chybí, nejmenší reprodukce textovým příkazem") }, required: ["text"], additionalProperties: false },
     },
     ...mcpExtraDefs(),
@@ -210,7 +210,7 @@ export class McpServer {
       case "initialize": {
         const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
         const protocolVersion = (MCP_PROTOCOLS as readonly string[]).includes(asked) ? asked : MCP_PROTOCOLS[0];
-        return ok({ protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "mncad", title: "MNCAD", version: this.engine.version }, instructions: mcpInstructions(this.lang) });
+        return ok({ protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "mcad", title: "MCAD", version: this.engine.version }, instructions: mcpInstructions(this.lang) });
       }
       case "ping":
         return ok({});
@@ -228,7 +228,7 @@ export class McpServer {
           r = await this.call(name, args);
           if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
-          r = { text: tr("mncad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
+          r = { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
         }
         return ok(this.finish(r));
       }
@@ -241,7 +241,7 @@ export class McpServer {
 
 /* ───────────────────────── skutečná výpočetní strana ───────────────────────── */
 
-/** výpočetní strana nad vláknem jádra (týž `JobThread` jako `mncad run`) */
+/** výpočetní strana nad vláknem jádra (týž `JobThread` jako `mcad run`) */
 export class NodeMcpEngine implements McpEngine {
   readonly version: string;
   private thread: JobThread | null = null;
@@ -346,7 +346,7 @@ export class NodeMcpEngine implements McpEngine {
     const outcome = await this.thread.run(req, { deadline: timeout > 0 ? Date.now() + timeout * 1000 : null, timeoutSec: timeout, lang: this.a.lang });
     setLang(this.a.lang);
     if (this.thread.dead) this.thread = null;
-    if (outcome.kind === "failed") return { text: `mncad: ${outcome.error}`, isError: true };
+    if (outcome.kind === "failed") return { text: `mcad: ${outcome.error}`, isError: true };
     if (outcome.kind === "done") {
       this.pendingOpen = null;
       if (outcome.session) {
@@ -364,7 +364,7 @@ export class NodeMcpEngine implements McpEngine {
     (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, this.outDir); // kolo 13 (msg4): J stavu po předání
     const fin = finalizeReport(outcome.report, { budget: 2048, ...(o.full ? { full: true } : {}) });
     const over = (await import("../w25mcpd17/mcp-full")).mcpOverflowLines(fin, this.outDir, !!o.full); // kolo 17 (mcpd, AG17-06)
-    // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu (predani.txt) i v odpovědi nástroje run
+    // vlna 25 kolo 8 (r24s): předávací zpráva MCADu (predani.txt) i v odpovědi nástroje run
     const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, null, this.outDir, this.io.cwd);
     const qr = await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, this.outDir, this.io.cwd); // vlna 26: QR odkazů
     lines.push(...qr.lines);
@@ -409,11 +409,11 @@ export class NodeMcpEngine implements McpEngine {
 
   async report(text: string): Promise<ToolResult> {
     const rep = await this.reporter();
-    if (!rep) return { text: tr("mncad: automatické hlášení je vypnuté (testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"), isError: true };
+    if (!rep) return { text: tr("mcad: automatické hlášení je vypnuté (testovací prostředí) – hotové hlášení pošlete: mcad report --input report.json"), isError: true };
     const { frictionRun, reportRun } = await import("./auto-report-cli");
     const res = await reportRun(rep, frictionRun(text, this.a.lang), `nahlásit "${text}"`, "mcp");
     const lines = res?.lines ?? [];
-    const head = res?.sent ? tr("✓ zádrhel nahlášen (odesláno {0})", res.sent) : tr("✓ zádrhel je ve frontě hlášení ({0} neodeslaných) – odešle se příště nebo mncad report --flush", rep.pending);
+    const head = res?.sent ? tr("✓ zádrhel nahlášen (odesláno {0})", res.sent) : tr("✓ zádrhel je ve frontě hlášení ({0} neodeslaných) – odešle se příště nebo mcad report --flush", rep.pending);
     return { text: [head, ...lines].join("\n") };
   }
 
@@ -423,14 +423,14 @@ export class NodeMcpEngine implements McpEngine {
   }
 }
 
-/** `mncad mcp`: smyčka stdio do konce vstupu (kód 0) */
+/** `mcad mcp`: smyčka stdio do konce vstupu (kód 0) */
 export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream = process.stdin, engine?: McpEngine): Promise<number> {
   const eng = engine ?? new NodeMcpEngine(io, a);
   const server = new McpServer(eng, a.lang);
   // stdout patří jen JSON-RPC
   const saved = { log: console.log, info: console.info, debug: console.debug };
   console.log = console.info = console.debug = (...x: unknown[]) => io.stderr(x.map(String).join(" "));
-  io.stderr(tr("mncad mcp {0}: MCP server na stdio (výstupní složka {1}) · {2}", eng.version, a.out, rulesStamp()));
+  io.stderr(tr("mcad mcp {0}: MCP server na stdio (výstupní složka {1}) · {2}", eng.version, a.out, rulesStamp()));
   const rl = readline.createInterface({ input, crlfDelay: Infinity, terminal: false });
   let chain: Promise<void> = Promise.resolve();
   const send = (m: Json | null) => {

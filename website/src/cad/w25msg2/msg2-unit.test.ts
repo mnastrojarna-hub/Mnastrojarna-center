@@ -21,16 +21,16 @@ function caseOf() {
   const files: OutFile[] = [];
   if (rnd() < 0.6) files.push({ name: "Deska.step", format: "step", bytes: 1, sha256: "x", doc: "Deska", ...(rnd() < 0.8 ? { check: { ok: rnd() < 0.85, text: "kontrola" } } : {}), ...(rnd() < 0.3 ? { run: "fail" as const } : {}) });
   if (rnd() < 0.5) files.push({ name: "Deska_vykres.pdf", format: "pdf", bytes: 1, sha256: "y", doc: "Deska" });
-  if (rnd() < 0.5) files.push({ name: "Deska.mncad", format: "mncad", bytes: 1, sha256: "z", doc: "Deska" });
+  if (rnd() < 0.5) files.push({ name: "Deska.mcad", format: "mcad", bytes: 1, sha256: "z", doc: "Deska" });
   const cmd = pick(["ok", "ok", "ok", "fail", "stop"]);
   const solid = pick(["valid", "valid", "valid", "invalid", "unchecked", "none"]);
-  const exp = files.some((f) => f.check && !f.check.ok) || files.some((f) => f.run === "fail") ? "fail" : files.some((f) => f.format !== "mncad") ? pick(["ok", "unchecked"]) : "none";
+  const exp = files.some((f) => f.check && !f.check.ok) || files.some((f) => f.run === "fail") ? "fail" : files.some((f) => f.format !== "mcad") ? pick(["ok", "unchecked"]) : "none";
   const link = pick(["none", "none", "verified", "unverified", "broken"]);
   const missing = rnd() < 0.2 ? 1 : 0;
   const n = open.length + extra.length;
   const verified = cmd === "ok" && n === 0 && missing === 0 && (solid === "valid" || solid === "none") && (exp === "ok" || exp === "none") && (link === "verified" || link === "none");
   const j = `J job=Z1 verified=${verified ? 1 : 0} open=${n} missing=${missing} cmd=${cmd} solid=${solid} origin=native export=${exp} link=${link} rev=r·1`;
-  const d: HandoverMsgData = { mncadHandover: 1, state, doc: "Deska", counts: { match: 3, mismatch: 0, missing, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open, questions: [], ...(extra.length ? { extra } : {}), ...(rnd() < 0.2 ? { missingOut: ["PDF: nevytvořeno – dokument nemá výkres (výkres z modelu)"] } : {}) };
+  const d: HandoverMsgData = { mcadHandover: 1, state, doc: "Deska", counts: { match: 3, mismatch: 0, missing, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open, questions: [], ...(extra.length ? { extra } : {}), ...(rnd() < 0.2 ? { missingOut: ["PDF: nevytvořeno – dokument nemá výkres (výkres z modelu)"] } : {}) };
   return { d, files, j };
 }
 
@@ -58,7 +58,7 @@ describe("w25 msg2 – invariant zprávy (generátor dat)", () => {
   });
 
   it("výstupy: zapsaný soubor běhu s ✗ je ve zprávě (pracovní), neověřený / vadný soubor je označený", () => {
-    const d: HandoverMsgData = { mncadHandover: 1, state: "hotovo", doc: "Deska", counts: { match: 1, mismatch: 0, missing: 0, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open: [], questions: [], extra: ["✗ L4 parse.error: x"] };
+    const d: HandoverMsgData = { mcadHandover: 1, state: "hotovo", doc: "Deska", counts: { match: 1, mismatch: 0, missing: 0, illegible: 0, estimate: 0, change: 0, unjustified: 0 }, origin: "native", open: [], questions: [], extra: ["✗ L4 parse.error: x"] };
     const files: OutFile[] = [
       { name: "Deska.step", format: "step", bytes: 1, sha256: "a", doc: "Deska", run: "fail", check: { ok: true, text: "ok" } },
       { name: "Deska_vykres.pdf", format: "pdf", bytes: 1, sha256: "b", doc: "Deska", run: "fail" },

@@ -1,5 +1,5 @@
 /**
- * Agent jako pojmenovaný účastník živé relace (vlna 24, kolo 5 – K13, L5): CLI `mncad run skript.txt --live <odkaz|kód>
+ * Agent jako pojmenovaný účastník živé relace (vlna 24, kolo 5 – K13, L5): CLI `mcad run skript.txt --live <odkaz|kód>
  * --live-name "Agent"` se připojí k relaci pozvánkou (jako každý jiný účastník – šifrování, podpisy, role pozvánky),
  * převezme dokument záložky (`--live-tab`, jinak záložku, na které je zakladatel, jinak první díl / sestavu), provede
  * skript a po KAŽDÉ operaci pošle změnu ostatním – vidí ho v seznamu účastníků jménem a jeho změny živě. Pozvánka

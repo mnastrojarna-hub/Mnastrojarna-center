@@ -1,5 +1,5 @@
 /**
- * Mezipaměť teselací pro CLI (vlna 26, A1): složka zadaná `--cache <složka>` nebo proměnnou MNCAD_CACHE. Bez zadání se nic
+ * Mezipaměť teselací pro CLI (vlna 26, A1): složka zadaná `--cache <složka>` nebo proměnnou MCAD_CACHE. Bez zadání se nic
  * neukládá. Jeden díl = jeden soubor pojmenovaný otiskem, obsah šifrovaný (lite-cache.ts); složku lze kdykoli smazat.
  */
 import { fstatSync, mkdirSync, openSync, readSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";

@@ -1,8 +1,8 @@
 // E2E vlna 25 kolo 10 (stopa r24z): R24 „odpověď = podepsaná zpráva beze změny a nic jiného“ – co z toho vidí prohlížeč
 // a veřejný web:
 //  - veřejné soubory: hák Stop kitu kontroluje celý tah (--before) a po pojistce odešle hlášení (--final,
-//    kit.stop-without-handover); hák PreToolUse hlídá čtení ~/.mncad (homeKeyVerdict); llms.txt, pravidla a návod nesou
-//    pravidlo „beze změny a nic jiného“ a týž otisk MNCAD-RULES; omezení Codex / ChatGPT je popsané;
+//    kit.stop-without-handover); hák PreToolUse hlídá čtení ~/.mcad (homeKeyVerdict); llms.txt, pravidla a návod nesou
+//    pravidlo „beze změny a nic jiného“ a týž otisk MCAD-RULES; omezení Codex / ChatGPT je popsané;
 //  - konzole Textové příkazy: název dílu s přenosem odpovědnosti = ✗ handover.agent-text, do zprávy se nedostane
 //    (V9-3); věcný důvod `předat blokováno "… nemám – … chybí"` do zprávy projde (V9-9); hlavička bloku zprávy říká
 //    „přesně tímto textem a ničím jiným“.
@@ -27,22 +27,22 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── veřejné soubory (stejný server) ──
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
-  const stop = await get('/cad/agent-kit/claude/hooks/mncad-stop.mjs');
+  const stop = await get('/cad/agent-kit/claude/hooks/mcad-stop.mjs');
   ok(stop.st === 200 && /--before/.test(stop.t) && /--final/.test(stop.t) && /kit\.stop-without-handover/.test(stop.t) && /turnTexts/.test(stop.t), 'kit: hák Stop kontroluje celý tah (--before) a po pojistce hlásí (--final, kit.stop-without-handover)');
   ok(!/stop_hook_active\)\s*return ""/.test(stop.t), 'kit: hák Stop bez předání nepouští ukončení přes stop_hook_active');
-  const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
-  ok(guard.st === 200 && /homeKeyVerdict/.test(guard.t) && /toolKeyVerdict/.test(guard.t), 'kit: hák PreToolUse hlídá čtení a výpis ~/.mncad (glob, ~, $HOME, rekurze, nástroje)');
+  const guard = await get('/cad/agent-kit/claude/hooks/mcad-guard.mjs');
+  ok(guard.st === 200 && /homeKeyVerdict/.test(guard.t) && /toolKeyVerdict/.test(guard.t), 'kit: hák PreToolUse hlídá čtení a výpis ~/.mcad (glob, ~, $HOME, rekurze, nástroje)');
   const llms = await get('/llms.txt');
-  const fp = /MNCAD-RULES ([0-9a-f]{8})/.exec(llms.t)?.[1];
+  const fp = /MCAD-RULES ([0-9a-f]{8})/.exec(llms.t)?.[1];
   ok(!!fp && /beze změny a nic jiného/.test(llms.t), 'llms.txt: pravidlo „beze změny a nic jiného“, otisk ' + fp);
   for (const f of ['/cad/rezim-pro-agenty.md', '/cad/rezim-pro-agenty.en.md', '/cad/rezim-pro-agenty.de.md']) {
     const r = await get(f);
-    ok(r.st === 200 && fp && r.t.trimEnd().endsWith('MNCAD-RULES ' + fp), f + ': otisk MNCAD-RULES ' + fp + ' shodný s llms.txt');
+    ok(r.st === 200 && fp && r.t.trimEnd().endsWith('MCAD-RULES ' + fp), f + ': otisk MCAD-RULES ' + fp + ' shodný s llms.txt');
   }
   const rules = await get('/cad/rezim-pro-agenty.md');
   ok(/nic jiného/.test(rules.t) && /ChatGPT blokující hák nemají/.test(rules.t), 'pravidla: „nic jiného“ a omezení Codex / ChatGPT');
   const guide = await get('/cad/schema-pro-ai.md');
-  ok(guide.t.includes('MNCAD-RULES ' + fp) && /odstraň:/.test(guide.t) && /kit\.stop-without-handover/.test(guide.t), 'návod: přesný rozdíl „odstraň: / doplň:“, kit.stop-without-handover a stejný otisk');
+  ok(guide.t.includes('MCAD-RULES ' + fp) && /odstraň:/.test(guide.t) && /kit\.stop-without-handover/.test(guide.t), 'návod: přesný rozdíl „odstraň: / doplň:“, kit.stop-without-handover a stejný otisk');
   const readme = await get('/cad/agent-kit/README.md');
   ok(readme.st === 200 && /Codex/.test(readme.t) && /ChatGPT/.test(readme.t), 'kit README: omezení Codex a ChatGPT');
   fs.writeFileSync(S + 'r24z-files.txt', [llms.t.slice(0, 1500), rules.t.slice(-1500)].join('\n---\n'));
@@ -52,7 +52,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
   const out = p.locator('[data-agent-output]');
@@ -64,7 +64,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     await p.waitForTimeout(300);
     return out.textContent();
   };
-  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
 
   // V9-3: název dílu s přenosem odpovědnosti
   let log = await run('zakázka začít model "Deska"\nnový díl "Deska (kóty ověří zákazník)"\nkvádr 80 50 10\npředat step');

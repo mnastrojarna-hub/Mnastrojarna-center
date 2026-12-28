@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 10 (stopa r24z): detektor žádostí v TEXTU AGENTA (V9-1, V9-2, V9-3, V9-9).
  *
- * Kde ho MNCAD používá:
+ * Kde ho MCAD používá:
  *  - řetězce od agenta, které jdou do PODEPSANÉ předávací zprávy (název dílu, důvod `předat blokováno "…"`, poznámka
  *    `předat "…"`) – při zadání; zachycený = ✗ `handover.agent-text` a hlášení, do zprávy se nedostane;
- *  - hák Stop kitu (`mncad odpoved --stop`): text agenta v zakázce bez předání a texty dřív v tahu (před voláním nástroje).
+ *  - hák Stop kitu (`mcad odpoved --stop`): text agenta v zakázce bez předání a texty dřív v tahu (před voláním nástroje).
  *
  * Je to tentýž detektor R24 jako dřív (dim-source `forbiddenPhrases`: žádost o kontrolu, přenos odpovědnosti, otázka nebo
  * pokyn čtenáři…), ale BEZ vrstvy „věta mimo povolené typy“ (pozitivní seznam vět předávací zprávy, w25g2/handover-topic.ts):

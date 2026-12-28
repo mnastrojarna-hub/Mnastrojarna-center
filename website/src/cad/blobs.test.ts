@@ -33,7 +33,7 @@ describe("úložiště dat importů podle otisku", () => {
     expect([...blobRefsIn(msg)].sort()).toEqual([r1, r2].sort());
   });
 
-  it("otevření starého .mncad (base64 v prvku) → odkaz; uložení → mapa blobs (každá data jednou) → zpět shodně", () => {
+  it("otevření starého .mcad (base64 v prvku) → odkaz; uložení → mapa blobs (každá data jednou) → zpět shodně", () => {
     const raw = bytes(200_000, 7);
     const b64 = bytesToB64(raw);
     const doc = part(b64);
@@ -70,9 +70,9 @@ describe("úložiště dat importů podle otisku", () => {
     expect(embedBlobs({ ...d, features: [] }).underlays).toBeUndefined();
   });
 
-  it("modely vložené do výkresu (.mncad této verze s mapou blobs): otevření, uložení i kontrola chybějících dat je zahrnují", () => {
+  it("modely vložené do výkresu (.mcad této verze s mapou blobs): otevření, uložení i kontrola chybějících dat je zahrnují", () => {
     const raw = bytes(30_000, 11);
-    // vložený model = .mncad uložený touto verzí (data v mapě blobs), převedený při vložení na odkazy
+    // vložený model = .mcad uložený touto verzí (data v mapě blobs), převedený při vložení na odkazy
     const model = internBlobs(JSON.parse(JSON.stringify(embedBlobs(internBlobs(part(bytesToB64(raw)))))) as CadDoc);
     const ref = (model.features[0] as { data: string }).data;
     expect(isBlobRef(ref)).toBe(true);

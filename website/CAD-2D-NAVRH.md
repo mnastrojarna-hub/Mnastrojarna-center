@@ -16,7 +16,7 @@ STL zůstává 3D formát (síť trojúhelníků – import jako sešité těles
 
 | Oblast | Hotovo | Soubory |
 |---|---|---|
-| Druh dokumentu | `CadDoc.kind = "draft"`, model v `CadDoc.draft`; záložky, .mncad, automatické ukládání, nedávné soubory, sdílený odkaz, zpět / znovu (1 příkaz = 1 krok) | `cad/types.ts` (2 řádky), `cad/draft/doc.ts`, `components/cad/cad-app.tsx` |
+| Druh dokumentu | `CadDoc.kind = "draft"`, model v `CadDoc.draft`; záložky, .mcad, automatické ukládání, nedávné soubory, sdílený odkaz, zpět / znovu (1 příkaz = 1 krok) | `cad/types.ts` (2 řádky), `cad/draft/doc.ts`, `components/cad/cad-app.tsx` |
 | Model | jednotky, přesnost, proměnné výkresu, hladiny, typy čar, textové styly, entity se stabilním id `eN`, prostory (model / rozvržení / blok), sloty `ext` pro DWG | `cad/draft/model.ts` |
 | Entity jádra | bod, úsečka, přímka, polopřímka, křivka (vydutí, šířky), kružnice, oblouk, elipsa / eliptický oblouk, spline (proložení / řídicí body, NURBS), jednořádkový text | `cad/draft/kinds-core.ts` |
 | Geometrie | přesné průsečíky (analyticky úsečka / oblouk, Newton pro elipsu a spline), kolmice, tečny, nejbližší bod, délky, NURBS (de Boor + derivace), interpolace splajnu, afinní transformace (zrcadlení textu MIRRTEXT) | `cad/draft/geom.ts`, `cad/draft/curves.ts` |
@@ -27,12 +27,12 @@ STL zůstává 3D formát (síť trojúhelníků – import jako sešité těles
 | Výběr | klik, okno, křížení, Shift = odebrat, Ctrl+A, textem (id, vše, poslední, předchozí, okno, křížení, hladina, typ, barva, odebrat / přidat) | `cad/draft/select.ts` |
 | Vykreslení | Canvas 2D, dvojitá přesnost v JS, prostorový index (packed R-strom), dávky podle stylu, přesné vzory čar, tloušťky, výběr + úchopy, mřížka, ikona USS, ořez výřezů | `cad/draft/render.ts`, `spatial.ts` |
 | GUI | vlastní pás (Kreslení · Úpravy · Hladiny · Poznámky · Bloky · Rozvržení · Výstup), příkazový řádek (psaní kamkoli, mezera = Enter, Esc, historie, doplňování), panel Vlastnosti / Hladiny, stavový řádek (MŘÍŽKA, KROK, ORTHO, POLÁRNÍ, UCHOP, TLOUŠŤKY, pozadí) | `components/cad/draft/*` |
-| Agenti | `2d …` (EN `draft …`, DE `zeichnen …`), `window.mncad.draft(text)`, `window.mncad.draftImport(file)`, oddíl v návodu pro AI | `cad/draft/agent.ts`, `prefix.ts`, `cad/agent.ts`, `cad/agent-guide.ts` |
+| Agenti | `2d …` (EN `draft …`, DE `zeichnen …`), `window.mcad.draft(text)`, `window.mcad.draftImport(file)`, oddíl v návodu pro AI | `cad/draft/agent.ts`, `prefix.ts`, `cad/agent.ts`, `cad/agent-guide.ts` |
 | DWG / DXF (základ) | export a import přes acad-ts: hlavička, hladiny, typy čar, textové styly, entity jádra (vč. vydutí, šířek, NURBS, zarovnání textu); oprava čtení vypnutých hladin a UTF-8 v DXF R2007+ | `cad/draft/io/basic.ts` |
 | Testy | 71 vitest (geometrie, příkazy CZ/EN/DE, hladiny, uchopení, výběr, DXF/DWG tam a zpět, 20 000 entit), e2e `e2e/cad-w9-core.e2e.cjs` | `cad/draft/*.test.ts` |
 
 Výkon (sdílený stroj, Chromium): 20 000 úseček – vykreslení celého výkresu 42 ms, snímek po zoomu kolečkem 12 ms,
-20 000 příkazů skriptem přes `window.mncad.draft` 2,3 s, výběr oknem + uchopení < 5 ms.
+20 000 příkazů skriptem přes `window.mcad.draft` 2,3 s, výběr oknem + uchopení < 5 ms.
 
 ---
 
@@ -43,7 +43,7 @@ GUI  components/cad/draft/   draft-workspace.tsx ─ pás, panely, stavový řá
                              draft-canvas.tsx    ─ myš / dotyk, uchopení, gumová čára, okno výběru → CmdRun
                              draft-cmdline.tsx   ─ výzvy, volby, historie, doplňování
                              draft-panels.tsx    ─ správce hladin, vlastnosti, výběr barvy
-Agent  cad/draft/agent.ts ─ `2d …`, window.mncad.draft  → runScriptAsync (bez GUI)
+Agent  cad/draft/agent.ts ─ `2d …`, window.mcad.draft  → runScriptAsync (bez GUI)
 Jádro  commands.ts (registr + CmdRun + skript) ─ coords.ts ─ select.ts ─ snap.ts
        tx.ts (transakce = 1 krok historie)   status.ts   render.ts (Canvas 2D)
        kinds.ts (registr druhů entit) ← kinds-core.ts (+ balíky)   layers.ts linetypes.ts colors.ts units.ts
@@ -66,7 +66,7 @@ Pravidla:
 ## 3. Dokument a ukládání
 
 - `CadDoc.kind = "draft"`, `CadDoc.features = []`, `CadDoc.draft: DraftModel`. Nový: `emptyDraftDoc(name, { units })`.
-- Otevření .mncad / JSON od agenta prochází `normalizeDraftDoc` (doplní hladinu 0, typy čar, id a čítač entit).
+- Otevření .mcad / JSON od agenta prochází `normalizeDraftDoc` (doplní hladinu 0, typy čar, id a čítač entit).
 - Záložka druhu `"draft"` (ikona křivky), `docTabKind`, `docHasContent` (sdílení, nedávné soubory, varování při zavření).
 - Úvodní obrazovka a Soubor → „Nový 2D výkres“; text `2d nový [název] [mm|cm|m|in]`.
 - Jádro OCCT 2D výkres nestaví (textové příkazy přeskočí ověřovací stavbu).
@@ -162,8 +162,8 @@ registerCommand({ id: "MOVE", names: { cs: ["posun"], en: ["move"], de: ["schieb
 
 - `2d <příkaz> …` (cs), `draft …` (en; „draft 3 faces …“ zůstává 3D úkos), `zeichnen …` (de); `2d zpět [n]`, `2d znovu`.
   Navazující řádky `2d` jsou jeden běh; `2d nový` založí novou záložku. Návod: `cad/agent-guide.ts` oddíl „2D výkres“.
-- `window.mncad.draft(text) → { ok, log, results[{ cmd, input, ok, error?, log, created, changed, deleted, data? }], status, doc }`.
-- `window.mncad.draftImport({ name, base64 | text }) → { ok, note, status }` (nová záložka).
+- `window.mcad.draft(text) → { ok, log, results[{ cmd, input, ok, error?, log, created, changed, deleted, data? }], status, doc }`.
+- `window.mcad.draftImport({ name, base64 | text }) → { ok, note, status }` (nová záložka).
 - Pohled pro klikání: `[data-draft-canvas]` atribut `data-view` (`cx, cy, scale, w, h, ms, drawn`).
 - Stav: `draftStatus(model, session)` – jednotky, rozsah, počty podle druhu, hladiny s počty, typy čar, výběr.
 

@@ -13,7 +13,7 @@ a strom musí zůstat beze změny (nikdy tiše jiný výsledek).
 
 Vyplněno 591/591 buněk (100.0 %), zelených 591/591 (100.0 %); 3 buněk zdůvodněně neaplikovatelných (mimo jmenovatel, viz níže).
 
-| scénář | kanonický zápis | text cs | text en | text de | lidské | překlep ✗ | GUI | window.mncad | CLI cs/en/de | MCP cs/en/de | reference V · F/E · tělesa · strom |
+| scénář | kanonický zápis | text cs | text en | text de | lidské | překlep ✗ | GUI | window.mcad | CLI cs/en/de | MCP cs/en/de | reference V · F/E · tělesa · strom |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | kvádr | `kvádr 40 30 10 v 5 0 0` | ✓ | ✓ | ✓ | ✓ 5 | ✓ 2 | ✓ | ✓ | ✓ 3 | ✓ 3 | 12000.000 · 6/12 · 1 · box |
 | válec | `válec 20 30 v 10 10 0` | ✓ | ✓ | ✓ | ✓ 2 | ✓ 2 | ✓ | ✓ | ✓ 3 | ✓ 3 | 9424.778 · 3/3 · 1 · cylinder |
@@ -105,10 +105,10 @@ Všechny buňky prošly.
 - příkazy 2D výkresu: **107** (kategorie 2d; pokryty src/cad/draft/*.test.ts)
 - ovládací prvky 3D (TIP_MANIFEST) + klávesové zkratky: **386** – skica 86, model 64, sestava 48, zobrazení 33, model-speciální 33, výkres 32, soubor 24, plochy 24, kontrola 21, úpravy 14, klávesa 7
 - prvky karty Tvorba: **64**, se scénářem GUI e2e **58** (90.6 %); ostatní s důvodem v `src/cad/w25a18/classes.ts` (GUI_MODEL):
-  - `faceColor` – barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC
+  - `faceColor` – barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC
   - `menu:sketch/pts` – rovina ze 3 vybraných vrcholů – textový jazyk nemá hlavu pro rovinu třemi body (skica bere XY|XZ|YZ, plochu nebo pomocnou rovinu), takže parita text = GUI není definovaná; stejná rovina je dosažitelná přes `pomocná rovina` + `skica rovina "…"` (scénář datum)
-  - `menu:faceColor/*` – položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)
-  - `menu:faceColor/reset` – Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset
+  - `menu:faceColor/*` – položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC (● Červená)
+  - `menu:faceColor/reset` – Výchozí barva – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC-reset
   - `menu:sketch/*` – nabídka Skica je jen rozcestník – sama nic nevytváří; každá její položka má vlastní řádek výše
   - `gear.pair` – soukolí vytváří dvě nové záložky dílů a sestavu – výsledkem není jeden díl s měřitelným objemem v aktivní záložce, takže metriky matice nejsou srovnatelné; soukolí kryje agent-gears.test.ts a scénář gear-spur (stejný generátor kola)
 - tlačítka pásu 2D výkresu: **110** (každé má návod s příkazem, který draft-tips.test.ts spouští)

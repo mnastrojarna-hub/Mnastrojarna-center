@@ -1,5 +1,5 @@
 /**
- * Zašifrování neodeslaných hlášení do projektu `.mncad` (HL28-02) – jen Node (CLI, MCP). Obálku rozbalí jen server příjmu,
+ * Zašifrování neodeslaných hlášení do projektu `.mcad` (HL28-02) – jen Node (CLI, MCP). Obálku rozbalí jen server příjmu,
  * tvar popisuje public/cad/report/klic.php. Vedle ní je v souboru čitelně napsáno, co to je a kam to půjde.
  */
 import { constants, createCipheriv, createHmac, createPublicKey, publicEncrypt, randomBytes } from "node:crypto";

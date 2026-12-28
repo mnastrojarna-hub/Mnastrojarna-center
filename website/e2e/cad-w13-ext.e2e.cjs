@@ -39,10 +39,10 @@ async function open(b, path) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   {
     const { ctx, p, errs } = await open(b, '/cad');
-    const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-    const doc = () => p.evaluate(() => window.mncad.getDocument());
-    const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
-    const status = () => p.evaluate(() => window.mncad.status());
+    const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+    const doc = () => p.evaluate(() => window.mcad.getDocument());
+    const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
+    const status = () => p.evaluate(() => window.mcad.status());
     const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
     const last = async () => (await doc()).features.slice(-1)[0];
     const tab = (name) => p.getByRole('button', { name, exact: true }).click();
@@ -74,7 +74,7 @@ async function open(b, path) {
     const li = legacy.features.findIndex((x) => x.ext === 'surf.close');
     ok(li >= 0, '18: prvek Uzavřít do tělesa zůstal v historii po OK');
     legacy.features[li].data.mode = 'new';
-    await p.evaluate((d) => window.mncad.setDocument(d), legacy); await idle();
+    await p.evaluate((d) => window.mcad.setDocument(d), legacy); await idle();
     await openFeature(f.name, 'Operace');
     await p.screenshot({ path: S + 'w13-close-legacy.png' });
     s = await seg('Operace');
@@ -169,7 +169,7 @@ async function open(b, path) {
     const k3doc = await doc();
     const hi = k3doc.features.findIndex((x) => x.ext === 'sheet.hem');
     delete k3doc.features[hi].data.closeAngle;
-    await p.evaluate((d) => window.mncad.setDocument(d), k3doc); await idle();
+    await p.evaluate((d) => window.mcad.setDocument(d), k3doc); await idle();
     const k3v = await vol();
     await openFeature(k3doc.features[hi].name, 'Typ lemu');
     const k3val = await p.locator('fieldset[data-field="closeAngle"] input').first().inputValue().catch(() => '?');
@@ -188,14 +188,14 @@ async function open(b, path) {
   // ── 25. /de/cad ──
   {
     const { ctx, p, errs } = await open(b, '/de/cad');
-    const out = await p.evaluate(() => window.mncad.run('neues teil Senk\nskizze XY\nlinie 0 0 10 0\nlinie 0 0 3 8\nbedingung senkrecht e1 e2'));
+    const out = await p.evaluate(() => window.mcad.run('neues teil Senk\nskizze XY\nlinie 0 0 10 0\nlinie 0 0 3 8\nbedingung senkrecht e1 e2'));
     const text = typeof out === 'string' ? out : JSON.stringify(out);
-    const d = await p.evaluate(() => window.mncad.getDocument());
+    const d = await p.evaluate(() => window.mcad.getDocument());
     const sk = d.features.filter((x) => x.type === 'sketch').pop();
     const cons = (sk && sk.constraints) || [];
     ok(cons.some((c) => c.type === 'perpendicular') && !cons.some((c) => c.type === 'vertical'), `25: „bedingung senkrecht e1 e2“ = kolmo (${cons.map((c) => c.type).join(', ')})`);
     ok(/senkrecht e1 e2/.test(text), '25: protokol vypíše „senkrecht e1 e2“ (zapsatelné zpět)');
-    const old = await p.evaluate(() => window.mncad.run('skizze XY\nlinie 0 0 0 10\nbedingung senkrecht e1'));
+    const old = await p.evaluate(() => window.mcad.run('skizze XY\nlinie 0 0 0 10\nbedingung senkrecht e1'));
     ok(/vertikal/.test(typeof old === 'string' ? old : JSON.stringify(old)), '25: starý zápis „senkrecht e1“ skončí radou „vertikal“');
     await p.getByRole('button', { name: /^(Erstellen)$/ }).click().catch(() => {});
     await p.getByRole('button', { name: /^Skizze/ }).first().click().catch(() => {});
@@ -208,8 +208,8 @@ async function open(b, path) {
     await p.screenshot({ path: S + 'w13-de-sketch.png' });
     await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(300);
     // K2: výkresová kóta – protokol píše „vertikal“ a to samé slovo parser výkresu přijme
-    const t1 = String(await p.evaluate(() => window.mncad.run('neues teil Z25\nquader 100 60 20\nzeichnung maß senkrecht ansicht vorne 0 0 0 20')));
-    const t2 = String(await p.evaluate(() => window.mncad.run('zeichnung maß vertikal ansicht vorne 100 0 100 20')));
+    const t1 = String(await p.evaluate(() => window.mcad.run('neues teil Z25\nquader 100 60 20\nzeichnung maß senkrecht ansicht vorne 0 0 0 20')));
+    const t2 = String(await p.evaluate(() => window.mcad.run('zeichnung maß vertikal ansicht vorne 100 0 100 20')));
     ok(/^→ Maß 20 \(.*vertikal/m.test(t1) && !/^\s*✗/m.test(t1), `K2: protokol svislé kóty: „${(t1.split('\n').find((l) => /Maß 20/.test(l)) || t1).trim().slice(0, 90)}“`);
     ok(/^→ Maß 20/m.test(t2) && !/^\s*✗/m.test(t2), `K2: „zeichnung maß vertikal …“ projde: „${(t2.split('\n').find((l) => /Maß/.test(l)) || t2).trim().slice(0, 90)}“`);
     ok(errs.length === 0, `/de/cad bez chyb stránky ${JSON.stringify(errs).slice(0, 200)}`);

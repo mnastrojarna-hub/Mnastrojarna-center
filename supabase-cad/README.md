@@ -1,4 +1,4 @@
-# Samostatná databáze hlášení MNCADu
+# Samostatná databáze hlášení MCADu
 
 Příjem hlášení běží v CAD projektu s referencí `qoquknfrhhahlmwznvff`. Migrace z této složky se nasazuje samostatně. Workflow **Supabase Deploy** v kořeni repozitáře obsluhuje CRM.
 
@@ -12,7 +12,7 @@ Pro ověření práv a chování v testovací databázi použijte [regresi pří
 
 ## Úzké čtení fronty čtecím tokenem (vlna 25)
 
-Týdenní úloha „MNCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; do 19. 12. 2026 pátek dopoledne; Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
+Týdenní úloha „MCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; do 19. 12. 2026 pátek dopoledne; Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
 k databázi**. Stačí veřejný (publishable) klíč projektu a čtecí token v hlavičce `x-cad-reader-token`. V databázi je jen
 SHA-256 otisk tokenu. Token neumí nic jiného než číst frontu (`cad_agent_report_queue_token`) a posouvat stav hlášení
 dopředu `new → triaged → resolved | dismissed` (`cad_agent_set_report_status_token`).
@@ -101,7 +101,7 @@ migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s
 
 ## Vzdálený MCP server (vlna 27)
 
-Funkce `functions/mncad-mcp` běží bez databáze a bez tajných klíčů. Zapnutí krok za krokem: [MCP-NASAZENI.md](MCP-NASAZENI.md).
+Funkce `functions/mcad-mcp` běží bez databáze a bez tajných klíčů. Zapnutí krok za krokem: [MCP-NASAZENI.md](MCP-NASAZENI.md).
 
 ## Tarify firem (vlna 28)
 

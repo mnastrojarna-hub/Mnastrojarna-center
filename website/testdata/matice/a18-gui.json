@@ -28,7 +28,7 @@
   },
   {
    "id": "kvadr",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=12000.000 F=6 E=12 S=1 [box]"
   },
@@ -40,7 +40,7 @@
   },
   {
    "id": "valec",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
   },
@@ -52,7 +52,7 @@
   },
   {
    "id": "koule",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
   },
@@ -64,7 +64,7 @@
   },
   {
    "id": "kuzel",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
   },
@@ -76,7 +76,7 @@
   },
   {
    "id": "trubka",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
   },
@@ -88,7 +88,7 @@
   },
   {
    "id": "skica-vysunout",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -100,7 +100,7 @@
   },
   {
    "id": "odebrat",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
   },
@@ -112,7 +112,7 @@
   },
   {
    "id": "rotovat",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
   },
@@ -124,7 +124,7 @@
   },
   {
    "id": "dira",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
   },
@@ -136,7 +136,7 @@
   },
   {
    "id": "zaoblit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
   },
@@ -148,7 +148,7 @@
   },
   {
    "id": "srazit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
   },
@@ -160,7 +160,7 @@
   },
   {
    "id": "skorepina",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
   },
@@ -172,7 +172,7 @@
   },
   {
    "id": "pole-linearni",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
   },
@@ -184,7 +184,7 @@
   },
   {
    "id": "pole-kruhove",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
   },
@@ -196,7 +196,7 @@
   },
   {
    "id": "pole-krivka",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
   },
@@ -208,7 +208,7 @@
   },
   {
    "id": "zrcadlit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
   },
@@ -220,7 +220,7 @@
   },
   {
    "id": "otocit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
   },
@@ -232,7 +232,7 @@
   },
   {
    "id": "posunout",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
   },
@@ -244,7 +244,7 @@
   },
   {
    "id": "kopie",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
   },
@@ -256,7 +256,7 @@
   },
   {
    "id": "rozdelit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
   },
@@ -268,7 +268,7 @@
   },
   {
    "id": "sablonovat",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
   },
@@ -280,7 +280,7 @@
   },
   {
    "id": "tazeni",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
   },
@@ -292,7 +292,7 @@
   },
   {
    "id": "zavit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=9424.778 F=3 E=3 S=1 [cylinder,thread]"
   },
@@ -304,7 +304,7 @@
   },
   {
    "id": "dira-zavit",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=23539.467 F=8 E=17 S=1 [box,hole]"
   },
@@ -316,7 +316,7 @@
   },
   {
    "id": "prvek-napoveda",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=1000.000 F=6 E=12 S=1 [box]"
   },
@@ -328,7 +328,7 @@
   },
   {
    "id": "zaoblit-elipticke",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11771.917 F=10 E=20 S=1 [box,fillet]"
   },
@@ -340,7 +340,7 @@
   },
   {
    "id": "zaoblit-roh",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=7946.350 F=7 E=15 S=1 [sketch,extrude]"
   },
@@ -352,7 +352,7 @@
   },
   {
    "id": "srazit-roh",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=7875.000 F=7 E=15 S=1 [sketch,extrude]"
   },
@@ -364,7 +364,7 @@
   },
   {
    "id": "ukos",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=22561.879 F=6 E=12 S=1 [box,draft]"
   },
@@ -376,7 +376,7 @@
   },
   {
    "id": "zrcadlit-plocha",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4000.000 F=6 E=12 S=1 [box,mirror]"
   },
@@ -388,7 +388,7 @@
   },
   {
    "id": "text",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4048.267 F=46 E=118 S=1 [box,text]"
   },
@@ -400,7 +400,7 @@
   },
   {
    "id": "teleso",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=3991.416 F=16 E=36 S=2 [box,copyBody,fillet]"
   },
@@ -412,7 +412,7 @@
   },
   {
    "id": "slouceni",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=3000.000 F=6 E=12 S=1 [box,copyBody,combine]"
   },
@@ -424,7 +424,7 @@
   },
   {
    "id": "rozriznout",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=3000.000 F=6 E=12 S=1 [box,split]"
   },
@@ -436,7 +436,7 @@
   },
   {
    "id": "zebro",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=104800.000 F=11 E=24 S=1 [box,sketch,rib]"
   },
@@ -448,7 +448,7 @@
   },
   {
    "id": "pruzina",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=1706.579 F=9 E=19 S=1 [ext]"
   },
@@ -460,7 +460,7 @@
   },
   {
    "id": "zaoblit-setback",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=23309.704 F=26 E=72 S=1 [box,fillet]"
   },
@@ -472,7 +472,7 @@
   },
   {
    "id": "ukos-delici",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=23273.615 F=10 E=20 S=1 [box,sketch,draft]"
   },
@@ -484,7 +484,7 @@
   },
   {
    "id": "pushpull",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=30000.000 F=6 E=12 S=1 [box,pushPull]"
   },
@@ -496,7 +496,7 @@
   },
   {
    "id": "offsetface",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=22727.655 F=7 E=15 S=1 [box,hole,offsetFace]"
   },
@@ -508,7 +508,7 @@
   },
   {
    "id": "deleteface",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24000.000 F=6 E=12 S=1 [box,hole,deleteFace]"
   },
@@ -520,7 +520,7 @@
   },
   {
    "id": "thicken",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=26400.000 F=6 E=12 S=1 [box,thicken]"
   },
@@ -532,7 +532,7 @@
   },
   {
    "id": "smazat",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24000.000 F=6 E=12 S=1 [box]"
   },
@@ -544,7 +544,7 @@
   },
   {
    "id": "datum",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24500.000 F=12 E=28 S=1 [box,datum,sketch,extrude]"
   },
@@ -556,7 +556,7 @@
   },
   {
    "id": "osa",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24000.000 F=6 E=12 S=1 [box,datumAxis]"
   },
@@ -568,7 +568,7 @@
   },
   {
    "id": "bod",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24000.000 F=6 E=12 S=1 [box,datumPoint]"
   },
@@ -580,7 +580,7 @@
   },
   {
    "id": "csys",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=24000.000 F=6 E=12 S=1 [box,csys]"
   },
@@ -592,7 +592,7 @@
   },
   {
    "id": "normalie",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=2427.866 F=45 E=96 S=1 [cylinder,sketch,extrude,chamfer,cylinder,cone,thread]"
   },
@@ -604,7 +604,7 @@
   },
   {
    "id": "skica-xz",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -616,7 +616,7 @@
   },
   {
    "id": "skica-yz",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -628,7 +628,7 @@
   },
   {
    "id": "skica-xyo",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -640,7 +640,7 @@
   },
   {
    "id": "skica-xzo",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -652,7 +652,7 @@
   },
   {
    "id": "skica-yzo",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
   },
@@ -664,7 +664,7 @@
   },
   {
    "id": "skica-plocha",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=12500.000 F=11 E=24 S=1 [box,sketch,extrude]"
   },
@@ -676,7 +676,7 @@
   },
   {
    "id": "skica-plocha-odsazeni",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=12500.000 F=12 E=24 S=2 [box,sketch,extrude]"
   },
@@ -688,7 +688,7 @@
   },
   {
    "id": "skica-stredni",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=25000.000 F=16 E=36 S=1 [box,sketch,extrude]"
   },
@@ -700,7 +700,7 @@
   },
   {
    "id": "adv-chainfillet",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11882.891 F=10 E=20 S=1 [box,ext]"
   },
@@ -712,7 +712,7 @@
   },
   {
    "id": "adv-partingdraft",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11757.181 F=6 E=12 S=1 [box,ext]"
   },
@@ -724,7 +724,7 @@
   },
   {
    "id": "adv-mirrorfeatures",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=4000.000 F=12 E=24 S=2 [box,ext]"
   },
@@ -736,7 +736,7 @@
   },
   {
    "id": "adv-scaleabout",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=40500.000 F=6 E=12 S=1 [box,ext]"
   },
@@ -748,7 +748,7 @@
   },
   {
    "id": "adv-combinetool",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11803.650 F=7 E=15 S=1 [box,cylinder,ext]"
   },
@@ -760,7 +760,7 @@
   },
   {
    "id": "adv-twist",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=6000.002 F=6 E=12 S=1 [sketch,ext]"
   },
@@ -772,7 +772,7 @@
   },
   {
    "id": "adv-dome",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=15769.911 F=8 E=18 S=1 [box,ext]"
   },
@@ -784,7 +784,7 @@
   },
   {
    "id": "adv-textoncyl",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=28270.080 F=24 E=57 S=1 [cylinder,ext]"
   },
@@ -796,7 +796,7 @@
   },
   {
    "id": "adv-lipgroove",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=11232.000 F=11 E=24 S=1 [box,ext]"
   },
@@ -808,7 +808,7 @@
   },
   {
    "id": "gear-spur",
-   "path": "API (window.mncad)",
+   "path": "API (window.mcad)",
    "status": "prošlo",
    "detail": "V=29465.209 F=148 E=438 S=1 [ext]"
   },

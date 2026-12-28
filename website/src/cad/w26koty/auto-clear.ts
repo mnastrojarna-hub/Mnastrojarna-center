@@ -1,5 +1,5 @@
 /**
- * Vlna 26 (Q26-02): co MNCAD sám nakótuje, nesmí vlastní kontrola listu vzápětí odmítnout jako překryv.
+ * Vlna 26 (Q26-02): co MCAD sám nakótuje, nesmí vlastní kontrola listu vzápětí odmítnout jako překryv.
  *
  * Fronta hlášení: `drawing.overlap` po `výkres dokótovat` / `výkres kontrola úplnosti` u malých dílů – „text kóty × vlastní
  * vynášecí čára“ (kóta 1 mm v měřítku 1:1: číslo širší než mezera mezi vynášecími čarami), úhlová kóta s obloukem kratším než

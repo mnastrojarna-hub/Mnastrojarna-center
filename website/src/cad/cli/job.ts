@@ -1,21 +1,21 @@
 /**
- * Vlákno běhu `mncad` (CAD-HEADLESS-NAVRH.md kap. 2.2, 3.1): parser, engine i jádro běží tady, ve `worker_threads`.
+ * Vlákno běhu `mcad` (CAD-HEADLESS-NAVRH.md kap. 2.2, 3.1): parser, engine i jádro běží tady, ve `worker_threads`.
  * Hlavní vlákno je jen hlídač (`watchdog.ts`) – časový limit, paměť, Ctrl+C a pád řeší `terminate()` zvenku, protože
  * volání OCCT jsou synchronní a ve vlákně běhu by žádný časovač nedoběhl.
  *
  * Vlákno po každé operaci posílá průběžný stav (řádek, nové záznamy, nové soubory, paměť WASM + RSS), aby hlídač po
  * `terminate()` složil protokol z posledního známého stavu a doplnil ✗ `run.timeout` / `run.memory` na řádek rozpracované
- * operace. Jazyk (`setLang`) je modulový stav, tedy na vlákno – souběžné úlohy `mncad serve` s různým jazykem se nemíchají.
+ * operace. Jazyk (`setLang`) je modulový stav, tedy na vlákno – souběžné úlohy `mcad serve` s různým jazykem se nemíchají.
  *
  * Jádro je in-process (balík B1): klient `makeKernelClient` (kernel-client.ts, stejný jako v prohlížeči) nad transportem
  * `inProcessTransport` (kernel-inprocess.ts → `handleKernel` z kernel-ops.ts) ve stejném vlákně. Pád WASM = konec vlákna (kód 4):
  * nová instance OCCT se ve vlákně nespouští (`restart: false`). WASM jádra hledá hostitel (`main.ts` `wasmFile`) a cestu
- * předá v `JobInit.wasm` → `locateFile` (soubor může mít obsahový hash v názvu nebo ležet jinde – `MNCAD_WASM`).
+ * předá v `JobInit.wasm` → `locateFile` (soubor může mít obsahový hash v názvu nebo ležet jinde – `MCAD_WASM`).
  * Smyčka běhu skriptu je engine (balík B2): `engineRun` otevře `--open` dokumenty (FileSource, STEP přes jádro) a pak
  * `runInto` z engine/run.ts – tatáž smyčka a tytéž obsluhy operací (`engine/ops/*`) jako `runAgentText` v aplikaci.
  * Písma a sdílení dává engine hostitel (`setHostAssets`), Node shim zůstává jen jako záloha. Výstupy `--formats` zapisuje
  * `engine/files.ts` (`writeDocFormat`: STEP s kontrolou znovunačtením, jedno PDF všech listů včetně výkresů dílů
- * z komponent sestavy, .mncad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
+ * z komponent sestavy, .mcad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
  */
 import { drawStepText } from "../w27velky/progress";
 import { pairStoreIn } from "../w26pohyb/pair-store";
@@ -88,12 +88,12 @@ export { pickMain, summarize, workspaceDocs, type DocItem };
 
 /* ───────────────────────── zprávy hlídač ↔ vlákno ───────────────────────── */
 
-/** značka vlákna běhu ve `workerData` (hlavní vlákno ji má jako literál typu `JobInit["mncad"]`) */
+/** značka vlákna běhu ve `workerData` (hlavní vlákno ji má jako literál typu `JobInit["mcad"]`) */
 export type Mem = { heapMB: number; jsMB: number; rssMB: number };
 
 /** `workerData` vlákna běhu */
 export type JobInit = {
-  mncad: "mncad-job";
+  mcad: "mcad-job";
   lang: CadLang;
   version: string;
   /** základ sdílení (location.origin) */
@@ -109,7 +109,7 @@ export type JobInit = {
   /** vlna 26 (A8): svazek pro pomocná vlákna s dalšími CAD jádry a limit `--max-mem`, do kterého se mají vejít */
   entry?: string;
   maxMemMB?: number;
-  /** jen testy (`MNCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> | pohyb:<poloha> (jádru dojde paměť) */
+  /** jen testy (`MCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> | pohyb:<poloha> (jádru dojde paměť) */
   fault?: string;
   /**
    * sdílená paměť s hlídačem: [0] = velikost haldy WASM v MB, zapisuje ji háček `WebAssembly.Memory.prototype.grow`
@@ -144,17 +144,17 @@ export type JobRequest = {
   saveSession: boolean;
   /** prázdný skript není chyba (pokračování relace: `--resume`, HTTP `session`) */
   allowEmpty?: boolean;
-  /** id běhu (vlna 22, bod 12): `mncad run` = `r1`, `mncad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
+  /** id běhu (vlna 22, bod 12): `mcad run` = `r1`, `mcad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
   runId?: string;
   /** kolo 18 (obejit, OB18-05): zakázka ze značky pracovní složky (`host.agentJob`) */
   agentJob?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
-  /** vlna 26 (M26-01): běh sledovaný relací složky `.mncad-live` (w26gui/live-box.ts) */
+  /** vlna 26 (M26-01): běh sledovaný relací složky `.mcad-live` (w26gui/live-box.ts) */
   liveBox?: LiveBoxRequest;
-  /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
+  /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mcad run --formats auto` (w25jobfix/mcp-job.ts) */
   jobOutputs?: boolean;
-  /** vlna 25 kolo 8 (jobfix): závěr běhu zapíše PDF / STEP / .mncad pod názvem platným ve složce z dřívějšího běhu (MCP `export`) */
+  /** vlna 25 kolo 8 (jobfix): závěr běhu zapíše PDF / STEP / .mcad pod názvem platným ve složce z dřívějšího běhu (MCP `export`) */
   aliasPrior?: boolean;
 };
 
@@ -204,7 +204,7 @@ function strictStop(rb: ReportBuilder, entries: readonly Entry[], strict: Strict
 export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
- * Smyčka běhu CLI / HTTP: otevře `--open` dokumenty přes FileSource (.mncad/.json; STEP – sestava rozdělená jádrem
+ * Smyčka běhu CLI / HTTP: otevře `--open` dokumenty přes FileSource (.mcad/.json; STEP – sestava rozdělená jádrem
  * hostitele –, BREP, STL, DWG a DXF jako 2D výkres přes `readDocument`), pak provede skript enginem (`runInto`, engine/run.ts) – tatáž smyčka
  * a tytéž obsluhy jako `runAgentText` v aplikaci. Přísný režim: chyba rozboru zastaví běh před provedením, jinak první
  * ⚠/✗ operace (kromě výjimek) zastaví (STOP).
@@ -256,14 +256,14 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
 /* ───────────────────────── dokumenty, výstupy, sdílení ───────────────────────── */
 
 /**
- * formáty k zápisu pro dokument (rozhodnutí 15.7): `auto` = STEP dílu/sestavy + .mncad + jedno PDF všech listů, má-li
+ * formáty k zápisu pro dokument (rozhodnutí 15.7): `auto` = STEP dílu/sestavy + .mcad + jedno PDF všech listů, má-li
  * výkres dokument nebo díl v jeho komponentách (engine/files.ts `hasDrawings`)
  */
 export function formatsFor(d: CadDoc, f: Formats): OutFormat[] {
   if (f === "none") return [];
   if (f !== "auto") return f;
-  if (d.kind === "draft") return ["mncad"];
-  return ["step", "mncad", ...(hasDrawings(d) ? (["pdf"] as const) : [])];
+  if (d.kind === "draft") return ["mcad"];
+  return ["step", "mcad", ...(hasDrawings(d) ? (["pdf"] as const) : [])];
 }
 
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
@@ -306,7 +306,7 @@ export class StagingSink implements FileSink {
 /** formáty a odkaz, které se pro prázdný dokument nezapíšou (pro ⚠/✗ `out.empty`) */
 function emptyWanted(d: CadDoc, p: OutputPolicy, isMain: boolean): { what: string[]; explicit: boolean } {
   const fmts = formatsFor(d, p.formats);
-  const what = fmts.map((f) => (f === "mncad" ? ".mncad" : f.toUpperCase()));
+  const what = fmts.map((f) => (f === "mcad" ? ".mcad" : f.toUpperCase()));
   if (p.share && isMain) what.push(tr("odkaz"));
   return { what, explicit: (Array.isArray(p.formats) && fmts.length > 0) || (!!p.share && isMain) };
 }
@@ -330,13 +330,13 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   // (rozhodnutí 15.2 – STOP = žádné výstupy); záznamy závěru bez řádku posoudí stav přísného režimu na konci skriptu
   if (main === "missing") rb.code("op.failed", { args: [tr("dokument „{0}“ (--doc) není otevřený – otevřené: {1}", p.doc, items.map((x) => x.doc.name).join(", ") || "—")] });
   const mainItem = main === "missing" ? null : main;
-  // vlna 25 kolo 4: mezikrok aktivní zakázky (běh bez `předat`) – z `--formats auto` jen .mncad (cli/interim-outputs.ts)
+  // vlna 25 kolo 4: mezikrok aktivní zakázky (běh bez `předat`) – z `--formats auto` jen .mcad (cli/interim-outputs.ts)
   const im = interimFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
   if (im.interim) {
     p = { ...p, formats: im.formats };
     rb.code("out.job-interim", { doc: mainItem!.doc.name });
   }
-  // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = žádné STEP / PDF ze závěru běhu, jen .mncad (w25g/blocked-outputs.ts)
+  // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = žádné STEP / PDF ze závěru běhu, jen .mcad (w25g/blocked-outputs.ts)
   const bo = (await import("../w25g/blocked-outputs")).blockedFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
   if (bo.blocked) {
     p = { ...p, formats: bo.formats };
@@ -358,13 +358,13 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
       if (!w.what.length) continue;
       rb.code("out.empty", { doc: it.doc.name, args: [w.what.join(", ")], level: !isMain ? "note" : w.explicit ? "error" : "warn" });
     }
-  // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami – .mncad se zapíše, objemové výstupy ne a nikdy tiše (jako out.empty:
+  // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami – .mcad se zapíše, objemové výstupy ne a nikdy tiše (jako out.empty:
   // ⚠ při --formats auto, ✗ při výslovných formátech, ℹ u dalších dokumentů)
   if (!rb.stopped)
     for (const it of wanted) {
       if (!sketchOnly.has(it.id)) continue;
       const isMain = it.id === mainItem?.id;
-      const solidFmts = formatsFor(it.doc, p.formats).filter((f) => f !== "mncad");
+      const solidFmts = formatsFor(it.doc, p.formats).filter((f) => f !== "mcad");
       if (!solidFmts.length) continue;
       rb.code("out.no-body", { doc: it.doc.name, args: [solidFmts.map((f) => f.toUpperCase()).join(", ")], level: !isMain ? "note" : Array.isArray(p.formats) ? "error" : "warn" });
     }
@@ -373,19 +373,19 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   if (p.noOutputOnError && rb.count("error") > 0) return { docs };
   const staging = strict ? new StagingSink(host.files) : null;
   const outFiles: FileSink = staging ?? host.files;
-  // závěr zapíše PDF / STEP / .mncad pod názvem, který běh už použil – jeden soubor, ne druhá kopie (out-dedupe.ts)
+  // závěr zapíše PDF / STEP / .mcad pod názvem, který běh už použil – jeden soubor, ne druhá kopie (out-dedupe.ts)
   const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written, p.prior) : outFiles };
   const beforeOut = rb.entries.length;
   for (const it of targets) {
     if (!built.get(it.id) && !sketchOnly.has(it.id)) {
       // kolo 16 (CLI16-08): nepostavený model – výstupy se nezapíší, ale nikdy tiše
       const fmts = formatsFor(it.doc, p.formats);
-      if (fmts.length) rb.code("out.not-built", { doc: it.doc.name, args: [fmts.map((f) => (f === "mncad" ? ".mncad" : f.toUpperCase())).join(", ")], ...(it.id === mainItem?.id ? {} : { level: "note" as const }) });
+      if (fmts.length) rb.code("out.not-built", { doc: it.doc.name, args: [fmts.map((f) => (f === "mcad" ? ".mcad" : f.toUpperCase())).join(", ")], ...(it.id === mainItem?.id ? {} : { level: "note" as const }) });
       continue;
     }
     // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
     if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
-    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
+    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mcad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
       // vlna 26 AU26-09: --all-docs --formats csv = kusovníky sestav; díl kusovník nemá a sadu kvůli tomu neshodí
       if (fmt === "csv" && it.doc.kind !== "assembly" && targets.some((x) => x.doc.kind === "assembly")) {
         rb.add(codeEntry("msg.note", { doc: it.doc.name, text: tr("CSV: „{0}“ není sestava, kusovník nemá – vynecháno (kusovníky sestav sady se zapisují)", it.doc.name) }));
@@ -466,7 +466,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
 /**
  * Písma ze složky vedle svazku a sdílení (stránka odkazu, vlastní úložiště) jako zdroje hostitele enginu
  * (`setHostAssets`): `pdf.ts`, písmo textu modelu a `share.ts` je berou odsud, ne přes shim `fetch` / `location`.
- * Stránka a úložiště se spočtou stejně jako dřív ze shimu (`--share-store`, `MNCAD_ORIGIN`); shim zůstává jako záloha.
+ * Stránka a úložiště se spočtou stejně jako dřív ze shimu (`--share-store`, `MCAD_ORIGIN`); shim zůstává jako záloha.
  */
 export function installHostAssets(shims: InstalledShims): void {
   const loc = (globalThis as { location?: { origin: string; pathname: string } }).location;
@@ -512,16 +512,16 @@ function post(m: FromJob, transfer?: ArrayBuffer[]) {
   parentPort!.postMessage(m, transfer);
 }
 
-/** zkušební závada (jen `MNCAD_TEST_FAULT`): ověření hlídače bez skutečného pádu jádra */
+/** zkušební závada (jen `MCAD_TEST_FAULT`): ověření hlídače bez skutečného pádu jádra */
 function applyFault(st: JobState, when: "op" | "ready") {
   const f = st.init.fault;
   if (!f) return;
   if (when === "op" && f === "throw")
     queueMicrotask(() => {
-      throw new Error("MNCAD_TEST_FAULT=throw");
+      throw new Error("MCAD_TEST_FAULT=throw");
     });
   if (when === "op" && f === "exit") process.exit(7);
-  if (when === "op" && f === "fatal") st.transport.inject({ fatal: true, error: "Aborted(MNCAD_TEST_FAULT)" });
+  if (when === "op" && f === "fatal") st.transport.inject({ fatal: true, error: "Aborted(MCAD_TEST_FAULT)" });
   const grow = /^grow:(\d+)$/.exec(f);
   if (when === "op" && grow) {
     // jedno dlouhé volání, během kterého roste paměť WebAssembly (jako stavba v OCCT) – hlídač ji vidí přes háček grow
@@ -673,7 +673,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live || !!req.liveBox }, hooks);
     if (live) await live.finish();
     live = null;
-    // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mncad / výstupy předání jako CLI; `export` jedno jméno na výstup
+    // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mcad / výstupy předání jako CLI; `export` jedno jméno na výstup
     const jf = req.jobOutputs || req.aliasPrior ? await import("../w25jobfix/mcp-job") : null;
     const formats = jf && req.jobOutputs ? jf.jobRunFormats(ws.present(), req.formats) : req.formats;
     // kolo 11 (msg3, bod 6): i CLI `--resume` / `--open` do téže složky – závěr běhu převezme jediný platný název DŘÍVĚJŠÍHO
@@ -765,8 +765,8 @@ export function agentExamples(): { src: string; text: string }[] {
   AGENT_COMMANDS.forEach((c, i) => {
     for (const part of c.cmd.split(" · ")) if (part.trim()) out.push({ src: `AGENT_COMMANDS[${i}]`, text: part.trim() });
   });
-  // bloky `mncad-cli` / `mncad-mcp` / `mncad-file` (cad/agent-path.ts) nejsou příkazy MNCADu – provádí je test dokumentace
-  const re = /```(?!mncad-)[^\n]*\n([\s\S]*?)```/g;
+  // bloky `mcad-cli` / `mcad-mcp` / `mcad-file` (cad/agent-path.ts) nejsou příkazy MCADu – provádí je test dokumentace
+  const re = /```(?!mcad-)[^\n]*\n([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
   let n = 0;
   while ((m = re.exec(AGENT_GUIDE))) {
@@ -871,10 +871,10 @@ export const wasmLocator =
 
 /** jádro se nenačetlo – bez WASM od hostitele s nápovědou, kam soubor patří (před původní chybou: řádek protokolu se zkracuje) */
 export function loadError(raw: string, wasm: string | undefined): string {
-  return wasm ? tr("jádro CAD se nenačetlo: {0}", raw) : tr("jádro CAD se nenačetlo (replicad_single.wasm patří vedle mncad.mjs, jinou cestu zadejte v MNCAD_WASM): {0}", raw);
+  return wasm ? tr("jádro CAD se nenačetlo: {0}", raw) : tr("jádro CAD se nenačetlo (replicad_single.wasm patří vedle mcad.mjs, jinou cestu zadejte v MCAD_WASM): {0}", raw);
 }
 
-/** vstup vlákna běhu (volá ho `main.ts`, když běží ve `worker_threads` s `workerData.mncad === JOB_TAG`) */
+/** vstup vlákna běhu (volá ho `main.ts`, když běží ve `worker_threads` s `workerData.mcad === JOB_TAG`) */
 export async function jobMain(): Promise<void> {
   if (isMainThread || !parentPort) throw new Error("jobMain: not in a worker thread");
   const init = workerData as JobInit;
@@ -883,11 +883,11 @@ export async function jobMain(): Promise<void> {
   const shims = installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version, shareStore: init.shareStore });
   installHostAssets(shims);
   installWasmGrowHook(init.memSab);
-  const early = Number(process.env.MNCAD_KERNEL_RENEW_MB); // mez obnovy jádra jen pro zkoušky
+  const early = Number(process.env.MCAD_KERNEL_RENEW_MB); // mez obnovy jádra jen pro zkoušky
   renewal.configure(init.maxMemMB ?? 0, early > 0 ? early : undefined);
   const relief = memRelief(); // vlna 26 (AU26-05): i před převodem a kontrolou souboru, nejen mezi operacemi
   const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), openFile: fsSource, restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
-  // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MNCAD_CACHE)
+  // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MCAD_CACHE)
   // vlna 26 (A8 / B5): velké sestavy (otevření, export, přesná kontrola) po dílech v pomocných vláknech
   const one = makeKernelClient(transport);
   const journal: JobState["journal"] = { now: null };

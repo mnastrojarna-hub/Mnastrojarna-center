@@ -1,5 +1,5 @@
 /**
- * Dokument → textový skript v aplikaci (`window.mncad.script()`, Data ▸ Export ▸ Textový skript): převod s ověřením jádrem
+ * Dokument → textový skript v aplikaci (`window.mcad.script()`, Data ▸ Export ▸ Textový skript): převod s ověřením jádrem
  * je jeden pro aplikaci i CLI (`scriptOfDocWith`, cad/doc-script-fresh.ts) – zde jen jádro aplikace (`cad`). Příkaz
  * konzole `export skript` provádí engine (cad/engine/ops/out.ts) s jádrem hostitele.
  */
@@ -9,7 +9,7 @@ import { scriptOfDocWith, type FreshScriptDoc, type ScriptOfDocOptions } from "@
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CadDoc } from "@/cad/types";
 
-/** volby `window.mncad.script(opts)`; `sigs: "keep"` = otisky výběru zapsat beze změny (bez ověření jádrem) */
+/** volby `window.mcad.script(opts)`; `sigs: "keep"` = otisky výběru zapsat beze změny (bez ověření jádrem) */
 export type ScriptHostOptions = ScriptOfDocOptions;
 
 /**

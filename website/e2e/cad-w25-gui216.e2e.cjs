@@ -3,7 +3,7 @@
 //            UI; výkres zůstává na bílém papíře; přepínač Nastavení → Zobrazení → Motiv (Světlý / Tmavý / Podle systému)
 //  GUI16-07  razítko: tři pole (fill + Tab, s pauzou) → Zpět vrátí vždy právě jedno pole, žádný prázdný krok; Znovu symetricky
 //  GUI16-08  Zaoblit bez hran: OK nic neuloží (formulář zůstane otevřený s hláškou), žádné hlášení kind=bug feature.failed
-// Hlášení jdou na podvržený místní příjem (localStorage mncad.report.url → route), vše mimo localhost/127.0.0.1 se zruší.
+// Hlášení jdou na podvržený místní příjem (localStorage mcad.report.url → route), vše mimo localhost/127.0.0.1 se zruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4044 node e2e/cad-w25-gui216.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -15,14 +15,14 @@ process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' +
 process.on('exit', (code) => console.log(`SOUHRN cad-w25-gui216: ${tally.ok} ok, ${tally.fail} FAIL, kód ${code}`));
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:4044').replace(/\/$/, '');
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
-const coreReady = (page) => page.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
+const coreReady = (page) => page.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 
 async function mkctx(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
   ctx.reports = []; ctx.blocked = [];
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', async (route) => { const body = route.request().postData() || ''; ctx.reports.push(body); let id = null; try { id = JSON.parse(body).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', async (route) => { const body = route.request().postData() || ''; ctx.reports.push(body); let id = null; try { id = JSON.parse(body).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route((url) => !(url.hostname === '127.0.0.1' || url.hostname === 'localhost'), async (route) => { ctx.blocked.push(route.request().url()); await route.abort(); });
   return ctx;
 }
@@ -35,8 +35,8 @@ async function openCad(ctx) {
   await p.keyboard.press('Escape');
   return p;
 }
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), Array.isArray(t) ? t.join('\n') : t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
-const idle = async (p) => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), Array.isArray(t) ? t.join('\n') : t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
+const idle = async (p) => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
 
 /** viditelné texty a jejich kontrast proti skutečnému pozadí (průhledná pozadí se skládají přes předky) – mimo list výkresu a 3D */
 const contrastScan = (p, root) => p.evaluate((sel) => {
@@ -62,7 +62,7 @@ const contrastScan = (p, root) => p.evaluate((sel) => {
     const el = t.parentElement;
     if (!el || seen.has(el) || !t.textContent.trim()) continue;
     seen.add(el);
-    if (el.closest('[data-sheet], canvas, svg, [aria-hidden="true"], button:disabled, [data-mncad-light]')) continue;
+    if (el.closest('[data-sheet], canvas, svg, [aria-hidden="true"], button:disabled, [data-mcad-light]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     const cs = getComputedStyle(el);
@@ -92,13 +92,13 @@ const light = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); retu
     // systém světlý → CAD světlý (beze změny proti dřívějšku)
     const lctx = await mkctx(b, { colorScheme: 'light' });
     const lp = await openCad(lctx);
-    ok((await lp.evaluate(() => document.documentElement.dataset.mncadTheme)) === 'light' && light(await bgc(lp, 'body')), 'GUI16-05 systém světlý → světlý CAD (body ' + (await bgc(lp, 'body')) + ')');
+    ok((await lp.evaluate(() => document.documentElement.dataset.mcadTheme)) === 'light' && light(await bgc(lp, 'body')), 'GUI16-05 systém světlý → světlý CAD (body ' + (await bgc(lp, 'body')) + ')');
     await lctx.close();
 
     const ctx = await mkctx(b, { colorScheme: 'dark' });
     const p = await openCad(ctx);
-    const st = await p.evaluate(() => ({ theme: document.documentElement.dataset.mncadTheme, scheme: getComputedStyle(document.documentElement).colorScheme }));
-    ok(st.theme === 'dark' && /dark/.test(st.scheme), 'GUI16-05 systém tmavý → data-mncad-theme=dark, color-scheme dark ' + JSON.stringify(st));
+    const st = await p.evaluate(() => ({ theme: document.documentElement.dataset.mcadTheme, scheme: getComputedStyle(document.documentElement).colorScheme }));
+    ok(st.theme === 'dark' && /dark/.test(st.scheme), 'GUI16-05 systém tmavý → data-mcad-theme=dark, color-scheme dark ' + JSON.stringify(st));
     const body = await bgc(p, 'body'); const aside = await bgc(p, 'aside'); const ribbon = await bgc(p, '[data-ribbon]');
     ok(dark(body) && dark(aside) && (dark(ribbon) || ribbon === 'rgba(0, 0, 0, 0)'), `GUI16-05 tmavé plochy: body ${body}, panel ${aside}, pás karet ${ribbon}`);
     // úvodní obrazovka (zobrazí se jen někdy, podle načasování) – zkontrolovat a zavřít, pak hlavní obrazovka
@@ -127,11 +127,11 @@ const light = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); retu
     await dlg.getByRole('button', { name: 'Světlý', exact: true }).click();
     await dlg.getByRole('button', { name: /^(OK|Uložit)$/ }).last().click();
     await p.waitForTimeout(600);
-    ok((await p.evaluate(() => document.documentElement.dataset.mncadTheme)) === 'light' && light(await bgc(p, 'aside')), 'GUI16-05 přepínač Světlý (i při tmavém systému) → světlý CAD, panel ' + (await bgc(p, 'aside')));
+    ok((await p.evaluate(() => document.documentElement.dataset.mcadTheme)) === 'light' && light(await bgc(p, 'aside')), 'GUI16-05 přepínač Světlý (i při tmavém systému) → světlý CAD, panel ' + (await bgc(p, 'aside')));
     // textem (stejná volba): motiv tmavý → tmavý; výkres na bílém papíře
     const t = await run(p, 'nastavení motiv tmavý');
     await p.waitForTimeout(500);
-    ok(/theme = dark|theme=dark|= dark/.test(t) && (await p.evaluate(() => document.documentElement.dataset.mncadTheme)) === 'dark', 'GUI16-05 `nastavení motiv tmavý` → tmavý: ' + t.split('\n').find((l) => /theme/.test(l)));
+    ok(/theme = dark|theme=dark|= dark/.test(t) && (await p.evaluate(() => document.documentElement.dataset.mcadTheme)) === 'dark', 'GUI16-05 `nastavení motiv tmavý` → tmavý: ' + t.split('\n').find((l) => /theme/.test(l)));
     await run(p, ['nový díl "Deska T"', 'kvádr 60 40 20', 'díra 10 skrz v 30 20', 'výkres z modelu']);
     await idle(p);
     await p.locator('[data-sheet] > div').first().waitFor({ timeout: 120000 }).catch(() => {});
@@ -153,7 +153,7 @@ const light = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); retu
     const p = await openCad(ctx);
     await run(p, ['nový díl "Kvádr Z"', 'kvádr 60 40 20']);
     await idle(p);
-    const n0 = (await p.evaluate(() => window.mncad.getDocument().features.length));
+    const n0 = (await p.evaluate(() => window.mcad.getDocument().features.length));
     await p.getByRole('button', { name: 'Zaoblit', exact: true }).first().click();
     await p.waitForTimeout(2500);
     const form = p.locator('[data-form-missing="1"]');
@@ -170,7 +170,7 @@ const light = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); retu
     ok(await form.isVisible().catch(() => false), 'GUI16-08 ani druhé OK prvek bez hran neuloží');
     await p.keyboard.press('Escape'); // Storno
     await p.waitForTimeout(1500);
-    const n1 = await p.evaluate(() => window.mncad.getDocument().features.length);
+    const n1 = await p.evaluate(() => window.mcad.getDocument().features.length);
     ok(n1 === n0, `GUI16-08 po Stornu v historii žádné „Zaoblení“ (prvků ${n0} → ${n1})`);
     await p.waitForTimeout(3000);
     const bugs = ctx.reports.filter((r) => /feature\.failed/.test(r));
@@ -209,7 +209,7 @@ const light = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); retu
     ok(rs[0].name === 'Deska zkušební' && rs[0].num === s0.num, 'GUI16-07 Znovu 1 = Název ' + JSON.stringify(rs[0]));
     ok(rs[1].num === 'ZK-001' && rs[1].by === s0.by, 'GUI16-07 Znovu 2 = Číslo výkresu ' + JSON.stringify(rs[1]));
     ok(rs[2].by === 'Tester', 'GUI16-07 Znovu 3 = Kreslil ' + JSON.stringify(rs[2]));
-    const props = await p.evaluate(() => window.mncad.getDocument().props || {});
+    const props = await p.evaluate(() => window.mcad.getDocument().props || {});
     ok(props.number === 'ZK-001' && props.author === 'Tester', 'GUI16-07 vlastnosti dokumentu (číslo, autor) zapsány s krokem pole ' + JSON.stringify(props));
     ok(p.errs.length === 0, 'GUI16-07 bez chyb stránky ' + p.errs.slice(0, 3).join(' | '));
     await ctx.close();

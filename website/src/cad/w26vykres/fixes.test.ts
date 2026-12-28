@@ -1,4 +1,4 @@
-/** Vlna 26, V26-10: každý příkaz opravy, který hodnocení listu nabízí, MNCAD opravdu zná (dřív by agent i tlačítko „Opravit“ narazily na ✗). */
+/** Vlna 26, V26-10: každý příkaz opravy, který hodnocení listu nabízí, MCAD opravdu zná (dřív by agent i tlačítko „Opravit“ narazily na ✗). */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";

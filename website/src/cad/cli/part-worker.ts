@@ -1,5 +1,5 @@
 /**
- * Pomocná CAD jádra v CLI (vlna 26, A8 / B5): další vlákna téhož svazku `mncad.mjs`, každé s vlastní instancí OCCT. Totéž, co
+ * Pomocná CAD jádra v CLI (vlna 26, A8 / B5): další vlákna téhož svazku `mcad.mjs`, každé s vlastní instancí OCCT. Totéž, co
  * dělá prohlížeč dalšími Web Workery – díly velké sestavy se počítají souběžně a paměť jádra se vrací s koncem vlákna.
  */
 import { availableParallelism } from "node:os";
@@ -11,7 +11,7 @@ import type { KernelEnvelope } from "../kernel-protocol";
 import type { AsmWorkers } from "../w26vykon/asm-jobs";
 import { onKernelFail } from "../w28hlaseni/kernel-fails";
 
-export const PART_TAG = "mncad-part";
+export const PART_TAG = "mcad-part";
 /** co pomocné vlákno potřebuje z `workerData` vlákna běhu */
 export type PartInit = { lang: CadLang; version: string; origin?: string; fontsDir: string | null; wasm?: string };
 
@@ -34,7 +34,7 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
   const transport: KernelTransport = {
     cancellable: true,
     spawn(on) {
-      const w = new Worker(new URL(entry), { workerData: { mncad: PART_TAG, init: { lang: init.lang, version: init.version, origin: init.origin, fontsDir: init.fontsDir, wasm: init.wasm } } });
+      const w = new Worker(new URL(entry), { workerData: { mcad: PART_TAG, init: { lang: init.lang, version: init.version, origin: init.origin, fontsDir: init.fontsDir, wasm: init.wasm } } });
       let alive = true;
       w.on("message", (m) => alive && on.message(m));
       w.on("error", (e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` }));

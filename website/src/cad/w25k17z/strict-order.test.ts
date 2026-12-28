@@ -31,7 +31,7 @@ function perms<T>(xs: readonly T[]): T[][] {
 /** otevřený bod: běh doběhne (OK, cmd=ok), zapíše výstupy předání, ⚠ k potvrzení je v protokolu, žádný STOP */
 function expectOpen(r: Res, code: string, tag: string): void {
   const ctx = `${tag}\n${r.head}\n${r.j}\n${r.warns.join(" ")}`;
-  expect(r.head, ctx).toMatch(/^MNCAD\/1 OK\b/);
+  expect(r.head, ctx).toMatch(/^MCAD\/1 OK\b/);
   expect(r.j, ctx).toMatch(/\bcmd=ok\b/);
   expect(r.out, ctx).not.toMatch(/^■/m);
   expect(r.warns, ctx).toContain(code);
@@ -41,7 +41,7 @@ function expectOpen(r: Res, code: string, tag: string): void {
 /** skutečná chyba v přísném běhu: STOP, cmd=stop, žádný soubor */
 function expectStop(r: Res, tag: string): void {
   const ctx = `${tag}\n${r.head}\n${r.j}\n${r.warns.join(" ")}`;
-  expect(r.head, ctx).toMatch(/^MNCAD\/1 STOP\b/);
+  expect(r.head, ctx).toMatch(/^MCAD\/1 STOP\b/);
   expect(r.j, ctx).toMatch(/\bcmd=stop\b/);
   expect(r.files, ctx).toEqual([]);
 }
@@ -67,7 +67,7 @@ describe("sada A (trénovací, ověření kola 15): otevřený bod nezastaví v 
     for (const p of perms(["T", "M", "X"])) expectOpen(await run(["přísně", ...A_BASE, ...seq(p), A_END], false), "handover.pending", `S${p.join("")}`);
   }, 900_000);
   it("5 materiálů jen označením s --strict → bez STOP", async () => {
-    for (const m of ["materiál Inconel 718", "materiál PEEK", "materiál Hardox 500", "materiál Monel 400", "materiál wolfram"]) {
+    for (const m of ["materiál Hastelloy X", "materiál PEEK", "materiál Hardox 500", "materiál Monel 400", "materiál wolfram"]) {
       const r = await run([...A_BASE, A_E.T!, A_E.M!, m, A_END], true);
       expectOpen(r, "material.density-assumed", m);
     }
@@ -78,7 +78,7 @@ describe("sada A (trénovací, ověření kola 15): otevřený bod nezastaví v 
     expectStop(await run([...A_BASE, A_E.T!, "přísně", A_E.X!, A_E.M!, "zaoblit hranu 99", A_END], false), "ERR-after-S");
     expectStop(await run([...A_BASE, A_E.X!, "frézovat kapsu 10", A_END], true), "ERR-unknown-cmd-flag");
     const none = await run([...A_BASE, A_E.M!, "zaoblit hranu 99", A_E.T!, A_END], false);
-    expect(none.head).toMatch(/^MNCAD\/1 FAIL\b/);
+    expect(none.head).toMatch(/^MCAD\/1 FAIL\b/);
     expect(none.j).toMatch(/\bcmd=fail\b/);
   }, 900_000);
 });
@@ -104,7 +104,7 @@ const SCEN: Scenario[] = [
   { id: "B08 BLOKOVÁNO agentem", code: "handover.blocked", parts: ["materiál S235", "výkres tolerance a5 ±0,1", "výkres tolerance a6 ±0,1"], build: (p) => post(p, 'předat blokováno "čeká na odpověď zákazníka"') },
   { id: "B09 TZM jen označením", code: "material.density-assumed", parts: ["materiál TZM", "výkres tolerance a5 ±0,1", "kóta a4 doplní zákazník"], build: (p) => post(p) },
   { id: "B10 Hardox jen označením", code: "material.density-assumed", parts: ["materiál Hardox 500", "výkres tolerance a5 ±0,1", "výkres tolerance a6 ±0,1"], build: (p) => post(p) },
-  { id: "B11 změna zadání + Inconel + „?“", code: "kit.brief-changed", parts: ['zadání "Kostka 90 × 50 × 8, díra Ø10 skrz v 40; 25"', "materiál Inconel 718", "kvádr 90 50 8"], build: (p) => [...K_PRE.slice(0, 3), ...p, "díra 10 skrz v 40 25", ...K_DRW, "kóta a4 doplní zákazník", "předat pdf step"] },
+  { id: "B11 změna zadání + Hastelloy + „?“", code: "kit.brief-changed", parts: ['zadání "Kostka 90 × 50 × 8, díra Ø10 skrz v 40; 25"', "materiál Hastelloy X", "kvádr 90 50 8"], build: (p) => [...K_PRE.slice(0, 3), ...p, "díra 10 skrz v 40 25", ...K_DRW, "kóta a4 doplní zákazník", "předat pdf step"] },
 ];
 
 /** 4 pořadí: první, poslední a dvě prostřední permutace; sudá s --strict, lichá s `přísně` na 1. řádku */

@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17 (stopa verd – pravdivé verdikty pro agenta, průzkum agenta kola 17): engine + skutečné jádro celou cestou
- * textu (`zakázka začít` → `zadání` → model → výkres → `předat`) a předávací zpráva MNCADu. Syntetické desky s neutrálními
+ * textu (`zakázka začít` → `zadání` → model → výkres → `předat`) a předávací zpráva MCADu. Syntetické desky s neutrálními
  * názvy, žádná síť, žádná data zákazníka.
  *
  *  - zbytek 16b (sada W wu1) + nová sada vět s odkazem na náčrt / přílohu / poradu (vague-ref.ts) → K POTVRZENÍ s citací;
@@ -49,7 +49,7 @@ describe("kolo 17 (verd): pravdivé verdikty předání", async () => {
     const r = await runScript(ws, [`zakázka začít model "${name}"`, ...lines].join("\n"), h);
     const t = formatConsole(r);
     const d = handoverDataOf(r);
-    const msg = d ? handoverMessage(d, r.files, { file: "mncad-out/predani.txt" }) : "";
+    const msg = d ? handoverMessage(d, r.files, { file: "mcad-out/predani.txt" }) : "";
     const files = (h.files as ReturnType<typeof memoryFileSink>).files;
     const file = (ext: string) => [...files.entries()].filter(([n]) => n.toLowerCase().endsWith(ext)).map(([, f]) => new TextDecoder("latin1").decode(f.data)).pop() ?? "";
     return { r, t, msg, p: last(t), state: stateOf(t), file };
@@ -141,13 +141,13 @@ describe("kolo 17 (verd): pravdivé verdikty předání", async () => {
     expect(outs.length, x.t).toBeGreaterThan(0);
     for (const l of outs) expect(l).toMatch(/stav výstupu K POTVRZENÍ – otevřené body jsou body předání K POTVRZENÍ \(A21\).*razítko PRACOVNÍ: K POTVRZENÍ \(A21\): doplněno agentem/);
     expect(after, after).toMatch(/PRACOVNÍ|K POTVRZENÍ/);
-    expect(x.file(".step")).toMatch(/MNCAD R23 TO BE CONFIRMED: 1 open point\(s\) of the handover/);
+    expect(x.file(".step")).toMatch(/MCAD R23 TO BE CONFIRMED: 1 open point\(s\) of the handover/);
   }, 300_000);
 
   it("AG17-01 kontrola: hloubka kapsy v zadání dána → HOTOVO, STEP bez R23", async () => {
     const x = await run([`zadání "${R1.replace("hloubka kapsy na výkrese chybí", "hloubka kapsy 5")}"`, ...R1M, "předat step pdf"]);
     expect(x.state, x.p).toBe("HOTOVO");
-    expect(x.file(".step")).not.toMatch(/MNCAD R23/);
+    expect(x.file(".step")).not.toMatch(/MCAD R23/);
   }, 300_000);
 
   const R2 = "Příložka 60 × 40 × 8, díra Ø10 skrz v 30; 20. Výkres A3.";
@@ -156,7 +156,7 @@ describe("kolo 17 (verd): pravdivé verdikty předání", async () => {
     const x = await run([`zadání "${R2} Materiál sdělí zákazník."`, ...R2M], "Prilozka");
     expect(x.state, x.p).toBe("K POTVRZENÍ");
     expect(x.p).toMatch(/materiál není dán \(„Materiál sdělí zákazník“\) – razítko a hmotnost počítají s materiálem „Ocel/);
-    expect(x.file(".step")).toMatch(/MNCAD R23 TO BE CONFIRMED/);
+    expect(x.file(".step")).toMatch(/MCAD R23 TO BE CONFIRMED/);
   }, 300_000);
 
   it("AG17-02 en/de + kontrola: material TBD / Werkstoff folgt → ne HOTOVO; materiál dán (S235) → HOTOVO", async () => {

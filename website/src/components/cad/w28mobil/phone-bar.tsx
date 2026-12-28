@@ -14,7 +14,7 @@ import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /** nízký dotykový displej – telefon otočený na šířku (stejná podmínka je v w27okna/okna.css) */
 export const LOW_Q = "(pointer: coarse) and (min-width: 640px) and (max-height: 520px)";
-const KEY = "mncad.w28.listy";
+const KEY = "mcad.w28.listy";
 const ALL = 3;
 const clamp = (l: number) => Math.max(0, Math.min(ALL, l));
 

@@ -1,5 +1,5 @@
 /** Cloudová mezipaměť v prohlížeči (vlna 26, C1): práce ve workeru, sestavy otevřené odkazem a díly pro načítání sestavy. */
-import { MNCAD_VERSION } from "../w25gui18/app-version";
+import { MCAD_VERSION } from "../w25gui18/app-version";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
 import { getSaved, type Opener, type Result } from "./asm";
 import { deleteSet, openSet, type CloudLink, type OpenedSet } from "./cloud";
@@ -109,7 +109,7 @@ export async function cloudParts(parts: { key: string; source: ComponentSource }
   const view = new Map(parts.flatMap((p) => (refOf(p.source) ? [[refOf(p.source)!, p.key] as const] : [])));
   if (!view.size) {
     if (!cloudConfig()) return hits;
-    await getSaved(parts, MNCAD_VERSION, give, { ...o, open: openInWorker });
+    await getSaved(parts, MCAD_VERSION, give, { ...o, open: openInWorker });
     return hits;
   }
   const pass = (refs: Iterable<string>) => give([...refs].flatMap((r) => (view.has(r) && got.has(r) && !hits.has(view.get(r)!) ? [{ key: view.get(r)!, result: got.get(r)! }] : [])));

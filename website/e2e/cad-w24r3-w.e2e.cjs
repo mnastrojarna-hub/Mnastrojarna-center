@@ -49,7 +49,7 @@ async function open(b, o = {}) {
   await p.goto(BASE + (o.path || '/cad'), { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText(/Pokračovat v práci/);
   if (await c0.isVisible({ timeout: 4000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   return { ctx, p, errs };
 }
 
@@ -62,8 +62,8 @@ async function open(b, o = {}) {
       try { await fn(); } catch (e) { ok(false, `${T} ${name}: výjimka ${e.message.split('\n')[0]}`); }
     };
     let { ctx, p, errs } = await open(b);
-    const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-    const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
+    const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+    const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {});
     const tab = (n) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n).then(() => p.waitForTimeout(300));
     const rib = (l) => p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l).then(() => p.waitForTimeout(500));
     const gl = env.id === 'gl';
@@ -248,7 +248,7 @@ async function open(b, o = {}) {
       if (nIn >= 3) { await vec.nth(0).fill('10'); await vec.nth(0).press('Tab'); await vec.nth(2).fill('20'); await vec.nth(2).press('Tab'); }
       await mp.locator('[data-motion-run]').click();
       await p.waitForFunction(() => document.querySelector('[data-motion-panel]')?.getAttribute('data-motion-state') === 'ok', null, { timeout: 180000 }).catch(() => {});
-      const res = await p.evaluate(() => window.mncad.motion());
+      const res = await p.evaluate(() => window.mcad.motion());
       const traced = (res.steps || []).filter((s) => s.trace).length;
       const dl = p.waitForEvent('download', { timeout: 30000 }).catch(() => null);
       await mp.locator('[data-motion-export="csv"]').click();
@@ -307,7 +307,7 @@ async function open(b, o = {}) {
       await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).click().catch(() => {});
       // běžný uživatel
       const h = await open(b, { human: true });
-      await h.p.evaluate(() => window.mncad.run('nový díl "Tisk H"\nkvádr 60 40 10\nvýkres'));
+      await h.p.evaluate(() => window.mcad.run('nový díl "Tisk H"\nkvádr 60 40 10\nvýkres'));
       await h.p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
       await h.p.waitForTimeout(3000);
       await h.p.locator('[data-drawing-workspace] button').filter({ hasText: /^Tisk$/ }).first().click();
@@ -331,7 +331,7 @@ async function open(b, o = {}) {
       const has = clicked && (await mi.count()) > 0;
       if (has) await mi.click();
       await p.waitForTimeout(1500);
-      const d = await p.evaluate(() => window.mncad.getDocument());
+      const d = await p.evaluate(() => window.mcad.getDocument());
       ok(has && (d.functional || []).some((m) => m.profile), `${T} 7b-d: pravé tlačítko na prvek ve stromu → Označit profil jako funkční (${(d.functional || []).length} označení)`);
       await run('funkční F2 ±0,02\nupravit "Kvádr 1" size=110;60;20');
       await idle();
@@ -345,7 +345,7 @@ async function open(b, o = {}) {
     // ── SETF-002 / SETF-004 / SETF-003 v čistém profilu (jen u jednoho prostředí – úložiště na WebGL nezávisí) ──
     if (env.id === 'gl') await safe('SETF', async () => {
       ({ ctx, p, errs } = await open(b));
-      const run2 = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+      const run2 = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
       const openFiles = async () => { await p.keyboard.press('Control+,'); await p.waitForTimeout(500); await p.getByRole('button', { name: /^Soubory$/ }).last().click(); await p.waitForTimeout(300); };
       await openFiles();
       await p.getByLabel('Nové heslo', { exact: true }).fill('zkouska-1234');
@@ -356,7 +356,7 @@ async function open(b, o = {}) {
       await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(300);
       for (let i = 1; i <= 5; i++) {
         await run2(`nový díl "Tajny dil ${i}"\nkvádr ${10 + i} 20 5`);
-        await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
+        await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
         await p.waitForTimeout(1600); // automatické uložení po 600 ms
       }
       const keys = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mn-cad-doc-') && k !== 'mn-cad-doc-v1'));
@@ -365,7 +365,7 @@ async function open(b, o = {}) {
       // nová karta (bez klíče relace) – zamčeno, špatné heslo neodemkne, správné ano a nedávné soubory jsou vidět
       const p2 = await ctx.newPage();
       await p2.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-      await p2.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p2.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       const startRecent = async (pg) => {
         if (!(await pg.getByText('Nedávné', { exact: true }).first().isVisible().catch(() => false))) {
           await pg.keyboard.press('Escape');
@@ -395,7 +395,7 @@ async function open(b, o = {}) {
       const keys3 = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mn-cad-doc-') && k !== 'mn-cad-doc-v1').length);
       const p3 = await ctx.newPage();
       await p3.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-      await p3.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p3.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       await startRecent(p3);
       const pin3 = p3.getByLabel('Heslo úložiště').first();
       if (await pin3.isVisible().catch(() => false)) { await pin3.fill('zkouska-1234'); await pin3.press('Enter'); await p3.waitForTimeout(1500); }

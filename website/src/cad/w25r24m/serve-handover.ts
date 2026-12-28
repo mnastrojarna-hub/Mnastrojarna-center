@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 9 (stopa r24m, P3 ověření kola 8): `mncad serve` (HTTP POST /run) vrací i text předávací zprávy MNCADu.
+ * Vlna 25 kolo 9 (stopa r24m, P3 ověření kola 8): `mcad serve` (HTTP POST /run) vrací i text předávací zprávy MCADu.
  *
  * Běh s `předat` dostane v těle odpovědi pole `handover: { message, file, sha256 }` – stejný text jako `predani.txt` v CLI a
  * v odpovědi MCP `run`. Se složkou běhu (`--out`) se zpráva zapíše a podepíše do deníku předání (w25r24m/handover-seal.ts),
