@@ -118,13 +118,13 @@ describe("N4 – zakázka poznaná bez značky", () => {
     expect(lock.target.off).toBeFalsy();
     expect(lock.issues.map((i) => i.code)).toEqual([MARKER_MISSING_CODE, REPORT_DISABLED_CODE]);
   });
-  it("ukončená zakázka (job.ended v dokumentu, bez zálohy): vypínače platí jako dřív", () => {
+  it("ukončená zakázka (job.ended v dokumentu, bez zálohy): zámek zmizí, vypnout ale nejde", () => {
     fs.mkdirSync(out, { recursive: true });
     fs.writeFileSync(path.join(out, "Deska.mncad"), JSON.stringify({ job: { id: JOB, ended: "2026-12-12T01:00:00Z" } }));
     expect(jobEvidence(out)).toBeNull();
     const lock = jobReportLock({ MNCAD_REPORT_URL: url, MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.locked).toBe(false);
-    expect(lock.target.off).toBe(true);
+    expect(lock.target).toEqual({ url });
     expect(lock.issues).toEqual([]);
   });
   it("CLI: přesunutá značka + --no-report → hlášení odejdou na adresu ze startu i s kit.marker-missing", async () => {

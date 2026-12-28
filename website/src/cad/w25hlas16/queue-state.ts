@@ -238,12 +238,11 @@ export function mergeState<T extends QState>(base: T | null, mine: T, cur: T | n
   if (Object.keys(dropped).length) out.dropped = dropped;
   else delete out.dropped;
   // přepínače: moje změna vyhrává, jinak disk
-  if (mine.disabled !== b.disabled) out.disabled = mine.disabled;
   if (mine.noticeShown !== b.noticeShown) out.noticeShown = mine.noticeShown;
   out.runs = numDelta(cur.runs, mine.runs, b.runs);
   // ostatní klíče (budoucí rozšíření): moje změna vyhrává
   for (const k of Object.keys(mine) as (keyof T)[]) {
-    if (["v", "seen", "queue", "failures", "bypassed", "dead", "dropped", "disabled", "noticeShown", "runs"].includes(k as string)) continue;
+    if (["v", "seen", "queue", "failures", "bypassed", "dead", "dropped", "noticeShown", "runs"].includes(k as string)) continue;
     if (JSON.stringify(mine[k]) !== JSON.stringify(b[k])) out[k] = clone(mine[k]);
   }
   return out;

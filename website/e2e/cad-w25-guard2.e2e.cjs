@@ -2,9 +2,8 @@
 //  a) bez zakázky: hlášení je zapnuté (výchozí stav);
 //  b) `zakázka začít model` v konzoli → `nahlásit vyp` hlášení NEvypne, konzole vypíše kit.report-disabled a na místní
 //     příjem odejde hlášení kit.report-disabled (attempt=nahlasit-vyp); další chyba se dál hlásí;
-//  c) Nastavení → přepínač „Automaticky hlásit chyby MNCADu“ zůstane zapnutý, ukáže důvod (data-auto-report-locked)
-//     a odejde kit.report-disabled (attempt=gui-toggle); v prohlížeči se vypnutí neuloží;
-//  d) `zakázka konec` → zámek zmizí, přepínač hlášení zase vypne (jako dřív);
+//  c) hlášení nejde vypnout ani v Nastavení, ani po ukončení zakázky
+//  d) po `zakázka konec` `nahlásit vyp` také nic nevypne a další chyba se hlásí;
 //  e) nic na skutečný příjem (supabase.co / mnastrojarna.cz) – jen místní náhrada přes localStorage `mncad.report.url`.
 // Spuštění: E2E_BASE=http://127.0.0.1:3973 node e2e/cad-w25-guard2.e2e.cjs <složka>
 const { chromium } = require('playwright');
@@ -37,12 +36,11 @@ let b = null;
   await p.keyboard.press('Escape').catch(() => {});
 
   const disabledReqs = (attempt) => reqs.filter((x) => rep(x).code === 'kit.report-disabled' && new RegExp(`attempt=${attempt}`).test(rep(x).operation || ''));
-  const toggle = p.locator('[data-auto-report-toggle] input[type=checkbox]');
   const openSettings = async () => { await p.keyboard.press('Escape'); await p.keyboard.press('Control+,'); await p.waitForTimeout(700); };
 
   // a) výchozí stav
   await openSettings();
-  ok(await toggle.isChecked().catch(() => false), 'a) bez zakázky je automatické hlášení zapnuté');
+  ok(await p.locator('[data-auto-report-info]').isVisible() && !(await p.locator('[data-auto-report-info] input').count()), 'a) Nastavení: informace o hlášení bez vypínače');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
   // b) zakázka v GUI + `nahlásit vyp`
@@ -61,32 +59,13 @@ let b = null;
   const after = reqs.slice(before).map(rep);
   ok(after.some((r) => r.kind === 'bug' || r.kind === 'friction' || r.kind === 'blocker'), `b) chyba po \`nahlásit vyp\` se dál hlásí (${after.map((r) => r.code).join(', ') || 'nic'})`);
 
-  // c) přepínač v Nastavení
-  await openSettings();
-  ok(await toggle.isChecked().catch(() => false), 'c) přepínač je během zakázky zapnutý');
-  await p.locator('[data-auto-report-toggle] label').click();
-  await p.waitForTimeout(500);
-  ok(await toggle.isChecked().catch(() => false), 'c) kliknutí přepínač nevypne (zakázka je otevřená)');
-  const note = await p.locator('[data-auto-report-locked]').innerText().catch(() => '');
-  ok(/kit\.report-disabled/.test(note) && note.includes(job), `c) přepínač ukáže důvod („${note}“)`);
-  await p.screenshot({ path: S + 'w25-guard2-settings-locked.png' }).catch(() => {});
-  await waitFor(() => disabledReqs('gui-toggle').length > 0, 20000);
-  const r2 = disabledReqs('gui-toggle');
-  ok(r2.length === 1 && (rep(r2[0]).operation || '').includes(`job=${job}`), `c) na místní příjem odešlo kit.report-disabled attempt=gui-toggle (${r2.length}; ${r2[0] ? rep(r2[0]).operation : '-'})`);
-  const stored = await p.evaluate(() => localStorage.getItem('mncad.auto-report.v1') || '');
-  ok(!/"disabled":true/.test(stored), 'c) vypnutí se v prohlížeči neuložilo');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-
-  // d) po ukončení zakázky přepínač hlášení vypne
-  const endOut = String(await p.evaluate(() => window.mncad.run('zakázka konec')));
-  await p.waitForTimeout(800);
-  await openSettings();
-  await p.locator('[data-auto-report-toggle] label').click();
-  await p.waitForTimeout(500);
-  ok(!(await toggle.isChecked().catch(() => true)), `d) po \`zakázka konec\` přepínač hlášení vypne („${endOut.replace(/\s+/g, ' ').slice(0, 100)}“)`);
-  ok((await p.locator('[data-auto-report-locked]').count()) === 0, 'd) bez zakázky žádné upozornění zámku');
-  await p.screenshot({ path: S + 'w25-guard2-settings-unlocked.png' }).catch(() => {});
-  await p.keyboard.press('Escape');
+  // d) po ukončení zakázky hlášení také nejde vypnout
+  await p.evaluate(() => window.mncad.run('zakázka konec'));
+  const n0 = reqs.length;
+  ok(/kit\.report-disabled/.test(String(await p.evaluate(() => window.mncad.run('nahlásit vyp')))), 'd) bez zakázky `nahlásit vyp` také nic nevypne');
+  await p.evaluate(() => window.mncad.run('zaoblit 40 hrany svislé')).catch(() => {});
+  await waitFor(() => reqs.length > n0, 20000);
+  ok(reqs.length > n0, 'd) další chyba se dál hlásí');
 
   // e) nic na skutečný příjem
   ok(real.length === 0, `e) žádný požadavek na skutečný příjem (${real.length})`);

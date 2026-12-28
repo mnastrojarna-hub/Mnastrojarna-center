@@ -207,10 +207,10 @@ describe("hák PreToolUse – vlastní poznámka agenta (ověření kola 12)", (
 });
 
 describe("report.off × kit.report-disabled – jedno pravdivé znění", () => {
-  it("report.off neříká bez výhrady „vypnuto“ – během zakázky se neuplatní", () => {
+  it("report.off říká, že hlášení vypnout nejde", () => {
     const key = CODES.find((c) => c.code === "report.off")!.key;
-    expect(key).toMatch(/během zakázky se neuplatní/);
+    expect(key).toMatch(/vypnout nejde/);
     expect(key).not.toMatch(/^automatické hlášení chyb vypnuto/);
-    expect(CODE_ADVICE["report.off"].fix).toMatch(/během zakázky se vypnutí neuplatní/);
+    expect(CODE_ADVICE["report.off"].fix).toMatch(/vypnout nejde/);
   });
 });

@@ -209,7 +209,7 @@ describe("pravidla háku (decide)", () => {
 });
 
 describe("mncad report --bypass, mncad kit", () => {
-  it("report --bypass: fronta ve --out, token pravidla bez textu příkazu; vypnuté hlášení = kód 1", async () => {
+  it("report --bypass: fronta ve --out, token pravidla bez textu příkazu; MNCAD_REPORT=0 nic nevypne", async () => {
     const dir = path.join(tmp, "rb");
     fs.mkdirSync(dir);
     const out: string[] = [];
@@ -218,7 +218,7 @@ describe("mncad report --bypass, mncad kit", () => {
     const q = queue(path.join(dir, "o"));
     expect(q.queue[0].request.p_report.operation).toBe("agent-kit hook PreToolUse · tool=bash · rule=python3-c-import-x-a.step");
     expect(JSON.parse(out[0])).toMatchObject({ queued: 1, sent: 0, repeated: false });
-    expect(await main(["report", "--bypass", "python", "--out", "o"], io(dir, { MNCAD_REPORT: "0" }))).toBe(1);
+    expect(await main(["report", "--bypass", "python", "--out", "o"], io(dir, { MNCAD_REPORT: "0", MNCAD_REPORT_URL: deadUrl }))).toBe(0);
   });
 
   it("kit claude + codex: soubory, sloučení s existujícím nastavením a AGENTS.md, opakování beze změny", async () => {

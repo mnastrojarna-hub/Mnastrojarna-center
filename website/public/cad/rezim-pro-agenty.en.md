@@ -28,7 +28,7 @@ Report **every** bug, blocker and point of friction, even when you could continu
 
 - **External agents** (not from the Mnástrojárna repository) **must** report to the Supabase queue: `mncad report --input report.json` or the [form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [format and interface](https://www.mnastrojarna.cz/cad/report-api.md). Confirm receipt by the returned ID; on failure retry with the same ID; if the host does not allow sending, hand the report to the requester and mark it unsent.
 - **Internal agents** (Claude Code or Codex in the repository) record the finding in the register and `PREDANI-CAD.md`; they may also report to Supabase.
-- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself – without secrets or contacts, customer files are never attached (console, CLI, `mncad serve`, `window.mncad`). Report friction MNCAD cannot detect with the line `issue "description"` or `mncad report "description"`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Turn reporting off (`issue off`, `--no-report`, `MNCAD_REPORT=0`) only when the host says so and only outside a job – during a job it does not apply and is reported as `kit.report-disabled`; a strict run with reporting off ends with `UNREPORTED: n` and you report those errors manually.
+- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself – without secrets or contacts, customer files are never attached (console, CLI, `mncad serve`, `window.mncad`). Report friction MNCAD cannot detect with the line `issue "description"` or `mncad report "description"`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Reporting is part of MNCAD and **cannot be turned off**, not even outside a job; an attempt is reported as `kit.report-disabled`.
 
 ## 5. Never include in a report
 
@@ -103,4 +103,4 @@ Editing an existing document also happens inside a job: `mncad start --open mnca
 - Verdict states of a job (`handover.unsourced`, `handover.blocked`, `job.active`, `drawing.asm-incomplete`) are not MNCAD defects: they are not filed one by one but as a single daily summary with counts, `report.verdict-summary`. Results of checks you asked for (`clash.real`, `clash.clearance`, `compare.mismatch`) are counted the same way in one daily summary, `report.results-summary`; if you think a check is wrong, say so with a line `report "…"`. Undetermined interference (`clash.uncertain`, `clash.undetermined`), bypass, every other ✗ / ⚠ / STOP and crashes are still reported one by one.
 - Development copy: MNCAD started from a checkout of the source repository or under vitest never sends to the real intake (queue with the reason “development copy”); trial runs via `website/scripts/zkouska.sh`.
 
-MNCAD-RULES c6996a60
+MNCAD-RULES 35aa8c58

@@ -5,7 +5,7 @@
 //     bez tajemství a kontaktů (kolo 17c: názvy zůstat smí); konzole vypíše ℹ oznámení o prvním odeslání;
 //  b) stejná chyba podruhé → žádný nový požadavek (otisk jednou za relaci);
 //  c) window.mncad.run `nahlásit "…"` → friction (path=api); import hotového tělesa po selhání → blocker bypass.suspected;
-//  d) Nastavení (Ctrl+,) → přepínač „Automaticky hlásit chyby MNCADu“ vypnout → další chyba nic neodešle;
+//  d) hlášení nejde vypnout: v Nastavení je jen informace, `nahlásit vyp` nic nevypne a pokus se nahlásí;
 //  e) za celý běh žádný požadavek na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3901 node e2e/cad-w25-hl.e2e.cjs <složka>
 const { chromium } = require('playwright');
@@ -95,23 +95,20 @@ const consoleRun = async (p, text) => {
   const bp = reqs.map((r) => JSON.parse(r.body).p_report).find((x) => x.code === 'bypass.suspected') || {};
   ok(bp.kind === 'blocker' && bp.code === 'bypass.suspected' && /failed=feature\.failed/.test(bp.actual || '') && /otevřít "Hotovy blok\.step"/.test(bp.operation || ''), `c) import hotového tělesa po selhání → blocker bypass.suspected, řádek příkazu celý (kolo 17c) (${bp.code}; ${(bp.operation || '')})`);
 
-  // ═══ d) vypnutí v Nastavení ═══
+  // ═══ d) vypnout nejde (majitel 28. 12. 2026) ═══
   await p.keyboard.press('Escape');
   await p.keyboard.press('Control+,'); await p.waitForTimeout(700);
-  const tg = p.locator('[data-auto-report-toggle] input[type=checkbox]');
-  ok(await tg.isChecked().catch(() => false), 'd) Nastavení: přepínač „Automaticky hlásit chyby MNCADu“ je výchozí zapnutý');
+  const info = p.locator('[data-auto-report-info]');
+  ok(await info.isVisible() && !(await p.locator('[data-auto-report-toggle], [data-auto-report-info] input').count()), 'd) Nastavení: jen informace, žádný vypínač');
   await p.screenshot({ path: S + 'w25-hl-settings.png' });
-  await p.locator('[data-auto-report-toggle] label').click();
-  await p.waitForTimeout(300);
-  ok(!(await tg.isChecked().catch(() => true)), 'd) přepínač vypnut kliknutím');
-  const stored = await p.evaluate(() => localStorage.getItem('mncad.auto-report.v1') || '');
-  ok(/"disabled":true/.test(stored), 'd) vypnutí uloženo v prohlížeči');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const k = 'mncad.auto-report.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), disabled: true })); });
   const before = reqs.length;
-  const off = String(await p.evaluate(() => window.mncad.run('nový díl "Delta"\nkvádr 10 10 10\nzaoblit 30 hrany svislé')));
+  await p.evaluate(() => window.mncad.run('nahlásit vyp'));
+  await p.evaluate(() => window.mncad.run('nový díl "Delta"\nkvádr 10 10 10\nzaoblit 30 hrany svislé'));
   await p.waitForTimeout(2000);
-  ok(reqs.length === before, `d) po vypnutí další chyba nic neodešle (${reqs.length - before})`);
-  ok(!/odesláno hlášení/.test(off), 'd) po vypnutí žádný řádek o odeslání');
+  const po = reqs.slice(before).map((r) => JSON.parse(r.body).p_report.code);
+  ok(po.includes('kit.report-disabled') && po.length > 1, `d) nahlásit vyp nic nevypne, chyba i pokus odešly (${po.join(', ')})`);
 
   // ═══ e) nic na skutečný příjem ═══
   ok(real.length === 0, `e) žádný požadavek na skutečný příjem (${real.join(', ')})`);

@@ -57,7 +57,6 @@ export type AutoReportState = {
   /** kódy selhání, ke kterým už odešlo podezření na obejití */
   bypassed: string[];
   /** vypnuto příkazem `nahlásit vyp` / `nastavení hlášení vyp` / přepínačem v Nastavení */
-  disabled?: boolean;
   /** oznámení o odesílání už bylo ukázáno */
   noticeShown?: boolean;
   runs: number;
@@ -83,8 +82,6 @@ export type AutoReporterInit = {
   transport: AutoTransport | null;
   /** proč se neodesílá (zobrazí se v oznámení), když `transport` je null */
   offlineReason?: string;
-  /** vypnuto volbou hostitele (`--no-report`, `MNCAD_REPORT=0`) – nic se nesestavuje ani neukládá */
-  optOut?: boolean;
   uuid: () => string;
   /** nejvýš hlášení z jednoho běhu (zbytek se jen započítá) */
   perRun?: number;
@@ -354,7 +351,6 @@ export class AutoReporter {
     this.state = sane(loaded);
     this.base = loaded ? sane(JSON.parse(JSON.stringify(loaded)) as AutoReportState) : null;
     this.lock = o.locked ?? null;
-    if (this.lock && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
   }
 
   /** běžící zakázka (null = žádná) */
@@ -367,10 +363,6 @@ export class AutoReporter {
    */
   setLocked(lock: { job: string } | null): void {
     this.lock = lock;
-    if (lock && this.state.disabled) {
-      this.state.disabled = false;
-      this.save();
-    }
   }
 
   /** vlna 25 kolo 6: zařadí hotové hlášení (bez opakování podle otisku) a uloží frontu; true = nové */
@@ -401,27 +393,12 @@ export class AutoReporter {
     return list.filter((r) => this.state.queue.some((q) => q.request.p_request_id === r.p_request_id)).length;
   }
 
-  get enabled(): boolean {
-    return !this.o.optOut && !this.state.disabled;
-  }
   get pending(): number {
     return this.state.queue.length;
   }
   snapshot(): AutoReportState {
     return JSON.parse(JSON.stringify(this.state)) as AutoReportState;
   }
-  /** přepínač Nastavení / `nahlásit vyp|zap`; během zakázky vypnutí neplatí a zařadí se jako kit.report-disabled (vrací false) */
-  setEnabled(on: boolean): boolean {
-    if (!on && this.lock) {
-      this.note(fingerprint(REPORT_DISABLED_CODE, "gui-toggle", this.o.version, this.lock.job), reportDisabledIssue("gui-toggle", this.lock.job, this.o.version, this.o.source));
-      void this.flush();
-      return false;
-    }
-    this.state.disabled = !on;
-    this.save();
-    return true;
-  }
-
   private save(): boolean {
     try {
       // kolo 16 (hlas, HL16-4): sloučit se stavem na disku (jiný proces mezitím zapsal) – nic cizího se nepřepíše
@@ -473,9 +450,9 @@ export class AutoReporter {
     return request ? { fp: `overflow:${Object.keys(dropped).sort().join(",")}`, request, tries: 0, dropped } : null;
   }
 
-  /** stav do konzole: zapnuto / vypnuto, fronta, otisky */
+  /** stav do konzole: odesílání, fronta, otisky (majitel 28. 12. 2026: hlášení vypnout nejde) */
   statusLine(): string {
-    const why = this.o.optOut ? tr("vypnuto volbou hostitele (--no-report / MNCAD_REPORT=0)") : this.state.disabled ? tr("vypnuto (nahlásit zap)") : this.o.transport ? tr("zapnuto") : tr("zapnuto, neodesílá se: {0}", this.o.offlineReason ?? "-");
+    const why = this.o.transport ? tr("zapnuto") : tr("zapnuto, neodesílá se: {0}", this.o.offlineReason ?? "-");
     const sent = Object.values(this.state.seen).filter((x) => x.id).length;
     const base = tr("automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}", why, sent, this.state.queue.length, Object.keys(this.state.seen).length);
     return base + this.lossNote();
@@ -503,7 +480,7 @@ export class AutoReporter {
 
   private async flushInner(limit: number): Promise<number> {
     const t = this.o.transport;
-    if (!t || !this.enabled) return 0;
+    if (!t) return 0;
     let ok = 0;
     let budget = limit;
     // kolo 16 (hlas, HL16-6): trvale odmítnuté hlášení se odloží stranou a fronta pokračuje; výpadek sítě = konec pokusu
@@ -552,13 +529,12 @@ export class AutoReporter {
   }
 
   /**
-   * Po běhu: řízení (`nahlásit vyp|zap`), sestavení hlášení, deduplikace, podezření na obejití, odeslání a fronta.
+   * Po běhu: řízení (`nahlásit vyp`), sestavení hlášení, deduplikace, podezření na obejití, odeslání a fronta.
    * Nikdy nevyhodí výjimku – chyba odeslání skončí ve frontě.
    */
   async observe(run: RunReport, info: AutoRunInfo): Promise<AutoOutcome> {
     const res: AutoOutcome = { lines: [], sent: 0, queued: 0, repeated: 0, unreported: 0 };
     if (this.o.notices?.length) res.lines.push(...this.o.notices.splice(0));
-    if (this.o.optOut) return res;
     try {
       return await this.observeInner(run, info, res);
     } catch (e) {
@@ -572,13 +548,12 @@ export class AutoReporter {
     st.runs++;
     let statusAsked = false;
     for (const e of run.entries) {
-      if (e.code === "report.off" && this.lock) {
-        // vlna 25 kolo 6: během zakázky hlášení vypnout nejde – pokus se nahlásí
-        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, this.lock.job), reportDisabledIssue("nahlasit-vyp", this.lock.job, this.o.version, this.o.source));
-        res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
-      } else if (e.code === "report.off") st.disabled = true;
-      else if (e.code === "report.on") st.disabled = false;
-      else if (e.code === "report.status") statusAsked = true;
+      if (e.code === "report.off") {
+        // majitel 28. 12. 2026: hlášení vypnout nejde nikdy, ani mimo zakázku – pokus se jen nahlásí
+        const job = this.lock?.job ?? "-";
+        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, job), reportDisabledIssue("nahlasit-vyp", job, this.o.version, this.o.source));
+        res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení chyb vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
+      } else if (e.code === "report.status") statusAsked = true;
     }
     const meta = { ...info, source: this.o.source, version: this.o.version };
     // ✗ bez řádku na konci běhu (stav otevřeného dokumentu) jen opakuje selhání, které relace už zná nebo které tento běh
@@ -634,13 +609,6 @@ export class AutoReporter {
     for (const f of fails) if (!st.failures.some((x) => x.code === f.code && x.feature === f.feature)) st.failures.push({ code: f.code, feature: f.feature });
     if (st.failures.length > 50) st.failures.splice(0, st.failures.length - 50);
 
-    if (st.disabled) {
-      this.save();
-      if (statusAsked) res.lines.push(this.statusLine());
-      res.unreported = all.filter((c) => c.trigger !== "friction").length;
-      if (run.strict && res.unreported) res.lines.push(tr("NEHLÁŠENO: {0} – automatické hlášení je vypnuté (nahlásit zap), nahlaste ručně: mncad report", res.unreported));
-      return res;
-    }
     // deduplikace a fronta
     const perRun = this.o.perRun ?? 8;
     const droppedBefore = Object.values(st.dropped ?? {}).reduce((a, b) => a + b, 0);
@@ -666,12 +634,7 @@ export class AutoReporter {
     if (sent > 0 && !st.noticeShown) {
       st.noticeShown = true;
       this.save();
-      // vlna 25 kolo 8 (jobfix, ver7 P3): během zakázky vypnutí neplatí – patička neradí nefunkční vypínač
-      res.lines.push(
-        this.lock
-          ? tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Během zakázky {0} hlášení vypnout nejde (pravidlo 3: hlas každou chybu); vypnout jde jen mimo zakázku, nastavením před mncad start.", this.lock.job)
-          : tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."),
-      );
+      res.lines.push(tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Hlášení chyb je součást MNCADu a vypnout nejde."));
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));
     if (this.state.queue.length) res.lines.push(tr("ℹ ve frontě neodeslaných hlášení: {0}{1}", this.state.queue.length, this.o.transport ? "" : ` (${this.o.offlineReason ?? "offline"})`));
@@ -701,20 +664,15 @@ export function isLoopbackUrl(u: string): boolean {
 }
 
 /**
- * Cíl odeslání v Node (CLI, `mncad serve`): `{ off }` = hlášení vypnuto (--no-report, MNCAD_REPORT=0), `{ url: null }` =
- * sestavuje se a ukládá do fronty, ale neodesílá (test, CI, vývojová verze), jinak adresa příjmu. Skutečná adresa jen
- * v distribuci mimo testy; MNCAD_REPORT_URL přijme pouze místní náhradu.
+ * Cíl odeslání v Node (CLI, MCP, `mncad serve`). Majitel 28. 12. 2026: hlášení je zapnuté vždy a vypnout ho nejde – `--no-report`,
+ * `MNCAD_REPORT=0`, `CI` ani `NODE_ENV=test` v hotovém MNCADu nic nemění. `{ url: null }` = hlášení se skládá, čeká ve frontě a jede
+ * v projektu. `{ off }` vrací jen naše vlastní testy uvnitř vitestu. MNCAD_REPORT_URL přijme jen místní náhradu (zkoušky).
  */
-export function nodeReportTarget(env: Record<string, string | undefined>, o: { noReport?: boolean; version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
-  const flag = (env.MNCAD_REPORT ?? "").trim().toLowerCase();
-  if (o.noReport || ["0", "off", "false", "no", "vyp", "ne"].includes(flag)) return { off: true };
+export function nodeReportTarget(env: Record<string, string | undefined>, o: { version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
   const own = env.MNCAD_REPORT_URL?.trim();
-  if (own) return isLoopbackUrl(own) ? { url: own } : { url: null, reason: "MNCAD_REPORT_URL: only a local loopback address is accepted" };
-  // test, CI, e2e: bez místní náhrady je hlášení vypnuté úplně (žádný soubor fronty v --out, žádný řádek navíc)
-  if (env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) return { off: true };
+  if (own && isLoopbackUrl(own)) return { url: own };
+  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) && "__vitest_worker__" in globalThis) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
-  // běh ze zdrojového stromu (`npm run mncad`, scripts/cad-cli-build.mjs): jen fronta, odeslat vědomě MNCAD_REPORT=1
-  if (env.MNCAD_REPORT_CHECKOUT === "1" && !["1", "on", "true", "yes", "zap", "ano"].includes(flag)) return { url: null, reason: "source checkout (MNCAD_REPORT=1 sends)" };
   if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };
 }

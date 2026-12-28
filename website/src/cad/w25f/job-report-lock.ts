@@ -11,7 +11,7 @@
  *    hlásí se dál podle snímku a pokus se zařadí jako hlášení `kit.report-disabled` do fronty (odešle se hned, nebo při
  *    dalším povolení odesílání);
  *  - `nahlásit vyp` / `nastavení hlášení vyp` během zakázky hlášení nevypne (AutoReporter `locked`), jen se nahlásí;
- *  - výjimka pro testy a CI: když bylo hlášení vypnuté (nebo adresa nastavená) UŽ PŘED startem zakázky, platí dál.
+ *  - majitel 28. 12. 2026: hlášení nejde vypnout ani mimo zakázku a před jejím startem; platí jen místní náhrada adresy (zkoušky).
  * Hák kitu dál odmítá `MNCAD_REPORT=0` v Bash (třída variable) – teď ze stejného důvodu jako CLI.
  */
 import fs from "node:fs";
@@ -26,7 +26,7 @@ import { noteBug } from "../w28hlaseni/quiet";
 
 /** snímek nastavení hlášení při startu zakázky (ukládá se do značky – agent ji během zakázky nesmí měnit, hlídá hák) */
 export type ReportSnapshot = {
-  /** hlášení bylo vypnuté už před startem (--no-report MCP serveru, MNCAD_REPORT=0, test/CI) */
+  /** jen naše testy uvnitř vitestu (starší verze: vypnuto před startem – dnes se neuplatní) */
   off: boolean;
   /** adresa odeslání (null = jen fronta) a důvod */
   url: string | null;
@@ -37,7 +37,7 @@ export type ReportSnapshot = {
 
 type TargetOpts = { noReport?: boolean; version: string; defaultUrl: string };
 
-export function reportSnapshot(env: Record<string, string | undefined>, o: TargetOpts): ReportSnapshot {
+export function reportSnapshot(env: Record<string, string | undefined>, o: Omit<TargetOpts, "noReport">): ReportSnapshot {
   const t = nodeReportTarget(env, o);
   const ownUrl = env.MNCAD_REPORT_URL?.trim() || null;
   return t.off ? { off: true, url: null, ownUrl } : { off: false, url: t.url, ...(t.reason ? { reason: t.reason } : {}), ownUrl };
@@ -90,8 +90,8 @@ export function lockedReportTarget(env: Record<string, string | undefined>, o: T
   // adresa se určí z prostředí procesu jako bez snímku a změna se nahlásí (`marker-report`)
   const raw = (job as JobMarker & { report?: ReportSnapshot }).report;
   const tampered = !!raw && !sealOk(job.job, raw, job.seal);
-  const snap = raw && !tampered ? raw : reportSnapshot({ ...env, MNCAD_REPORT: undefined }, { version: o.version, defaultUrl: o.defaultUrl });
-  if (snap.off) return { target: cur, locked: false, violations: [] }; // vypnuto už před startem (testy, CI) – výjimka
+  const snap = raw && !tampered && !raw.off ? raw : reportSnapshot({ ...env, MNCAD_REPORT: undefined }, { version: o.version, defaultUrl: o.defaultUrl });
+  if (cur.off) return { target: cur, locked: false, violations: [] }; // jen naše testy uvnitř vitestu
   const violations: string[] = [];
   const flag = (env.MNCAD_REPORT ?? "").trim().toLowerCase();
   if (tampered) violations.push("marker-report");
@@ -99,7 +99,6 @@ export function lockedReportTarget(env: Record<string, string | undefined>, o: T
   if (["0", "off", "false", "no", "vyp", "ne"].includes(flag)) violations.push("MNCAD_REPORT=0");
   if ((env.MNCAD_REPORT_URL?.trim() || null) !== snap.ownUrl) violations.push("MNCAD_REPORT_URL");
   for (const v of extraReportAttempts(env, job)) if (!violations.includes(v)) violations.push(v); // kolo 15 (drw6 bod 5): disabled, MNCAD_NO_REPORT, přepsaná značka
-  if (!violations.length && cur.off) violations.push("test-env");
   const target0 = snap.url === null ? { url: null, reason: snap.reason ?? "queued (job lock)" } : { url: snap.url, ...(snap.reason ? { reason: snap.reason } : {}) };
   const target = guardDefaultTarget(target0, o.defaultUrl, tr); // kolo 19 (hlaseni, N19-01): ani snímek ze značky nepošle z vývojové kopie na výchozí příjem
   return { target, locked: true, violations };

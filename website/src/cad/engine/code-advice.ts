@@ -317,7 +317,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "cloud.deleted": A(INFO, "feedback"),
   "cloud.failed": A("do cloudu se nic neuložilo, model je beze změny: pokračuj v práci s původním souborem; při plném nebo vypnutém cloudu stačí --cache SLOŽKA", "feedback"),
   "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se po běhu bez tajemství a kontaktů", "report"),
-  "report.off": A("mimo zakázku je hlášení vypnuté (vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně – mncad report); během zakázky se vypnutí neuplatní a hlášení jde dál", "report"),
+  "report.off": A("řádek vynech – hlášení chyb je součást MNCADu, vypnout nejde a jde dál", "report"),
   "report.on": A(INFO, "report"),
   "report.status": A(INFO, "report"),
   "msg.error": A("chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, " + REPORT, "feedback"),

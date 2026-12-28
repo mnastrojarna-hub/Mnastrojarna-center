@@ -342,8 +342,8 @@ export const CODES = [
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
   { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako hlášení bez tajemství a kontaktů: {0}", short: true },
-  { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
-  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů (vypnout: nahlásit vyp)", short: true },
+  { code: "report.off", level: "note", key: "automatické hlášení chyb vypnout nejde – řádek se neuplatnil (kit.report-disabled)", short: true },
+  { code: "report.on", level: "note", key: "automatické hlášení chyb je zapnuté vždy – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // cloudová mezipaměť velké sestavy (vlna 26, C1 – engine/ops/cloud.ts)
   { code: "cloud.saved", level: "note", key: "sestava uložena do cloudu: {0} dílů, {1} MB, smaže se {2} – odkaz pro jiné zařízení: mezipaměť odkaz", short: true },

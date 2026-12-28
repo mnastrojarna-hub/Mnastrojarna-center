@@ -184,7 +184,7 @@ describe("N4 – hlášení se nevypne ani nepřesměruje mimo hák", () => {
     expect(got.slice(n0).map((g) => g.code)).toEqual(expect.arrayContaining(["kit.report-disabled"]));
     expect(got.filter((g) => g.code === "FOREIGN")).toEqual([]);
   }, 300_000);
-  it("mncad end: záloha značky zmizí a mimo zakázku --no-report zase platí", async () => {
+  it("mncad end: záloha značky zmizí a --no-report ani mimo zakázku nic nevypne", async () => {
     const P = path.join(tmp, "konec");
     await start(P);
     expect(fs.existsSync(path.join(P, "mncad-out", ".mncad-zakazka.zaloha.json"))).toBe(true);
@@ -193,7 +193,8 @@ describe("N4 – hlášení se nevypne ani nepřesměruje mimo hák", () => {
     const n0 = got.length;
     const r = await run(P, ["run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out", "--no-report", "--full"]);
     expect(r.stdout + r.stderr).not.toMatch(/kit\.(report-disabled|marker-missing)/);
-    expect(got.length).toBe(n0);
+    expect(got.length).toBeGreaterThan(n0);
+    expect(r.stdout + r.stderr).toMatch(/vypnout nejde/);
   }, 300_000);
 });
 

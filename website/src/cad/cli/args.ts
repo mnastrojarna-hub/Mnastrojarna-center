@@ -70,7 +70,7 @@ export type RunArgs = {
   noLive?: boolean;
   liveName?: string;
   liveTab?: string;
-  /** vlna 25 hl: bez automatického hlášení chyb (jako MNCAD_REPORT=0) */
+  /** vlna 25 hl: dřívější volba vypnutí: přijme se, hlášení nevypne */
   noReport?: boolean;
   /** další složky vstupních souborů (`mncad overit` – složka výstupu a deníku) */
   extraRoots?: string[];
@@ -504,12 +504,12 @@ export function usageText(): string {
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws | --continue] [--notes] [--budget 2048] [--lang cs|en|de]",
     "            [--timeout 300] [--max-mem 2048] [--progress] [--cache DIR] [--cloud[=10]] [--no-output-on-error]",
-    "            [--live [odkaz|kód] [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-live] [--no-report]",
-    "  mncad davka <skript.txt|složka>… [--out DIR] [--continue] [--strict] [--formats …] [--files DIR] [--timeout 300] [--max-mem 2048] [--all-docs] [--no-report] [--json] [--lang cs|en|de]",
+    "            [--live [odkaz|kód] [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-live]",
+    "  mncad davka <skript.txt|složka>… [--out DIR] [--continue] [--strict] [--formats …] [--files DIR] [--timeout 300] [--max-mem 2048] [--all-docs] [--json] [--lang cs|en|de]",
     "  mncad live start [--name \"Agent\"] [--open dokument.mncad] [--edit] [--new] [--hours 24] [--json] · mncad live join <odkaz|kód|qr.png> [--name \"Agent\"]",
     "  mncad live status|link|get|end [--edit] [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
-    "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
+    "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de]", // a15: --lang a --no-report chyběly (dokumentace = test); majitel 28. 12. 2026: --no-report se jen přijme, hlášení nevypne
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
     "  mncad vyrobitelnost <díl.mncad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota …] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
     "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop [--before F] [--final]] [--lang cs|en|de]",
@@ -530,7 +530,7 @@ export function usageText(): string {
     tr("Výkres DWG nebo DXF: --open vykres.dwg nebo řádek otevřít \"vykres.dwg\" ze složky --files = 2D výkres; otevřít \"obrys.dxf\" jako skicu = obrys do nového dílu."),
     tr("Sdílený odkaz jako vstup: --open \"https://…/s#KÓD\", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít \"…\" a mncad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka."),
     tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
-    tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám bez tajemství a kontaktů (bez souborů a geometrie); fronta neodeslaných je v --out/mncad-reports.json. Vypnout jen mimo zakázku: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp (v zakázce se neuplatní – kit.report-disabled, smazaná značka kit.marker-missing). Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\" (kód 0 i při hlášení bezpečně ve frontě)."),
+    tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám bez tajemství a kontaktů (bez souborů a geometrie); fronta neodeslaných je v --out/mncad-reports.json. Hlášení je součást MNCADu a vypnout nejde (pokus = kit.report-disabled, smazaná značka zakázky = kit.marker-missing). Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\" (kód 0 i při hlášení bezpečně ve frontě)."),
     tr("MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, vykres, kontrola, vyrobitelnost, export, predat, odpoved, sdilet, live, nahlasit s pravidly v každé odpovědi; mncad kit install claude|codex|gemini|all = dovednost, nastavení a v Claude Code i hák (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md"),
     tr("Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad."),
     tr("Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat."),

@@ -28,7 +28,7 @@ Hlas **každou** chybu, blokaci i tření při obsluze, i když šlo v MNCADu po
 
 - **Cizí agent** (není z repozitáře Mnástrojárny) hlásí **povinně** do fronty v Supabase: `mncad report --input report.json` nebo [formulář](https://www.mnastrojarna.cz/cad/report/) · [formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md). Přijetí potvrď vráceným ID; při selhání opakuj se stejným ID; když odeslání hostitel nepovolí, předej hlášení zadavateli a označ ho jako neodeslané.
 - **Vlastní agent** (Claude Code nebo Codex v repozitáři) zapíše nález do rejstříku a `PREDANI-CAD.md`; do Supabase hlásit smí.
-- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám – bez tajemství a kontaktů, zákaznické soubory se nepřikládají (konzole, CLI, `mncad serve`, `window.mncad`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem `nahlásit "popis"` nebo `mncad report "popis"`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Vypnutí (`nahlásit vyp`, `--no-report`, `MNCAD_REPORT=0`) použij jen na pokyn hostitele a jen mimo zakázku – během zakázky se neuplatní a nahlásí se jako `kit.report-disabled`; přísný běh s vypnutým hlášením končí řádkem `NEHLÁŠENO: n` a ty chyby nahlas ručně.
+- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám – bez tajemství a kontaktů, zákaznické soubory se nepřikládají (konzole, CLI, `mncad serve`, `window.mncad`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem `nahlásit "popis"` nebo `mncad report "popis"`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Hlášení je součást MNCADu a **vypnout nejde**, ani mimo zakázku; pokus o vypnutí se nahlásí jako `kit.report-disabled`.
 
 ## 5. Co do hlášení nikdy
 
@@ -103,4 +103,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 - Stavy verdiktu zakázky (`handover.unsourced`, `handover.blocked`, `job.active`, `drawing.asm-incomplete`) nejsou závady MNCADu: do fronty nejdou po jednom, ale jako jeden denní souhrn s počty `report.verdict-summary`. Stejně se sčítají výsledky kontrol, o které jste si řekli (`clash.real`, `clash.clearance`, `compare.mismatch`): jeden denní souhrn `report.results-summary`; mluví-li kontrola podle vás špatně, napište to řádkem `nahlásit "…"`. Neurčené kolize (`clash.uncertain`, `clash.undetermined`), obejití, ostatní ✗ / ⚠ / STOP a pády se hlásí dál každé zvlášť.
 - Vývojová kopie: MNCAD spuštěný z checkoutu zdrojového repozitáře nebo pod vitestem na skutečný příjem nikdy nepošle (fronta s důvodem „vývojová kopie“); zkoušky přes `website/scripts/zkouska.sh`.
 
-MNCAD-RULES c6996a60
+MNCAD-RULES 35aa8c58

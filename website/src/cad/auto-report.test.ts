@@ -176,20 +176,15 @@ describe("AutoReporter", () => {
     expect(store.data!.queue).toHaveLength(1);
   });
 
-  it("vypnutí: volba hostitele nic nesestaví, nahlásit vyp zastaví odesílání", async () => {
+  it("vypnout nejde: nahlásit vyp nic nevypne, chyba odejde a pokus se nahlásí; dřív uložené vypnutí neplatí", async () => {
     const t = fakeTransport();
     const store = memoryStore();
-    const off = new AutoReporter({ source: "cli", version: "1", store, transport: t, optOut: true, uuid: ids() });
-    expect((await off.observe(bad(), { script, path: "cli" })).sent).toBe(0);
-    expect(store.data).toBeNull();
+    store.data = { v: 1, seen: {}, queue: [], failures: [], bypassed: [], runs: 0, disabled: true } as unknown as typeof store.data;
     const r = new AutoReporter({ source: "cli", version: "1", store, transport: t, uuid: ids() });
     const a = await r.observe(run([{ line: 1, level: "note", code: "report.off" }, { line: 2, level: "error", code: "feature.failed" }], { strict: true }), { script: "nahlásit vyp\nrotovat 360", path: "cli" });
-    expect(a.sent).toBe(0);
-    expect(a.lines.join("\n")).toContain("NEHLÁŠENO: 1");
-    expect(t.calls).toHaveLength(0);
-    expect(r.enabled).toBe(false);
-    await r.observe(run([{ line: 1, level: "note", code: "report.on" }]), { script: "nahlásit zap", path: "cli" });
-    expect(r.enabled).toBe(true);
+    expect(a.lines.join("\n")).toContain("kit.report-disabled");
+    expect(a.unreported).toBe(0);
+    expect(t.calls.map((c) => c.p_report.code).sort()).toEqual(["feature.failed", "kit.report-disabled"]);
   });
 
   it("✗ bez řádku na konci dalšího běhu (stav otevřeného dílu) známé selhání znovu nehlásí; neznámé ano", async () => {
@@ -269,15 +264,22 @@ describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
     expect(nodeReportTarget({ VITEST: "true" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
     expect(nodeReportTarget({ CI: "1" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
     expect(nodeReportTarget({}, { version: "0.0.0-dev", defaultUrl: def })).toMatchObject({ url: null, reason: "development build" });
-    expect(nodeReportTarget({ MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
-    expect(nodeReportTarget({}, { noReport: true, version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
-    expect(nodeReportTarget({ MNCAD_REPORT_URL: "https://evil.example/rpc" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null });
+    // majitel 28. 12. 2026: vypnout nejde – ani proměnnou, ani cizí adresou
+    for (const v of ["0", "off", "vyp", "disabled"]) expect(nodeReportTarget({ MNCAD_REPORT: v }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    expect(nodeReportTarget({ MNCAD_REPORT_URL: "https://evil.example/rpc" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
     expect(nodeReportTarget({ NODE_ENV: "test", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
     expect(nodeReportTarget({}, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
-    // `npm run mncad` ze zdrojového stromu: jen fronta, odeslat vědomě MNCAD_REPORT=1; místní náhrada platí dál
-    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null, reason: expect.stringContaining("source checkout") });
-    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT: "1" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
     expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
+  });
+  it("hotový MNCAD mimo vitest: CI, NODE_ENV=test, VITEST ani MNCAD_E2E hlášení nevypnou", () => {
+    const g = globalThis as { __vitest_worker__?: unknown };
+    const w = g.__vitest_worker__;
+    delete g.__vitest_worker__;
+    try {
+      for (const env of [{ CI: "1" }, { NODE_ENV: "test" }, { VITEST: "true" }, { MNCAD_E2E: "1" }, { MNCAD_REPORT_CHECKOUT: "1" }]) expect(nodeReportTarget(env, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    } finally {
+      g.__vitest_worker__ = w;
+    }
   });
   it("prohlížeč", () => {
     expect(browserReportTarget({ hostname: "localhost" }, null, def)).toMatchObject({ url: null });

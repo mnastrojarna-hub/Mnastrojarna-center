@@ -3,8 +3,8 @@
  * `mncad serve` a `mncad report`. Stav relace a fronta neodeslaných hlášení jsou v souboru `mncad-reports.json` ve
  * výstupní složce (`--out`) – další běh do téže složky je táž relace / zakázka (bez opakování, podezření na obejití).
  *
- * Odesílá se jen v distribuci mimo testy (auto-report.ts `nodeReportTarget`); `--no-report` a `MNCAD_REPORT=0` hlášení
- * vypnou úplně, `MNCAD_REPORT_URL` přijme jen místní náhradu (127.0.0.1 / localhost). Selhání nikdy nezmění kód ukončení.
+ * Odesílá se jen v distribuci mimo testy (auto-report.ts `nodeReportTarget`); hlášení vypnout nejde
+ * (majitel 28. 12. 2026), `MNCAD_REPORT_URL` přijme jen místní náhradu (127.0.0.1 / localhost). Selhání nikdy nezmění kód ukončení.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -58,12 +58,13 @@ export function fileStore(dir: string, mirror?: { url: string | null }): AutoRep
 const places = new WeakMap<AutoReporter, { dir: string; url: string | null }>();
 export async function sendCarried(rep: AutoReporter): Promise<void> {
   const p = places.get(rep);
-  if (p && rep.enabled) await flushCarried(p.dir, p.url);
+  if (p) await flushCarried(p.dir, p.url);
 }
 
 export type CliReporterInit = {
   env: Record<string, string | undefined>;
   version: string;
+  /** pokus o vypnutí volbou `--no-report` – neuplatní se, jen se vypíše a v zakázce nahlásí */
   noReport?: boolean;
   /** složka stavu relace; null = jen v paměti procesu */
   dir: string | null;
@@ -72,7 +73,7 @@ export type CliReporterInit = {
   cwd?: string;
 };
 
-/** zpravodaj pro jeden proces; null = hlášení vypnuto (--no-report, MNCAD_REPORT=0, test bez místní náhrady) */
+/** zpravodaj pro jeden proces; null jen v testech uvnitř vitestu bez místní náhrady */
 export function cliReporter(o: CliReporterInit): AutoReporter | null {
   // vlna 25 kolo 6 (guard): zámek zakázky – --no-report / MNCAD_REPORT=0 / změna MNCAD_REPORT_URL po startu se neuplatní
   // vlna 25 kolo 8 (jobfix): zakázka i bez značky (záloha, deník ve výstupní složce), snímek jen s podpisem (w25jobfix/report-lock.ts)
@@ -81,6 +82,7 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
   const target = lock.target;
   if (target.off) return null;
   const url = target.url;
+  if (!job && (o.noReport || /^(0|off|false|no|vyp|ne)$/i.test(o.env.MNCAD_REPORT?.trim() ?? ""))) lock.notices.push(tr("ℹ hlášení chyb je součást MNCADu a vypnout nejde – {0} se neuplatnil", o.noReport ? "--no-report" : "MNCAD_REPORT=0"));
   const rep = new AutoReporter({
     source: o.source,
     version: o.version,

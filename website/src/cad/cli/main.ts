@@ -387,7 +387,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
   const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli", cwd: io.cwd });
   if (!rep) {
-    io.stderr(tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
+    io.stderr(tr("mncad: automatické hlášení je vypnuté (testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
     return 1;
   }
   if (a.status) {

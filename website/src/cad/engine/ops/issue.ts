@@ -1,5 +1,5 @@
 /**
- * `nahlásit "…"` / `nahlásit vyp|zap|stav` / `nastavení hlášení vyp|zap` (agent-issue.ts, vlna 25 hl – HL-5): operace jen
+ * `nahlásit "…"` / `nahlásit stav` / `nahlásit vyp` (nevypne, jen se nahlásí) (agent-issue.ts, vlna 25 hl – HL-5): operace jen
  * zapíše záznam protokolu s kódem `report.*`. Hlášení sestaví a odešle po běhu společný modul auto-report.ts (CLI,
  * `mncad serve`, konzole i window.mncad stejně) – engine nic neposílá a nezná síť.
  */

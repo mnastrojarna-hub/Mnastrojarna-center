@@ -2,7 +2,7 @@
  * Automatické hlášení v prohlížeči (vlna 25 hl – HL-1, HL-2): konzole a window.mncad volají po každém běhu enginu
  * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví hlášení bez tajemství a kontaktů a odešle ho.
  *
- * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, vypnutí a oznámení v localStorage.
+ * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, oznámení v localStorage.
  * * Skutečný příjem jen na mnastrojarna.cz (i v prohlížeči ovládaném asistentem); místní stránka a e2e
  *   bez náhrady jen ukládají do fronty. Náhrada příjmu (e2e) = localStorage `mncad.report.url`, jen 127.0.0.1 / localhost.
  * * Odeslání čeká nejvýš `WAIT_MS` – běh se nikdy nezdrží déle a chyba sítě ho nezastaví (fronta, příště).
@@ -29,14 +29,14 @@ function ls(): Storage | null {
   }
 }
 
-/** trvale jen fronta, vypnutí a oznámení; otisky a selhání patří relaci stránky */
+/** trvale jen fronta a oznámení; otisky a selhání patří relaci stránky */
 const browserStore: AutoReportStore = {
   load() {
     try {
       const raw = ls()?.getItem(KEY);
       if (!raw) return null;
       const p = JSON.parse(raw) as Partial<AutoReportState>;
-      return { v: 1, seen: {}, failures: [], bypassed: [], runs: 0, queue: Array.isArray(p.queue) ? p.queue : [], ...(p.disabled ? { disabled: true } : {}), ...(p.noticeShown ? { noticeShown: true } : {}) };
+      return { v: 1, seen: {}, failures: [], bypassed: [], runs: 0, queue: Array.isArray(p.queue) ? p.queue : [], ...(p.noticeShown ? { noticeShown: true } : {}) };
     } catch (bug0) {
       noteBug(bug0, "auto-report-browser.load");
       return null;
@@ -44,7 +44,7 @@ const browserStore: AutoReportStore = {
   },
   save(s) {
     try {
-      ls()?.setItem(KEY, JSON.stringify({ v: 1, queue: s.queue, ...(s.disabled ? { disabled: true } : {}), ...(s.noticeShown ? { noticeShown: true } : {}) }));
+      ls()?.setItem(KEY, JSON.stringify({ v: 1, queue: s.queue, ...(s.noticeShown ? { noticeShown: true } : {}) }));
     } catch (bug0) {
       noteBug(bug0, "auto-report-browser.save");
       /* úložiště plné nebo zakázané – stav zůstane v paměti stránky */
@@ -56,7 +56,7 @@ let reporter: AutoReporter | null = null;
 
 /**
  * Vlna 25 kolo 7 (guard2): zakázka otevřená v GUI zamkne hlášení jako značka zakázky v CLI / MCP – `nahlásit vyp`
- * ani přepínač v Nastavení ho nevypnou, pokus se zařadí jako kit.report-disabled (AutoReporter.setLocked).
+ * ho nevypne (vypnout nejde nikdy), pokus se zařadí jako kit.report-disabled (AutoReporter.setLocked).
  */
 export function setBrowserJobLock(job: string | null): void {
   browserReporter().setLocked(job ? { job } : null);

@@ -20,7 +20,7 @@ import { CadIcon, type CadIconName } from "./cad-icons";
 import type { DisplayMode, MouseScheme } from "./viewport";
 import { Btn, Field, Kbd, Modal, Segmented, Toggle, inputCls, selectCls } from "./ui";
 import { askConfirm, askNotice } from "./ask-dialog";
-import { AutoReportToggle } from "./auto-report-toggle";
+import { AutoReportInfo } from "./auto-report-info";
 import dynamic from "next/dynamic";
 import { loadMe } from "@/cad/w28tarify/api";
 import { useBilling } from "./w28tarify/parts";
@@ -170,7 +170,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               <Toggle label={tr("Mikronávody u ikon")} hint={tr("Po najetí myší (na dotyku dlouhým stiskem) ukáže u ikony pásu karet krátký návod: co dělá, kdy ji použít, co vybrat a jak postupovat")} checked={draft.microTips} onChange={(v) => set("microTips", v)} />
               <Toggle label={tr("Po dokončení skici rovnou nabídnout vysunutí")} hint={tr("Styl Inventor/ZW3D – zrychluje tvorbu prvních těles")} checked={draft.autoExtrude} onChange={(v) => set("autoExtrude", v)} />
               <Toggle label={tr("Úvodní obrazovka při spuštění")} hint={tr("Nedávné soubory, šablony a ukázky")} checked={draft.startScreen} onChange={(v) => set("startScreen", v)} />
-              <AutoReportToggle />
+              <AutoReportInfo />
               <Field label={tr("Výchozí materiál nového dílu")}>
                 <select value={draft.defaultMaterial} onChange={(e) => set("defaultMaterial", e.target.value)} className={selectCls}>
                   {MATERIALS.map((m) => (

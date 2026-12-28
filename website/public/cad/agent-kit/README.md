@@ -143,7 +143,7 @@ Hostitel s MCP: server `npx -y mncad mcp`.
 
 Všechno (automatická hlášení ✗ / ⚠ / STOP, zádrhele, odmítnutá obejití) jde do jedné fronty v `mncad-out/mncad-reports.json`
 a odtud do fronty MNCADu – bez souborů a geometrie; z textu se maskují jen tajemství a kontakty (tokeny, hesla, e-maily, telefony), technický text zůstane. Neodeslané: `npx -y mncad report --flush`.
-Stav: `npx -y mncad report --status`. Vypnout jen vědomě: `--no-report` / `MNCAD_REPORT=0`.
+Stav: `npx -y mncad report --status`. Hlášení chyb je součást MNCADu a vypnout nejde.
 
 Pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Návod pro AI: https://www.mnastrojarna.cz/cad/schema-pro-ai.md
 

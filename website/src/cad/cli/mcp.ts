@@ -297,7 +297,7 @@ export class NodeMcpEngine implements McpEngine {
       return { text: e instanceof UsageError || extra.open ? (e as Error).message : String(e), isError: true, ...(mc.mcpBlockedStartP(this.io.cwd) ? { pLine: mc.mcpBlockedStartP(this.io.cwd)! } : {}) };
     }
     const file = path.resolve(this.io.cwd, s.result.file);
-    const report = (await import("../w25f/job-report-lock")).reportSnapshot(this.io.env, { noReport: this.a.noReport, version: this.version, defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
+    const report = (await import("../w25f/job-report-lock")).reportSnapshot(this.io.env, { version: this.version, defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
     const marker = writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString(), report });
     // vlna 25 kolo 3 (hook): hák kitu aktivní? jinak varování v odpovědi + hlášení kit.hook-missing
     const kit = await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, markerFile: marker });
@@ -409,7 +409,7 @@ export class NodeMcpEngine implements McpEngine {
 
   async report(text: string): Promise<ToolResult> {
     const rep = await this.reporter();
-    if (!rep) return { text: tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"), isError: true };
+    if (!rep) return { text: tr("mncad: automatické hlášení je vypnuté (testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"), isError: true };
     const { frictionRun, reportRun } = await import("./auto-report-cli");
     const res = await reportRun(rep, frictionRun(text, this.a.lang), `nahlásit "${text}"`, "mcp");
     const lines = res?.lines ?? [];

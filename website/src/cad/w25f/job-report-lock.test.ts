@@ -57,8 +57,8 @@ function run(entries: Partial<Entry>[]): RunReport {
 }
 
 describe("zámek hlášení zakázky – cíl", () => {
-  it("bez zakázky platí vypínače jako dřív", () => {
-    expect(lockedReportTarget({ MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF }, null)).toEqual({ target: { off: true }, locked: false, violations: [] });
+  it("bez zakázky MNCAD_REPORT=0 hlášení nevypne", () => {
+    expect(lockedReportTarget({ MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF }, null)).toEqual({ target: { url: DEF }, locked: false, violations: [] });
   });
   it("--no-report, MNCAD_REPORT=0, změna MNCAD_REPORT_URL a testovací proměnná po startu se neuplatní", () => {
     const env0 = { MNCAD_REPORT_URL: url };
@@ -73,16 +73,11 @@ describe("zámek hlášení zakázky – cíl", () => {
     expect(lockedReportTarget({}, o, job)).toMatchObject({ target: { url }, violations: ["MNCAD_REPORT_URL"] });
     expect(lockedReportTarget(env0, o, job)).toMatchObject({ target: { url }, locked: true, violations: [] });
   });
-  it("testovací proměnná (CI) nastavená až po startu zakázky hlášení nevypne", () => {
-    startJob({});
-    const job = activeJobFor(dir, null)!;
-    expect(lockedReportTarget({ CI: "1" }, { version: "1.0.0", defaultUrl: DEF }, job)).toMatchObject({ target: { url: DEF }, locked: true, violations: ["test-env"] });
-  });
-  it("výjimka: vypnuto (test, CI, MNCAD_REPORT=0) už před startem zakázky platí dál", () => {
+  it("vypnuto před startem zakázky neplatí: hlášení se skládá a jde na místní náhradu", () => {
     startJob({ MNCAD_REPORT: "0", MNCAD_REPORT_URL: DEAD });
     const job = activeJobFor(dir, null)!;
-    expect(lockedReportTarget({ MNCAD_REPORT: "0", MNCAD_REPORT_URL: DEAD }, { version: "1.0.0", defaultUrl: DEF }, job)).toEqual({ target: { off: true }, locked: false, violations: [] });
-    expect(cliReporter({ env: { MNCAD_REPORT: "0" }, version: "1.0.0", dir: path.join(dir, "mncad-out"), source: "cli", cwd: dir })).toBeNull();
+    expect(lockedReportTarget({ MNCAD_REPORT: "0", MNCAD_REPORT_URL: DEAD }, { version: "1.0.0", defaultUrl: DEF }, job)).toEqual({ target: { url: DEAD }, locked: true, violations: ["MNCAD_REPORT=0"] });
+    expect(cliReporter({ env: { MNCAD_REPORT: "0", MNCAD_REPORT_URL: DEAD }, version: "1.0.0", dir: path.join(dir, "mncad-out"), source: "cli", cwd: dir })).not.toBeNull();
   });
 });
 
@@ -122,7 +117,6 @@ describe("zámek hlášení zakázky – nahlásit vyp (AutoReporter locked)", (
     const offline = new AutoReporter({ source: "cli", version: "1.0.0", store, transport: null, offlineReason: "test", uuid: () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, locked: { job: "Z1" } });
     const r = run([{ level: "note", code: "report.off" }, { line: 2, code: "feature.failed" }]);
     const res = await offline.observe(r, { script: "nahlásit vyp\nrotovat 360", path: "cli" });
-    expect(offline.enabled).toBe(true);
     expect(res.lines.join("\n")).toContain("kit.report-disabled");
     expect(offline.snapshot().queue.map((q) => q.request.p_report.code)).toEqual(expect.arrayContaining([REPORT_DISABLED_CODE, "feature.failed"]));
     // další povolení (síť / transport): fronta odejde
@@ -130,9 +124,9 @@ describe("zámek hlášení zakázky – nahlásit vyp (AutoReporter locked)", (
     expect(await online.flush(10)).toBeGreaterThanOrEqual(2);
     expect(sent.map((q) => q.p_report.code)).toContain(REPORT_DISABLED_CODE);
   });
-  it("bez zakázky nahlásit vyp vypíná jako dřív", async () => {
+  it("bez zakázky nahlásit vyp také nic nevypne", async () => {
     const rep = new AutoReporter({ source: "cli", version: "1.0.0", store: memoryStore(), transport: null, uuid: () => "00000000-0000-4000-8000-000000000001" });
     await rep.observe(run([{ level: "note", code: "report.off" }]), { script: "nahlásit vyp", path: "cli" });
-    expect(rep.enabled).toBe(false);
+    expect(rep.snapshot().queue.map((q) => q.request.p_report.code)).toEqual([REPORT_DISABLED_CODE]);
   });
 });

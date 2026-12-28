@@ -27,8 +27,7 @@ describe("vlna 28: neodeslaná hlášení v projektu", () => {
     expect("unsentReports" in stripModelRev(raw)).toBe(false);
     expect(projectJson(stripModelRev(raw)).json).toBe(a.json);
   });
-  it("vypnuté hlášení nic nepřidá, cizí a vadná data se zahodí", () => {
-    expect(unsentOf(state(2, { disabled: true }))).toEqual([]);
+  it("cizí a vadná data se zahodí", () => {
     expect(unsentIn({ unsentReports: [{ p_request_id: "x" }, null, req(1), req(1)] })).toHaveLength(1);
     expect(unsentIn({ unsentReports: "x" })).toEqual([]);
   });

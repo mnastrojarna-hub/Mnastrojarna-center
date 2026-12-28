@@ -14,7 +14,7 @@ export const UNSENT_MAX = 50;
 
 /** hlášení čekající ve frontě relace; vypnuté hlášení = nic */
 export function unsentOf(state: AutoReportState | null): CadIssueRequest[] {
-  if (!state || state.disabled || !Array.isArray(state.queue)) return [];
+  if (!state || !Array.isArray(state.queue)) return [];
   return valid(state.queue.map((q) => q?.request));
 }
 

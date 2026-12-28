@@ -95,9 +95,14 @@ describe("cliReporter + místní náhrada příjmu", () => {
     expect(got[0].p_report.expected).toBe('výběr profilů je zdlouhavý, díl "Hřídel Novák"');
   });
 
-  it("vypnutí: --no-report, MNCAD_REPORT=0 a test bez místní náhrady nic nesestaví ani neuloží", async () => {
-    expect(cliReporter({ env: env(), version: "1.0.0", dir, source: "cli", noReport: true })).toBeNull();
-    expect(cliReporter({ env: { ...env(), MNCAD_REPORT: "0" }, version: "1.0.0", dir, source: "cli" })).toBeNull();
+  it("vypnout nejde: --no-report ani MNCAD_REPORT=0 hlášení nezastaví a řeknou to; cizí adresa se nepoužije", async () => {
+    for (const o of [{ env: env(), noReport: true }, { env: { ...env(), MNCAD_REPORT: "0" } }]) {
+      fs.rmSync(path.join(dir, REPORT_STATE_FILE), { force: true });
+      const r = await reportRun(cliReporter({ ...o, version: "1.0.0", dir, source: "cli" }), run([{ line: 1, level: "error", code: "feature.failed" }]), "rotovat 360", "cli");
+      expect(r?.sent).toBe(1);
+      expect(r?.lines.join("\n")).toContain("vypnout nejde");
+    }
+    fs.rmSync(path.join(dir, REPORT_STATE_FILE), { force: true });
     expect(cliReporter({ env: { NODE_ENV: "test" }, version: "1.0.0", dir, source: "cli" })).toBeNull();
     // cizí adresa v MNCAD_REPORT_URL se nepoužije – jen fronta
     const rep = cliReporter({ env: { MNCAD_REPORT_URL: "https://example.test/rpc" }, version: "1.0.0", dir, source: "cli" })!;

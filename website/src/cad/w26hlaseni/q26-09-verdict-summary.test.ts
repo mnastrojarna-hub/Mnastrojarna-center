@@ -114,12 +114,4 @@ describe("Q26-09 – stavy verdiktu jako jeden souhrn", () => {
     expect(t.calls.map((c) => c.p_report.code).sort()).toEqual(["bypass.suspected", VERDICT_SUMMARY_CODE].sort());
     expect(t.calls.find((c) => c.p_report.code === "bypass.suspected")!.p_report.actual).toContain("failed=job.active");
   });
-
-  it("vypnuté hlášení: verdikt se dál počítá mezi nehlášené (nic se tiše neskryje)", async () => {
-    const { rep, t } = reporter();
-    rep.setEnabled(false);
-    const out = await rep.observe(run([VERDICTS[2]], { strict: true }), { script: SCRIPT, path: "cli" });
-    expect(t.calls.length).toBe(0);
-    expect(out.unreported).toBe(1);
-  });
 });
