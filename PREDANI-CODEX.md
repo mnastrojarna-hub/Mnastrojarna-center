@@ -6,9 +6,10 @@ práci tam, kde první skončil. Tento soubor je jediné místo, kde se předáv
 Cíl celé práce (majitel): MNCAD dokončit podle `CAD-PLAN-VLNA-25.md`. Agenti nikdy nesmí MNCAD obejít. Každá chyba a
 každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Praha) je naplánovaná úloha vyzvedne a opraví.
 
-> **28. 12. 2026 – kde navázat:** větev `claude/w28-hlaseni-uplne` (kontrola 52197247130) se slučuje do výchozí: vše z vlny 27,
-> opravy 31 hlášení, nové rozložení na mobilu, příjem hlášení `/cad/report/`, hlídač stránky, zahozené chyby jádra a chyby serveru webu.
-> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Po ověření na webu uzavřít stará hlášení v Supabase (HL28-06).
+> **28. 12. 2026 – kde navázat:** na webu je první část úplného hlášení chyb. Větev `claude/w28-projekt` přidává šifrování neodeslaných
+> hlášení, hlídání pracovních vláken, **Exportovat celý projekt** a **Sdílet jen vybrané**. Kontroluje se jako `claude/w27-nasazeni-k`.
+> Po nasazení: načíst veřejný klíč z `/cad/report/?klic` do `src/cad/w28hlaseni/seal-key.ts`, živě vyzkoušet umělé chyby, nasadit znovu.
+> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`.
 > Výkresy podle auditu jsou na `claude/w27-vt430` (nesloučeno). Dál podle `CAD-PLAN-VLNA-28.md` na větvi `claude/w27-tarify`:
 > hlášení ze 100 %, export projektu, účty a tarify (správa a hlavní vypínač v CRM, záložka MNCAD), server, trubky, pneumatika, elektro.
 > Plná verze se na npm nevydává. Noční oprava hlášení běží obden ve 23:17.

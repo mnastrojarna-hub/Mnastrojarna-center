@@ -204,11 +204,11 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
             <button type="button" role="radio" aria-checked="true" className="rounded-full border border-brand bg-brand px-3 py-1.5 text-[12.5px] font-semibold text-white">
               {tr("Odkaz (snímek)")}
             </button>
-            <button type="button" role="radio" aria-checked="false" onClick={onLive} data-share-live className="inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
+            <button type="button" role="radio" aria-checked="false" onClick={onLive} disabled={picking} data-share-live className="disabled:opacity-50 inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand" />
               {tr("Živě")}
             </button>
-            <span className="text-[11.5px] text-[#6b7785]">{tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
+            <span className="text-[11.5px] text-[#6b7785]">{picking ? tr("Živě se posílá vždy celý projekt, výběr jde jen odkazem.") : tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
           </div>
         )}
         {stale && held && (

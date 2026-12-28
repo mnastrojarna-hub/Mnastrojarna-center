@@ -19854,6 +19854,7 @@ export const EN: Record<string, string> = {
  "Živé pohledy ({0})": "Live views ({0})",
  "Živě s člověkem: mncad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mncad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce.": "Live with a person: mncad live start = the agent creates a session and gets a link + QR for viewing, the person watches the design on a phone or computer; mncad live join <link> = the agent joins a session the person created in the menu and works with --live. The session stays up in the background across all runs in this folder.",
  "Živé sdílení není v této instalaci zapnuté.": "Live sharing is not enabled in this installation.",
+ "Živě se posílá vždy celý projekt, výběr jde jen odkazem.": "Live sharing always sends the whole project; a selection goes by link only.",
  "živě-nahlížení": "live-view",
  "živě-úpravy": "live-edit",
  "živě:": "live:",

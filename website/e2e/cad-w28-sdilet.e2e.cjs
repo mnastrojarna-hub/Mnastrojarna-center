@@ -27,6 +27,7 @@ const SCRIPT = ['nový díl Deska', 'kvádr 80 60 10', 'výkres A3 na šířku p
     const whole = await url();
     ok(!!whole, `${who}: celý projekt má odkaz hned`);
     await K.press(p, box.locator('[data-share-some]'));
+    ok(await p.locator('[data-share-live]').isDisabled(), `${who}: živě při výběru nejde – posílá všechny záložky`);
     ok((await box.locator('[data-project-row]').count()) === 5, `${who}: seznam = sestava, 3 díly a výkres (${await box.locator('[data-project-row]').count()})`);
     await K.press(p, box.locator('[data-project-row="Kolík"] input'));
     ok(/pošlou bez: Kolík/.test((await box.locator('[data-share-pick-note]').allInnerTexts()).join(' ')) || /pošle bez: Kolík/.test((await box.locator('[data-share-pick-note]').allInnerTexts()).join(' ')), `${who}: řekne, bez čeho se sestava pošle`);
