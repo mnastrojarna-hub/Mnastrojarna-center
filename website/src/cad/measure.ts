@@ -1,6 +1,6 @@
 /**
- * Měření pro textový příkaz `měřit` a `window.mncad.measure` (běží ve workeru nad postaveným tělesem).
- * Entity se adresují stejně jako popisky pro výběr (F3 = plocha s indexem 2, E5, V2 – viz `window.mncad.hints()`).
+ * Měření pro textový příkaz `měřit` a `window.mcad.measure` (běží ve workeru nad postaveným tělesem).
+ * Entity se adresují stejně jako popisky pro výběr (F3 = plocha s indexem 2, E5, V2 – viz `window.mcad.hints()`).
  * Vrací jen čísla (mm, mm², mm³, stupně); text do protokolu skládá `agent-measure.ts` v jazyce rozhraní.
  */
 import * as r from "replicad";

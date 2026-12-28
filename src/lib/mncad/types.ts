@@ -1,4 +1,4 @@
-/** Údaje, které databáze MNCADu vrací správě (supabase-cad/migrations/20261228090000_cad_billing.sql). Částky v haléřích. */
+/** Údaje, které databáze MCADu vrací správě (supabase-cad/migrations/20261228090000_cad_billing.sql). Částky v haléřích. */
 export type FirmState = "free" | "trial" | "active" | "grace" | "unpaid" | "blocked";
 export type PayRequest = { symbol: number; plan: string; months: number; total: number; due_on: string; overdue: boolean };
 export type Person = { id: string; email: string; pays: boolean; added_at: string };

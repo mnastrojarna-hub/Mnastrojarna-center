@@ -1,5 +1,5 @@
 /**
- * Textový příkaz `měřit` (EN measure, DE messen) a `window.mncad.measure` – čtení zápisu a text výsledku do protokolu.
+ * Textový příkaz `měřit` (EN measure, DE messen) a `window.mcad.measure` – čtení zápisu a text výsledku do protokolu.
  *
  *   měřit F3 · měřit E5 · měřit V2                     údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr)
  *   měřit F3 F7 · měřit E2 E9 · měřit F3 E5 · měřit V1 x y z   vzdálenost, úhel, rovnoběžnost, rozteč os
@@ -39,7 +39,7 @@ const SHORTER = new Set(["kratsi", "shorter", "kurzer", "kuerzer"]);
 
 const usage = () => tr("měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · měřit pomocné · v sestavě Komponenta:F3");
 
-/** rozdělí text na slova (uvozovky drží názvy s mezerou pohromadě) – pro window.mncad.measure */
+/** rozdělí text na slova (uvozovky drží názvy s mezerou pohromadě) – pro window.mcad.measure */
 export function measureTokens(text: string): string[] {
   const out: string[] = [];
   const re = /"([^"]*)"|„([^“]*)“|'([^']*)'|(\S+)/g;
@@ -305,7 +305,7 @@ export function measureLines(rep: MeasureReport): string[] {
   }
 }
 
-/** Výsledek `window.mncad.measure`: řádky protokolu + hlavní čísla + celý výsledek z jádra. */
+/** Výsledek `window.mcad.measure`: řádky protokolu + hlavní čísla + celý výsledek z jádra. */
 export type MeasureApiResult = {
   ok: boolean;
   error?: string;

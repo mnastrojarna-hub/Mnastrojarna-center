@@ -48,7 +48,7 @@ describe("POH-media: soubor exportu snímků / videa v protokolu běhu", () => {
     const t = report();
     mediaIntoRun(t, null, 180, "m");
     expect(t.entries.find((x) => x.code === "motion.export")).toMatchObject({ level: "warn" });
-    expect(t.entries.find((x) => x.code === "motion.export")!.text).toMatch(/180 s.*window\.mncad\.motion\(\)\.lastExport/);
+    expect(t.entries.find((x) => x.code === "motion.export")!.text).toMatch(/180 s.*window\.mcad\.motion\(\)\.lastExport/);
     expect(t.files).toEqual([]);
   });
 

@@ -40,7 +40,7 @@ describe("A21 kolo 13 (a21j): prvek dle normy, dvě změny v jedné větě, hlub
     const t = formatConsole(r);
     const d = handoverDataOf(r);
     // předávací zpráva (predani.txt) – oddíl „Změny zadání“ s doslovným doplňkem
-    const msg = d ? handoverMessage(d, r.files, { file: "mncad-out/predani.txt" }) : "";
+    const msg = d ? handoverMessage(d, r.files, { file: "mcad-out/predani.txt" }) : "";
     return { t: `${t}\n${msg}`, p: last(t), state: stateOf(t) };
   };
   afterEach(() => {

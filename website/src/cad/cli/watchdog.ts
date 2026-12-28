@@ -9,7 +9,7 @@
  *
  * Paměť: vlákno hlásí po každé operaci haldu WASM (`HEAPU8`/`wasmMemory`), haldu JS vlákna a RSS procesu. Během
  * dlouhého volání jádra hlídač každých 200 ms čte velikost haldy WASM ze sdílené paměti (háček `grow` ve vlákně,
- * `node-shims.ts`) a v `mncad run` (jedno vlákno) i RSS procesu; nad `--max-mem` → `run.memory`. V `mncad serve` (víc
+ * `node-shims.ts`) a v `mcad run` (jedno vlákno) i RSS procesu; nad `--max-mem` → `run.memory`. V `mcad serve` (víc
  * vláken v jednom procesu) se limit vztahuje na vlákno: halda WASM + halda JS vlákna; halda JS má navíc V8
  * `resourceLimits` (přetečení = `ERR_WORKER_OUT_OF_MEMORY` → `run.memory`).
  */
@@ -35,10 +35,10 @@ import { noteBug, quiet } from "../w28hlaseni/quiet";
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
 
-/** značka vlákna běhu ve `workerData` (shodně s `JobInit["mncad"]`) */
-export const JOB_TAG: JobInit["mncad"] = "mncad-job";
+/** značka vlákna běhu ve `workerData` (shodně s `JobInit["mcad"]`) */
+export const JOB_TAG: JobInit["mcad"] = "mcad-job";
 
-/** zásah hlídače; `cancelled` = zrušení úlohy `mncad serve` (`DELETE /run/<id>`, vlna 22 bod 12) */
+/** zásah hlídače; `cancelled` = zrušení úlohy `mcad serve` (`DELETE /run/<id>`, vlna 22 bod 12) */
 export type Interruption = "timeout" | "memory" | "crash" | "interrupted" | "cancelled";
 export type Outcome =
   | { kind: "done"; report: RunReport; files: DoneFile[]; session?: Uint8Array }
@@ -47,7 +47,7 @@ export type Outcome =
   | { kind: "failed"; error: string };
 
 export const INTERRUPTION_CODE: Record<Interruption, Code> = { timeout: "run.timeout", memory: "run.memory", crash: "run.crash", interrupted: "run.interrupted", cancelled: "run.cancelled" };
-/** kód ukončení zásahu hlídače (i `mncad selftest`) */
+/** kód ukončení zásahu hlídače (i `mcad selftest`) */
 export const INTERRUPTION_EXIT: Record<Interruption, number> = { crash: 4, timeout: 5, memory: 6, interrupted: 130, cancelled: 130 };
 
 /**
@@ -105,12 +105,12 @@ export type ThreadEvent =
   | { t: "dead"; reason: string };
 
 export type ThreadOptions = {
-  /** soubor svazku (`import.meta.url` v `mncad.mjs`) – vlákno spustí tentýž soubor */
+  /** soubor svazku (`import.meta.url` v `mcad.mjs`) – vlákno spustí tentýž soubor */
   entry: string | URL;
-  init: Omit<JobInit, "mncad">;
+  init: Omit<JobInit, "mcad">;
   /** limit paměti MB (0 = bez limitu) */
   maxMemMB: number;
-  /** `mncad run`: hlídat i RSS celého procesu (jediné vlákno) */
+  /** `mcad run`: hlídat i RSS celého procesu (jediné vlákno) */
   rssGuard?: boolean;
   onEvent?: (e: ThreadEvent) => void;
   /** volná paměť stroje (MB) – v testech podvržená */
@@ -119,7 +119,7 @@ export type ThreadOptions = {
   pollMs?: number;
   /**
    * výstup vlákna na konzoli (knihovny, emscripten): stdout CLI patří jen protokolu / JSON, proto se výpisy vlákna nikdy
-   * nemíchají do stdout – bez obsluhy se zahodí, `mncad run --progress` je pošle na stderr
+   * nemíchají do stdout – bez obsluhy se zahodí, `mcad run --progress` je pošle na stderr
    */
   onConsole?: (text: string) => void;
 };
@@ -199,7 +199,7 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
 }
 
 /**
- * Jedno vlákno běhu. `mncad run`: jedno vlákno, jeden běh, pak `close()`. `mncad serve`: vlákno připnuté k relaci, víc
+ * Jedno vlákno běhu. `mcad run`: jedno vlákno, jeden běh, pak `close()`. `mcad serve`: vlákno připnuté k relaci, víc
  * běhů za sebou (MemoryWorkspace i mezipaměti jádra žijí ve vlákně), ukončí se po nečinnosti, limitu nebo pádu.
  */
 export class JobThread {
@@ -227,7 +227,7 @@ export class JobThread {
       this.readyReject = rej;
     });
     this.ready.catch((bug0) => quiet(bug0, "watchdog", undefined));
-    const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
+    const init: JobInit = { mcad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
     this.worker = new Worker(o.entry instanceof URL ? o.entry : new URL(o.entry), {
       workerData: init,
       // halda JS vlákna – přetečení je ERR_WORKER_OUT_OF_MEMORY (→ run.memory); WASM V8 limity nepokrývají
@@ -377,12 +377,12 @@ export class JobThread {
     const line = c.inFlight?.line ?? null;
     const starved = kind === "memory" ? this.starved : null;
     const head = starved ? tr("stroji docházela paměť (volných {0} MB, běh používal {1} MB) – běh se zastavil sám, jinak by ho ukončil systém bez hlášky (kód 137)", starved.freeMB, starved.usedMB) : null;
-    const more = starved ? tr(" – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte") : kind === "memory" && this.o.maxMemMB ? retryMemoryHint(this.o.maxMemMB, c.peak, freeMemoryMB()) : "";
+    const more = starved ? tr(" – ukončete jiné výpočty, pouštějte je po jednom (mcad davka) a běh zopakujte") : kind === "memory" && this.o.maxMemMB ? retryMemoryHint(this.o.maxMemMB, c.peak, freeMemoryMB()) : "";
     const args = kind === "timeout" ? [c.call.timeoutSec] : kind === "memory" ? [this.o.maxMemMB] : kind === "crash" ? [detail] : [];
     // poslední fáze a průběh rozpracované operace: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“ + data.phase /
     // data.progress (vlna 22 kolo 6, bod 22h – dřív jen op a detail, nebylo vidět, co běželo)
     const where = phaseInfo(c);
-    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mncad-ws` : "session.mncad-ws";
+    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mcad-ws` : "session.mcad-ws";
     // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
     const stall = kind === "crash" ? null : stallDetail(c, Date.now(), sess);
     rb.code(INTERRUPTION_CODE[kind], {
@@ -458,7 +458,7 @@ export class JobThread {
     });
   }
 
-  /** `mncad selftest` ve vlákně (jádro, písma, odkaz, smoke test příkladů); limit času = zásah hlídače (kód 5) */
+  /** `mcad selftest` ve vlákně (jádro, písma, odkaz, smoke test příkladů); limit času = zásah hlídače (kód 5) */
   async selftest(timeoutMs: number): Promise<SelftestResult> {
     await this.ready;
     const id = ++seq;
@@ -479,7 +479,7 @@ export class JobThread {
     return this.kill("interrupted", "SIGINT");
   }
 
-  /** zrušení běžící úlohy klientem (`mncad serve` `DELETE /run/<id>`): ✗ run.cancelled, vlákno se ukončí */
+  /** zrušení běžící úlohy klientem (`mcad serve` `DELETE /run/<id>`): ✗ run.cancelled, vlákno se ukončí */
   cancel(): Promise<void> {
     return this.kill("cancelled", "cancel");
   }

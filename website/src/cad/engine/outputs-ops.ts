@@ -1,5 +1,5 @@
 /**
- * Výstupy dokumentu v enginu (vlna 22, bod 20 – etapa D2; stejné v prohlížeči, v CLI i v `mncad serve`):
+ * Výstupy dokumentu v enginu (vlna 22, bod 20 – etapa D2; stejné v prohlížeči, v CLI i v `mcad serve`):
  *  * záznam exportu do dokumentu (`recordOutput`) – `export step…`, `výkres export …`, `skica export dxf` (engine/ops/out.ts);
  *  * ⚠ `drawing.stale` u vydaného listu ze starší revize modelu: při exportu listu (soubor by nesl staré písmeno revize
  *    s jiným obsahem – přísný režim ✗), ve `stav` a na konci běhu, který model změnil (`reportStaleSheets`);

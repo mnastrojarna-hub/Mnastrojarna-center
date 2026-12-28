@@ -30,7 +30,7 @@ Vymazat	Clear
 Vypíše rozměry, objem a seznam prvků se stavem	Prints dimensions, volume and the feature list with status
 Zatím nic. Po „Provést“ se tu objeví řádek ✓ / ✗ pro každý příkaz a textový stav dokumentu (rozměry, objem, prvky) – zpětná vazba pro agenta bez obrázku.	Nothing yet. After “Run” a ✓ / ✗ line appears here for every command, plus the textual document status (dimensions, volume, features) – feedback for an agent without an image.
 Zavřít	Close
-Zkopíruje otevřený dokument jako JSON (.mncad)	Copies the open document as JSON (.mncad)
+Zkopíruje otevřený dokument jako JSON (.mcad)	Copies the open document as JSON (.mcad)
 # asm-panel
 (střed)	(centre)
 Barva	Colour
@@ -100,7 +100,7 @@ ks ·	pcs ·
 Šířka rozpěrek	Spacer width
 # cad-app
  (úroveň {0})	 (level {0})
-.mncad díl nebo STEP/IGES/STL… jako komponenta	.mncad part or STEP/IGES/STL… as a component
+.mcad díl nebo STEP/IGES/STL… jako komponenta	.mcad part or STEP/IGES/STL… as a component
 103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“.	103 families: screws, bearings, gears, profiles, mould standards… Just type “M8x30”.
 24 kapitol, postupy krok za krokem, FAQ – otevře se v nové záložce	24 chapters, step-by-step procedures, FAQ – opens in a new tab
 2D profil na rovině nebo ploše	2D profile on a plane or face
@@ -207,7 +207,7 @@ Nejtenčí stěna ≈ {0} mm · průměr {1} mm · pod limitem {2} % vzorků	Thi
 Není co smazat – vyberte prvek v historii, plochu nebo komponentu a stiskněte Delete.	Nothing to delete – select a feature in the history, a face or a component and press Delete.
 Není těleso k přesunutí.	There is no body to move.
 Neprůhledné	Opaque
-Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mncad.	Unknown format “{0}” – step, stl, brep, obj, glb, 3mf, wrl, mncad.
+Neznámý formát „{0}“ – step, stl, brep, obj, glb, 3mf, wrl, mcad.	Unknown format “{0}” – step, stl, brep, obj, glb, 3mf, wrl, mcad.
 Normálie	Standard parts
 Nová prázdná sestava	New empty assembly
 Nová sestava	New assembly
@@ -237,7 +237,7 @@ OpenCascade BREP (.brep)	OpenCascade BREP (.brep)
 Otevřen sdílený dokument „{0}“{1}.	Shared document “{0}” opened{1}.
 Otevřeno: {0}	Opened: {0}
 Otevřené dokumenty	Open documents
-Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem.	Open a part or assembly (.mncad, STEP…) and a drawing with views and title block is created right away.
+Otevřete díl nebo sestavu (.mcad, STEP…) a rovnou vznikne výkres s pohledy a razítkem.	Open a part or assembly (.mcad, STEP…) and a drawing with views and title block is created right away.
 Otevřít	Open
 Otevřít / Import	Open / Import
 Otevřít / importovat	Open / import
@@ -321,9 +321,9 @@ Rám formy	Mould base
 Rám formy {0}×{1}	Mould base {0}×{1}
 Rám vstřikovací formy	Injection mould base
 Rám vstřikovací formy…	Injection mould base…
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad
-STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · for native formats (Parasolid, SolidWorks…) we can advise on conversion
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mcad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mcad
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad
+STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod	STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad · for native formats (Parasolid, SolidWorks…) we can advise on conversion
 STL (.stl)	STL (.stl)
 Sdílený dokument	Shared document
 Sdílený dokument je chráněný heslem	The shared document is password protected
@@ -353,7 +353,7 @@ SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá	SolidWorks – midd
 Soubor	File
 Soubor není platný projekt Mnástrojárna CAD.	The file is not a valid Mnástrojárna CAD project.
 Soubor se nepodařilo načíst.	The file could not be loaded.
-Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mncad.	The file is no longer in the browser's memory – open it from the .mncad file.
+Soubor už není v paměti prohlížeče – otevřete ho ze souboru .mcad.	The file is no longer in the browser's memory – open it from the .mcad file.
 Souosost potřebuje válcovou nebo kuželovou plochu (díra, čep, šroub).	Concentric needs a cylindrical or conical face (hole, pin, screw).
 Souř. systém	Coord. system
 Souřadnice {0}	Coordinates {0}
@@ -390,11 +390,11 @@ Ukotvit	Fix
 Ukázkové díly	Sample parts
 Ukázky	Samples
 Uloženo: {0}	Saved: {0}
-Uložit díl (.mncad)	Save part (.mncad)
+Uložit díl (.mcad)	Save part (.mcad)
 Uložit jako…	Save as…
 Uložit kopii…	Save a copy…
 Uložit projekt	Save project
-Uložit projekt (.mncad)	Save project (.mncad)
+Uložit projekt (.mcad)	Save project (.mcad)
 Uložit projekt (Ctrl+S)	Save project (Ctrl+S)
 Upravit díl	Edit part
 Upravit díl (v kontextu)	Edit part (in context)
@@ -474,7 +474,7 @@ kompletní příručka k tisku a offline čtení	complete manual for printing an
 kompletní rám vstřikovací formy	complete injection mould base
 komponent ·	components ·
 kontrola průniků komponent	check component interferences
-kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad	box 100 60 20 · hole 8.5 through at 20 30 · fillet 2 edges vertical · document JSON · window.mncad
+kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mcad	box 100 60 20 · hole 8.5 through at 20 30 · fillet 2 edges vertical · document JSON · window.mcad
 mm ·	mm ·
 napište název příkazu („díra“, „výkres“, „zaoblit“…)	type a command name (“hole”, “drawing”, “fillet”…)
 nejdřív vyberte 1 rovinnou plochu	first select 1 planar face

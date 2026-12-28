@@ -217,7 +217,7 @@ export async function freshScriptDoc(doc: CadDoc, k: ScriptKernel): Promise<Fres
   return out;
 }
 
-/** volby převodu dokumentu na skript (`window.mncad.script(opts)`, `export skript`); `sigs: "keep"` = otisky výběru beze změny */
+/** volby převodu dokumentu na skript (`window.mcad.script(opts)`, `export skript`); `sigs: "keep"` = otisky výběru beze změny */
 export type ScriptOfDocOptions = { lang?: ScriptLang; names?: "auto" | "all"; sigs?: "drop" | "keep"; comments?: boolean };
 
 /**

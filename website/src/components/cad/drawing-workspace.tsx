@@ -415,7 +415,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const [chg, setChg] = useState<DrawingDoc["changes"]>(undefined);
   const dirty = useRef(false);
   // rozepsaná změna listu (vlna 22, 22f): dokument, ve kterém vznikla, a registrace v bariéře (flush-barrier.ts) – přepnutí
-  // záložky, otevření jiného dokumentu, uložení, export, sdílení i window.mncad ji nejdřív zapíšou
+  // záložky, otevření jiného dokumentu, uložení, export, sdílení i window.mcad ji nejdřív zapíšou
   const docKeyRef = useRef(docKey);
   docKeyRef.current = docKey;
   const dirtyKey = useRef<string | null>(null);
@@ -952,7 +952,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   });
   const exportAll = allSheets && sheets.length > 1;
   /**
-   * soubor výkresu (stejný výpočet jako window.mncad.exportDrawing – cad/drawing-export.ts); všechny listy = rozpracovaný list
+   * soubor výkresu (stejný výpočet jako window.mcad.exportDrawing – cad/drawing-export.ts); všechny listy = rozpracovaný list
    * se uloží a listy výkresu se spočítají v jádře (PDF vícestránkové, DXF / DWG / SVG ZIP s jedním souborem na list)
    */
   const fileOf = async (f: DrawingExportFormat) => {
@@ -1067,7 +1067,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const exportPdf = () => exportFile("pdf");
   const exportDwg = () => exportFile("dwg");
   const exportText = (f: DrawingExportFormat) => void exportFile(f);
-  /** export dílu bez nepředepsaných tolerancí – upozornění jako u window.mncad.exportDrawing (drawing-export.ts) */
+  /** export dílu bez nepředepsaných tolerancí – upozornění jako u window.mcad.exportDrawing (drawing-export.ts) */
   const tolNote = () => (generalTolWarnings(doc, (exportAll ? sheets.map((x, k) => ({ name: x.name, meta: (k === sheetIdx ? meta : x.meta) as unknown as DrawingMeta })) : [{ name: sheetName, meta }])).length ? tr(" · ⚠ výkres nemá nepředepsané tolerance") : "");
   const live = useRef({ fileOf, allSheetsOut, noteExport, tolNote, staleNote, ovExportNote, gateNote });
   live.current = { fileOf, allSheetsOut, noteExport, tolNote, staleNote, ovExportNote, gateNote };
@@ -3011,7 +3011,7 @@ function ModelsSection({ doc, models, onChange, flash }: { doc: CadDoc; models: 
   const addFile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      // .mncad této verze má data importů v mapě `blobs` – do úložiště (odkazy mnblob:), jinak by model nešel postavit
+      // .mcad této verze má data importů v mapě `blobs` – do úložiště (odkazy mnblob:), jinak by model nešel postavit
       const d = internBlobs(JSON.parse(await f.text()) as CadDoc);
       if (d.app !== "mnastrojarna-cad" || !Array.isArray(d.features)) throw new Error();
       // do výkresu se ukládá jen geometrie dokumentu (jeho vlastní výkresy ne)
@@ -3071,12 +3071,12 @@ function ModelsSection({ doc, models, onChange, flash }: { doc: CadDoc; models: 
         </div>
       )}
       <Btn onClick={() => file.current?.click()} title={tr("Kopie dokumentu se uloží do výkresu")}>
-        {tr("Vložit model ze souboru (.mncad)…")}
+        {tr("Vložit model ze souboru (.mcad)…")}
       </Btn>
       <input
         ref={file}
         type="file"
-        accept=".mncad,.json"
+        accept=".mcad,.mncad,.json"
         className="hidden"
         data-model-file
         onChange={(e) => {

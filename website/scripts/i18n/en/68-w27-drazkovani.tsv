@@ -17,7 +17,7 @@ Průměr měřicího válečku D_M	Measuring pin diameter D_M
 Přesně: evolventa 30°, hlavový a patní průměr, posunutí a tloušťka zubu podle DIN 5480, středění na bocích. Přibližně: zaoblení paty náboje (oblouk 0,16·m). Nemodeluje se: toleranční třídy boků (zadejte úchylku tloušťky zubu) a výběh nástroje.	Exact: 30° involute, tip and root diameter, profile shift and tooth thickness to DIN 5480, flank centring. Approximate: hub root fillet (arc 0.16·m). Not modelled: flank tolerance classes (enter the tooth thickness deviation) and tool run-out.
 Rozměr mezi válečky	Dimension between pins
 Spojení hřídele s nábojem	Shaft-hub connection
-Toleranční třídu „{0}“ MNCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MNCAD does not convert the tolerance class “{0}” to a deviation – leave it out and enter allowance <mm> (thinner shaft tooth or wider hub space).
+Toleranční třídu „{0}“ MCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MCAD does not convert the tolerance class “{0}” to a deviation – leave it out and enter allowance <mm> (thinner shaft tooth or wider hub space).
 Vnější průměr náboje	Hub outer diameter
 Vnější průměr náboje Ø{0} musí být větší než patní průměr drážkování Ø{1} aspoň o 1·m.	The hub outer diameter Ø{0} must exceed the spline root diameter Ø{1} by at least 1·m.
 Vztažný průměr	Reference diameter

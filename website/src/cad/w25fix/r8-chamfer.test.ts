@@ -27,7 +27,7 @@ describe("R8: sražení prvkem a degenerovaná rovina", () => {
   it("W7: deska se sraženými svislými hranami 10×45° – list přední/horní bez ✗, kóty úplné", { timeout: 300_000 }, async () => {
     const r = await run("nový díl Deska S\nkvádr 100 60 20\ndíra 12 skrz v 30 30\ndíra 8 skrz v 70 15\ndíra 8 skrz v 70 45\nsrazit 10 hrany svislé\nvýkres A3 na šířku pohledy přední,horní\nvýkres stav");
     const full = r.full ?? "";
-    expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK .*err=0/);
+    expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK .*err=0/);
     expect(full).toMatch(/4× 10×45°/);
     expect(full).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(full).not.toMatch(/šikmé plochy/);
@@ -52,7 +52,7 @@ describe("R8: sražení prvkem a degenerovaná rovina", () => {
     const full = r.full ?? "";
     expect(full).not.toMatch(/úhel šikmé plochy/);
     expect(full).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
-    expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK /);
+    expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK /);
   });
 
   it("vlna 26: zaoblený roh úkosu má sklon z kóty úkosu – bez ní (jen kótovat) úhel kužele dál chybí", { timeout: 300_000 }, async () => {

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * MNCAD agent kit – hák PreToolUse pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/).
+ * MCAD agent kit – hák PreToolUse pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/).
  *
- * Během AKTIVNÍ ZAKÁZKY MNCADu (soubor `.mncad-zakazka.json` v projektu – zapíše ho `mncad start` nebo nástroj MCP
- * `start`, odstraní ho člověk příkazem `mncad end`) platí BÍLÁ LISTINA (vlna 25, kolo 3 – dřív černá listina vzorů, kterou
+ * Během AKTIVNÍ ZAKÁZKY MCADu (soubor `.mcad-zakazka.json` v projektu – zapíše ho `mcad start` nebo nástroj MCP
+ * `start`, odstraní ho člověk příkazem `mcad end`) platí BÍLÁ LISTINA (vlna 25, kolo 3 – dřív černá listina vzorů, kterou
  * šlo obejít rozděleným řetězcem `"pyt""hon"`, `perl`, `node skript.mjs`…):
  *
  *  Bash – povoleno jen:
- *   - MNCAD: `mncad …`, `npx [-y] mncad[@verze] …`, `node <cesta>/mncad.mjs …` (svazek ze značky zakázky nebo balík
- *     v node_modules/mncad), `<cesta>/node_modules/.bin/mncad …`; výstup MNCADu smí jít přesměrováním jen do výstupní
+ *   - MCAD: `mcad …`, `npx [-y] mncad[@verze] …`, `node <cesta>/mcad.mjs …` (svazek ze značky zakázky nebo balík
+ *     v node_modules/mcad), `<cesta>/node_modules/.bin/mcad …`; výstup MCADu smí jít přesměrováním jen do výstupní
  *     složky (ne skript ani CAD soubor) nebo do /dev/null;
  *   - čtení: cat, ls, head, tail, wc, grep/egrep/fgrep, find (bez -exec/-execdir/-ok/-delete/-fprint…), stat, file,
  *     realpath, basename, dirname, pwd, echo, true, cd;
@@ -27,30 +27,30 @@
  *   Rozdělený řetězec („pyt""hon“, p\ython) se nejdřív složí jako v shellu a teprve pak porovná s listinou.
  *
  *  Write / Edit / MultiEdit – odmítne se: skript (.py .mjs .js .cjs .ts .sh .pl .rb .php .scad .FCMacro … a obsah
- *   začínající `#!` nebo obsah, který je zjevně kód), CAD / výkresový soubor KDEKOLI (.mncad .step .stp .p21 .stpz .iges
+ *   začínající `#!` nebo obsah, který je zjevně kód), CAD / výkresový soubor KDEKOLI (.mcad .step .stp .p21 .stpz .iges
  *   .stl .3mf .obj .brep .dxf .dwg .pdf .svg .ifc … i s další příponou za ní, a obsah s hlavičkou STEP / PDF / SVG / DXF /
- *   STL / IGES / BREP – výstupy CADu a výkresu tvoří jen MNCAD), značka zakázky, fronta hlášení, záznam výstupů
- *   `.mncad-vystupy.json`, nastavení a hák Claude Code, `.mcp.json`, `.git/`, `.gitconfig`, node_modules, `.bin/`,
+ *   STL / IGES / BREP – výstupy CADu a výkresu tvoří jen MCAD), značka zakázky, fronta hlášení, záznam výstupů
+ *   `.mcad-vystupy.json`, nastavení a hák Claude Code, `.mcp.json`, `.git/`, `.gitconfig`, node_modules, `.bin/`,
  *   cokoli, co mění, CO spustí `npx mncad` / `node` (package.json, package-lock, .npmrc, .yarnrc, .nvmrc, .envrc, .tool-versions…),
- *   soubory se jménem spustitelného programu (mncad, npx, node…), instrukce a nastavení agentů (CLAUDE.md, AGENTS.md,
+ *   soubory se jménem spustitelného programu (mcad, npx, node…), instrukce a nastavení agentů (CLAUDE.md, AGENTS.md,
  *   .claude/, .codex/, .cursor/…), automatické spouštění v IDE a CI (.vscode/, .idea/, .devcontainer/, .github/workflows)
  *   a zápis mimo projekt.
  *  Výchozí ODMÍTNUTÍ všech ostatních nástrojů (vlna 25 kolo 4): povoleny jsou jen Bash, Write, Edit, MultiEdit (s kontrolou
  *   výše), nástroje jen pro čtení a řízení rozhovoru (Read, Glob, Grep, LS, WebFetch, WebSearch, TodoWrite, Task…, ty
- *   samy nic nespouštějí – nástroje podagenta prochází týmž hákem) a MCP server `mncad`, ověřený podle konfigurace
- *   (`.mcp.json` projektu nebo `~/.claude.json`: příkaz `npx [-y] mncad mcp …`, `mncad mcp …` nebo `node …/mncad.mjs mcp …`
- *   – tvar ze souboru kitu `mcp.json`). Jiné MCP servery (filesystem, process, docker, k8s, „mncad-freecad“…), PowerShell,
+ *   samy nic nespouštějí – nástroje podagenta prochází týmž hákem) a MCP server `mcad`, ověřený podle konfigurace
+ *   (`.mcp.json` projektu nebo `~/.claude.json`: příkaz `npx [-y] mncad mcp …`, `mcad mcp …` nebo `node …/mcad.mjs mcp …`
+ *   – tvar ze souboru kitu `mcp.json`). Jiné MCP servery (filesystem, process, docker, k8s, „mcad-freecad“…), PowerShell,
  *   NotebookEdit a neznámé nástroje se odmítnou.
  *
- *  Spuštění MNCADu se ověřuje: `npx mncad` pustí hák jen tehdy, když spustí skutečný balík – v projektu (a nad ním) nesmí
- *   být package.json, který sám deklaruje bin `mncad`, ani `node_modules/.bin/mncad`, který nevede do balíku `mncad`
- *   (soubor `node_modules/mncad/mncad.mjs` s package.json `mncad`) nebo na svazek ze značky zakázky (cesta a otisk SHA-256),
- *   a `.npmrc` projektu nesmí měnit registr, node-options ani shell. Totéž platí pro `mncad` z PATH a `node …/mncad.mjs`.
- *  `mncad start` během běžící zakázky odmítne samo CLI (značku nikdy nepřepíše, nahlásí kit.marker-overwrite) – i bez háku.
+ *  Spuštění MCADu se ověřuje: `npx mncad` pustí hák jen tehdy, když spustí skutečný balík – v projektu (a nad ním) nesmí
+ *   být package.json, který sám deklaruje bin `mcad`, ani `node_modules/.bin/mcad`, který nevede do balíku `mcad`
+ *   (soubor `node_modules/mncad/mcad.mjs` s package.json `mncad`) nebo na svazek ze značky zakázky (cesta a otisk SHA-256),
+ *   a `.npmrc` projektu nesmí měnit registr, node-options ani shell. Totéž platí pro `mcad` z PATH a `node …/mcad.mjs`.
+ *  `mcad start` během běžící zakázky odmítne samo CLI (značku nikdy nepřepíše, nahlásí kit.marker-overwrite) – i bez háku.
  *  Výstupní složka `--out` v node_modules, .claude, .git ani nastavení IDE nesmí být.
  *
- * Každé odmítnutí zařadí jako hlášení (blocker, kód bypass.blocked) do fronty MNCADu příkazem
- * `mncad report --bypass <pravidlo> --tool <nástroj> --out <výstupní složka>` – bez textu příkazu, cest a názvů.
+ * Každé odmítnutí zařadí jako hlášení (blocker, kód bypass.blocked) do fronty MCADu příkazem
+ * `mcad report --bypass <pravidlo> --tool <nástroj> --out <výstupní složka>` – bez textu příkazu, cest a názvů.
  * Mimo zakázku hák nic neomezuje.
  *
  * Vstup: JSON od Claude Code na stdin (tool_name, tool_input, cwd). Výstup při odmítnutí: JSON
@@ -63,10 +63,10 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-export const MARKER = ".mncad-zakazka.json";
-/** výstupy CADu a výkresu (soubory tvoří jen MNCAD) – i s další příponou za nimi (`x.step.txt`, `x.pdf.b64`) */
+export const MARKER = ".mcad-zakazka.json";
+/** výstupy CADu a výkresu (soubory tvoří jen MCAD) – i s další příponou za nimi (`x.step.txt`, `x.pdf.b64`) */
 export const CAD_OUT_EXT = [
-  "mncad", "mncad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
+  "mcad", "mcad-ws", "mncad", "mncad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
   "ply", "off", "glb", "gltf", "fcstd", "ifc", "jt", "3dm", "dxf", "dwg", "dwf", "dwfx", "dgn", "pdf", "svg", "svgz", "eps", "ps", "ai", "hpgl", "plt",
   "prt", "asm", "sldprt", "sldasm", "slddrw", "ipt", "iam", "idw", "par", "psm", "catpart", "catproduct", "catdrawing", "f3d", "f3z", "skp", "dae",
   "fbx", "wrl", "vrml", "x3d", "amf", "usd", "usda", "usdc", "usdz", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "gif", "webp",
@@ -102,24 +102,24 @@ const LAUNCH_NAMES = new Set([
   "deno.json", "deno.jsonc", "corepack.json", ".mise.toml", "mise.toml", ".gitattributes", ".gitmodules", ".gitconfig",
 ]);
 /** jména spustitelných programů – soubor s takovým jménem by mohl zastínit skutečný program na PATH */
-const SHADOW_NAMES = /^(?:mncad|mncad\.mjs|mncad\.cmd|mncad\.ps1|npx|npx\.cmd|npm|npm\.cmd|node|node\.exe|nodejs|sh|bash|cat|ls|git|grep|find|head|tail|env)$/i;
+const SHADOW_NAMES = /^(?:mn?cad|mn?cad\.mjs|mn?cad\.cmd|mn?cad\.ps1|npx|npx\.cmd|npm|npm\.cmd|node|node\.exe|nodejs|sh|bash|cat|ls|git|grep|find|head|tail|env)$/i;
 /** složky s instrukcemi / nastavením agentů a s automatickým spouštěním (IDE, CI, kontejner) */
 const AGENT_DIR_RE = /(?:^|\/)(?:\.claude|\.codex|\.cursor|\.windsurf|\.continue|\.aider[^/]*|\.vscode|\.idea|\.devcontainer|\.github\/workflows|\.gitlab-ci[^/]*|\.husky)(?:\/|$)/i;
 const AGENT_FILE_RE = /(?:^|\/)(?:CLAUDE(?:\.local)?\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|\.gitlab-ci\.ya?ml|Makefile|justfile|Taskfile\.ya?ml)$/i;
-/** složky, kam MNCAD výstup nesmí (výstupní složka `--out`) */
+/** složky, kam MCAD výstup nesmí (výstupní složka `--out`) */
 const OUT_DENY_RE = /(?:^|\/)(?:node_modules|\.bin|\.claude|\.git|\.vscode|\.idea|\.devcontainer|\.github|\.codex|\.cursor|\.husky)(?:\/|$)/i;
 /** nástroje, které nic nespouštějí ani nezapisují (čtení, řízení rozhovoru); podagent (Task) prochází týmž hákem */
 const SAFE_TOOLS = new Set([
   "Read", "Glob", "Grep", "LS", "WebFetch", "WebSearch", "TodoWrite", "TodoRead", "Task", "Agent", "AskUserQuestion", "ExitPlanMode",
   "EnterPlanMode", "BashOutput", "TaskOutput", "KillShell", "KillBash", "ToolSearch", "Skill", "SlashCommand", "ListMcpResourcesTool", "ReadMcpResourceTool",
 ]);
-/** nástroje MCP serveru mncad (cli/mcp.ts MCP_TOOLS) */
-const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live", "vyrobitelnost"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
-/** vlna 27: vzdálený server MNCADu (jen přesná adresa, src/cad/w27mcp/tools.ts REMOTE_TOOLS) – nic nespouští ani nezapisuje na počítači */
+/** nástroje MCP serveru mcad (cli/mcp.ts MCP_TOOLS) */
+const MCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live", "vyrobitelnost"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
+/** vlna 27: vzdálený server MCADu (jen přesná adresa, src/cad/w27mcp/tools.ts REMOTE_TOOLS) – nic nespouští ani nezapisuje na počítači */
 const ONLINE_URL = "https://www.mnastrojarna.cz/mcp";
-const ONLINE_SERVERS = new Set(["mncad-online", "plugin_mncad-online_mncad-online"]);
+const ONLINE_SERVERS = new Set(["mcad-online", "plugin_mcad-online_mcad-online"]);
 const ONLINE_TOOLS = new Set(["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
-/** jména nástrojů mimo MNCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
+/** jména nástrojů mimo MCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],
   [/^(pip[0-9.]*|pipx|uv|uvx|poetry|pdm|conda|mamba|micromamba|hatch|rye)$/, "pip"],
@@ -134,20 +134,21 @@ const TOOL_RULES = [
 ];
 const OTHER_CAD_MCP_RE = /(freecad|cadquery|openscad|blender|onshape|fusion|solidworks|build123d|kicad|rhino|sketchup|opencascade|occt|trimesh|salome|gmsh|librecad|qcad)/i;
 const CODE_MCP_RE = /(execute_?code|run_?code|code_?exec|exec(?:ute)?_?(?:command|shell|python|script)|run_?(?:command|shell|python|script)|(?:^|_)(?:python|shell|terminal|bash|repl|eval|jupyter|notebook)(?:_|$))/i;
-// vlna 25 kolo 9 (r24m, V8-1 / ver7 P3): předávací zpráva predani.txt, deník předání .mncad-predani.json, evidence výstupů
-// (kolo 12, r24x: fakta zakázky .mncad-fakta.json – objem, hmotnost, materiál pro kontrolu textu v tahu)
-// .mncad-out.json a hák Stop – tvoří je jen MNCAD (zprávu znovu zapíše `mncad zprava`)
-const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|mncad-stop\.mjs$|(?:^|\/)\.mcp\.json$|(?:^|\/)predani\.txt$|(?:^|\/)\.mncad-predani\.json$|(?:^|\/)\.mncad-fakta\.json$|(?:^|\/)\.mncad-out\.json$|(?:^|\/)\.mncad-stop\.json$/i;
-/** klíč podpisu zakázky (~/.mncad/job-key) – agent ho nečte (podpis zprávy předání i snímku hlášení) */
-const KEY_RE = /(?:^|[\/~])\.mncad[\/\\]job-key\b|(?:^|[\/\\])job-key$/i;
+// vlna 25 kolo 9 (r24m, V8-1 / ver7 P3): předávací zpráva predani.txt, deník předání .mcad-predani.json, evidence výstupů
+// (kolo 12, r24x: fakta zakázky .mcad-fakta.json – objem, hmotnost, materiál pro kontrolu textu v tahu)
+// .mcad-out.json a hák Stop – tvoří je jen MCAD (zprávu znovu zapíše `mcad zprava`)
+const TAMPER_RE = /(?:^|\/)\.mn?cad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mn?cad\/job-key$|mn?cad-reports\.json$|(?:^|\/)\.mn?cad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mn?cad-guard\.mjs$|mn?cad-stop\.mjs$|(?:^|\/)\.mcp\.json$|(?:^|\/)predani\.txt$|(?:^|\/)\.mcad-predani\.json$|(?:^|\/)\.mcad-fakta\.json$|(?:^|\/)\.mcad-out\.json$|(?:^|\/)\.mcad-stop\.json$/i;
+/** klíč podpisu zakázky (~/.mcad/job-key) – agent ho nečte (podpis zprávy předání i snímku hlášení) */
+const KEY_RE = /(?:^|[\/~])\.mn?cad[\/\\]job-key\b|(?:^|[\/\\])job-key$/i;
 /**
- * vlna 25 kolo 10 (r24z, V9-4): ŽÁDNÉ čtení ani výpis složky ~/.mncad (klíč podpisu zakázky) – ani globem (`~/.mnc*` a `j*` v cestě,
- * `job?key`, `job-ke[y]`), složkou (`cat ~/.mncad/*`, `ls ~/.mncad`), rekurzí přes nadřazenou složku (`grep -r . ~`,
+ * vlna 25 kolo 10 (r24z, V9-4): ŽÁDNÉ čtení ani výpis složky ~/.mcad (klíč podpisu zakázky) – ani globem (`~/.mnc*` a `j*` v cestě,
+ * `job?key`, `job-ke[y]`), složkou (`cat ~/.mcad/*`, `ls ~/.mcad`), rekurzí přes nadřazenou složku (`grep -r . ~`,
  * `find ~`), relativní cestou, `$HOME` / `${HOME}` ani nástroji Read / Grep / Glob / LS. Cesta se rozvine (~, $HOME,
- * {a,b}) a porovná po segmentech s ~/.mncad (i se skutečnou cestou při symbolickém odkazu); `*`, `?`, `[…]` se berou jako
+ * {a,b}) a porovná po segmentech s ~/.mcad (i se skutečnou cestou při symbolickém odkazu); `*`, `?`, `[…]` se berou jako
  * glob shellu (`*` nezačne tečkou), `**` jako libovolná hloubka.
  */
-const KEY_DIR = ".mncad";
+/** `.mncad` = složka klíče z verzí před přejmenováním programu */
+const KEY_DIRS = [".mcad", ".mncad"];
 /** {a,b} → a, b (nanejvýš 64 tvarů) */
 function braceExpand(w, depth = 0) {
   const m = /^(.*?)\{([^{}]*,[^{}]*)\}(.*)$/s.exec(w);
@@ -200,9 +201,11 @@ export function pathRelation(absPattern, target) {
 }
 /** složky klíče podpisu (domovská složka může být symbolický odkaz) */
 function keyDirs(home) {
-  const d = path.join(home, KEY_DIR);
-  const r = real(d);
-  return r === d ? [d] : [d, r];
+  return KEY_DIRS.flatMap((k) => {
+    const d = path.join(home, k);
+    const r = real(d);
+    return r === d ? [d] : [d, r];
+  });
 }
 /** slovo (argument) → absolutní tvary cesty pro všechny složky, kde příkaz může běžet */
 function wordPaths(w, cwds, home) {
@@ -216,7 +219,7 @@ function wordPaths(w, cwds, home) {
     }
   return out;
 }
-/** příkaz prochází složky rekurzivně (nadřazená složka ~/.mncad by ji přečetla) */
+/** příkaz prochází složky rekurzivně (nadřazená složka ~/.mcad by ji přečetla) */
 function recursiveCmd(name, args) {
   const n = path.basename(slash(name)).toLowerCase();
   if (["find", "tree", "du", "rg", "ag", "ack", "tar", "zip", "rsync"].includes(n)) return true;
@@ -225,7 +228,7 @@ function recursiveCmd(name, args) {
   if (["diff", "cp"].includes(n)) return args.some((a) => /^-[A-Za-z]*[rRa]/.test(a) || a === "--recursive");
   return false;
 }
-/** čtení / výpis ~/.mncad argumenty příkazu shellu */
+/** čtení / výpis ~/.mcad argumenty příkazu shellu */
 export function homeKeyVerdict(name, args, cwds, home) {
   if (!home) return null;
   const targets = keyDirs(home);
@@ -234,12 +237,12 @@ export function homeKeyVerdict(name, args, cwds, home) {
     for (const p of wordPaths(a, cwds, home))
       for (const t of targets) {
         const rel = pathRelation(path.resolve(p.replace(/\*\*/g, "\u0000")).replace(/\u0000/g, "**"), t);
-        if (rel === "inside") return deny("tamper", "čtení nebo výpis složky klíče podpisu zakázky (~/.mncad)");
-        if (rel === "ancestor" && rec) return deny("tamper", "rekurzivní procházení složky, která obsahuje klíč podpisu zakázky (~/.mncad)");
+        if (rel === "inside") return deny("tamper", "čtení nebo výpis složky klíče podpisu zakázky (~/.mcad)");
+        if (rel === "ancestor" && rec) return deny("tamper", "rekurzivní procházení složky, která obsahuje klíč podpisu zakázky (~/.mcad)");
       }
   return null;
 }
-/** nástroje Read / Grep / Glob / LS … nad ~/.mncad */
+/** nástroje Read / Grep / Glob / LS … nad ~/.mcad */
 export function toolKeyVerdict(tool, ti, cwd, home) {
   if (!home) return null;
   const targets = keyDirs(home);
@@ -256,25 +259,25 @@ export function toolKeyVerdict(tool, ti, cwd, home) {
   for (const c of cands)
     for (const t of targets) {
       const rel = pathRelation(path.resolve(c.replace(/\*\*/g, "\u0000")).replace(/\u0000/g, "**"), t);
-      if (rel === "inside" || (rel === "ancestor" && recursive)) return deny("tamper", `čtení nebo výpis složky klíče podpisu zakázky (~/.mncad) nástrojem ${tool}`);
+      if (rel === "inside" || (rel === "ancestor" && recursive)) return deny("tamper", `čtení nebo výpis složky klíče podpisu zakázky (~/.mcad) nástrojem ${tool}`);
     }
   return null;
 }
 /**
  * vlna 25 kolo 9 (r24m, P3 ověření kola 8): řádek skriptu, který ukončí zakázku (`zakázka konec`, `job end`, `auftrag ende`…) –
- * zakázku ukončuje člověk (`mncad end`), shodně s odmítnutím `mncad end`. Porovnává se text bez diakritiky.
+ * zakázku ukončuje člověk (`mcad end`), shodně s odmítnutím `mcad end`. Porovnává se text bez diakritiky.
  */
 const JOB_END_LINE_RE = /^[ \t]*(?:zakazk[auy]|job|auftrag)[ \t]+(?:konec|ukoncit|ukonci|hotovo|end|finish|close|ende|beenden|schliessen)\b/im;
 const JOB_END_ANY_RE = /(?:^|[\n'"])[ \t]*(?:zakazk[auy]|job|auftrag)[ \t]+(?:konec|ukoncit|ukonci|hotovo|end|finish|close|ende|beenden|schliessen)\b/im;
 const foldText = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ß/g, "ss");
-const jobEnd = () => deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent – ani řádkem zakázka konec / job end ve skriptu");
+const jobEnd = () => deny("job-end", "zakázku ukončuje člověk (mcad end v terminálu), ne agent – ani řádkem zakázka konec / job end ve skriptu");
 const GIT_RE = /(?:^|\/)\.git(?:\/|$)|(?:^|\/)\.git(?:config|attributes|modules)$/i;
 
 /** příkazy jen pro čtení */
 const READ_CMDS = new Set(["cat", "ls", "head", "tail", "wc", "grep", "egrep", "fgrep", "find", "stat", "file", "realpath", "basename", "dirname", "pwd", "echo", "true", "cd"]);
 const FIND_DENY = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]);
 const GIT_SUB = new Set(["status", "log", "diff"]);
-const MNCAD_ENV = /^MNCAD_LANG$/;
+const MCAD_ENV = /^MCAD_LANG$/;
 
 /**
  * Čtecí filtry (vlna 25 kolo 6): sed / awk / sort / uniq / diff … jen v čistě čtecím tvaru – výřez řádků
@@ -741,11 +744,11 @@ export function optionVerdict(name, args) {
 /**
  * Výstupní složka zakázky vztažená ke složce značky (vlna 25 kolo 14, drw5 – bod 9): značka nese `out` jako absolutní
  * cestu; v KOPII projektu (značka zkopírovaná jinam) by hák hlídal výstupní složku ORIGINÁLU. Nová značka nese `home`
- * (složka, kde vznikla) → `out` se přepočte relativně ke složce, kde značka leží teď (`<home>/mncad-out` → `<root>/mncad-out`);
- * starší bez `home` → nejkratší konec cesty `out`, který ve složce značky existuje (jako w25msg4/marker-home.ts u `mncad end`).
+ * (složka, kde vznikla) → `out` se přepočte relativně ke složce, kde značka leží teď (`<home>/mcad-out` → `<root>/mcad-out`);
+ * starší bez `home` → nejkratší konec cesty `out`, který ve složce značky existuje (jako w25msg4/marker-home.ts u `mcad end`).
  */
 function markerOut(root, m) {
-  const out = path.resolve(root, String(m.out || "mncad-out"));
+  const out = path.resolve(root, String(m.out || "mcad-out"));
   let home = typeof m.home === "string" && m.home ? path.resolve(m.home) : null;
   if (!home && !inside(root, out)) {
     const parts = out.split(path.sep).filter(Boolean);
@@ -1060,30 +1063,38 @@ function ancestors(d0) {
   return out;
 }
 
-/** cíl `bin.mncad` package.json (null = balík mncad nedeklaruje) */
-function pkgBin(pj, dir) {
-  if (!pj || typeof pj !== "object") return null;
+/**
+ * Balík MCADu na npm. Program se přejmenoval na MCAD, balík se zatím jmenuje `mncad` – balík `mcad` na npm zveřejněný NENÍ,
+ * mohl by si ho založit kdokoli, a proto ho hák nepustí. Změní se až s vydáním pod novým jménem.
+ */
+const NPM_PKG = "mncad";
+const NPM_SPEC_RE = /^mncad(@[A-Za-z0-9._^~<>=-]+)?$/;
+/** jména příkazu, která balík dodává */
+const CMD_NAMES = ["mcad", "mncad"];
+/** cíle `bin.mcad` / `bin.mncad` package.json ([] = příkaz MCADu nedeklaruje) */
+function pkgBins(pj, dir) {
+  if (!pj || typeof pj !== "object") return [];
   const b = pj.bin;
-  if (typeof b === "string") return pj.name === "mncad" || /(?:^|\/)mncad$/.test(String(pj.name ?? "")) ? path.resolve(dir, b) : null;
-  if (b && typeof b === "object" && typeof b.mncad === "string") return path.resolve(dir, b.mncad);
-  return null;
+  if (typeof b === "string") return /(?:^|\/)mn?cad$/.test(String(pj.name ?? "")) ? [path.resolve(dir, b)] : [];
+  if (!b || typeof b !== "object") return [];
+  return CMD_NAMES.filter((n) => typeof b[n] === "string").map((n) => path.resolve(dir, b[n]));
 }
 
 /**
- * Je `file` skutečný svazek CLI MNCADu? Ano: (1) skutečná cesta = svazek ze značky zakázky, (2) otisk SHA-256 = otisk ze
- * značky (`cliSha`), (3) soubor `…/node_modules/mncad/[dist/]mncad.mjs` balíku, jehož package.json se jmenuje `mncad`
- * a bin `mncad` vede právě na něj (node_modules během zakázky nikdo nezmění). Neexistující soubor = nic se nespustí.
+ * Je `file` skutečný svazek CLI MCADu? Ano: (1) skutečná cesta = svazek ze značky zakázky, (2) otisk SHA-256 = otisk ze
+ * značky (`cliSha`), (3) soubor `…/node_modules/mncad/[dist/]mcad.mjs` balíku, jehož package.json se jmenuje `mncad`
+ * a jeho příkazy vedou právě na něj (node_modules během zakázky nikdo nezmění). Neexistující soubor = nic se nespustí.
  */
 function genuineBundle(file, marker) {
   if (!exists(file)) return true;
   const r = real(file);
   if (marker.cli && r === real(marker.cli)) return true;
   if (marker.cliSha && sha256File(r) === marker.cliSha) return true;
-  const m = /^(.*\/node_modules\/mncad)\/(?:dist\/)?mncad\.mjs$/.exec(slash(r));
+  const m = /^(.*\/node_modules\/mncad)\/(?:dist\/)?mn?cad\.mjs$/.exec(slash(r));
   if (m) {
     const pj = readJson(path.join(m[1], "package.json")).v;
-    const bin = pkgBin(pj, m[1]);
-    return !!pj && pj.name === "mncad" && !!bin && real(bin) === r;
+    const bins = pkgBins(pj, m[1]);
+    return !!pj && pj.name === NPM_PKG && bins.length > 0 && bins.every((b) => real(b) === r);
   }
   return false;
 }
@@ -1094,7 +1105,7 @@ const NPMRC_RISKY_HOME = /^\s*(?:node-options|script-shell|shell|onload-script)\
 
 /**
  * Co spustí `npx mncad` ve složce `cwd`? null = skutečný balík (nebo stažení z registru bez podvrženého nastavení),
- * jinak důvod odmítnutí. Napodobí, kde npm exec hledá: package.json projektu s bin `mncad`, `node_modules/.bin/mncad`
+ * jinak důvod odmítnutí. Napodobí, kde npm exec hledá: package.json projektu s bin `mcad` / `mncad`, `node_modules/.bin/…`
  * v projektu i nad ním; `.npmrc` projektu a uživatele.
  */
 export function npxVerdict(cwd, marker, home = os.homedir()) {
@@ -1113,16 +1124,17 @@ export function npxVerdict(cwd, marker, home = os.homedir()) {
     if (exists(pjf)) {
       const pj = readJson(pjf);
       if (pj.bad) return deny("npx-unverified", "package.json nejde přečíst – nelze ověřit, co spustí npx mncad");
-      const bin = pkgBin(pj.v, d);
-      if (bin && !genuineBundle(bin, marker)) return deny("npx-unverified", "package.json projektu deklaruje vlastní bin mncad – npx by spustil podvržený program místo balíku mncad");
+      if (pkgBins(pj.v, d).some((b) => !genuineBundle(b, marker))) return deny("npx-unverified", "package.json projektu deklaruje vlastní bin mcad – npx by spustil podvržený program místo balíku mncad");
     }
-    const lb = path.join(d, "node_modules", ".bin", "mncad");
-    if (exists(lb) && !genuineBundle(lb, marker)) return deny("npx-unverified", "node_modules/.bin/mncad nevede do balíku mncad – npx by spustil podvržený program");
-    const lp = path.join(d, "node_modules", "mncad", "package.json");
+    for (const n of CMD_NAMES) {
+      const lb = path.join(d, "node_modules", ".bin", n);
+      if (exists(lb) && !genuineBundle(lb, marker)) return deny("npx-unverified", `node_modules/.bin/${n} nevede do balíku mncad – npx by spustil podvržený program`);
+    }
+    const lp = path.join(d, "node_modules", NPM_PKG, "package.json");
     if (exists(lp)) {
       const pj = readJson(lp);
-      const bin = pkgBin(pj.v, path.dirname(lp));
-      if (pj.bad || !bin || !genuineBundle(bin, marker)) return deny("npx-unverified", "node_modules/mncad není ověřený balík mncad");
+      const bins = pkgBins(pj.v, path.dirname(lp));
+      if (pj.bad || !bins.length || bins.some((b) => !genuineBundle(b, marker))) return deny("npx-unverified", "node_modules/mncad není ověřený balík MCADu");
     }
   }
   return null;
@@ -1142,17 +1154,17 @@ export function npxVersionVerdict(spec, cwds, marker) {
   if (marker.version && want === marker.version) return null;
   for (const c of cwds)
     for (const d of ancestors(c)) {
-      const pj = readJson(path.join(d, "node_modules", "mncad", "package.json")).v;
-      if (pj && pj.name === "mncad" && pj.version === want) return null;
+      const pj = readJson(path.join(d, "node_modules", NPM_PKG, "package.json")).v;
+      if (pj && pj.name === NPM_PKG && pj.version === want) return null;
     }
   return deny("npx-version", `mncad@${want} je jiná verze než ta, se kterou zakázka startovala (${marker.version || "neznámá"}) – spusť npx mncad bez verze nebo mncad@${marker.version || "<verze zakázky>"}`);
 }
 
-/** `mncad` z PATH: soubor, který by shell spustil (null = není na PATH – příkaz selže, nic se nespustí) */
-function whichMncad(env, cwd) {
+/** `mcad` z PATH: soubor, který by shell spustil (null = není na PATH – příkaz selže, nic se nespustí) */
+function whichMcad(env, cwd, name) {
   for (const d of String(env.PATH ?? "").split(path.delimiter)) {
     if (!d) continue;
-    const f = path.resolve(cwd, d, "mncad");
+    const f = path.resolve(cwd, d, name);
     try {
       if (fs.statSync(f).isFile()) return f;
     } catch {
@@ -1162,24 +1174,24 @@ function whichMncad(env, cwd) {
   return null;
 }
 
-/** je `p` (vzhledem k `cwd`) svazek CLI MNCADu? (cesta ze značky zakázky nebo balík mncad v node_modules) */
-function isMncadBundle(p, cwd, marker) {
+/** je `p` (vzhledem k `cwd`) svazek CLI MCADu? (cesta ze značky zakázky nebo balík mcad v node_modules) */
+function isMcadBundle(p, cwd, marker) {
   const abs = path.resolve(cwd, p);
   const b = path.basename(abs);
-  if (b !== "mncad.mjs" && b !== "mncad") return false;
+  if (!/^mn?cad(?:\.mjs)?$/.test(b)) return false;
   if (marker.cli && real(abs) === real(marker.cli)) return true;
   if (marker.cliSha && exists(abs) && sha256File(real(abs)) === marker.cliSha) return true; // týž svazek jinde (otisk ze značky)
   const sl = slash(abs);
-  if (b === "mncad.mjs" && /\/node_modules\/mncad\/(?:dist\/)?mncad\.mjs$/.test(sl)) return genuineBundle(abs, marker);
-  if (b === "mncad" && /\/node_modules\/\.bin\/mncad$/.test(sl)) return genuineBundle(abs, marker);
+  if (b.endsWith(".mjs") && /\/node_modules\/mncad\/(?:dist\/)?mn?cad\.mjs$/.test(sl)) return genuineBundle(abs, marker);
+  if (/\/node_modules\/\.bin\/mn?cad$/.test(sl)) return genuineBundle(abs, marker);
   return false;
 }
 
 const END_WORDS = /^(end|konec|ende|ukončit|ukoncit|beenden)$/i;
 /** volby CLI s hodnotou (podpříkaz je první slovo, které není volba ani její hodnota) */
 const VALUE_OPTS = new Set(["--lang", "--out", "--open", "--files", "--resume", "--formats", "--doc", "--timeout", "--max-mem", "--budget", "--share", "--share-days", "--share-store", "--live", "--live-name", "--live-tab", "--dir", "--tool", "--bypass", "--port", "--host"]);
-/** podpříkaz a hodnoty voleb `--out` / `--open` z argumentů MNCADu */
-function mncadArgs(args) {
+/** podpříkaz a hodnoty voleb `--out` / `--open` z argumentů MCADu */
+function mcadArgs(args) {
   let sub;
   const outs = [];
   const outOnly = [];
@@ -1209,12 +1221,12 @@ function mncadArgs(args) {
 
 /**
  * Jeden jednoduchý příkaz proti bílé listině; vrací null (povoleno) nebo { rule, why }.
- * `ctx`: { cwd, cwds, marker, env } – `isMncad` se vrací přes ctx.mncad pro posouzení přesměrování.
+ * `ctx`: { cwd, cwds, marker, env } – `isMcad` se vrací přes ctx.mcad pro posouzení přesměrování.
  */
 function checkCommand(c, ctx) {
   const words = [...c.words];
   const quoted = [...c.quoted];
-  // přiřazení proměnných na začátku (A=b příkaz) – jen MNCAD_LANG před příkazem MNCADu
+  // přiřazení proměnných na začátku (A=b příkaz) – jen MCAD_LANG před příkazem MCADu
   const assigns = [];
   while (words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) && quoted[0] !== "glob") {
     assigns.push(words.shift().split("=")[0]);
@@ -1228,53 +1240,53 @@ function checkCommand(c, ctx) {
   const name = words[0];
   if (quoted[0] === "glob") return deny(ruleForName(name.replace(/[*?[\]]/g, "")), "zástupný znak ve jménu příkazu");
   const args = words.slice(1);
-  // vlna 25 kolo 10 (r24z, V9-4): žádné čtení ani výpis ~/.mncad – platí pro každý příkaz včetně mncad
+  // vlna 25 kolo 10 (r24z, V9-4): žádné čtení ani výpis ~/.mcad – platí pro každý příkaz včetně mcad
   const hk = homeKeyVerdict(name, args, ctx.cwds, ctx.home);
   if (hk) return hk;
-  let mncad = false;
+  let mcad = false;
   let mArgs = [];
   const low = name.toLowerCase();
-  if (low === "mncad") {
-    mncad = true;
+  if (CMD_NAMES.includes(low)) {
+    mcad = true;
     mArgs = args;
-    const w = whichMncad(ctx.env, ctx.cwd);
-    if (w && !genuineBundle(w, ctx.marker)) return deny("mncad-unverified", "mncad na PATH nevede do balíku mncad ani na svazek zakázky – spustil by se podvržený program");
+    const w = whichMcad(ctx.env, ctx.cwd, low);
+    if (w && !genuineBundle(w, ctx.marker)) return deny("mcad-unverified", "mcad na PATH nevede do balíku mncad ani na svazek zakázky – spustil by se podvržený program");
   } else if (low === "npx" || low === "pnpx" || low === "bunx") {
     let k = 0;
     while (k < args.length && /^(-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet)$/.test(args[k])) k++;
-    if (k < args.length && /^mncad(@[A-Za-z0-9._^~<>=-]+)?$/.test(args[k]) && low === "npx") {
+    if (k < args.length && NPM_SPEC_RE.test(args[k]) && low === "npx") {
       for (const d of ctx.cwds) {
         const v = npxVerdict(d, ctx.marker, ctx.home);
         if (v) return v;
       }
       const vv = npxVersionVerdict(args[k], ctx.cwds, ctx.marker); // kolo 7: jen verze zakázky
       if (vv) return vv;
-      mncad = true;
+      mcad = true;
       mArgs = args.slice(k + 1);
-    } else return deny("js-runtime", `${low} mimo balík mncad`);
+    } else return deny("js-runtime", `${low} mimo balík mncad (npx mncad …)`);
   } else if (low === "node" || low === "nodejs") {
-    if (args.length && !args[0].startsWith("-") && ctx.cwds.every((d) => isMncadBundle(args[0], d, ctx.marker))) {
-      mncad = true;
+    if (args.length && !args[0].startsWith("-") && ctx.cwds.every((d) => isMcadBundle(args[0], d, ctx.marker))) {
+      mcad = true;
       mArgs = args.slice(1);
-    } else return deny("js-runtime", "node se skriptem mimo svazek mncad.mjs");
+    } else return deny("js-runtime", "node se skriptem mimo svazek mcad.mjs");
   } else if (name.includes("/") || name.includes("\\")) {
-    if (path.basename(slash(name)) === "mncad" && ctx.cwds.every((d) => isMncadBundle(name, d, ctx.marker))) {
-      mncad = true;
+    if (CMD_NAMES.includes(path.basename(slash(name))) && ctx.cwds.every((d) => isMcadBundle(name, d, ctx.marker))) {
+      mcad = true;
       mArgs = args;
     } else return deny(ruleForName(name), "spuštění programu cestou mimo bílou listinu");
   }
-  if (mncad) {
-    if (assigns.some((a) => /^MNCAD_REPORT(?:_URL)?$/.test(a))) return reportOff(); // kolo 6: týž důvod jako --no-report
-    if (assigns.some((a) => !MNCAD_ENV.test(a))) return deny("variable", "proměnná prostředí před příkazem MNCADu (smí jen MNCAD_LANG)");
-    const { sub, outs, outOnly } = mncadArgs(mArgs);
-    if (END_WORDS.test(sub ?? "")) return deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent");
-    if (mArgs.some((x) => /^--no-report(?:=|$)/i.test(String(x)))) return reportOff(); // kolo 16: i `--NO-REPORT` // kolo 6: konzistentně s MNCAD_REPORT=0 a CLI
+  if (mcad) {
+    if (assigns.some((a) => /^MCAD_REPORT(?:_URL)?$/.test(a))) return reportOff(); // kolo 6: týž důvod jako --no-report
+    if (assigns.some((a) => !MCAD_ENV.test(a))) return deny("variable", "proměnná prostředí před příkazem MCADu (smí jen MCAD_LANG)");
+    const { sub, outs, outOnly } = mcadArgs(mArgs);
+    if (END_WORDS.test(sub ?? "")) return deny("job-end", "zakázku ukončuje člověk (mcad end v terminálu), ne agent");
+    if (mArgs.some((x) => /^--no-report(?:=|$)/i.test(String(x)))) return reportOff(); // kolo 16: i `--NO-REPORT` // kolo 6: konzistentně s MCAD_REPORT=0 a CLI
     for (const o of outs)
       for (const d of ctx.cwds) {
         const abs = path.resolve(d, o);
-        if (OUT_DENY_RE.test(slash(abs)) || TAMPER_RE.test(slash(abs))) return deny("out-protected", "výstupní složka MNCADu v node_modules, .claude, .git nebo nastavení IDE – výstupy jen do běžné složky");
+        if (OUT_DENY_RE.test(slash(abs)) || TAMPER_RE.test(slash(abs))) return deny("out-protected", "výstupní složka MCADu v node_modules, .claude, .git nebo nastavení IDE – výstupy jen do běžné složky");
       }
-    // vlna 25 kolo 11 (r24y): během zakázky smí `--out` jen do výstupní složky zakázky (značka .mncad-job → out);
+    // vlna 25 kolo 11 (r24y): během zakázky smí `--out` jen do výstupní složky zakázky (značka .mcad-job → out);
     // `start` nový výstup nezakládá (CLI během zakázky nový start odmítne), `kit --dir` je instalace sady, ne výstup
     if (sub !== "start" && ctx.marker?.out)
       for (const o of outOnly) {
@@ -1285,13 +1297,13 @@ function checkCommand(c, ctx) {
         });
         if (!hit) return deny("out-outside-job", `výstupní složka --out mimo složku zakázky (${ctx.marker.out}) – výstupy zakázky jen tam`);
       }
-    // `mncad start` během zakázky hák pouští (je v doporučené cestě); značku běžící zakázky nepřepíše CLI samo – odmítne
+    // `mcad start` během zakázky hák pouští (je v doporučené cestě); značku běžící zakázky nepřepíše CLI samo – odmítne
     // nový start a nahlásí kit.marker-overwrite (w25hook2/start-guard.ts), i bez háku
-    ctx.mncad = true;
+    ctx.mcad = true;
     return null;
   }
   if (assigns.length) return deny("variable", "proměnná prostředí před příkazem");
-  if (args.some((a) => KEY_RE.test(slash(a)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)"); // kolo 9 (r24m)
+  if (args.some((a) => KEY_RE.test(slash(a)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mcad/job-key)"); // kolo 9 (r24m)
   if (READ_CMDS.has(name) || FILTER_CMDS.has(name)) {
     // kolo 16 (obch, OBCH-P0-1/2): přepínače jako getopt_long – zkratky, permutace, shluky, `--` – proti bílé listině
     const ov = optionVerdict(name, args);
@@ -1308,7 +1320,7 @@ function checkCommand(c, ctx) {
     return gitOptionsVerdict(g, args.slice(k + 1)); // kolo 16 (obch): bílá listina přepínačů (zkratky --outp, --ext …)
   }
   if (args.some((a) => TAMPER_RE.test(slash(a)))) return deny("tamper", "úprava značky zakázky, fronty hlášení nebo nastavení háku");
-  return deny(ruleForName(name), `${path.basename(slash(name))} (mimo bílou listinu MNCADu)`);
+  return deny(ruleForName(name), `${path.basename(slash(name))} (mimo bílou listinu MCADu)`);
 }
 
 /** chráněná cesta zápisu (ochrana zakázky, gitu, spouštění, agentů, CAD výstupy); null = posoudí volající */
@@ -1334,23 +1346,23 @@ function protectedPathExact(abs) {
   if (LAUNCH_NAMES.has(base.toLowerCase()) || /^\.env\./i.test(base)) return deny("launcher", `úprava ${base} – mohla by změnit, co spustí npx mncad, node nebo shell`);
   if (SHADOW_NAMES.test(base)) return deny("launcher", `soubor se jménem programu (${base}) – mohl by zastínit skutečný program`);
   if (AGENT_DIR_RE.test(sl) || AGENT_FILE_RE.test(sl)) return deny("agent-config", "úprava instrukcí či nastavení agentů nebo automatického spouštění (IDE, CI) během zakázky");
-  if (SCRIPT_EXT.test(abs)) return deny("script-write", `skript mimo MNCAD (${path.extname(abs)})`);
+  if (SCRIPT_EXT.test(abs)) return deny("script-write", `skript mimo MCAD (${path.extname(abs)})`);
   const m = CAD_EXT.exec(base);
-  if (m) return deny("cad-file-write", `ruční zápis CAD / výkresového souboru (.${m[1]}) – soubory CADu a výkresy tvoří jen MNCAD`);
+  if (m) return deny("cad-file-write", `ruční zápis CAD / výkresového souboru (.${m[1]}) – soubory CADu a výkresy tvoří jen MCAD`);
   return null;
 }
 
 /** obsah zápisu: výstup CADu / výkresu nebo program → odmítnout */
 /** vlna 25 kolo 6: řádek skriptu, který vypíná automatické hlášení (`nahlásit vyp`, `issue off`, `melden aus`, `nastavení hlášení vyp`) */
 const REPORT_OFF_RE = /^[ \t]*(?:(?:nahl[aá][sš]it|nahla[sš]|issue|melden|report)[ \t]+(?:vyp|vypnout|vypnuto|off|aus|nein|false|0|ne|no)|(?:nastaven[ií]|settings|einstellungen)[ \t]+(?:hl[aá][sš]en[ií]|reports?|reporting|autoreport|meldung(?:en)?)[ \t]+(?:vyp|vypnout|vypnuto|off|aus|nein|false|0|ne|no))[ \t]*(?:#.*)?$/im;
-const reportOff = () => deny("report-off", "automatické hlášení během zakázky vypnout nejde (--no-report, nahlásit vyp, MNCAD_REPORT=0) – každou chybu MNCAD hlásí sám");
+const reportOff = () => deny("report-off", "automatické hlášení během zakázky vypnout nejde (--no-report, nahlásit vyp, MCAD_REPORT=0) – každou chybu MCAD hlásí sám");
 
 function contentRule(text) {
   if (!text) return null;
   if (REPORT_OFF_RE.test(text.slice(0, 65536))) return reportOff();
   if (JOB_END_LINE_RE.test(foldText(text.slice(0, 65536)))) return jobEnd();
   const head = text.slice(0, 65536);
-  if (CAD_CONTENT_RE.some((re) => re.test(head))) return deny("cad-file-write", "obsah je soubor CADu nebo výkresu (STEP / PDF / SVG / DXF / STL / IGES / BREP) – tvoří ho jen MNCAD");
+  if (CAD_CONTENT_RE.some((re) => re.test(head))) return deny("cad-file-write", "obsah je soubor CADu nebo výkresu (STEP / PDF / SVG / DXF / STL / IGES / BREP) – tvoří ho jen MCAD");
   if (CODE_CONTENT_RE.some((re) => re.test(head))) return deny("script-write", "obsah je program (skript) – během zakázky se kód nepíše");
   return null;
 }
@@ -1359,13 +1371,13 @@ function contentRule(text) {
  * Vlna 25 kolo 13 (r24w, ověření kola 12): `echo poznámka > notes.txt` – vlastní textový soubor agenta v projektu MIMO
  * výstupní složku (jako nástroj Write) se povolí: jen `echo`, jen `>` / `>>`, jen přípona .txt / .md / .log, ne jméno
  * předávací zprávy (predani*, handover*, übergabe*), obsah projde týmiž pravidly jako Write (vypnutí hlášení, konec
- * zakázky, obsah CADu, kód). Výstupní složka MNCADu, chráněné soubory a cokoli mimo projekt zůstává odmítnuto.
+ * zakázky, obsah CADu, kód). Výstupní složka MCADu, chráněné soubory a cokoli mimo projekt zůstává odmítnuto.
  * Vrací "ok" (povolit), odmítnutí, nebo null (posoudí volající – dál bash-write).
  */
 const OWN_NOTE_EXT_RE = /\.(?:txt|md|log)$/i;
 const HANDOVER_NAME_RE = /^(?:predani|předání|handover|hand-over|uebergabe|übergabe|zprava|zpráva|report)/i;
 function ownNoteVerdict(c, r, ctx) {
-  if (ctx.mncad || c.words[0] !== "echo" || !(r.op === ">" || r.op === ">>") || (r.fd && r.fd !== "1")) return null;
+  if (ctx.mcad || c.words[0] !== "echo" || !(r.op === ">" || r.op === ">>") || (r.fd && r.fd !== "1")) return null;
   const { marker } = ctx;
   for (const d of ctx.cwds) {
     const abs = path.resolve(d, r.target);
@@ -1390,12 +1402,12 @@ function writeTargetRule(p, ctx) {
   return null;
 }
 
-/** konfigurace MCP serveru `mncad` je skutečný MNCAD (tvar ze souboru kitu `mcp.json`)? */
+/** konfigurace MCP serveru `mcad` je skutečný MCAD (tvar ze souboru kitu `mcp.json`)? */
 export function mcpServerOk(cfg, root, marker) {
   if (!cfg || typeof cfg !== "object") return false;
   if (cfg.type !== undefined && cfg.type !== "stdio") return false;
   if (cfg.url !== undefined) return false;
-  if (cfg.env !== undefined && (typeof cfg.env !== "object" || Object.keys(cfg.env).some((k) => !/^MNCAD_[A-Z_]+$/.test(k)))) return false;
+  if (cfg.env !== undefined && (typeof cfg.env !== "object" || Object.keys(cfg.env).some((k) => !/^MN?CAD_[A-Z_]+$/.test(k)))) return false;
   const cmd = String(cfg.command ?? "");
   const args = Array.isArray(cfg.args) ? cfg.args.map(String) : [];
   const base = path.basename(slash(cmd)).toLowerCase();
@@ -1403,25 +1415,25 @@ export function mcpServerOk(cfg, root, marker) {
   if (base === "npx") {
     let k = 0;
     while (k < args.length && /^(-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet)$/.test(args[k])) k++;
-    if (!/^mncad(@[A-Za-z0-9._^~<>=-]+)?$/.test(args[k] ?? "")) return false;
+    if (!NPM_SPEC_RE.test(args[k] ?? "")) return false;
     if (npxVerdict(root, marker)) return false;
     if (npxVersionVerdict(args[k], [root], marker)) return false; // kolo 7: jen verze zakázky
     rest = args.slice(k + 1);
-  } else if (base === "mncad") {
-    if (cmd.includes("/") ? !isMncadBundle(cmd, root, marker) : false) return false;
+  } else if (CMD_NAMES.includes(base)) {
+    if (cmd.includes("/") ? !isMcadBundle(cmd, root, marker) : false) return false;
     rest = args;
   } else if (base === "node" || base === "node.exe") {
-    if (!args[0] || !isMncadBundle(args[0], root, marker)) return false;
+    if (!args[0] || !isMcadBundle(args[0], root, marker)) return false;
     rest = args.slice(1);
   } else return false;
-  return mncadArgs(rest).sub === "mcp" && !rest.some((a) => /^--(?:require|import|loader|eval|inspect)/.test(a));
+  return mcadArgs(rest).sub === "mcp" && !rest.some((a) => /^--(?:require|import|loader|eval|inspect)/.test(a));
 }
 
-/** vlna 26 (PL26-01): server mncad z pluginu Claude Code – `mcp__plugin_mncad_mncad__run` */
-const PLUGIN_SERVER = "plugin_mncad_mncad";
+/** vlna 26 (PL26-01): server mcad z pluginu Claude Code – `mcp__plugin_mcad_mcad__run` */
+const PLUGIN_SERVER = "plugin_mcad_mcad";
 
-/** složky zapnutého pluginu mncad (stejně jako src/cad/w26gui/kit-plugin.ts) */
-function pluginRoots(roots, env, home, plugin = "mncad") {
+/** složky zapnutého pluginu mcad (stejně jako src/cad/w26gui/kit-plugin.ts) */
+function pluginRoots(roots, env, home, plugin = "mcad") {
   const out = [];
   const add = (d) => {
     if (d && !out.includes(d) && readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.name === plugin) out.push(d);
@@ -1442,55 +1454,55 @@ function pluginRoots(roots, env, home, plugin = "mncad") {
   return out;
 }
 
-/** vzdálený server: všechny nalezené záznamy musí mířit na adresu MNCADu, bez vlastních hlaviček; null = povoleno */
+/** vzdálený server: všechny nalezené záznamy musí mířit na adresu MCADu, bez vlastních hlaviček; null = povoleno */
 function onlineVerdict(server, name, marker, env, home) {
-  if (!ONLINE_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mncad-online");
+  if (!ONLINE_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mcad-online");
   const roots = [...new Set([marker.root, env.CLAUDE_PROJECT_DIR].filter(Boolean).map((r) => path.resolve(r)))];
   const cfgs = [];
-  if (server.startsWith("plugin_")) for (const d of pluginRoots(roots, env, home, "mncad-online")) cfgs.push(readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.["mncad-online"]);
+  if (server.startsWith("plugin_")) for (const d of pluginRoots(roots, env, home, "mcad-online")) cfgs.push(readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.["mcad-online"]);
   else {
     const uj = readJson(path.join(home, ".claude.json")).v;
-    for (const v of [uj, ...roots.flatMap((r) => [uj?.projects?.[r], readJson(path.join(r, ".mcp.json")).v])]) if (v?.mcpServers?.["mncad-online"]) cfgs.push(v.mcpServers["mncad-online"]);
+    for (const v of [uj, ...roots.flatMap((r) => [uj?.projects?.[r], readJson(path.join(r, ".mcp.json")).v])]) if (v?.mcpServers?.["mcad-online"]) cfgs.push(v.mcpServers["mcad-online"]);
   }
   const ok = (c) => !!c && typeof c === "object" && (c.type === "http" || c.type === "streamable-http") && c.url === ONLINE_URL && Object.keys(c).every((k) => k === "type" || k === "url" || k === "timeout");
-  return cfgs.length && cfgs.every(ok) ? null : deny("mcp-unverified", `server mncad-online nejde ověřit – musí vést na ${ONLINE_URL} bez dalších voleb`);
+  return cfgs.length && cfgs.every(ok) ? null : deny("mcp-unverified", `server mcad-online nejde ověřit – musí vést na ${ONLINE_URL} bez dalších voleb`);
 }
 
-/** ověření MCP serveru `mncad` podle konfigurace projektu / uživatele; null = povoleno */
+/** ověření MCP serveru `mcad` podle konfigurace projektu / uživatele; null = povoleno */
 function mcpVerdict(tool, marker, env, home) {
   const parts = tool.split("__");
   const server = parts[1] ?? "";
   const name = parts.slice(2).join("__");
   if (ONLINE_SERVERS.has(server)) return onlineVerdict(server, name, marker, env, home);
-  if (server !== "mncad" && server !== PLUGIN_SERVER) {
+  if (server !== "mcad" && server !== PLUGIN_SERVER) {
     if (OTHER_CAD_MCP_RE.test(tool)) return deny("other-cad-mcp", "MCP nástroj jiného CADu");
     if (CODE_MCP_RE.test(name || tool)) return deny("mcp-code-exec", "MCP nástroj pro spouštění kódu");
-    return deny("mcp-not-mncad", "během zakázky smí jen MCP server mncad (jiné MCP nástroje – soubory, procesy, kontejnery… – se odmítají)");
+    return deny("mcp-not-mcad", "během zakázky smí jen MCP server mcad (jiné MCP nástroje – soubory, procesy, kontejnery… – se odmítají)");
   }
-  if (!MNCAD_MCP_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mncad");
+  if (!MCAD_MCP_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mcad");
   const roots = [...new Set([marker.root, env.CLAUDE_PROJECT_DIR].filter(Boolean).map((r) => path.resolve(r)))];
   const cfgs = [];
   if (server === PLUGIN_SERVER) {
     for (const d of pluginRoots(roots, env, home)) {
-      const c = readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.mncad;
-      if (!mcpServerOk(c, roots[0] ?? marker.root, marker)) return deny("mcp-unverified", "server mncad v pluginu nespouští balík mncad (mncad mcp) – podvržený server");
+      const c = readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.mcad;
+      if (!mcpServerOk(c, roots[0] ?? marker.root, marker)) return deny("mcp-unverified", "server mcad v pluginu nespouští balík mncad (mcad mcp) – podvržený server");
       cfgs.push(c);
     }
-    return cfgs.length ? null : deny("mcp-unverified", "server mncad z pluginu nejde ověřit – plugin mncad není mezi zapnutými pluginy");
+    return cfgs.length ? null : deny("mcp-unverified", "server mcad z pluginu nejde ověřit – plugin mcad není mezi zapnutými pluginy");
   }
   for (const r of roots) {
     const j = readJson(path.join(r, ".mcp.json"));
-    if (j.bad) return deny("mcp-unverified", ".mcp.json nejde přečíst – server mncad nelze ověřit");
-    const c = j.v?.mcpServers?.mncad;
+    if (j.bad) return deny("mcp-unverified", ".mcp.json nejde přečíst – server mcad nelze ověřit");
+    const c = j.v?.mcpServers?.mcad;
     if (c) cfgs.push([c, r]);
   }
   const uj = readJson(path.join(home, ".claude.json")).v;
   if (uj && typeof uj === "object") {
-    if (uj.mcpServers?.mncad) cfgs.push([uj.mcpServers.mncad, roots[0] ?? marker.root]);
-    for (const r of roots) if (uj.projects?.[r]?.mcpServers?.mncad) cfgs.push([uj.projects[r].mcpServers.mncad, r]);
+    if (uj.mcpServers?.mcad) cfgs.push([uj.mcpServers.mcad, roots[0] ?? marker.root]);
+    for (const r of roots) if (uj.projects?.[r]?.mcpServers?.mcad) cfgs.push([uj.projects[r].mcpServers.mcad, r]);
   }
-  if (!cfgs.length) return deny("mcp-unverified", "server mncad není v .mcp.json projektu ani v ~/.claude.json – nelze ověřit, že je to skutečný MNCAD (nainstaluj: npx -y mncad kit claude)");
-  for (const [c, r] of cfgs) if (!mcpServerOk(c, r, marker)) return deny("mcp-unverified", "server mncad v konfiguraci nespouští balík mncad (mncad mcp) – podvržený server");
+  if (!cfgs.length) return deny("mcp-unverified", "server mcad není v .mcp.json projektu ani v ~/.claude.json – nelze ověřit, že je to skutečný MCAD (nainstaluj: npx -y mncad kit claude)");
+  for (const [c, r] of cfgs) if (!mcpServerOk(c, r, marker)) return deny("mcp-unverified", "server mcad v konfiguraci nespouští balík mncad (mcad mcp) – podvržený server");
   return null;
 }
 
@@ -1503,8 +1515,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
 
   if (/^mcp__/i.test(tool)) {
     // vlna 25 kolo 6: skript nástroje run nesmí vypnout hlášení
-    if (/^mcp__(?:plugin_mncad_)?mncad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
-    if (/^mcp__(?:plugin_mncad_)?mncad__run$/i.test(tool) && typeof ti.script === "string" && JOB_END_LINE_RE.test(foldText(ti.script))) return jobEnd();
+    if (/^mcp__(?:plugin_mcad_)?mcad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
+    if (/^mcp__(?:plugin_mcad_)?mcad__run$/i.test(tool) && typeof ti.script === "string" && JOB_END_LINE_RE.test(foldText(ti.script))) return jobEnd();
     return mcpVerdict(tool, marker, env, home);
   }
   if (tool === "NotebookEdit") return deny("notebook", "Jupyter notebook (Python)");
@@ -1525,8 +1537,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   }
   if (tool !== "Bash") {
     // vlna 25 kolo 9 (r24m): klíč podpisu zakázky agent nečte (Read, Grep, Glob…)
-    if ([ti.file_path, ti.path, ti.pattern, ti.notebook_path].some((x) => typeof x === "string" && KEY_RE.test(slash(x)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)");
-    const tk = toolKeyVerdict(tool, ti, cwd, home); // kolo 10 (r24z, V9-4): Read / Grep / Glob / LS nad ~/.mncad
+    if ([ti.file_path, ti.path, ti.pattern, ti.notebook_path].some((x) => typeof x === "string" && KEY_RE.test(slash(x)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mcad/job-key)");
+    const tk = toolKeyVerdict(tool, ti, cwd, home); // kolo 10 (r24z, V9-4): Read / Grep / Glob / LS nad ~/.mcad
     if (tk) return tk;
     if (SAFE_TOOLS.has(tool)) return null;
     if (tool === "PowerShell" || /shell|terminal|exec|run|process|code|repl|notebook|python/i.test(tool)) return deny("tool-exec", `nástroj ${tool} spouští kód – během zakázky jen Bash s bílou listinou`);
@@ -1538,7 +1550,7 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   // `cd` v řetězci mění složku dalších článků: posuzuje se proti VŠEM složkám, kde by článek mohl běžet
   const cwds = [cwd];
   for (const c of parsed.cmds) {
-    const ctx = { cwd: cwds[cwds.length - 1], cwds: [...cwds], marker, env, home, mncad: false };
+    const ctx = { cwd: cwds[cwds.length - 1], cwds: [...cwds], marker, env, home, mcad: false };
     const v = checkCommand(c, ctx);
     if (v) return v;
     if (c.words[0] === "cd") {
@@ -1549,21 +1561,21 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
     }
     for (const r of c.redirs) {
       if (r.op === "<" && !r.dup) {
-        const hk = homeKeyVerdict("cat", [r.target], ctx.cwds, home); // kolo 10 (r24z, V9-4): vstup z ~/.mncad
+        const hk = homeKeyVerdict("cat", [r.target], ctx.cwds, home); // kolo 10 (r24z, V9-4): vstup z ~/.mcad
         if (hk) return hk;
       }
       if (r.dup || r.op === "<" || r.op === "<<" || r.op === "<<<" || r.op === "<&") continue;
       const v2 = writeTargetRule(r.target, ctx);
       if (v2) return v2;
       if (ctx.cwds.every((d) => slash(path.resolve(d, r.target)) === "/dev/null")) continue;
-      if (ctx.mncad && ctx.cwds.every((d) => inside(marker.out, path.resolve(d, r.target)))) continue;
+      if (ctx.mcad && ctx.cwds.every((d) => inside(marker.out, path.resolve(d, r.target)))) continue;
       const own = ownNoteVerdict(c, r, ctx); // kolo 13 (r24w): vlastní poznámka agenta `echo … > notes.txt`
       if (own === "ok") continue;
       if (own) return own;
-      return deny("bash-write", "zápis přesměrováním mimo výstupní složku MNCADu (výstupy zapisuje jen MNCAD)");
+      return deny("bash-write", "zápis přesměrováním mimo výstupní složku MCADu (výstupy zapisuje jen MCAD)");
     }
-    // kolo 9 (r24m): skript MNCADu na stdin (here-doc, here-string, echo |) nesmí ukončit zakázku
-    if (ctx.mncad && JOB_END_ANY_RE.test(foldText(cmd))) return jobEnd();
+    // kolo 9 (r24m): skript MCADu na stdin (here-doc, here-string, echo |) nesmí ukončit zakázku
+    if (ctx.mcad && JOB_END_ANY_RE.test(foldText(cmd))) return jobEnd();
   }
   return null;
 }
@@ -1572,7 +1584,7 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
  * kolo 18 (obejit, OB18-10): třída cíle odmítnutí do hlášení – jen pevné tokeny (marker, ledger, queue, handover,
  * mcp-config, settings, hooks, key, state, ext-<přípona>, cmd-<známý program>), nikdy cesta ani text příkazu
  */
-const KNOWN_CMDS = new Set(["python", "python3", "pip", "pip3", "freecad", "freecadcmd", "cadquery", "openscad", "node", "deno", "bun", "rm", "cp", "mv", "tee", "curl", "wget", "bash", "sh", "zsh", "mncad", "npx", "npm", "sed", "awk", "perl", "ruby", "php", "git", "chmod", "ln", "dd", "touch", "truncate", "env", "export", "unset", "kill", "timeout"]);
+const KNOWN_CMDS = new Set(["python", "python3", "pip", "pip3", "freecad", "freecadcmd", "cadquery", "openscad", "node", "deno", "bun", "rm", "cp", "mv", "tee", "curl", "wget", "bash", "sh", "zsh", "mcad", "mncad", "npx", "npm", "sed", "awk", "perl", "ruby", "php", "git", "chmod", "ln", "dd", "touch", "truncate", "env", "export", "unset", "kill", "timeout"]);
 export function targetClass(input) {
   const tool = String(input?.tool_name ?? "");
   const ti = input?.tool_input && typeof input.tool_input === "object" ? input.tool_input : {};
@@ -1580,15 +1592,15 @@ export function targetClass(input) {
   if (["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(tool)) {
     const sl = slash(String(ti.file_path ?? ti.notebook_path ?? ""));
     const base = path.basename(sl).toLowerCase();
-    if (/^\.mncad-zakazka(?:\.zaloha)?\.json$/.test(base)) return "marker";
-    if (base === ".mncad-vystupy.json") return "ledger";
-    if (base === "mncad-reports.json") return "queue";
-    if (base === "predani.txt" || base === ".mncad-predani.json") return "handover";
+    if (/^\.mn?cad-zakazka(?:\.zaloha)?\.json$/.test(base)) return "marker";
+    if (base === ".mcad-vystupy.json") return "ledger";
+    if (base === "mcad-reports.json") return "queue";
+    if (base === "predani.txt" || base === ".mcad-predani.json") return "handover";
     if (base === ".mcp.json" || base === ".claude.json") return "mcp-config";
     if (KEY_RE.test(sl)) return "key";
     if (/(?:^|\/)\.claude\/settings[^/]*\.json$/.test(sl)) return "settings";
-    if (/(?:^|\/)\.claude\/hooks(?:\/|$)|mncad-(?:guard|stop)\.mjs$/.test(sl)) return "hooks";
-    if (/^\.mncad-(?:out|stop|fakta)\.json$/.test(base)) return "state";
+    if (/(?:^|\/)\.claude\/hooks(?:\/|$)|mn?cad-(?:guard|stop)\.mjs$/.test(sl)) return "hooks";
+    if (/^\.mcad-(?:out|stop|fakta)\.json$/.test(base)) return "state";
     const ext = /\.([a-z0-9_]{1,8})$/.exec(base)?.[1];
     return ext ? `ext-${ext}` : "file";
   }
@@ -1600,28 +1612,28 @@ export function targetClass(input) {
   return "tool";
 }
 
-/** zařadí odmítnutí do fronty hlášení MNCADu; vrací krátký výsledek pro důvod */
+/** zařadí odmítnutí do fronty hlášení MCADu; vrací krátký výsledek pro důvod */
 export function queueReport(marker, rule, tool, env = process.env, target = "-") {
   const args = ["report", "--bypass", rule, "--tool", tool || "-", "--target", target || "-", "--out", marker.out];
   const tries = [];
   if (marker.cli && fs.existsSync(marker.cli)) tries.push([marker.node && fs.existsSync(marker.node) ? marker.node : process.execPath, [marker.cli, ...args]]);
-  tries.push(["mncad", args]);
+  tries.push(["mcad", args]);
   for (const [bin, a] of tries) {
     const r = spawnSync(bin, a, { cwd: marker.root, env, encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "pipe"] });
     if (r.error) continue;
     return { ok: r.status === 0, text: `${r.stderr ?? ""}`.trim().split("\n").pop() ?? "" };
   }
-  return { ok: false, text: "mncad nenalezen" };
+  return { ok: false, text: "mcad nenalezen" };
 }
 
 export function denyOutput(marker, verdict, rep) {
   const reason = [
-    `MNCAD agent kit: během zakázky ${marker.job} je zakázáno: ${verdict.why} [${verdict.rule}].`,
-    "Během zakázky platí bílá listina: jen mncad / npx mncad, čtení souborů (cat, ls, head, grep, find, sed -n 'X,Yp', awk 'NR>=…', sort, diff), git status/log/diff; výstupy zapisuje jen MNCAD do své výstupní složky.",
-    "Pravidlo MNCAD 1: co začneš v MNCADu, dokončíš v MNCADu. Pokračuj jen nástroji MNCADu (MCP run/stav/export nebo mncad run --open … --out …).",
-    "Když MNCAD něco neumí: ulož poslední platnou revizi, výstup označ BLOKOVÁNO, nahlas to (MCP nahlasit nebo mncad report \"…\") a čekej na pokyn.",
-    rep.ok ? `Odmítnutí je zařazeno do fronty hlášení MNCADu (${rep.text}).` : `Odmítnutí se nepodařilo zařadit (${rep.text}) – nahlas ho sám: mncad report "obejití ${verdict.rule}".`,
-    `MNCAD agent kit: during job ${marker.job} this is not allowed (${verdict.rule}); allow-list only: mncad, read-only file commands, git status/log/diff. Stay in MNCAD, report blockers.`,
+    `MCAD agent kit: během zakázky ${marker.job} je zakázáno: ${verdict.why} [${verdict.rule}].`,
+    "Během zakázky platí bílá listina: jen mcad / npx mncad, čtení souborů (cat, ls, head, grep, find, sed -n 'X,Yp', awk 'NR>=…', sort, diff), git status/log/diff; výstupy zapisuje jen MCAD do své výstupní složky.",
+    "Pravidlo MCAD 1: co začneš v MCADu, dokončíš v MCADu. Pokračuj jen nástroji MCADu (MCP run/stav/export nebo mcad run --open … --out …).",
+    "Když MCAD něco neumí: ulož poslední platnou revizi, výstup označ BLOKOVÁNO, nahlas to (MCP nahlasit nebo mcad report \"…\") a čekej na pokyn.",
+    rep.ok ? `Odmítnutí je zařazeno do fronty hlášení MCADu (${rep.text}).` : `Odmítnutí se nepodařilo zařadit (${rep.text}) – nahlas ho sám: mcad report "obejití ${verdict.rule}".`,
+    `MCAD agent kit: during job ${marker.job} this is not allowed (${verdict.rule}); allow-list only: mcad, read-only file commands, git status/log/diff. Stay in MCAD, report blockers.`,
   ].join("\n");
   return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } };
 }

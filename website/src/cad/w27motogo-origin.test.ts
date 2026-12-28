@@ -1,5 +1,5 @@
 /**
- * MG27-03: vlastní .mncad vložený do sestavy není cizí import, ale bez důkazu ani NATIVNÍ. Pokusy o podvrh: ručně upravený
+ * MG27-03: vlastní .mcad vložený do sestavy není cizí import, ale bez důkazu ani NATIVNÍ. Pokusy o podvrh: ručně upravený
  * soubor, vložený STEP v podsestavě, vypuštěný deník, zaměněný díl v hotové sestavě. Syntetická geometrie.
  */
 import { beforeEach, describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ async function make(script: string, inputs: Record<string, Uint8Array> = {}): Pr
   return { doc: clone(ws.present()), out: texts(r).join("\n"), ws, files: (h.files as unknown as { files: Map<string, { data: Uint8Array }> }).files };
 }
 const SUB = 'zakázka začít sestava "Rám"\nnový díl "Nosník"\nkvádr 100 10 10\nnová sestava "Rám"\nvložit "Nosník" v 0 0 0 ukotvit\nvložit "Nosník" v 0 50 0';
-const MAIN = 'zakázka začít sestava "Celek"\notevřít "podsestava-01.mncad"\nnová sestava "Celek"\nvložit "Rám" v 0 0 0 ukotvit\nvložit "Rám" v 0 0 100';
+const MAIN = 'zakázka začít sestava "Celek"\notevřít "podsestava-01.mcad"\nnová sestava "Celek"\nvložit "Rám" v 0 0 0 ukotvit\nvložit "Rám" v 0 0 100';
 const verdict = async (doc: CadDoc, inputs: Record<string, Uint8Array> = {}) => {
   clearProofs();
   const p = await proveDoc(await host(inputs), new MemoryWorkspace(), doc);
@@ -33,7 +33,7 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
   beforeEach(() => clearProofs());
   it("vlastní podsestava s deníkem = NATIVNÍ po přehrání, dřív neověřeno; soubor téhož jména s jiným názvem dokumentu", async () => {
     const sub = await make(SUB);
-    const main = await make(MAIN, { "podsestava-01.mncad": enc(sub.doc) });
+    const main = await make(MAIN, { "podsestava-01.mcad": enc(sub.doc) });
     expect(main.out).not.toMatch(/ error /);
     expect(docImports(main.doc)).toEqual([]);
     expect(originOf(main.doc, modelRev(main.doc)).kind).toBe("undetermined");
@@ -44,7 +44,7 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     const old = clone(main.doc);
     for (const e of old.job!.journal) delete e.own;
     expect((await verdict(old)).kind).toBe("undetermined");
-    expect((await verdict(old, { "podsestava-01.mncad": enc(sub.doc) })).kind).toBe("native");
+    expect((await verdict(old, { "podsestava-01.mcad": enc(sub.doc) })).kind).toBe("native");
     // příkaz zakázka ověřit
     const r = await runScript(main.ws, "zakázka ověřit", await host(), {});
     expect(texts(r).join("\n")).toMatch(/verdict=native/);
@@ -52,7 +52,7 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
 
   it("podsestava otevřená mimo deník (--open) a sestava ve více úrovních", async () => {
     const sub = await make(SUB);
-    const mid = await make('zakázka začít sestava "Patro"\notevřít "Rám.mncad"\nnová sestava "Patro"\nvložit "Rám" ukotvit', { "Rám.mncad": enc(sub.doc) });
+    const mid = await make('zakázka začít sestava "Patro"\notevřít "Rám.mcad"\nnová sestava "Patro"\nvložit "Rám" ukotvit', { "Rám.mcad": enc(sub.doc) });
     const ws = new MemoryWorkspace();
     await ws.openInTab(clone(mid.doc), { origin: "open" });
     await runScript(ws, 'nový díl "Víko"\nzakázka začít sestava "Dům"\nnová sestava "Dům"\nvložit "Patro" ukotvit', await host(), {});
@@ -68,7 +68,7 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     const edited = clone(sub.doc);
     for (const c of edited.components!) for (const f of (c.source as { doc: CadDoc }).doc.features) if (f.type === "box") f.size = [120, 10, 10];
     expect(modelRev(edited)).not.toBe(modelRev(sub.doc));
-    const a = await make(MAIN, { "podsestava-01.mncad": enc(edited) });
+    const a = await make(MAIN, { "podsestava-01.mcad": enc(edited) });
     const va = await verdict(a.doc);
     expect(va.kind).toBe("undetermined");
     expect(va.reasons).toMatch(/není ověřený|jiná geometrie dílu/);
@@ -76,15 +76,15 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     const bare = clone(sub.doc);
     delete bare.job;
     for (const c of bare.components!) delete (c.source as { doc: CadDoc }).doc.job;
-    const vb = await verdict((await make(MAIN, { "podsestava-01.mncad": enc(bare) })).doc);
+    const vb = await verdict((await make(MAIN, { "podsestava-01.mcad": enc(bare) })).doc);
     expect(vb.kind).toBe("undetermined");
     expect(vb.reasons).toMatch(/nemá deník/);
     // deník vložené podsestavy označený jako zkrácený
     const cut = clone(sub.doc);
     cut.job!.dropped = 3;
-    expect((await verdict((await make(MAIN, { "podsestava-01.mncad": enc(cut) })).doc)).kind).toBe("undetermined");
+    expect((await verdict((await make(MAIN, { "podsestava-01.mcad": enc(cut) })).doc)).kind).toBe("undetermined");
     // hotová sestava se zaměněným dílem / posunutou komponentou, deníky beze změny
-    const main = await make(MAIN, { "podsestava-01.mncad": enc(sub.doc) });
+    const main = await make(MAIN, { "podsestava-01.mcad": enc(sub.doc) });
     const swap = clone(main.doc);
     beam(beam(swap)).features = clone(edited.components![0].source as { doc: CadDoc }).doc.features;
     expect((await verdict(swap)).kind).toBe("undetermined");
@@ -98,10 +98,10 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     own.components![1].placement.position[1] = 60;
     expect((await verdict(own)).kind).toBe("undetermined");
     expect((await verdict(sub.doc)).kind).toBe("native");
-    // ověření souboru .mncad u příjemce
-    const f = await verifyOutputFile(await host({ "a.mncad": enc(moved), "b.mncad": enc(main.doc) }), "a.mncad", "b.mncad");
+    // ověření souboru .mcad u příjemce
+    const f = await verifyOutputFile(await host({ "a.mcad": enc(moved), "b.mcad": enc(main.doc) }), "a.mcad", "b.mcad");
     expect(f).toMatchObject({ kind: "undetermined", mismatch: true });
-    expect((await verifyOutputFile(await host({ "a.mncad": enc(main.doc) }), "a.mncad", "a.mncad")).kind).toBe("native");
+    expect((await verifyOutputFile(await host({ "a.mcad": enc(main.doc) }), "a.mcad", "a.mcad")).kind).toBe("native");
     // STEP sestavy: správný = NATIVNÍ, s vyměněnou geometrií pod původním štítkem = nesoulad (dřív rozhodl jen štítek)
     const stepOf = async (d: CadDoc) => {
       const ws = new MemoryWorkspace();
@@ -117,10 +117,10 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     const good = await stepOf(main.doc);
     expect(good).toMatch(/origin=native/);
     const raw = (t: string) => new TextEncoder().encode(t);
-    expect((await verifyOutputFile(await host({ "s.step": raw(good), "b.mncad": enc(main.doc) }), "s.step", "b.mncad")).kind).toBe("native");
+    expect((await verifyOutputFile(await host({ "s.step": raw(good), "b.mcad": enc(main.doc) }), "s.step", "b.mcad")).kind).toBe("native");
     const other = await stepOf(moved);
-    const forged = other.replace(/'MNCAD origin:[^']*'/, /'MNCAD origin:[^']*'/.exec(good)![0]);
-    expect(await verifyOutputFile(await host({ "s.step": raw(forged), "b.mncad": enc(main.doc) }), "s.step", "b.mncad")).toMatchObject({ kind: "undetermined", mismatch: true });
+    const forged = other.replace(/'MCAD origin:[^']*'/, /'MCAD origin:[^']*'/.exec(good)![0]);
+    expect(await verifyOutputFile(await host({ "s.step": raw(forged), "b.mcad": enc(main.doc) }), "s.step", "b.mcad")).toMatchObject({ kind: "undetermined", mismatch: true });
   }, 300_000);
 
   it("cizí STEP v podsestavě = S IMPORTEM: vložený soubor, díl s prvkem Import i jen řádek deníku", async () => {
@@ -130,14 +130,14 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     const sub = await make(SUB);
     const file = clone(sub.doc);
     file.components!.push({ ...clone(file.components![0]), id: "x1", name: "Nosník 3", source: { kind: "file", fileName: "cizi.step", format: "step", data: Buffer.from(bytes).toString("base64") } });
-    const main = await make(MAIN, { "podsestava-01.mncad": enc(file) });
+    const main = await make(MAIN, { "podsestava-01.mcad": enc(file) });
     expect(docImports(main.doc)).toEqual(["cizi.step"]);
     const o = originOf(main.doc, modelRev(main.doc));
     expect(o).toMatchObject({ kind: "imported", imports: ["cizi.step"] });
     expect((await verdict(main.doc)).kind).toBe("imported");
     // podsestava z importovaného dílu; po smazání dílu zůstává import v jejím deníku
     const s2 = await make('zakázka začít sestava "Rám"\notevřít "cizi.step"\nnový díl "Nosník"\nkvádr 100 10 10\nnová sestava "Rám"\nvložit "Nosník" ukotvit', { "cizi.step": bytes });
-    const m2 = await make(MAIN, { "podsestava-01.mncad": enc(s2.doc) });
+    const m2 = await make(MAIN, { "podsestava-01.mcad": enc(s2.doc) });
     expect(docImports(m2.doc)).toEqual([]);
     expect(originOf(m2.doc, modelRev(m2.doc))).toMatchObject({ kind: "imported", imports: ["cizi.step"] });
   }, 240_000);

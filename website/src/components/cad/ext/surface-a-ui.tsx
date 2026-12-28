@@ -64,7 +64,7 @@ const I: Record<string, React.ReactNode> = {
 for (const [name, node] of Object.entries(I)) registerIcon(name, node);
 
 // ───────── akce: panel analýzy ─────────
-// TXT-06: bez okna (window.mncad.action – zachytávací API nemá runText) panel otevře a řekne to i s přesným příkazem
+// TXT-06: bez okna (window.mcad.action – zachytávací API nemá runText) panel otevře a řekne to i s přesným příkazem
 registerExtUi("surf.analysis", {
   action: (api) => {
     setSurfPanel(true);

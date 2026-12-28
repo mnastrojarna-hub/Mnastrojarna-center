@@ -18,8 +18,8 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
     const id = `${dev}-${src}`, tel = dev === 'tel';
     if (JEN.length && !JEN.some((j) => id === j || id.startsWith(`${j}-`))) continue;
     const ctx = await b.newContext({ acceptDownloads: true, ...DEV[dev] });
-    await ctx.addInitScript(() => { try { localStorage.setItem('mncad.report.url', 'http://127.0.0.1:9/'); } catch {} Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
-    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mncad_report|supabase/.test(u.href), (r) => r.abort());
+    await ctx.addInitScript(() => { try { localStorage.setItem('mcad.report.url', 'http://127.0.0.1:9/'); } catch {} Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
+    await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mcad_report|supabase/.test(u.href), (r) => r.abort());
     const p = await ctx.newPage();
     p.setDefaultTimeout(20000);
     const errs = [];
@@ -27,23 +27,23 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
     p.on('dialog', (d) => d.accept());
     try {
       await p.goto(BASE + '/cad', { waitUntil: 'load', timeout: 240000 });
-      await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
       await p.waitForTimeout(3000);
       await p.keyboard.press('Escape');
       const css = (s) => p.locator(s).first();
       const tap = async (l) => { await l.scrollIntoViewIfNeeded(); if (tel) await l.tap(); else await l.click(); await p.waitForTimeout(250); };
       const at = async (X, Y) => { const v = JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view')); const r = await p.locator('[data-draft-canvas]').boundingBox(); return [r.x + (X - v.cx) * v.scale + v.w / 2, r.y + v.h / 2 - (Y - v.cy) * v.scale]; };
       const hit = async (X, Y, n = 1) => { const [x, y] = await at(X, Y); for (let i = 0; i < n; i++) { if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y, { delay: 10, ...(i ? { clickCount: 2 } : {}) }); await p.waitForTimeout(60); } await p.waitForTimeout(350); };
-      const draft = (t) => p.evaluate((t) => window.mncad.draft(t), t);
+      const draft = (t) => p.evaluate((t) => window.mcad.draft(t), t);
       const save = async (f) => { const r = (await draft(`export ${f}`)).results.at(-1).data.file; return r.text !== undefined ? Buffer.from(r.text, 'utf8') : Buffer.from(r.base64, 'base64'); };
       const openFile = async (name, buffer) => {
         await tap(css('[data-draft-file-menu]'));
         const [c] = await Promise.all([p.waitForEvent('filechooser'), tap(p.locator('[role="menu"] button', { hasText: 'Otevřít DWG / DXF' }).first())]);
         await c.setFiles({ name, mimeType: 'application/octet-stream', buffer });
-        await p.waitForFunction((n) => window.mncad.getDocument().name === n, name.replace(/\.\w+$/, ''), { timeout: 60000 });
+        await p.waitForFunction((n) => window.mcad.getDocument().name === n, name.replace(/\.\w+$/, ''), { timeout: 60000 });
         await p.waitForTimeout(900);
       };
-      const dims = () => p.evaluate(() => window.mncad.getDocument().draft.entities.filter((e) => e.type === 'dimension').map((e) => e.id));
+      const dims = () => p.evaluate(() => window.mcad.getDocument().draft.entities.filter((e) => e.type === 'dimension').map((e) => e.id));
       const tol = async (i = 0) => { const r = await draft(`tolerance-kóty ${(await dims())[i]} vypsat`); return r.results.at(-1).data.tolerances[0].tolerance; };
       const look = () => p.locator('[data-dimtol-look]:visible').innerText().then((s) => s.replace(/\s+/g, ' ').trim());
       const volba = (k, v) => tap(css(`[data-dw-volba="${k}"] [data-v="${v}"]`));
@@ -60,7 +60,7 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
         await p.screenshot({ path: `${S}tol2d-${id}-${n}.png` });
       };
 
-      await p.evaluate(() => window.mncad.run('2d nový Deska'));
+      await p.evaluate(() => window.mcad.run('2d nový Deska'));
       await p.waitForSelector('[data-draft-workspace]');
       await draft(VZOR);
       if (src !== 'nakresleny') await openFile(`vzor.${src}`, await save(src));

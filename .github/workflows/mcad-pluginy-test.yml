@@ -1,6 +1,6 @@
-# Zkouška instalace pluginů MNCADu ve skutečných programech (Claude Code, Codex, Gemini CLI, balíček pro Claude Desktop).
+# Zkouška instalace pluginů MCADu ve skutečných programech (Claude Code, Codex, Gemini CLI, balíček pro Claude Desktop).
 # Nic nenasazuje, nepřihlašuje se a nepoužívá žádné secrets.
-name: MNCAD pluginy – zkouška instalace
+name: MCAD pluginy – zkouška instalace
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
       - .claude-plugin/**
       - website/public/cad/agent-kit/**
       - website/scripts/cad-plugins-smoke.mjs
-      - .github/workflows/mncad-pluginy-test.yml
+      - .github/workflows/mcad-pluginy-test.yml
   workflow_dispatch:
 
 permissions:

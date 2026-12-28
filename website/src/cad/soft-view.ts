@@ -28,15 +28,15 @@ export const SOFT_LIMITS: readonly SoftLimit[] = [
 export const SOFT_PICK_ALTERNATIVES = (): string[] => [
   tr("klik v náhledu vybere plochu, hranu nebo vrchol (Ctrl / Shift přidá, tažení = výběr oknem)"),
   tr("„Ze seznamu…“ ve formuláři prvku – plochy a hrany podle čísla a popisu"),
-  tr("textem „vyber F3 E2“ nebo window.mncad.select([…])"),
+  tr("textem „vyber F3 E2“ nebo window.mcad.select([…])"),
 ];
 
-/** stav prostředí pro horní lištu a `window.mncad`: plné 3D, softwarové zobrazení, žádné zobrazení */
+/** stav prostředí pro horní lištu a `window.mcad`: plné 3D, softwarové zobrazení, žádné zobrazení */
 export type ViewEnv = "webgl" | "soft" | "none";
 
 /**
- * Řádek zobrazení pro `window.mncad.status()` (kolo 7, bod 21): strojová část `view=webgl|soft|none projection=persp|ortho`
- * (nepřekládá se) a lidská věta. Popisuje prostředí aplikace, ne model – v CLI (`mncad run … stav`) se nevypisuje (tam žádné
+ * Řádek zobrazení pro `window.mcad.status()` (kolo 7, bod 21): strojová část `view=webgl|soft|none projection=persp|ortho`
+ * (nepřekládá se) a lidská věta. Popisuje prostředí aplikace, ne model – v CLI (`mcad run … stav`) se nevypisuje (tam žádné
  * zobrazení není).
  */
 export function viewStatusLine(env: ViewEnv, o: { ortho?: boolean } = {}): string {

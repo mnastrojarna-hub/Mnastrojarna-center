@@ -1,9 +1,13 @@
 /** KT28-10: hodnota úhlu, přes kterou vede hrana nebo čára jiné kóty, si najde jiný poloměr oblouku nebo protější úhel (jen kóty umístěné programem). */
 import { withAnnotations, type DrawingResult } from "../drawing";
 import type { DrawingAnnotation } from "../types";
+import { offSheetUnits } from "../drawing-outcheck";
 import { overlapsAll } from "../w26vykres/frame-gap";
 
 const STEPS = [4, -4, 8, -8, 12, 16, 20, 26];
+/** oblouk daleko od vrcholu (rameno je krátká hrana na druhém konci dílu – oblouk pak vyjde až za list): zkusí se i u vrcholu */
+const NEAR = [12, 18, 26, 36, 50];
+const FAR = 60;
 
 type Angle = Extract<DrawingAnnotation, { type: "dim"; kind: "angle" }> & { arms?: string[] };
 
@@ -26,7 +30,11 @@ function otherCorner(a: Angle): Angle | null {
 
 export function angleRoom(res: DrawingResult, anns0: readonly DrawingAnnotation[]): { anns: DrawingAnnotation[]; before: number; after: number } {
   let anns = [...anns0];
-  const count = (a: DrawingAnnotation[]) => overlapsAll(withAnnotations(res, a));
+  // kóta za hranou listu není překryv, ale výstup ji odmítne – počítá se stejně
+  const count = (a: DrawingAnnotation[]) => {
+    const out = withAnnotations(res, a);
+    return overlapsAll(out) + offSheetUnits(out).size;
+  };
   const before = count(anns);
   let n = before;
   for (const a of anns0) {
@@ -36,7 +44,7 @@ export function angleRoom(res: DrawingResult, anns0: readonly DrawingAnnotation[
     if (rest >= n) continue; // kóta sama v žádném překryvu není
     // protější (vrcholový) úhel má tutéž hodnotu a často leží ve volném místě vně tvaru; myšlené rameno může vést i z druhého rohu
     const other = otherCorner(a as Angle);
-    const tries = [a as Angle, ...(other ? [other] : [])].flatMap((x) => [0, 180].flatMap((turn) => [0, ...STEPS].map((d) => ({ x, turn, offset: a.offset + d, jog: undefined as number | undefined }))));
+    const tries = [a as Angle, ...(other ? [other] : [])].flatMap((x) => [0, 180].flatMap((turn) => [...[0, ...STEPS].map((d) => a.offset + d), ...(a.offset > FAR ? NEAR : [])].map((offset) => ({ x, turn, offset, jog: undefined as number | undefined }))));
     // poslední možnost: hodnota vedle šipky úzkého úhlu
     if (a.jog === undefined) tries.push(...tries.flatMap((t) => [8, -8, 12, -12].map((jog) => ({ ...t, jog }))));
     for (const t of tries) {

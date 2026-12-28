@@ -4,7 +4,7 @@
  * Jádro měří slepou díru jako válcovou část: vstup = nejvyšší bod stěny díry. Když pozdější prvek čelo kolem díry odebere
  * (Hirthovo ozubení, drážky přes celé čelo), stěna díry začíná pod rovinou, od které se díra vrtala a od které ji zadání
  * kótuje – `měřit díry` dřív hlásil „hloubka 9,733“ u díry ↧10 v čele s drážkami hloubky 3. Konstruktér i výkres měří
- * hloubku od roviny vstupu (jmenovité čelo), proto ji MNCAD hlásí od roviny vstupu prvku díry a délku válcové části
+ * hloubku od roviny vstupu (jmenovité čelo), proto ji MCAD hlásí od roviny vstupu prvku díry a délku válcové části
  * uvádí vedle.
  *
  * Rovina vstupu = rovina kolmá na směr vrtání bodem polohy prvku díry. Použije se jen když:

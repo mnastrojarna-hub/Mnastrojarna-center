@@ -39,7 +39,7 @@ export default {
   "job.template": {
     what: "Zeichnet die Kundenzeichnung nach oder bereitet ein Modell danach vor und vergleicht Maß für Maß.",
     when: "Der Kunde hat eine Zeichnung als DWG, DXF oder PDF geschickt.",
-    steps: ["Auf Zeichnung wählen klicken.", "Auf Nachzeichnen oder Modellieren klicken; MNCAD listet die Maße der Vorlage.", "Teil modellieren und erneut klicken – die Maße werden verglichen."],
+    steps: ["Auf Zeichnung wählen klicken.", "Auf Nachzeichnen oder Modellieren klicken; MCAD listet die Maße der Vorlage.", "Teil modellieren und erneut klicken – die Maße werden verglichen."],
     cmd: "překreslit \"predloha.dxf\"",
   },
   "holeCircle": {

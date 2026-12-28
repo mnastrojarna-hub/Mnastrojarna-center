@@ -314,26 +314,26 @@ export default {
 
   // ── Daten › Datei ──
   open: {
-    what: "Öffnet ein .mncad-Projekt oder ein Modell STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY oder DXF in einem neuen Tab.",
+    what: "Öffnet ein .mcad-Projekt oder ein Modell STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY oder DXF in einem neuen Tab.",
     when: "Modell vom Kunden, laufendes Projekt, DXF-Zeichnung als Skizzenunterlage.",
     steps: ["Auf Öffnen / Import (in der Baugruppe Öffnen) klicken und eine Datei wählen.", "Das Modell öffnet sich in einem eigenen Tab; DXF wird als Skizze geladen."],
     note: "In die Baugruppe fügen In Baugruppe importieren oder Teil / Modell einfügen ein; Ziehen ins Baugruppenfenster auch.",
   },
   importAsm: {
-    what: "Fügt ein .mncad-Teil oder ein Modell STEP, IGES, STL… aus einer Datei als Komponente in die offene Baugruppe ein.",
+    what: "Fügt ein .mcad-Teil oder ein Modell STEP, IGES, STL… aus einer Datei als Komponente in die offene Baugruppe ein.",
     when: "Baugruppe aus fertigen Teilen und Kaufteilen aufbauen, ohne zur Registerkarte Baugruppe zu wechseln.",
     steps: ["Auf In Baugruppe importieren klicken und eine Datei wählen.", "Komponente mit dem Gizmo (Verschieben / drehen) oder mit Verknüpfungen platzieren."],
     cmd: 'einfügen "Platte" bei 100 0 0',
-    note: "Wie Teil / Modell einfügen auf der Registerkarte Baugruppe; eine .mncad-Baugruppe öffnet sich in einem neuen Tab.",
+    note: "Wie Teil / Modell einfügen auf der Registerkarte Baugruppe; eine .mcad-Baugruppe öffnet sich in einem neuen Tab.",
   },
   save: {
-    what: "Speichert das ganze Projekt (.mncad) mit Feature-Historie, Skizzen und Importdaten.",
+    what: "Speichert das ganze Projekt (.mcad) mit Feature-Historie, Skizzen und Importdaten.",
     when: "Regelmäßiges Speichern der Arbeit; die Datei später über Öffnen / Import öffnen.",
     steps: ["Beim ersten Mal Ort und Dateinamen wählen.", "Weitere Speicherungen schreiben ohne Rückfrage in dieselbe Datei."],
     note: "Ohne Dialog (direkt in Downloads): Einstellungen › Dateien, Frage nach Ort und Namen ausschalten.",
   },
   saveAs: {
-    what: "Speichert das Projekt unter neuem Namen oder an anderem Ort (.mncad).",
+    what: "Speichert das Projekt unter neuem Namen oder an anderem Ort (.mcad).",
     when: "Teilevariante, Sicherung vor großer Änderung, Kopie für den Kunden.",
     steps: ["Ort und Dateinamen wählen und bestätigen.", "Danach speichert Projekt speichern in diese neue Datei."],
   },
@@ -535,17 +535,17 @@ export default {
     note: "Nach einer Änderung im Register die Kopie mit Aktualisieren erneuern.",
   },
   "menu:ins/ins-file": {
-    what: "Fügt ein Teil oder Modell aus einer Datei ein: .mncad, STEP, IGES oder STL.",
+    what: "Fügt ein Teil oder Modell aus einer Datei ein: .mcad, STEP, IGES oder STL.",
     when: "Kaufteil, Kundenmodell oder früher gespeichertes Teil.",
     steps: ["Auf Aus Datei… klicken und die Datei wählen.", "Die Komponente verschieben oder Verknüpfungen hinzufügen."],
     note: "STL ist nur ein Dreiecksnetz – Flächen für Verknüpfungen sind begrenzt, besser STEP.",
   },
   ins: {
-    what: "Fügt ein .mncad-Teil oder ein STEP-, IGES-, STL-Modell… aus einer Datei als Komponente in die Baugruppe ein.",
+    what: "Fügt ein .mcad-Teil oder ein STEP-, IGES-, STL-Modell… aus einer Datei als Komponente in die Baugruppe ein.",
     when: "Montage aus fertigen Teilen, Zukaufteile vom Lieferanten als STEP.",
     steps: ["Auf Teil / Modell einfügen klicken und eine Datei wählen.", "Komponente mit Verschieben / drehen oder mit Verknüpfungen platzieren."],
     cmd: 'einfügen "Platte" bei 100 0 0',
-    note: "Eine Baugruppendatei (.mncad) wird nicht eingefügt, sondern in einem neuen Tab geöffnet.",
+    note: "Eine Baugruppendatei (.mcad) wird nicht eingefügt, sondern in einem neuen Tab geöffnet.",
   },
   asmWeld: {
     what: "Fügt einer Verbindung zweier Komponenten ein Schweißsymbol nach ISO 2553 für die Baugruppenzeichnung hinzu.",
@@ -667,7 +667,7 @@ export default {
   },
   "menu:sub/open": {
     what: "Öffnet eine Kopie der gewählten Unterbaugruppe als eigenständige Baugruppe in einem neuen Tab.",
-    when: "Zeichnung oder Stückliste der Unterbaugruppe, Speichern als eigene .mncad-Datei.",
+    when: "Zeichnung oder Stückliste der Unterbaugruppe, Speichern als eigene .mcad-Datei.",
     select: "Eine Unterbaugruppe (Filter Unterbaugruppe oder im Baum).",
     steps: ["Unterbaugruppe wählen.", "In neuem Tab öffnen (Kopie) wählen."],
     cmd: 'baugruppe öffnen "Führung"',

@@ -39,7 +39,7 @@ export default {
   "job.template": {
     what: "Redraws the customer's drawing or prepares a model from it and compares them dimension by dimension.",
     when: "The customer sent a DWG, DXF or PDF drawing.",
-    steps: ["Click Choose drawing.", "Click Redraw or Model; MNCAD lists the dimensions of the reference.", "Model the part and click again – the dimensions are compared."],
+    steps: ["Click Choose drawing.", "Click Redraw or Model; MCAD lists the dimensions of the reference.", "Model the part and click again – the dimensions are compared."],
     cmd: "překreslit \"predloha.dxf\"",
   },
   "holeCircle": {

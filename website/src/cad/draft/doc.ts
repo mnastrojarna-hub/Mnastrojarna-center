@@ -1,6 +1,6 @@
 /**
  * 2D výkres jako dokument CADu: nový model (hladina 0, typy čar, styl Standard), dokument druhu „draft“
- * pro záložky, ukládání .mncad, automatické ukládání, sdílený odkaz a historii.
+ * pro záložky, ukládání .mcad, automatické ukládání, sdílený odkaz a historii.
  */
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";

@@ -175,10 +175,10 @@ describe("E – dokument z textové cesty (body 7, 8, 16, 21, 23, 24c)", () => {
   }, 180000);
   // kolo 3 (D1): soubor otevřený z disku = text „loaded“ – ne ✗ (archivní výkres člověka musí jít exportovat), ale ⚠
   // drawing.notes-loaded místo ✓; padělané "by":"user" nekoupí víc než ⚠ (dřív ✗ „dokument agenta“)
-  it("otevřít \"soubor.mncad\" (CLI --open) s by=user = načtený soubor → ⚠ drawing.notes-loaded, žádné ✓", async () => {
+  it("otevřít \"soubor.mcad\" (CLI --open) s by=user = načtený soubor → ⚠ drawing.notes-loaded, žádné ✓", async () => {
     const d = await forged("user");
-    inputs = { "forged.mncad": new TextEncoder().encode(JSON.stringify(d)) };
-    const r = await run(new MemoryWorkspace(), ['otevřít "forged.mncad"', "výkres stav"]);
+    inputs = { "forged.mcad": new TextEncoder().encode(JSON.stringify(d)) };
+    const r = await run(new MemoryWorkspace(), ['otevřít "forged.mcad"', "výkres stav"]);
     inputs = {};
     expect(r.entries.some((e) => e.code === "drawing.notes-loaded" && e.level === "warn")).toBe(true);
     expect(txt(r)).not.toMatch(OK_RE);

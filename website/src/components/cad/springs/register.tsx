@@ -154,7 +154,7 @@ function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
 
 for (const ext of ["spring.compression", "spring.extension", "spring.torsion", "spring.disc"]) registerExtUi(ext, { Form: SpringEditForm });
 
-// `window.mncad.action("spring.table")` – údaje do protokolu (notice); text `pružina tabulka ["Název"|vše]` a `akce spring.table`
+// `window.mcad.action("spring.table")` – údaje do protokolu (notice); text `pružina tabulka ["Název"|vše]` a `akce spring.table`
 // provádí engine sám touto funkcí (engine/ops/doc-actions.ts – v aplikaci i v CLI); název nese `api.arg` (bez textu = poslední pružina)
 registerExtUi("spring.table", {
   action: (api) => api.notice(tr("Tabulka pružin"), springTableLines(api.doc, api.arg ?? "").join("\n")),

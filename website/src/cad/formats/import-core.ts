@@ -25,7 +25,7 @@ export type ImportResult =
 
 /** Hodnota atributu accept pro <input type="file">. */
 export const IMPORT_EXTENSIONS = [
-  ".mncad", ".json",
+  ".mcad", ".mncad", ".json",
   ".step", ".stp", ".brep", ".brp", ".igs", ".iges",
   ".stl", ".obj", ".3mf", ".gltf", ".glb", ".ply", ".off",
   ".dxf",
@@ -137,11 +137,11 @@ async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSpli
   if (!stepHasHeader(buf)) throw new Error(tr("Soubor nevypadá jako STEP (chybí hlavička ISO-10303-21)."));
   if (!stepIsComplete(buf)) return { kind: "unsupported", message: truncatedStepText(fileName), title: tr("Soubor {0} se nepodařilo otevřít", fileName) };
   // kolo 17 (asm, S17-04): sestava podle stromu výrobku (≥ 2 výskyty dílů – splitStepAssembly), ne podle velikosti souboru;
-  // dřív se sestava pod 1 MB (i vlastní export sestavy MNCADu) otevřela jako díl se ztracenými názvy výrobků
+  // dřív se sestava pod 1 MB (i vlastní export sestavy MCADu) otevřela jako díl se ztracenými názvy výrobků
   if (stepHasAssembly(buf)) {
     const split = await splitter(buf, fileName);
-    // integrace kola 17: malý strom jen s výchozími názvy zapisovače OCCT = vícetělesový DÍL (export dílu MNCADu s tělesem
-    // a plochou, dvě tělesa průniku) – otevírá se jako díl jako dřív; sestava = pojmenované výrobky (export sestavy MNCADu,
+    // integrace kola 17: malý strom jen s výchozími názvy zapisovače OCCT = vícetělesový DÍL (export dílu MCADu s tělesem
+    // a plochou, dvě tělesa průniku) – otevírá se jako díl jako dřív; sestava = pojmenované výrobky (export sestavy MCADu,
     // jiný CAD) nebo velký soubor
     if (split && (buf.length >= ASSEMBLY_MIN_BYTES || namedStepTree(split))) return assemblyResult(split, fileName);
   }

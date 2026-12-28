@@ -28,7 +28,7 @@ export const lock = (s: FilterState, on: boolean): FilterState => (on ? { own: s
 export const onDocKind = (s: FilterState, asm: boolean): FilterState => (s.locked && fits(s.own, asm) ? { ...s, lent: null } : { ...s, own: defaultFilter(asm), lent: null });
 
 const KEYS: SelFilter[] = ["all", "feature", "face", "edge", "vertex", "body", "component", "subasm"];
-const KEY = "mncad.w27.filter";
+const KEY = "mcad.w27.filter";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 /** zapamatovaný zámek (jen když je zamčeno) */
 export function loadFilter(st: Store | null): SelFilter | null {

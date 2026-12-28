@@ -15,8 +15,8 @@ async function pass(name, ctxOpts) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
-  const log = String(await p.evaluate((x) => window.mncad.run(x), MODEL));
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
+  const log = String(await p.evaluate((x) => window.mcad.run(x), MODEL));
   ok(!/^✗/m.test(log) && /skutečné/.test(log), 'model s kolizí v pohybu');
   const cp = p.locator('[data-clash-panel]').first();
   if (!(await cp.count())) {

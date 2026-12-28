@@ -1357,7 +1357,7 @@ export async function bomData(d: CadDoc, env: AsmEnv, structured: boolean): Prom
 }
 
 /**
- * Záznamy ⚠ ke kusovníku (text, CLI, `window.mncad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
+ * Záznamy ⚠ ke kusovníku (text, CLI, `window.mcad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
  * `asm.stale-copy` s příkazem `sestava obnovit`) a vyráběné díly bez čísla / bez označení materiálu (`bom.make-incomplete`).
  */
 export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf" | "asmOf">): { code: string; text: string }[] {

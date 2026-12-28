@@ -1008,7 +1008,7 @@ export function motorText(mo: MotionMotor, doc: CadDoc, duration = doc.motion?.d
 /**
  * Upozornění k motorům výsledku (⚠ s kódem – cad/motor-model.ts `motorNotes`): začátek jiný než aktuální hodnota vazby, motor
  * s rozsahem × rychlostí nedojede, mezera vazby pod nulou bez kontroly kolizí. Protokol je vypíše jako záznamy s kódem, panel
- * a `window.mncad.motion().summary` jako řádky souhrnu.
+ * a `window.mcad.motion().summary` jako řádky souhrnu.
  */
 export function motionMotorNotes(res: MotionResult, doc: CadDoc): MotorNote[] {
   const mates = res.mates ?? doc.mates ?? [];

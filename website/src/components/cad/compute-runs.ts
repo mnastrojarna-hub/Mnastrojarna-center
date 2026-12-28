@@ -6,7 +6,7 @@
  * výpočet běží a pro jakou revizi. Teď každý start dostane záznam v `computeRuns` (týž model `RunTracker` jako textové běhy
  * a exporty – engine/run-queue.ts, jen bez fronty: pořadí řídí aplikace): id `v12`, revize vstupu `<klíč>@r·a1b2c3`, stav
  * `queued | running | done | superseded | cancelled | error`. Pozdní odpověď staršího výpočtu = „nahrazeno“ (superseded),
- * nikdy „dokončeno“. Stavový řádek ukazuje poslední výpočet (`data-compute-*`), `window.mncad.computes()` je vypíše.
+ * nikdy „dokončeno“. Stavový řádek ukazuje poslední výpočet (`data-compute-*`), `window.mcad.computes()` je vypíše.
  */
 import { tr } from "@/cad/i18n";
 import { inputRevOf, isFinal, RunTracker, type RunEntry, type RunSnapshot } from "@/cad/engine/run-queue";
@@ -62,7 +62,7 @@ export async function tracked<T>(kind: ComputeKind, docKey: string, doc: CadDoc,
   }
 }
 
-/** výpočty pro automatizaci (`window.mncad.computes()`; `kind` = jen jeden druh) */
+/** výpočty pro automatizaci (`window.mcad.computes()`; `kind` = jen jeden druh) */
 export const computesSnapshot = (kind?: ComputeKind): RunSnapshot[] =>
   computeRuns
     .list("compute")

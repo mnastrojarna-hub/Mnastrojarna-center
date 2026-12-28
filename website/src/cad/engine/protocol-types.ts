@@ -1,6 +1,6 @@
 /**
- * Datové typy protokolu běhu textového skriptu (CAD-HEADLESS-NAVRH.md kap. 4.3) – stejné pro CLI (`mncad run --json`),
- * místní HTTP API (`mncad serve`) i konzoli prohlížeče. Formátování stručného a plného protokolu je v `protocol.ts`,
+ * Datové typy protokolu běhu textového skriptu (CAD-HEADLESS-NAVRH.md kap. 4.3) – stejné pro CLI (`mcad run --json`),
+ * místní HTTP API (`mcad serve`) i konzoli prohlížeče. Formátování stručného a plného protokolu je v `protocol.ts`,
  * registr kódů hlášek v `codes.ts`.
  *
  * Modul je čistě typový (žádný kód za běhu) – smí ho importovat engine, CLI i aplikace.

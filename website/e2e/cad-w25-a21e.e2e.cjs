@@ -1,7 +1,7 @@
-// E2E vlna 25 kolo 8 (stopa a21e): A21 v aplikaci – konzole Textové příkazy a window.mncad.run.
+// E2E vlna 25 kolo 8 (stopa a21e): A21 v aplikaci – konzole Textové příkazy a window.mcad.run.
 //  - jednotka m: zadání v m s modelem v mm stejných čísel → NESHODA, správný model → HOTOVO;
 //  - EN „two 6.6 dia through holes at 15,15 and 85,15“: druhá díra Ø8 → NESHODA, obě Ø6,6 → HOTOVO;
-//  - díra „R4“ v zadání: model Ø4 → NESHODA (window.mncad.run);
+//  - díra „R4“ v zadání: model Ø4 → NESHODA (window.mcad.run);
 //  - čísla bez jednotky v zadání s cm → K POTVRZENÍ s otázkou mm / cm;
 //  - `kóta aN doplní zákazník poloha` → „?“ jen u polohy („poloha?“), stav K POTVRZENÍ.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
@@ -20,9 +20,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -30,7 +30,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -64,10 +64,10 @@ let b = null;
   fs.writeFileSync(S + 'a21e-en-ok.txt', log);
   ok(stateOf(log) === 'HOTOVO', `EN dvě Ø6,6, správný model: stav ${stateOf(log)}`);
 
-  // 3) díra R4 přes window.mncad.run
-  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra R4 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska R"', 'kvádr 80 50 10', 'díra 4 skrz v 20 20', 'výkres z modelu', 'předat'].join('\n'))).then(String);
+  // 3) díra R4 přes window.mcad.run
+  const t1 = await p.evaluate(() => window.mcad.run(['zakázka konec', 'zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra R4 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska R"', 'kvádr 80 50 10', 'díra 4 skrz v 20 20', 'výkres z modelu', 'předat'].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21e-r4.txt', t1);
-  ok(stateOf(t1) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t1)), `window.mncad.run díra R4, model Ø4: stav ${stateOf(t1)}`);
+  ok(stateOf(t1) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t1)), `window.mcad.run díra R4, model Ø4: stav ${stateOf(t1)}`);
 
   // 4) čísla bez jednotky v zadání s cm
   log = await run(job('Deska X', 'Deska 8 × 5 × 1 cm, díra Ø8 skrz v 20; 20', ['kvádr 80 50 10', 'díra 8 skrz v 20 20']));

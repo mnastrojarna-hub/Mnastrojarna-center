@@ -1,7 +1,8 @@
 "use client";
 
+import "@/components/cad/w28jmeno/old-keys";
 import { getLang, setLang } from "@/cad/i18n";
-import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { issueNumber } from "@/cad/w26gui/num-lists"; // M26-04: číselná pole i vzorcem
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { redactSecrets } from "@/cad/w25mask17/redact-secrets";
@@ -9,7 +10,7 @@ import { CAD_ISSUE_LIMITS, parseCadIssue, submitCadIssue, type CadIssueReport, t
 import { cadAppHref } from "@/content/cad-links";
 import type { Locale } from "@/i18n/config";
 
-const STORAGE_PREFIX = "mncad.pending-issue-report:";
+const STORAGE_PREFIX = "mcad.pending-issue-report:";
 const languages = { cs: "Čeština", en: "English", de: "Deutsch" } as const;
 const docs = { cs: "/cad/rezim-pro-agenty.md", en: "/cad/rezim-pro-agenty.en.md", de: "/cad/rezim-pro-agenty.de.md" };
 
@@ -107,8 +108,8 @@ const kinds = ["bug", "blocker", "friction"] as const;
 const textFields = ["version", "operation", "expected", "actual", "code"] as const;
 const numberFields = ["step", "duration_ms"] as const;
 type Fields = Pick<CadIssueReport, "kind"> & Record<(typeof textFields)[number] | (typeof numberFields)[number], string>;
-// kolo 18 gui: verze MNCADu této stránky předvyplněná (hlášení nesou version; uživatel ji může přepsat)
-const empty: Fields = { kind: "bug", version: MNCAD_VERSION, operation: "", expected: "", actual: "", code: "", step: "", duration_ms: "" };
+// kolo 18 gui: verze MCADu této stránky předvyplněná (hlášení nesou version; uživatel ji může přepsat)
+const empty: Fields = { kind: "bug", version: MCAD_VERSION, operation: "", expected: "", actual: "", code: "", step: "", duration_ms: "" };
 
 type Delivery =
   | { state: "sending" | "pending" | "failed"; request: CadIssueRequest }
@@ -287,7 +288,7 @@ export function CadIssueForm() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(request, null, 2) + "\n"], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `mncad-report-${request.p_request_id}.json`;
+    link.download = `mcad-report-${request.p_request_id}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }

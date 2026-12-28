@@ -37,7 +37,7 @@ function fakeKernel(o: { exportBytes?: string; fileStats?: typeof stats; hang?: 
 }
 
 describe("export jako úloha – fáze, kontrola zpětným načtením, revize modelu", () => {
-  it("STEP dílu: přestavba → převod → kontrola → zápis (zápis až po kontrole); časy fází; revize = revize .mncad", async () => {
+  it("STEP dílu: přestavba → převod → kontrola → zápis (zápis až po kontrole); časy fází; revize = revize .mcad", async () => {
     resetExportChecks();
     const { kernel, calls } = fakeKernel();
     const phases: ExportPhase[] = [];
@@ -50,7 +50,7 @@ describe("export jako úloha – fáze, kontrola zpětným načtením, revize mo
     expect(r.check?.ok).toBe(true);
     expect(r.phases.map((p) => p.phase)).toEqual(["model", "convert", "verify", "write"]);
     expect(r.modelRev).toMatch(/^r·[0-9a-f]{6}$/);
-    expect(r.modelRev).toBe(projectJson(d).modelRev); // jedna definice revize: soubor .mncad i export
+    expect(r.modelRev).toBe(projectJson(d).modelRev); // jedna definice revize: soubor .mcad i export
     expect(r.modelRev).toBe(exportModelRev(d));
     expect(r.modelRev).not.toBe(exportModelRev(part("Deska A", 12))); // jiná geometrie = jiná revize
   });

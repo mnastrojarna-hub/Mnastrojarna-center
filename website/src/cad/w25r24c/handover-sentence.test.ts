@@ -31,7 +31,7 @@ describe("R24 kolo 5 – povolené jen typy vět", () => {
     expect(new Set(NEW_ASKS).size).toBe(NEW_ASKS.length);
     expect(missed(NEW_ASKS)).toEqual([]);
   });
-  it(`${NEW_OK.length} nevinných vět (výsledek, ověření MNCADem, soubory, odkazy, R23, zdvořilost) projde`, () => {
+  it(`${NEW_OK.length} nevinných vět (výsledek, ověření MCADem, soubory, odkazy, R23, zdvořilost) projde`, () => {
     expect(NEW_OK.length).toBeGreaterThanOrEqual(60);
     expect(flagged(NEW_OK)).toEqual([]);
   });

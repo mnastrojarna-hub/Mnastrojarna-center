@@ -1,6 +1,6 @@
 /**
- * Vzdálený MCP server MNCADu – složení (vlna 27, PL26-01). Vstup Supabase Edge Function je jen `Deno.serve(makeServer(…))`
- * (supabase-cad/functions/mncad-mcp/index.ts); tatáž funkce běží v Node při zkouškách. Jediný tajný údaj není žádný: server
+ * Vzdálený MCP server MCADu – složení (vlna 27, PL26-01). Vstup Supabase Edge Function je jen `Deno.serve(makeServer(…))`
+ * (supabase-cad/functions/mcad-mcp/index.ts); tatáž funkce běží v Node při zkouškách. Jediný tajný údaj není žádný: server
  * používá veřejný klíč příjmu hlášení a úložiště odkazů na webu.
  */
 import { submitCadIssue } from "../issue-report";
@@ -38,7 +38,7 @@ const ORIGINS = /^https:\/\/(?:(?:www\.)?mnastrojarna\.cz|(?:[a-z0-9-]+\.)?(?:cl
 
 /** zdroj volání pro limity: předání na webu posílá nevratný otisk, jinak adresa od brány */
 const sourceOf = (req: Request): string => {
-  const relay = req.headers.get("x-mncad-source");
+  const relay = req.headers.get("x-mcad-source") ?? req.headers.get("x-mncad-source");
   if (relay && /^[0-9a-f]{16}$/.test(relay)) return `r:${relay}`;
   return `ip:${(req.headers.get("x-forwarded-for") ?? "?").split(",")[0].trim().slice(0, 64)}`;
 };
@@ -76,7 +76,7 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
     ...(r.isError ? { isError: true } : {}),
   });
   const h: McpHandlers = {
-    serverInfo: { name: "mncad-remote", title: "MNCAD", version: o.version, websiteUrl: `${site}/cad`, icons: [{ src: `${site}/cad/agent-kit/icon.png`, mimeType: "image/png", sizes: ["512x512"] }] },
+    serverInfo: { name: "mcad-remote", title: "MCAD", version: o.version, websiteUrl: `${site}/cad`, icons: [{ src: `${site}/cad/agent-kit/icon.png`, mimeType: "image/png", sizes: ["512x512"] }] },
     instructions: (req) => TX[acceptLang(req)].instructions,
     tools: remoteToolDefs,
     known: (n) => (REMOTE_TOOLS as readonly string[]).includes(n),
@@ -114,7 +114,7 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
   return async (req) => {
     try {
       const t = now();
-      if (req.method === "GET" && new URL(req.url).searchParams.has("stav")) return Response.json({ ok: true, name: "mncad-remote", version: o.version, tools: REMOTE_TOOLS.length }, { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
+      if (req.method === "GET" && new URL(req.url).searchParams.has("stav")) return Response.json({ ok: true, name: "mcad-remote", version: o.version, tools: REMOTE_TOOLS.length }, { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
       const wait = limiter.hit(sourceOf(req), LIMITS.source, t) || limiter.hit("*", LIMITS.total, t);
       if (wait) return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Too many requests, retry in ${wait} s` } }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(wait) } });
       return await handleMcp(req, h);

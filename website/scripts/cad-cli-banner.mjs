@@ -1,9 +1,9 @@
 /**
- * Začátek svazku CLI (vlna 26, AU26-05 – špička paměti `mncad run`).
+ * Začátek svazku CLI (vlna 26, AU26-05 – špička paměti `mcad run`).
  *
  * glibc dává každému vláknu V8 (překlad WASM, úklid, vlákno běhu) vlastní arénu malloc a uvolněnou paměť v nich drží:
  * u akceptační sestavy to bylo přes 200 MB navíc, které s modelem nesouvisí. Počet arén jde nastavit jen proměnnou
- * prostředí při startu procesu, proto se `mncad run` hned na začátku (před načtením programu) nahradí sám sebou
+ * prostředí při startu procesu, proto se `mcad run` hned na začátku (před načtením programu) nahradí sám sebou
  * s `MALLOC_ARENA_MAX=1` – `process.execve`: stejné PID, stejný stdin/stdout, žádný proces navíc. Jen Linux a Node, který to
  * umí (22.15+ / 23.11+); vlastní nastavení uživatele se nemění a jinde se nestane nic.
  */

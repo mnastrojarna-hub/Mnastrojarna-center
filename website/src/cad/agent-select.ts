@@ -7,7 +7,7 @@
  *   vyber nic                   zruší výběr (Esc)
  *   vyber                       vypíše aktuální výběr
  *
- * EN `select`, DE `auswählen`. Id jsou stejná jako u popisků pro výběr, příkazu `měřit` a `window.mncad.select`.
+ * EN `select`, DE `auswählen`. Id jsou stejná jako u popisků pro výběr, příkazu `měřit` a `window.mcad.select`.
  * Výběr pak převezmou tlačítka pásu karet (Zaoblit / Sražení / Skica na vybrané ploše) a formuláře prvků („+ aktuální
  * výběr“); textové příkazy výběr nečtou – hrany a plochy se v nich píší čísly (`zaoblit 3 hrany E2;E5`).
  * Provedení (stav aplikace) je v components/cad/agent-api-host.ts.
@@ -63,7 +63,7 @@ export function parseSelectCommand(tokens: string[]): SelectCmd | null {
  * aplikace. Pojistka: po `ttlMs` vždy stav aplikace (aplikace výběr nepřevzala).
  *
  * Dřív se čekající výběr zrušil, jen když ho někdo přečetl právě ve chvíli, kdy stav byl tentýž seznam; jinak až
- * 2 s přebíjel i novější klik – `window.mncad.selection()` po kliku do 2 s od `vyber nic` vrátil prázdný výběr.
+ * 2 s přebíjel i novější klik – `window.mcad.selection()` po kliku do 2 s od `vyber nic` vrátil prázdný výběr.
  */
 export function pendingSelection<T>(ttlMs = 2000, now: () => number = Date.now) {
   let pending: { items: T; base: T; until: number } | null = null;

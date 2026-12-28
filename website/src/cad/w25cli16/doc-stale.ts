@@ -1,11 +1,11 @@
 /**
- * Vlna 25 kolo 16 (cli, CLI16-01): po běhu, který zapsal NOVOU revizi dokumentu (`Deska.mncad` r·B), zůstaly ve výstupní
+ * Vlna 25 kolo 16 (cli, CLI16-01): po běhu, který zapsal NOVOU revizi dokumentu (`Deska.mcad` r·B), zůstaly ve výstupní
  * složce STEP / PDF / DXF téhož dokumentu z dřívějšího běhu (r·A) pod ZÁKLADNÍM názvem – typicky po BLOKOVANÉM předání
- * (výkres odpojen, nic se neexportovalo). Agent i `mncad overit` je pak brali jako aktuální.
+ * (výkres odpojen, nic se neexportovalo). Agent i `mcad overit` je pak brali jako aktuální.
  *
- * Pravidlo: základní název nese vždy jen poslední revizi. Zapsal-li běh `.mncad` dokumentu se známou revizí, každý jiný
- * výstup téhož dokumentu v evidenci `.mncad-out.json` se známou JINOU revizí (a nezapsaný tímto během) se přejmenuje na
- * „<název> (stará revize r-…)<přípona>“ – stejně jako starý `.mncad`. Hlásí se ℹ `out.stale-doc` s radou exportovat znovu.
+ * Pravidlo: základní název nese vždy jen poslední revizi. Zapsal-li běh `.mcad` dokumentu se známou revizí, každý jiný
+ * výstup téhož dokumentu v evidenci `.mcad-out.json` se známou JINOU revizí (a nezapsaný tímto během) se přejmenuje na
+ * „<název> (stará revize r-…)<přípona>“ – stejně jako starý `.mcad`. Hlásí se ℹ `out.stale-doc` s radou exportovat znovu.
  * Neznámá revize (null) se nepřejmenovává – nelze rozhodnout (u nich platí porovnání při ověření).
  */
 import fs from "node:fs";
@@ -21,7 +21,7 @@ export function supersedeOlderDocOutputs(root: string, man: Manifest, written: r
   const heads = new Map<string, string>();
   for (const w of written) {
     const rev = man[w.name]?.rev;
-    if (w.format === "mncad" && w.doc && rev) heads.set(w.doc, rev);
+    if (w.format === "mcad" && w.doc && rev) heads.set(w.doc, rev);
   }
   for (const [doc, newRev] of heads) {
     for (const [name, row] of Object.entries(man)) {

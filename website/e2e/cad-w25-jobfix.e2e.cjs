@@ -64,19 +64,19 @@ const forward = async (route) => {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 240000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 240000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
   const confirm = async () => { if (await okBtn().isVisible().catch(() => false)) await okBtn().click(); await p.waitForTimeout(800); await idle(); };
   const clickAt = async (bb) => { await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
   const ribbon = async (id) => { const btn = p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first(); await btn.waitFor({ timeout: 20000 }); await clickAt(await btn.boundingBox()); await p.waitForTimeout(900); await idle(); };
   const typeNum = async (label, text, key, scope) => { const inp = (scope || p).getByRole('textbox', { name: label, exact: true }).first(); await inp.click(); await p.keyboard.press('Control+A'); await p.keyboard.type(text, { delay: 30 }); if (key) await p.keyboard.press(key); await p.waitForTimeout(700); };
-  const shot = async () => { await idle(); const m = await p.evaluate(() => window.mncad.measure('těleso')); const st = await run('stav'); return { V: m && m.volume, solids: Number((/Geometrie: [^·\n]*· (\d+) těles/.exec(st) || [])[1]), valid: (/Geometrie: (\S+)/.exec(st) || [])[1], bbox: (/Rozměry: [^\n]*?\(([^)]*)\)/.exec(st) || [])[1] }; };
+  const shot = async () => { await idle(); const m = await p.evaluate(() => window.mcad.measure('těleso')); const st = await run('stav'); return { V: m && m.volume, solids: Number((/Geometrie: [^·\n]*· (\d+) těles/.exec(st) || [])[1]), valid: (/Geometrie: (\S+)/.exec(st) || [])[1], bbox: (/Rozměry: [^\n]*?\(([^)]*)\)/.exec(st) || [])[1] }; };
   const same = (g, t) => !!g && !!t && !!g.bbox && Number.isFinite(g.V) && Math.abs(g.V - t.V) <= 1e-6 * Math.max(1, Math.abs(t.V)) && g.solids === t.solids && g.bbox === t.bbox;
   const fmt = (r) => `V=${r && r.V && r.V.toFixed(3)} tělesa=${r && r.solids} bbox=${r && r.bbox}`;
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };

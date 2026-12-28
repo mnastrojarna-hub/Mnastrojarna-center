@@ -29,7 +29,7 @@ describe.skipIf(!PHP_OK)("předat blokováno přeověří odkaz stejně jako př
     expect(link(a.j), a.out).toBe("verified");
     st!.stop();
     const c1 = await run(["předat"], a.bytes, st!.base);
-    const c2 = await run(['předat blokováno "pevnostní výpočet mimo MNCAD"'], a.bytes, st!.base);
+    const c2 = await run(['předat blokováno "pevnostní výpočet mimo MCAD"'], a.bytes, st!.base);
     expect(link(c1.j), c1.out).toBe("unverified");
     expect(odkaz(c1.msg), c1.msg).toMatch(/NEOVĚŘEN jako příjemce|neověřen jako příjemce/);
     expect(link(c2.j), c2.out).toBe("unverified");
@@ -39,14 +39,14 @@ describe.skipIf(!PHP_OK)("předat blokováno přeověří odkaz stejně jako př
     expect(c2.out).toMatch(/^⚠ L1 share\.link-unverified/m);
     expect(c2.out).not.toMatch(/^✗ L1 handover\.qr-mismatch/m);
     expect(c2.msg).toMatch(/^Stav: BLOKOVÁNO/m);
-    expect(c2.msg).toMatch(/BLOKOVÁNO agentem: pevnostní výpočet mimo MNCAD/);
+    expect(c2.msg).toMatch(/BLOKOVÁNO agentem: pevnostní výpočet mimo MCAD/);
   }, 600_000);
 
   it("úložiště běží → C2 `předat blokováno` přeověří a smí říct „ověřen jako příjemce“ (= J link=verified)", async () => {
     const st = await localStore();
     try {
       const a = await run([...DESKA, "sdílet výkres úložiště", "výkres qr vpravo dole", "odkaz ověřit", "uložit"], undefined, st!.base);
-      const c2 = await run(['předat blokováno "pevnostní výpočet mimo MNCAD"'], a.bytes, st!.base);
+      const c2 = await run(['předat blokováno "pevnostní výpočet mimo MCAD"'], a.bytes, st!.base);
       expect(link(c2.j), c2.out).toBe("verified");
       expect(odkaz(c2.msg)).toMatch(/– ověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn \(stav BLOKOVÁNO\)/);
       expect(c2.out).toMatch(/odkaz ověřit|ověřeno jako příjemce/);

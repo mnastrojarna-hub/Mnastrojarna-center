@@ -2,7 +2,7 @@
  * Noční oprava 24. 12. (stopa gui, Q26-15): pomocná rovina / osa / bod vložené z GUI.
  *
  * Hlášení z prohlížeče: tlačítka Rovina / Osa / Bod (a přepnutí způsobu zadání ve formuláři) vložila prvek s nevybraným
- * odkazem (index −1, prázdné id) – prvek se hned nepostavil (✗ feature.failed) a GUI to nahlásilo jako chybu MNCADu.
+ * odkazem (index −1, prázdné id) – prvek se hned nepostavil (✗ feature.failed) a GUI to nahlásilo jako chybu MCADu.
  * Hlídá se: (1) výchozí prvek se VŽDY postaví (bod = počátek, osa = Z, rovina = XY) a předvýběr se použije, (2) rozepsaný
  * prvek bez výběru má hlášku „co doplnit“, OK je zablokované a nic se nehlásí, (3) ztracený odkaz (index ≥ 0) je dál chyba.
  * Syntetická data, neutrální názvy, bez sítě.
@@ -105,7 +105,7 @@ describe("datumMissingInput – rozepsaný pomocný prvek bez výběru", () => {
   });
 });
 
-describe("automatické hlášení z GUI – rozepsaný pomocný prvek není chyba MNCADu", () => {
+describe("automatické hlášení z GUI – rozepsaný pomocný prvek není chyba MCADu", () => {
   const docOf = (f: Feature): CadDoc => ({ ...emptyDoc(), features: [f] });
   const failed = (f: Feature) => ({ status: [{ id: f.id, ok: false, error: "x" }], metrics: undefined }) as unknown as BuildResult;
   it.each([

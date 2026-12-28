@@ -359,9 +359,9 @@ describe("vyčistit, uložit blok, text EN / DE", () => {
     expect(p.layers).toContain("NEPOUŽITÁ");
     expect(m.blocks).toHaveLength(0);
   });
-  it("WBLOCK do .mncad a do nové záložky (bod vložení v počátku)", async () => {
+  it("WBLOCK do .mcad a do nové záložky (bod vložení v počátku)", async () => {
     ok("čára 10,10 20,10; blok A 10,10 poslední");
-    let r = await okA("uložit-blok A mncad");
+    let r = await okA("uložit-blok A mcad");
     const doc = JSON.parse((r[0].data!.file as { text: string }).text);
     expect(doc.kind).toBe("draft");
     expect(doc.draft.entities[0]).toMatchObject({ type: "line", a: [0, 0], b: [10, 0] });

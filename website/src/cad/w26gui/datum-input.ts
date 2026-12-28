@@ -5,7 +5,7 @@
  * (✗ feature.failed za 1–3 ms). Příčiny:
  *  - tlačítko Bod vložilo prvek s nevybraným vrcholem (index −1) – ✗ dřív, než šlo cokoli vybrat;
  *  - přepnutí způsobu zadání ve formuláři (rovina od plochy, osa hranou, 2 body…) zapíše prvek s prázdnými odkazy – do
- *    výběru je ✗ a GUI ho nahlásilo jako chybu MNCADu, přestože jen čeká na výběr uživatele.
+ *    výběru je ✗ a GUI ho nahlásilo jako chybu MCADu, přestože jen čeká na výběr uživatele.
  *
  * Tento čistý modul (bez jádra – formulář, hlášení i testy):
  *  - `datumMissingInput`: prvku pomocné geometrie chybí povinný výběr → hláška, CO a KDE doplnit (formulář zablokuje OK,

@@ -144,7 +144,7 @@ export function capMaterial(st: CapStyle, plane: THREE.Plane, pixelRatio = 1): T
     patchCapShader(shader, u);
   };
   // jeden program pro všechna čela (uniformy má každý materiál vlastní); v2 = šrafy vázané na model
-  m.customProgramCacheKey = () => "mncad-section-cap-v2";
+  m.customProgramCacheKey = () => "mcad-section-cap-v2";
   return m;
 }
 

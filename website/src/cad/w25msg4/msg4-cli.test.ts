@@ -4,10 +4,10 @@
  *      `kóta … doplní zákazník poloha`, `--strict` / `přísně` / bez), K POTVRZENÍ R23 / A21, změna zadání za `přísně`,
  *      a kontrola, že skutečná chyba (tolerance bez „?“, ±5 na funkční kótě) přísný běh dál zastaví;
  *  (2) řádek P po HOTOVO bez „navíc jen otázky“;
- *  (4) `mncad end` v kopii projektu nezmění původní složku (nová značka s `home` i starší bez něj);
+ *  (4) `mcad end` v kopii projektu nezmění původní složku (nová značka s `home` i starší bez něj);
  *  (5) `zakázka stav` po předání HOTOVO: J export=ok (z podepsané zprávy), po změně modelu už ne;
  *  (6) N2: dřívější selhání sdílení zpráva nezapomene; Z7: BLOKOVÁNO s ověřeným odkazem → J link=verified.
- * Síť: hlášení na zavřený místní port (MNCAD_REPORT_URL), stránka odkazů 127.0.0.1:9, úložiště jen místní `php -S`
+ * Síť: hlášení na zavřený místní port (MCAD_REPORT_URL), stránka odkazů 127.0.0.1:9, úložiště jen místní `php -S`
  * (nebo mrtvý místní port). Syntetická deska, žádná zákaznická data.
  */
 import fs from "node:fs";
@@ -40,13 +40,13 @@ async function freePort(): Promise<number> {
 }
 
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-msg4-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-msg4-")));
   dead = `http://127.0.0.1:${await freePort()}`;
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-msg4" }));
+  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-msg4" }));
   if (PHP_OK) {
     const web = path.join(tmp, "web");
     fs.mkdirSync(path.join(web, "cad", "share"), { recursive: true });
@@ -73,18 +73,18 @@ afterAll(() => {
 const env = (page = true): NodeJS.ProcessEnv => {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
-    MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
-    MNCAD_FONTS: path.join(PUB, "fonts"),
-    MNCAD_REPORT_URL: `${dead}/`,
-    ...(page ? { MNCAD_ORIGIN: "http://127.0.0.1:9" } : {}),
-    MNCAD_LANG: "cs",
+    MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
+    MCAD_FONTS: path.join(PUB, "fonts"),
+    MCAD_REPORT_URL: `${dead}/`,
+    ...(page ? { MCAD_ORIGIN: "http://127.0.0.1:9" } : {}),
+    MCAD_LANG: "cs",
     HOME: path.join(tmp, "home"),
   };
-  if (!page) delete e.MNCAD_ORIGIN;
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MNCAD_REPORT", "CI", "NODE_ENV", "MNCAD_E2E"]) delete e[k];
+  if (!page) delete e.MCAD_ORIGIN;
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MCAD_REPORT", "CI", "NODE_ENV", "MCAD_E2E"]) delete e[k];
   return e;
 };
-const mncad = (cwd: string, args: string[]) => {
+const mcad = (cwd: string, args: string[]) => {
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, env: env(!args.includes(store) || !store), encoding: "utf8", timeout: 300_000 });
   return { status: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
@@ -93,13 +93,13 @@ let n = 0;
 const job = (name: string) => {
   const P = path.join(tmp, `${name}-${++n}`);
   fs.mkdirSync(P, { recursive: true });
-  expect(mncad(P, ["start", "model", "Deska", "--out", "o"]).status).toBe(0);
+  expect(mcad(P, ["start", "model", "Deska", "--out", "o"]).status).toBe(0);
   return P;
 };
 const run = (P: string, lines: string[], extra: string[] = [], first = true) => {
   const f = `s${++n}.txt`;
   fs.writeFileSync(path.join(P, f), lines.join("\n") + "\n");
-  return mncad(P, ["run", f, ...(first ? ["--open", "o/Deska.mncad"] : ["--resume", "o/session.mncad-ws"]), "--out", "o", ...extra]);
+  return mcad(P, ["run", f, ...(first ? ["--open", "o/Deska.mcad"] : ["--resume", "o/session.mcad-ws"]), "--out", "o", ...extra]);
 };
 const msg = (P: string) => fs.readFileSync(path.join(P, "o", "predani.txt"), "utf8");
 
@@ -187,7 +187,7 @@ describe("msg4 (2)+(5): řádek P po HOTOVO a J nástroje stav po předání", (
   });
 });
 
-/* ───────────── (4) mncad end v kopii projektu ───────────── */
+/* ───────────── (4) mcad end v kopii projektu ───────────── */
 
 describe("msg4 (4): zakázka se váže na složku, ne na kopii id", () => {
   const prep = () => {
@@ -197,30 +197,30 @@ describe("msg4 (4): zakázka se váže na složku, ne na kopii id", () => {
     fs.cpSync(A, B, { recursive: true });
     return { A, B };
   };
-  const ended = (P: string) => (JSON.parse(fs.readFileSync(path.join(P, "o", "Deska.mncad"), "utf8")) as { job?: { ended?: string } }).job?.ended;
+  const ended = (P: string) => (JSON.parse(fs.readFileSync(path.join(P, "o", "Deska.mcad"), "utf8")) as { job?: { ended?: string } }).job?.ended;
 
   it("nová značka (home): end v kopii uzavře jen kopii, originál beze změny (dokument, záloha značky, značka)", () => {
     const { A, B } = prep();
-    const before = fs.readFileSync(path.join(A, "o", "Deska.mncad"), "utf8");
+    const before = fs.readFileSync(path.join(A, "o", "Deska.mcad"), "utf8");
     const backup = fs.readdirSync(path.join(A, "o")).filter((f) => /zaloha/.test(f));
-    const e = mncad(B, ["end"]);
+    const e = mcad(B, ["end"]);
     expect(e.status).toBe(0);
-    expect(e.out).toMatch(/o\/Deska\.mncad/);
+    expect(e.out).toMatch(/o\/Deska\.mcad/);
     expect(e.out).not.toContain(A + path.sep);
     expect(ended(B)).toBeTruthy();
     expect(ended(A)).toBeUndefined();
-    expect(fs.readFileSync(path.join(A, "o", "Deska.mncad"), "utf8")).toBe(before);
+    expect(fs.readFileSync(path.join(A, "o", "Deska.mcad"), "utf8")).toBe(before);
     expect(fs.readdirSync(path.join(A, "o")).filter((f) => /zaloha/.test(f))).toEqual(backup);
-    expect(fs.existsSync(path.join(A, ".mncad-zakazka.json"))).toBe(true);
+    expect(fs.existsSync(path.join(A, ".mcad-zakazka.json"))).toBe(true);
   });
 
   it("starší značka bez home: cesta se najde ve složce kopie; originál beze změny", () => {
     const { A, B } = prep();
-    const mf = path.join(B, ".mncad-zakazka.json");
+    const mf = path.join(B, ".mcad-zakazka.json");
     const m = JSON.parse(fs.readFileSync(mf, "utf8")) as Record<string, unknown>;
     delete m.home;
     fs.writeFileSync(mf, JSON.stringify(m, null, 2));
-    expect(mncad(B, ["end"]).status).toBe(0);
+    expect(mcad(B, ["end"]).status).toBe(0);
     expect(ended(B)).toBeTruthy();
     expect(ended(A)).toBeUndefined();
   });

@@ -420,7 +420,7 @@ const header = (t) => [``, `# ── ${t}`];
 /** parts + assembly placement (the first kernel pass runs exactly this text) */
 export function partsScript() {
   const P = parts();
-  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)`, `# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · ${1 + PART_SHEETS.length} listů výkresu`];
+  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MCAD (scripts/cad-harness/synth-tool.mjs)`, `# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · ${1 + PART_SHEETS.length} listů výkresu`];
   const order = ["base", "die", "stripper", "holder", "backing", "top", "rail", "stop", "plate", "shank", "punch", "m10x45", "m10x50", "m8x16"];
   for (const k of order) L.push(...header(P[k].name), `nový díl "${P[k].name}"`, ...P[k].lines);
   // výkresy dílů PŘED vložením do sestavy (vlna 22, bod 22g): číslo z razítka je pak i v kopii dílu v sestavě – změna dílu po

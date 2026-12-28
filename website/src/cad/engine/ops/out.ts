@@ -1,6 +1,6 @@
 /**
  * Výstupy textového skriptu (balík B3; dřív jen v aplikaci – agent-out-host.ts): `uložit`, `export`, `výkres export`,
- * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mncad serve`. Soubor jde vždy hostiteli
+ * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mcad serve`. Soubor jde vždy hostiteli
  * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se před
  * doručením znovu načte jádrem a porovná s modelem. Neplatný soubor se nedoručí; odkaz = řádek O
  * s `mode=self|store|link` podle skutečného výsledku (engine/share-out.ts). `… base64` = soubor se nezapíše, jeho obsah
@@ -139,8 +139,8 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
   const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
   const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent);
-  if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
-  const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
+  if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
+  const f = await deliver(ctx, e, p, what, formatLabel("mcad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
   if (!cmd.deliver) ctx.host.ui?.saved?.(d);
@@ -151,7 +151,7 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
 }
 
 async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "export" }>): Promise<void> {
-  if (cmd.format === "mncad") return saveProject(ctx, e, cmd, tr("export MNCAD"));
+  if (cmd.format === "mcad") return saveProject(ctx, e, cmd, tr("export MCAD"));
   const d = runOf(ctx).doc;
   const fmt = cmd.format;
   const FMT = fmt.toUpperCase();
@@ -494,7 +494,7 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
   if (sheets.length > 1) e.console(...sheets.map((x) => `  ${x.name}: ${countsLine([x])}`));
   if (gate.check.state === "mismatch") e.code("drawing.output-mismatch", { text: tr("výstup {0} neodpovídá listu (zpětné čtení): {1}", what, gate.check.errors.join("; ")) });
   else if (gate.check.state === "ok" && gate.state.state === "hotovo") {
-    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mncad.run ukazuje konzoli – výsledek kontroly v ní musí být)
+    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mcad.run ukazuje konzoli – výsledek kontroly v ní musí být)
     const line = src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line;
     e.console(`✓ ${line}`);
     e.ok(line);
@@ -560,7 +560,7 @@ async function exportSketch(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
 /* ───────────────────────── textový skript ───────────────────────── */
 
 /**
- * `export skript [cs|en|de] ["název"]` (vlna 17, doc-script.ts): dokument jako textové příkazy `<název>.mncad.txt`; čísla
+ * `export skript [cs|en|de] ["název"]` (vlna 17, doc-script.ts): dokument jako textové příkazy `<název>.mcad.txt`; čísla
  * vybraných hran a ploch ověří jádro hostitele podle otisků (doc-script-fresh.ts) – stejně v aplikaci i v CLI.
  */
 async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "script" }>): Promise<void> {
@@ -571,7 +571,7 @@ async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   // doplňky razítka (kusovník a pozice sestavy) pro ověření upravených vygenerovaných pozic – jako příkazy výkresu (drawing-cmd.ts)
   const extras = (doc: CadDoc) => drawExtras(ctx.ws, k, doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
   const r = await scriptOfDocWith({ pickSigs: (before, f) => k.pickSigs(before, f), drawing: (doc, meta, o) => k.drawing(doc, meta, o), extras }, d, cmd.lang ? { lang: cmd.lang } : {});
-  const name = outFileName(cmd.name, plainName(d.name), ["mncad.txt", "txt"]);
+  const name = outFileName(cmd.name, plainName(d.name), ["mcad.txt", "txt"]);
   const data = new TextEncoder().encode(r.text);
   const f = await deliver(ctx, e, { name, mime: "text/plain", data, format: "script" }, tr("textový skript"), tr("textové příkazy, {0} řádků", r.stats.lines), cmd.deliver ?? "file");
   if (!f) return;
@@ -800,7 +800,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
   // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
   if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
   // posuvník stromu (kolo 18, rollback.ts): výstup z vráceného modelu nikdy tiše jako úplný – ⚠ out.rolled-back (předat = BLOKOVÁNO)
-  if ((cmd.kind === "export" && cmd.format !== "mncad") || cmd.kind === "drawing" || cmd.kind === "share") {
+  if ((cmd.kind === "export" && cmd.format !== "mcad") || cmd.kind === "drawing" || cmd.kind === "share") {
     const roll = rollText(runOf(ctx).doc);
     if (roll && (runOf(ctx).doc.kind ?? "part") === "part") coded(ctx, "out.rolled-back", { args: [roll, cmd.kind === "export" ? cmd.format.toUpperCase() : cmd.kind === "drawing" ? tr("výkres {0}", cmd.format.toUpperCase()) : tr("odkaz")] });
   }

@@ -1,5 +1,5 @@
 /**
- * Vlna 26 N20-01 / N20-02: předloha z PDF. Čísla zón rámečku nejsou kóty; vlastní PDF MNCADu dá zpět všechny kóty
+ * Vlna 26 N20-01 / N20-02: předloha z PDF. Čísla zón rámečku nejsou kóty; vlastní PDF MCADu dá zpět všechny kóty
  * (i Ø16H7, M8-6H, R s odkazem a úhel) a rámečky tolerancí jako značky – ne jako délky s falešným rozporem.
  */
 import { describe, expect, it } from "vitest";

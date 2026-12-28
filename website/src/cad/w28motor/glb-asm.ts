@@ -43,5 +43,5 @@ export async function assemblyGLB(doc: CadDoc): Promise<Uint8Array> {
   };
   const children = await walk(doc, 0);
   if (!children.length) throw new Error(tr("Model je prázdný."));
-  return writeGLBTree({ name: doc.name?.trim() || "MNCAD", children }, parts);
+  return writeGLBTree({ name: doc.name?.trim() || "MCAD", children }, parts);
 }

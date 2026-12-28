@@ -238,12 +238,12 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   ok(/✗ řádek 3: „B2“ je přezdívka komponenty #3 B/.test(log), 'revize: textové přejmenování na přezdívku ✗ – ' + line(log, /✗ řádek 3/));
 
   // vlna 24 kolo 4 (R22, INT2-R22-ASM): list sestavy agenta, jejíž vyráběné díly (ZAKLAD, B) nemají výkres, je ✗ a
-  // window.mncad.exportDrawing ho odmítne – nejdřív výkresy dílů a obnovit kopie v sestavě (tato sada zkouší kusovník)
+  // window.mcad.exportDrawing ho odmítne – nejdřív výkresy dílů a obnovit kopie v sestavě (tato sada zkouší kusovník)
   log = await run('výkresy dílů\nzáložka "T2"\nsestava obnovit vše', 300000);
   ok(!/^\s*✗/m.test(log), 'revize: výkresy dílů před listem sestavy (R22) bez ✗ – ' + (line(log, /✗/) || line(log, /výkres/)));
   log = await run('výkres A3 na šířku měřítko 1:5 pohledy přední,horní\nvýkres kusovník ano', 300000);
   const svgRows = await p.evaluate(async () => {
-    const r = await window.mncad.exportDrawing('svg');
+    const r = await window.mcad.exportDrawing('svg');
     const s = new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0)));
     return [...s.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).filter((t) => /DIN 2095/.test(t)).length;
   });

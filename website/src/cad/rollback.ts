@@ -3,7 +3,7 @@
  * staví a pod kterou jsou prvky VRÁCENÉ – zůstávají v historii (nejsou smazané ani potlačené natrvalo), jen se nestaví.
  *
  * Stav posuvníku je v dokumentu jako příznak `rolled: true` u každého prvku pod čárou (souvislý konec historie). Proto se
- * ukládá do .mncad, sdíleného odkazu i kroku Zpět / Znovu a mění otisk geometrie – všechny klíče mezipaměti, revize modelu
+ * ukládá do .mcad, sdíleného odkazu i kroku Zpět / Znovu a mění otisk geometrie – všechny klíče mezipaměti, revize modelu
  * a výsledků stavby (geoKey, docKeyOf, modelRev…) ho vidí bez dalšího kódu. Jedno pravidlo pro všechny cesty:
  *
  *  - posuvník stojí PŘED prvním prvkem s příznakem (`rollIndex`); stavba (`buildShape`) staví jen prvky nad ním, prvky pod

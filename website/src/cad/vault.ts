@@ -4,7 +4,7 @@ import { noteBug } from "./w28hlaseni/quiet";
  * Úložiště rozpracované práce v prohlížeči – ochrana dokumentace (NDA).
  *
  * Výchozí režim „none“: do prohlížeče se NEUKLÁDÁ žádný dokument (model, výkres, náhled, název). Práce žije jen
- * v paměti otevřené karty a v souborech, které si uživatel sám uloží (.mncad, STEP…). Po zavření karty je pryč.
+ * v paměti otevřené karty a v souborech, které si uživatel sám uloží (.mcad, STEP…). Po zavření karty je pryč.
  *
  * Volitelný režim „encrypted“: dokumenty se ukládají do localStorage tohoto prohlížeče zašifrované (AES-GCM 256,
  * klíč z hesla přes PBKDF2-SHA-256, 200 000 iterací). Bez hesla je nikdo nepřečte – ani jiný uživatel téhož počítače.

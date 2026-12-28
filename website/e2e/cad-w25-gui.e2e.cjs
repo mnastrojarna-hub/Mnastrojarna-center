@@ -23,15 +23,15 @@ let b = null;
 
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const greqs = [];
   const real = [];
-  await ctx.route('**/__mncad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.route('**/__mcad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  const ready = async () => { await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(1500); };
+  const ready = async () => { await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(1500); };
   const by = (op) => (x) => (rep(x).operation || '') === op + ' · path=gui';
   const check = async (label, op, code, n = 1) => {
     await waitFor(() => greqs.filter(by(op)).length >= n, 30000);
@@ -93,7 +93,7 @@ let b = null;
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
 
   // 4) výkres: logo razítka z poškozeného PNG
-  await p.evaluate(() => window.mncad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
+  await p.evaluate(() => window.mcad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
   await p.waitForSelector('[data-title-panel]', { timeout: 120000 });
   await afterRun();
   await p.locator('[data-title-logo-input]').setInputFiles({ name: 'Tajny-Zakaznik-Omega.png', mimeType: 'image/png', buffer: junkPng });
@@ -101,7 +101,7 @@ let b = null;
   await p.screenshot({ path: S + 'gui-drawing-logo.png' }).catch(() => {});
 
   // 5) 2D: otevření poškozeného DWG
-  await p.evaluate(() => window.mncad.run('2d nový GuiD'));
+  await p.evaluate(() => window.mcad.run('2d nový GuiD'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await afterRun();
   await p.locator('[data-draft-file]').setInputFiles({ name: 'Tajny-Zakaznik-Omega.dwg', mimeType: 'application/octet-stream', buffer: junkDwg });
@@ -110,7 +110,7 @@ let b = null;
 
   // 6) textový běh se stejnou chybou NEhlásí přes path=gui (hlásí běh sám) – žádné gui hlášení navíc
   const before = greqs.length;
-  await p.evaluate(() => window.mncad.run('nový díl GuiX\nkvádr 10 10 10')).catch(() => {});
+  await p.evaluate(() => window.mcad.run('nový díl GuiX\nkvádr 10 10 10')).catch(() => {});
   await p.waitForTimeout(3000);
   ok(greqs.slice(before).every((x) => !/path=gui/.test(rep(x).operation || '')), 'textový běh: žádné hlášení path=gui');
 

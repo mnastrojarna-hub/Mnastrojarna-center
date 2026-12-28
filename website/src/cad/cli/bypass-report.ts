@@ -1,8 +1,8 @@
 /**
- * `mncad report --bypass <pravidlo> [--tool <nástroj>] --out DIR` (vlna 25, kit – plán kap. 4a.4 a 4a.6 zkouška 1):
- * hák `PreToolUse` MNCAD agent kitu odmítl během aktivní zakázky obejití (Python, FreeCAD, zápis CAD souboru mimo
+ * `mcad report --bypass <pravidlo> [--tool <nástroj>] --out DIR` (vlna 25, kit – plán kap. 4a.4 a 4a.6 zkouška 1):
+ * hák `PreToolUse` MCAD agent kitu odmítl během aktivní zakázky obejití (Python, FreeCAD, zápis CAD souboru mimo
  * výstupní složku…) a odmítnutí se zařadí jako hlášení do TÉŽE fronty jako automatická hlášení běhu
- * (`<out>/mncad-reports.json`, auto-report-cli.ts) a hned se zkusí odeslat (`flush`).
+ * (`<out>/mcad-reports.json`, auto-report-cli.ts) a hned se zkusí odeslat (`flush`).
  *
  * Druh hlášení „bypass“: příjem `cad_agent_submit_report` zná jen bug / blocker / friction, proto `kind: "blocker"`
  * s kódem `bypass.blocked` (vedle `bypass.suspected` z auto-report.ts). Obsah: jen pravidlo a nástroj (krátké tokeny
@@ -35,8 +35,8 @@ export function bypassIssue(rule: string, tool: string, version: string, extra: 
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `agent-kit hook PreToolUse · tool=${t} · rule=${r}${tg}`,
-    expected: "during an active MNCAD job the agent works only in MNCAD (no Python, other CAD or hand-written CAD files)",
-    actual: `${BYPASS_CODE} · rule=${r} · tool=${t}${tg}${j} · denied by the agent kit hook, the agent tried to leave MNCAD`.slice(0, CAD_ISSUE_LIMITS.actual),
+    expected: "during an active MCAD job the agent works only in MCAD (no Python, other CAD or hand-written CAD files)",
+    actual: `${BYPASS_CODE} · rule=${r} · tool=${t}${tg}${j} · denied by the agent kit hook, the agent tried to leave MCAD`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: BYPASS_CODE,
   };
 }
@@ -45,12 +45,12 @@ export type BypassResult = { ok: boolean; queued: number; sent: number; repeated
 
 /**
  * Zařadí odmítnutí do fronty ve složce `dir` a zkusí frontu odeslat. `ok=false` jen když je hlášení vypnuté
- * (`--no-report`, `MNCAD_REPORT=0`, test bez místní náhrady příjmu).
+ * (`--no-report`, `MCAD_REPORT=0`, test bez místní náhrady příjmu).
  */
 export async function reportBypass(o: { env: Record<string, string | undefined>; version: string; dir: string; rule: string; tool?: string; target?: string; uuid: () => string }): Promise<BypassResult> {
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
-  if (!rep) return { ok: false, queued: 0, sent: 0, repeated: false, line: tr("mncad: automatické hlášení je vypnuté – odmítnuté obejití se nezařadilo") };
-  // kolo 18 (obejit, OB18-10): otisk podle cíle, každý pokus se započte do schránky zakázky (souhrn při mncad end)
+  if (!rep) return { ok: false, queued: 0, sent: 0, repeated: false, line: tr("mcad: automatické hlášení je vypnuté – odmítnuté obejití se nezařadilo") };
+  // kolo 18 (obejit, OB18-10): otisk podle cíle, každý pokus se započte do schránky zakázky (souhrn při mcad end)
   const target = o.target !== undefined ? targetToken(o.target) : undefined;
   const nth = countBypass(o.dir, bypassToken(o.rule, "unknown"), bypassToken(o.tool), target ?? "-");
   const report = bypassIssue(o.rule, o.tool ?? "-", o.version, { ...(target !== undefined ? { target } : {}), job: jobForOut(o.dir) });
@@ -71,10 +71,10 @@ export async function reportBypass(o: { env: Record<string, string | undefined>;
   const queued = fresh.pending;
   const line = repeated
     ? nth > 1
-      ? tr("obejití {0} ({1}) už je ve frontě hlášení této zakázky – započten {2}. pokus (souhrn odejde při mncad end)", bypassToken(o.rule, "unknown"), target ?? "-", nth)
+      ? tr("obejití {0} ({1}) už je ve frontě hlášení této zakázky – započten {2}. pokus (souhrn odejde při mcad end)", bypassToken(o.rule, "unknown"), target ?? "-", nth)
       : tr("obejití {0} už je ve frontě hlášení této zakázky – jen započteno", bypassToken(o.rule, "unknown"))
     : sent
       ? tr("odmítnuté obejití {0} nahlášeno (odesláno {1})", bypassToken(o.rule, "unknown"), sent)
-      : tr("odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mncad report --flush", bypassToken(o.rule, "unknown"), queued);
+      : tr("odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mcad report --flush", bypassToken(o.rule, "unknown"), queued);
   return { ok: true, queued, sent, repeated, line };
 }

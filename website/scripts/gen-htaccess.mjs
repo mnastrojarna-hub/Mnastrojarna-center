@@ -68,7 +68,7 @@ ErrorDocument 404 /404/index.html
   # Automatická aktualizace webu (PHP, out/nasazeni/index.php)
   RewriteRule ^nasazeni/ - [L]
 
-  # Vzdálený MCP server MNCADu: /mcp → předání do Supabase (PHP, out/mcp-predani/index.php). Bez přesměrování – klienti
+  # Vzdálený MCP server MCADu: /mcp → předání do Supabase (PHP, out/mcp-predani/index.php). Bez přesměrování – klienti
   # posílají POST a přesměrování by ho ztratilo.
   RewriteRule ^mcp/?$ /mcp-predani/index.php [L]
   RewriteRule ^mcp-predani/ - [L]
@@ -123,18 +123,22 @@ const missing = SHARE.filter((f) => !existsSync(`out/cad/share/${f}`));
 if (missing.length) console.warn(`[htaccess] POZOR: v out/cad/share chybí ${missing.join(", ")} – krátké sdílené odkazy CADu nebudou fungovat`);
 else console.log("[htaccess] out/cad/share/ (index.php, .htaccess, .user.ini) – úložiště krátkých sdílených odkazů CADu; po nahrání ověřte https://www.mnastrojarna.cz/cad/share/?ping");
 
-// CLI mncad (scripts/cad-cli-build.mjs, prebuild): verzované složky cad/cli/<verze>/ jsou neměnné (rok v mezipaměti),
+// CLI mcad (scripts/cad-cli-build.mjs, prebuild): verzované složky cad/cli/<verze>/ jsou neměnné (rok v mezipaměti),
 // ukazatel latest.json a README.txt se nesmí ukládat do mezipaměti; .txt jako text/plain (ne RSC text/x-component).
 if (existsSync("out/cad/cli")) {
   writeFileSync(
     "out/cad/cli/.htaccess",
-    `# Vygenerováno scripts/gen-htaccess.mjs — CLI mncad (verzované svazky cad/cli/<verze>/)
+    `# Vygenerováno scripts/gen-htaccess.mjs — CLI mcad (verzované svazky cad/cli/<verze>/)
 <IfModule mod_mime.c>
   AddType application/javascript .mjs
   AddType application/gzip .tgz
   AddType application/wasm .wasm
   AddType application/json .json
   AddType text/plain .txt
+</IfModule>
+# odkazy ze starého jména programu
+<IfModule mod_alias.c>
+  RedirectMatch 302 ^/cad/cli/(.*)mncad\\.(mjs|mcpb)$ /cad/cli/$1mcad.$2
 </IfModule>
 <Files "SHA256SUMS">
   ForceType text/plain
@@ -150,9 +154,9 @@ if (existsSync("out/cad/cli")) {
 `,
   );
   console.log("[htaccess] out/cad/cli/.htaccess zapsán (MIME .mjs/.tgz, bez mezipaměti latest.json a README.txt)");
-} else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mncad se nepublikuje (npm run cad:cli)");
+} else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mcad se nepublikuje (npm run cad:cli)");
 
-// Vzdálený MCP server MNCADu: předání (mcp-predani/index.php) a svazek funkce (cad/mcp, vkládá se odkazem do Supabase)
+// Vzdálený MCP server MCADu: předání (mcp-predani/index.php) a svazek funkce (cad/mcp, vkládá se odkazem do Supabase)
 if (existsSync("out/mcp-predani/index.php")) {
   for (const f of [".htaccess", ".user.ini"]) if (!existsSync(`out/mcp-predani/${f}`)) copyFileSync(`public/mcp-predani/${f}`, `out/mcp-predani/${f}`);
   console.log("[htaccess] out/mcp-predani/ – vzdálený MCP server; po nahrání ověřte https://www.mnastrojarna.cz/mcp?stav");

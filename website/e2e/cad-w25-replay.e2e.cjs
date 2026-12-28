@@ -1,4 +1,4 @@
-// Vlna 25, kolo 6, stopa replay – v prohlížeči (window.mncad.run bez voleb, jako agent) a po znovunačtení stránky
+// Vlna 25, kolo 6, stopa replay – v prohlížeči (window.mcad.run bez voleb, jako agent) a po znovunačtení stránky
 // (= nový proces: stav modulů se nepřenáší, relace se obnoví z automatického uložení):
 //  (1) P0: `sdílet výkres` + `výkres qr` (bez adresy) + `předat step` → HOTOVO / NATIVNÍ; po znovunačtení `předat step`
 //      totéž (dřív přehrání deníku ✗ op.failed u „výkres qr“ → BLOKOVÁNO / NEOVĚŘENO); deník nese „výkres qr odkaz …“
@@ -76,7 +76,7 @@ const PLATE = [
   const open = async () => {
     const cont = p.getByText(/Pokračovat v práci/);
     if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-    await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
     await p.waitForTimeout(1000);
     if (await cont.isVisible().catch(() => false)) await cont.click();
     await p.waitForTimeout(1500);
@@ -96,16 +96,16 @@ const PLATE = [
   });
   await p.reload({ waitUntil: 'networkidle', timeout: 240000 });
   await open();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   // verdikt předání: řádek `= L… state=… origin=…` (protokol full) nebo hlavička protokolu R24 a řádek „Původ:“ (konzole GUI)
   const stateOf = (out) => (/ state=(\S+)/.exec(out) || [])[1] || ({ HOTOVO: 'hotovo', 'BLOKOVÁNO': 'blokovano' })[(/^PROTOKOL PŘEDÁNÍ.*– stav (\S+)/m.exec(out) || [])[1]] || '';
   const originOf = (out) => (/ origin=(\S+)$/m.exec(out.split('\n').filter((l) => /^= /.test(l)).join('\n')) || [])[1] || (/^Původ: .*\((native|imported|undetermined)\)/m.exec(out) || [])[1] || '';
   const verdict = (out) => `${stateOf(out)}/${originOf(out)}`;
   const J = (out) => (out.split('\n').find((l) => l.startsWith('J ')) || '');
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const docName = () => p.evaluate(() => window.mncad.getDocument().name);
+  const docName = () => p.evaluate(() => window.mcad.getDocument().name);
   // znovunačtení = nový proces; relace z automatického uložení (stejně jako „Pokračovat v práci“)
-  const autosaves = () => p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.autosave').length);
+  const autosaves = () => p.evaluate(() => window.mcad.perf().filter((e) => e.stage === 'ui.autosave').length);
   const reload = async () => {
     const n0 = await autosaves();
     for (let i = 0; i < 60 && (await autosaves()) <= n0; i++) await p.waitForTimeout(500); // automatické uložení
@@ -120,7 +120,7 @@ const PLATE = [
     fs.writeFileSync(S + 'p0-a.txt', out);
     ok(verdict(out) === 'hotovo/native', `(1) A: předání HOTOVO, původ NATIVNÍ (${verdict(out)})`);
     ok(/✓ (L\d+ )?odkaz se otevře/.test(out) && !/share\.link-broken/.test(out), '(3) odkaz ověřit na webu se stránkou /s = ✓');
-    const rec = await p.evaluate(() => (window.mncad.getDocument().job.journal || []).filter((r) => r.cmd === 'výkres qr').map((r) => r.rec || ''));
+    const rec = await p.evaluate(() => (window.mcad.getDocument().job.journal || []).filter((r) => r.cmd === 'výkres qr').map((r) => r.rec || ''));
     ok(rec.length > 0 && rec.every((r) => /^výkres qr odkaz "http/.test(r)), `(1) deník: výkres qr s adresou listu (${rec.join(' | ').slice(0, 120)})`);
     await reload();
     ok((await docName()) === 'Deska R', `po znovunačtení obnovena relace („${await docName()}“)`);

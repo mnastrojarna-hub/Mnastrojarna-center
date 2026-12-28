@@ -1,15 +1,15 @@
 /**
- * Výstupy z textové konzole – agent, který umí jen psát do konzole (nebo `window.mncad.run`), dokončí celou práci
+ * Výstupy z textové konzole – agent, který umí jen psát do konzole (nebo `window.mcad.run`), dokončí celou práci
  * v CADu bez systémových oken:
- *  - `uložit [název]` (EN save, DE speichern) – projekt .mncad,
- *  - `export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]` (EN export, DE exportieren) – 3D model,
+ *  - `uložit [název]` (EN save, DE speichern) – projekt .mcad,
+ *  - `export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]` (EN export, DE exportieren) – 3D model,
  *  - `výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]` – výkres (list),
  *  - `skica export dxf [skica] [jako název]` – skica jako DXF,
  *  - `sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]` (EN share, DE freigeben – „teilen“ je rozdělit
  *    tělesa) – sdílený odkaz,
  *  - `odkaz` (EN/DE link) – znovu vypíše poslední odkaz,
  *  - `export skript [cs|en|de] [název]` (EN export script, DE export skript) – dokument jako textové příkazy
- *    `<název>.mncad.txt` (cad/doc-script.ts).
+ *    `<název>.mcad.txt` (cad/doc-script.ts).
  * Soubory se z konzole vždy stahují přímo (žádný dialog „Uložit jako“) a protokol napíše název, velikost a formát;
  * u STEP / BREP i kontrolu: soubor se znovu načte jádrem a porovná s modelem (tělesa, objem, obálka).
  *
@@ -24,7 +24,7 @@ import type { Vec3 } from "./types";
 import { parseOutputsLine, type OutputsCmd } from "./agent-outputs";
 import { partsText, solidVerdict, type SolidParts, type SolidStats } from "./solid-export";
 
-export type Export3dFormat = "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl" | "mncad";
+export type Export3dFormat = "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl" | "mcad";
 export type OutDrawingFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 
 /**
@@ -38,9 +38,9 @@ export type OutDelivery = "base64" | "link";
 export type OutCmd =
   /** celý projekt nebo výběr jako ZIP (vlna 28 – w28projekt/cmd.ts) */
   | import("./w28projekt/cmd").ProjectCmd
-  /** projekt .mncad */
+  /** projekt .mcad */
   | { kind: "save"; name?: string; deliver?: OutDelivery }
-  /** 3D model (mncad = projekt jako u „uložit“); check false = bez kontroly znovunačtením (STEP / BREP) */
+  /** 3D model (mcad = projekt jako u „uložit“); check false = bez kontroly znovunačtením (STEP / BREP) */
   | { kind: "export"; format: Export3dFormat; name?: string; check?: false; deliver?: OutDelivery; /** jen tato komponenta sestavy (vlna 26, B5) */ part?: string }
   /**
    * výkres: list číslem / názvem, „all“ = všechny listy aktivního výkresu jedním souborem, „doc“ = všechny listy všech
@@ -67,7 +67,7 @@ export type OutCmd =
    * `výkres export` (bez zápisu). Vypíše počty kót, šipek, značek, textů a tabulek a stav výstupu (hotovo / pracovní).
    */
   | { kind: "outcheck"; format?: OutDrawingFormat; sheet?: number | string | "all" | "doc"; file?: string }
-  /** dokument jako textový skript `.mncad.txt` (cad/doc-script.ts); lang = jazyk klíčových slov (bez hodnoty jazyk rozhraní) */
+  /** dokument jako textový skript `.mcad.txt` (cad/doc-script.ts); lang = jazyk klíčových slov (bez hodnoty jazyk rozhraní) */
   | { kind: "script"; name?: string; lang?: "cs" | "en" | "de"; deliver?: OutDelivery }
   /** výstupy dokumentu: záznamy exportů, zastaralé výstupy, přepočítat vše (vlna 22, bod 20 – agent-outputs.ts) */
   | OutputsCmd;
@@ -133,21 +133,21 @@ const PART_KW = W("podsestava", "podsestavu", "komponenta", "komponentu", "subas
 const NOCHECK = W("nocheck", "bezkontroly", "ohneprüfung");
 
 const FORMAT_ALIAS: Record<string, Export3dFormat | OutDrawingFormat> = {
-  step: "step", stp: "step", stl: "stl", brep: "brep", brp: "brep", obj: "obj", glb: "glb", gltf: "glb", "3mf": "3mf", wrl: "wrl", vrml: "wrl", mncad: "mncad", projekt: "mncad", project: "mncad",
+  step: "step", stp: "step", stl: "stl", brep: "brep", brp: "brep", obj: "obj", glb: "glb", gltf: "glb", "3mf": "3mf", wrl: "wrl", vrml: "wrl", mcad: "mcad", mncad: "mcad", projekt: "mcad", project: "mcad",
   pdf: "pdf", dxf: "dxf", dwg: "dwg", svg: "svg", csv: "csv", png: "png",
 };
-export const EXPORT_3D: Export3dFormat[] = ["step", "stl", "brep", "obj", "glb", "3mf", "wrl", "mncad"];
+export const EXPORT_3D: Export3dFormat[] = ["step", "stl", "brep", "obj", "glb", "3mf", "wrl", "mcad"];
 export const OUT_DRAWING: OutDrawingFormat[] = ["pdf", "dxf", "dwg", "svg", "csv", "png"];
 /** přípony souboru, které formát přijme v zadaném názvu (jinak se přípona doplní) */
 export const FORMAT_EXT: Record<Export3dFormat | OutDrawingFormat, string[]> = {
-  step: ["step", "stp"], stl: ["stl"], brep: ["brep", "brp"], obj: ["obj"], glb: ["glb"], "3mf": ["3mf"], wrl: ["wrl"], mncad: ["mncad"],
+  step: ["step", "stp"], stl: ["stl"], brep: ["brep", "brp"], obj: ["obj"], glb: ["glb"], "3mf": ["3mf"], wrl: ["wrl"], mcad: ["mcad", "mncad"],
   pdf: ["pdf"], dxf: ["dxf"], dwg: ["dwg"], svg: ["svg"], csv: ["csv"], png: ["png"],
 };
 
 /* ───────────────────────── zápisy pro chybové hlášky ───────────────────────── */
 export const outUsage = {
-  save: () => tr("uložit [název] – projekt .mncad se stáhne bez dialogu"),
-  export: () => tr("export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]"),
+  save: () => tr("uložit [název] – projekt .mcad se stáhne bez dialogu"),
+  export: () => tr("export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]"),
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
   share: () => tr("sdílet [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
@@ -463,8 +463,8 @@ export function formatLabel(f: Export3dFormat | OutDrawingFormat | "sketch-dxf")
       return tr("glTF binární (síť)");
     case "wrl":
       return tr("VRML (síť)");
-    case "mncad":
-      return tr("projekt Mnástrojárna CAD (.mncad)");
+    case "mcad":
+      return tr("projekt Mnástrojárna CAD (.mcad)");
     case "pdf":
       return tr("výkres PDF");
     case "dxf":
@@ -610,7 +610,7 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     const limitText = model.maxTol !== undefined ? tr("{0} mm = největší tolerance modelu", tiny(limit)) : tr("{0} mm", tiny(limit));
     // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2): rozhoduje soubor TAK, JAK HO NAČTE PŘÍJEMCE – úplná přesná kontrola
     // (BRepCheck všemi testy, přesná metoda) po zpětném načtení, bez přepočtu tolerancí. Kolo 3 dávalo ✓ „věrná kopie“, když
-    // soubor prošel až po přepočtu tolerancí – nezávislá kontrola (a otevření téhož souboru v MN CAD) ho přitom odmítla:
+    // soubor prošel až po přepočtu tolerancí – nezávislá kontrola (a otevření téhož souboru v MCAD) ho přitom odmítla:
     // týž soubor měl dva opačné verdikty. Přepočet tolerancí teď jen dokládá PŘÍČINU v řádku ✗, nikdy ✓.
     const devSame = file.devMax !== undefined && model.devMax !== undefined && file.devMax <= model.devMax * 1.01 + 1e-9;
     const devText = file.devMax !== undefined && model.devMax !== undefined ? tr("odchylka křivek hran od ploch v souboru nejvýše {0} mm, v modelu {1} mm (vzorkováno {2} bodů na hranu)", tiny(file.devMax), tiny(model.devMax), file.devSamples ?? model.devSamples ?? 0) : "";
@@ -681,11 +681,11 @@ export function checkFailed(label: string, why: string): ExportCheck {
   return { ok: false, volumeDiffPct: NaN, bboxDiff: NaN, solidsOk: false, level: "error", code: "out.check-failed", unusable: true, line: tr("✗ kontrola {0}: soubor se nepodařilo znovu načíst – {1}", label, why) };
 }
 
-/* ───────────────────────── window.mncad ───────────────────────── */
+/* ───────────────────────── window.mcad ───────────────────────── */
 /** stažený soubor: název, MIME, velikost, formát, řádky protokolu (jako v konzoli), kontrola STEP / BREP */
 export type OutFileInfo = { name: string; mime: string; bytes: number; format: string; log: string[]; check?: ExportCheck; warning?: string; /** revize modelu souboru (vlna 22, bod 12) */ modelRev?: string };
-export type MncadOutApi = {
-  /** uloží projekt .mncad přímo do Stažených (bez dialogu, jako příkaz „uložit [název]“); vrátí název, velikost a protokol */
+export type McadOutApi = {
+  /** uloží projekt .mcad přímo do Stažených (bez dialogu, jako příkaz „uložit [název]“); vrátí název, velikost a protokol */
   save: (name?: string) => Promise<OutFileInfo>;
   /**
    * otevřený dokument jako textový skript (stejné příkazy jako konzole – cad/doc-script.ts): díly, sestava s polohami a vazbami,
@@ -703,10 +703,10 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     cmd: "uložit [název]",
     en: "save",
     de: "speichern",
-    desc: tr("projekt .mncad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mncad.save(název)"),
+    desc: tr("projekt .mcad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mcad.save(název)"),
   },
   {
-    cmd: "export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]",
+    cmd: "export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]",
     en: "export",
     de: "exportieren",
     desc: tr("3D model se stáhne bez dialogu; u STEP a BREP kontrola: soubor se znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem, obálka) → „věrná kopie modelu“ jen s objemovým tělesem a po přesné kontrole platnosti souboru (soubor, jak ho načte příjemce, úplnou přesnou kontrolou neprojde = ✗ out.reload-invalid; totéž bez zápisu kontrola přesně step); bez tělesa ✗ out.no-solid, volné plochy vedle tělesa ⚠ out.free-surfaces (i u STL / 3MF a „bez kontroly“ podle modelu); „bez kontroly“ vynechá zpětné čtení"),
@@ -715,19 +715,19 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     cmd: "export step podsestava \"Název\" [soubor]",
     en: "export step component",
     de: "exportieren step komponente",
-    desc: tr("jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad"),
+    desc: tr("jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mcad"),
   },
   {
     cmd: "export celý projekt [seznam] [jen …] [formáty …] [soubor]",
     en: "export whole project",
     de: "exportieren ganzes projekt",
-    desc: tr("sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | \"Název\" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem"),
+    desc: tr("sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | \"Název\" (i s větví) | #3 | #5-#9; formáty step, stl, mcad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem"),
   },
   {
     cmd: "export skript [cs|en|de] [název]",
     en: "export script",
     de: "export skript",
-    desc: tr("dokument jako textový skript <název>.mncad.txt (díly, sestava s polohami a vazbami, pohyb, výkresy) – stejné příkazy jako konzole, k úpravě a novému spuštění; protokol napíše počet řádků, velikost a pokrytí (vlastní příkaz / prvek / JSON); také window.mncad.script()"),
+    desc: tr("dokument jako textový skript <název>.mcad.txt (díly, sestava s polohami a vazbami, pohyb, výkresy) – stejné příkazy jako konzole, k úpravě a novému spuštění; protokol napíše počet řádků, velikost a pokrytí (vlastní příkaz / prvek / JSON); také window.mcad.script()"),
   },
   {
     cmd: "výkres export pdf|dxf|dwg|svg|csv|png [list N|N|vše] [název]",

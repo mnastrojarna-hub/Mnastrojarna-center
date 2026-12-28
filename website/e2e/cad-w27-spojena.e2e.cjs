@@ -17,7 +17,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-spojena-'));
 
 /** počítač se slabou kartou; `multi` = prohlížeč umí WEBGL_multi_draw. Počítá volání a kusy po snímcích a posílání vrcholů. */
 const card = (multi) => {
-  window.__mncadCloud = 'off';
+  window.__mcadCloud = 'off';
   localStorage.setItem('mn-cad-light-view-v1', '{"ask":false}');
   const G = (window.__gl = { frames: 0, calls: 0, pieces: 0, upload: 0 });
   const P = WebGL2RenderingContext.prototype;
@@ -54,11 +54,11 @@ const card = (multi) => {
       p.setDefaultTimeout(60000);
       const errs = [];
       p.on('pageerror', (e) => errs.push(e.message));
-      const run = (s) => p.evaluate((x) => window.mncad.run(x).then(String), s);
+      const run = (s) => p.evaluate((x) => window.mcad.run(x).then(String), s);
       const rest = async () => { await p.waitForTimeout(600); await p.waitForFunction(() => document.querySelector('[data-settled]')?.dataset.settled === '1', null, { timeout: 120000 }); };
       await startCad(p, BASE);
       await p.locator('input[type=file]').first().setInputFiles(file);
-      await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 400000, polling: 300 });
+      await p.waitForFunction(() => window.mcad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 400000, polling: 300 });
       await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
       for (const l of await p.locator('[data-cloud-card],[data-slow-card]').getByRole('button', { name: 'Zavřít' }).all()) await l.click({ timeout: 4000 }).catch(() => undefined);
       await run('zobraz iso');
@@ -125,8 +125,8 @@ const card = (multi) => {
       await still('výběr');
       await p.keyboard.press('Escape');
       // skrytí jedné podsestavy, izolace a zpět
-      const name = await p.evaluate(() => window.mncad.getDocument().components[0].name);
-      ok((await p.evaluate(() => window.mncad.getDocument().components.length)) >= 49, `${who}: podsestavy jsou komponenty`);
+      const name = await p.evaluate(() => window.mcad.getDocument().components[0].name);
+      ok((await p.evaluate(() => window.mcad.getDocument().components.length)) >= 49, `${who}: podsestavy jsou komponenty`);
       await run(`sestava komponenta "${name}" skrýt`);
       await run('zobraz iso');
       await rest();

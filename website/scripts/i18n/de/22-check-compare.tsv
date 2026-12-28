@@ -35,7 +35,7 @@ neznámé označení závitu „{0}“ (jmenovitý průměr jen z označení M�
 odchylka povrchu až {0} mm (tolerance {1} mm)	Oberflächenabweichung bis {0} mm (Toleranz {1} mm)
 platné	gültig
 polohy {0}	Positionen {0}
-porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mncad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗	Vergleich des Modells mit einer Referenzdatei (STEP, BREP, STL) aus den Eingabedateien: CLI --files / Skriptordner, HTTP files, im Browser eine angehängte Datei (Schaltfläche Datei anhängen… in der Konsole oder window.mncad.attach); Baugruppe = zusammengesetzter Körper; Ergebnis eine Zeile (ok, Volumendifferenz, zusätzlich / fehlt, Abweichungen, Anteil in Toleranz), außerhalb der Toleranz ⚠ compare.mismatch mit den 3 größten Bereichen, mit „streng“ ✗
+porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mcad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗	Vergleich des Modells mit einer Referenzdatei (STEP, BREP, STL) aus den Eingabedateien: CLI --files / Skriptordner, HTTP files, im Browser eine angehängte Datei (Schaltfläche Datei anhängen… in der Konsole oder window.mcad.attach); Baugruppe = zusammengesetzter Körper; Ergebnis eine Zeile (ok, Volumendifferenz, zusätzlich / fehlt, Abweichungen, Anteil in Toleranz), außerhalb der Toleranz ⚠ compare.mismatch mit den 3 größten Bereichen, mit „streng“ ✗
 porovnat "ref.step" [tolerance 0,05] [zarovnat auto|střed|ne] [díl "A" | sestava] [mapa ne] [přísně]	vergleichen "ref.step" [toleranz 0,05] [ausrichten auto|mitte|nein] [teil "A" | baugruppe] [karte nein] [streng]
 porovnat díl: komponenta „{0}“ není díl s historií – porovnat … sestava	vergleichen teil: Komponente „{0}“ ist kein Teil mit Verlauf – vergleichen … baugruppe
 porovnat sestava: otevřený dokument není sestava	vergleichen baugruppe: das geöffnete Dokument ist keine Baugruppe
@@ -48,7 +48,7 @@ porovnat: zadejte jen jeden cíl (díl nebo sestava) – {0}	vergleichen: nur ei
 porovnat: zarovnat auto, střed nebo ne (ne „{0}“)	vergleichen: ausrichten auto, mitte oder nein (nicht „{0}“)
 prvek díry „{0}“: {1} z {2} poloh nemá v geometrii díru	Bohrungs-Feature „{0}“: {1} von {2} Positionen haben keine Bohrung in der Geometrie
 přiložené soubory by měly víc než {0} MB	die angehängten Dateien würden {0} MB überschreiten
-přiložit lze nejvýš {0} souborů – odeberte některý (window.mncad.detach)	höchstens {0} Dateien können angehängt werden – entfernen Sie eine (window.mncad.detach)
+přiložit lze nejvýš {0} souborů – odeberte některý (window.mcad.detach)	höchstens {0} Dateien können angehängt werden – entfernen Sie eine (window.mcad.detach)
 zahloubení Ø{0} ↧{1}	Senkung Ø{0} ↧{1}
 NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu	UNGÜLTIG: die Baugruppe hat sich seit der Prüfung geändert, „Kollision“ erneut ausführen
 rozdíl objemů {0} mm³	Volumendifferenz {0} mm³

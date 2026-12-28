@@ -212,7 +212,7 @@ export function StartScreen({
                     <strong>{tr("Ochrana dokumentace:")}</strong> {tr("prohlížeč nic neukládá. Po zavření karty zůstanou jen soubory, které si uložíte.")}
                     <details className={s.more}>
                       <summary>{tr("Víc o ochraně")}</summary>
-                      {tr("Rozpracovaná práce žije jen v této kartě a v souborech ve vašem počítači (.mncad, STEP). Seznam nedávných souborů zapnete v Nastavení → Soubory: šifrované úložiště s heslem.")}
+                      {tr("Rozpracovaná práce žije jen v této kartě a v souborech ve vašem počítači (.mcad, STEP). Seznam nedávných souborů zapnete v Nastavení → Soubory: šifrované úložiště s heslem.")}
                     </details>
                   </div>
                 </div>

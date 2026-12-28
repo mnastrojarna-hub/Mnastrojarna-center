@@ -1,6 +1,6 @@
 /**
  * U12 (vlna 24, kolo 4, stopa ux2): značka svaru ISO 2553 v SESTAVĚ – mezi dvěma dotýkajícími se komponentami (svařenec ze
- * sestavy). Jedna cesta pro všechny vstupy: text `sestava svar …` (konzole, CLI mncad, HTTP, window.mncad, řádek skriptu) a dialog
+ * sestavy). Jedna cesta pro všechny vstupy: text `sestava svar …` (konzole, CLI mcad, HTTP, window.mcad, řádek skriptu) a dialog
  * aplikace „Značka svaru“ (klik na hranu spoje komponenty A a na komponentu B → stejná data jako prvek dílu Značka svaru
  * `weld.symbol` → text téhož příkazu). Výkres sestavy značku nakreslí šipkou ke spoji (kernel-ops → drawing-welds.ts).
  *

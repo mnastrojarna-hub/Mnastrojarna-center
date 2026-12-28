@@ -196,10 +196,10 @@ describe("w23 kolo 3 – žádná falešná zelená (D1–D7)", () => {
     return { ...d, drawings: [{ ...s, annotations: [...s.annotations.map((a) => ({ ...a, by: undefined })), ...notes] }] } as unknown as CadDoc;
   };
   it("✓ … bez nálezů: ne u souboru z disku, který porušuje limit (⚠ drawing.notes-loaded); ano u téhož souboru v limitu", async () => {
-    const r = await runScript(new MemoryWorkspace(), 'otevřít "a.mncad"\nvýkres stav', { ...host(), inputs: memoryFileSource({ "a.mncad": new TextEncoder().encode(JSON.stringify(await legacyDoc(7))) }) });
+    const r = await runScript(new MemoryWorkspace(), 'otevřít "a.mcad"\nvýkres stav', { ...host(), inputs: memoryFileSource({ "a.mcad": new TextEncoder().encode(JSON.stringify(await legacyDoc(7))) }) });
     expect(codes(r, "warn")).toContain("drawing.notes-loaded");
     expect(txt(r)).not.toMatch(OK_RE);
-    const ok = await runScript(new MemoryWorkspace(), 'otevřít "a.mncad"\nvýkres stav', { ...host(), inputs: memoryFileSource({ "a.mncad": new TextEncoder().encode(JSON.stringify(await legacyDoc(3))) }) });
+    const ok = await runScript(new MemoryWorkspace(), 'otevřít "a.mcad"\nvýkres stav', { ...host(), inputs: memoryFileSource({ "a.mcad": new TextEncoder().encode(JSON.stringify(await legacyDoc(3))) }) });
     expect(codes(ok, "warn")).not.toContain("drawing.notes-loaded");
   }, 180000);
   it("„dokument … postaven: … bez ⚠ a ✗“: ne vedle ✗ téhož dokumentu na řádku načtení (JSON agenta s 7 poznámkami)", async () => {
@@ -270,9 +270,9 @@ describe("w23 greens – kolo 4 (✓ jen tam, kde pravidla opravdu prošla)", ()
     const s = d.drawings![0];
     const bad = { ...d, drawings: [{ ...s, annotations: [...s.annotations, ...[1, 2, 3, 4, 5, 6, 7].map((i) => ({ id: `q${i}`, view: "sheet", type: "text", at: [30, 120 - 5 * i], text: `Bod ${i}`, size: 3.5 }))] }] };
     await run(new MemoryWorkspace(), [JSON.stringify(bad), 'uložit "Q"']);
-    const saved = [...files.files.values()].find((f) => f.file.name.endsWith(".mncad"))!;
-    const h: EngineHost = { kernel: real, files: (files = memoryFileSink()), inputs: memoryFileSource({ "Q.mncad": saved.data }), now: () => Date.now() };
-    const r = await runScript(new MemoryWorkspace(), 'otevřít "Q.mncad"\nvýkres export pdf', h);
+    const saved = [...files.files.values()].find((f) => f.file.name.endsWith(".mcad"))!;
+    const h: EngineHost = { kernel: real, files: (files = memoryFileSink()), inputs: memoryFileSource({ "Q.mcad": saved.data }), now: () => Date.now() };
+    const r = await runScript(new MemoryWorkspace(), 'otevřít "Q.mcad"\nvýkres export pdf', h);
     expect(txt(r)).not.toMatch(/✓ (L\d+ )?výkres PDF/);
     expect(codes(r, "error")).toContain("drawing.notes-limit");
   }, 180000);

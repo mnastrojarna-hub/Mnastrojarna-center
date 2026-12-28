@@ -1,6 +1,6 @@
 /**
- * Je ověřovaný výstup POSLEDNÍ revizí zakázky? (vlna 25 kolo 4, A13 bod 3 – ver3 1d: `mncad overit` starého mezikroku
- * `Deska.step` z 1. běhu proti finálnímu `.mncad` vrátil `verdict=native` bez upozornění.)
+ * Je ověřovaný výstup POSLEDNÍ revizí zakázky? (vlna 25 kolo 4, A13 bod 3 – ver3 1d: `mcad overit` starého mezikroku
+ * `Deska.step` z 1. běhu proti finálnímu `.mcad` vrátil `verdict=native` bez upozornění.)
  *
  * Štítek výstupu nese počet řádků deníku v okamžiku exportu (`n=`). Je-li menší než deník, přehraje se deník CELÝ a výstup
  * se porovná s posledním stavem: STEP geometrií (objem, povrch, obálka – jako doklad původu), PDF / DXF (u 2D i DWG / SVG) zpětným čtením, PNG revizí ve štítku.

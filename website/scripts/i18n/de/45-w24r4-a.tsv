@@ -29,7 +29,7 @@ do skici „{0}“: {1}	in Skizze „{0}“: {1}
 drážka oblouk cx cy x1 y1 x2 y2 šířka w – střed osy, začátek a konec osy (proti směru hodin), šířka drážky	nut bogen cx cy x1 y1 x2 y2 breite w – Achsmittelpunkt, Achsanfang und -ende (gegen den Uhrzeigersinn), Nutbreite
 drážka oblouk: šířka {0} musí být menší než dvojnásobek poloměru osy ({1}) a body osy různé	nut bogen: Breite {0} muss kleiner als der doppelte Achsradius ({1}) sein und die Achspunkte verschieden
 drážka oblouk: šířka musí být kladná	nut bogen: die Breite muss positiv sein
-DWG do skici: v aplikaci window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG in eine Skizze: in der Anwendung window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}); im Text die Zeichnung in DXF umwandeln (2d öffnen → 2d exportieren dxf)
+DWG do skici: v aplikaci window.mcad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG in eine Skizze: in der Anwendung window.mcad.importFile({{ name, base64 }}, {{ as: "sketch" }}); im Text die Zeichnung in DXF umwandeln (2d öffnen → 2d exportieren dxf)
 entita {0} nemá bod „{1}“ – body: {2}	Objekt {0} hat keinen Punkt „{1}“ – Punkte: {2}
 entita {0} nemá křivku (bod, elipsa) – odkaz ji nepoužije	Objekt {0} hat keine Kurve (Punkt, Ellipse) – der Verweis verwendet es nicht
 entita smazána celá (bez průsečíků)	Objekt ganz gelöscht (keine Schnittpunkte)
@@ -97,7 +97,7 @@ skica „{0}“ zavřena	Skizze „{0}“ geschlossen
 skica „{0}“: podklad „{1}“ {2} × {3} px, šířka {4} mm, střed {5}{6}	Skizze „{0}“: Unterlage „{1}“ {2} × {3} px, Breite {4} mm, Mittelpunkt {5}{6}
 skica import "soubor.dxf" [jednotky mm|cm|m|in|ft] [k počátku] [posun dx dy] [hladiny A;B] · skica import "obrázek.png" [šířka W] [střed x y] (podklad)	skizze import "datei.dxf" [einheiten mm|cm|m|in|ft] [zum ursprung] [versatz dx dy] [ebenen A;B] · skizze import "bild.png" [breite W] [zentrum x y] (Unterlage)
 skica import: „{0}“ – do skici lze importovat DXF (entity) nebo obrázek PNG / JPEG (podklad)	skizze import: „{0}“ – in eine Skizze lässt sich DXF (Objekte) oder ein PNG- / JPEG-Bild (Unterlage) importieren
-skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mncad.attach)	skizze import: Datei „{0}“ anhängen (CLI --input, Konsole: Datei anhängen, window.mncad.attach)
+skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mcad.attach)	skizze import: Datei „{0}“ anhängen (CLI --input, Konsole: Datei anhängen, window.mcad.attach)
 srazit roh	Ecke fasen
 srazit roh e1 e2 D [D2] – roh dvou úseček srazí (D2 = druhá vzdálenost, jinak stejná)	fase ecke e1 e2 D [D2] – fast die Ecke zweier Linien (D2 = zweiter Abstand, sonst gleich)
 sražen {0}	gefast {0}

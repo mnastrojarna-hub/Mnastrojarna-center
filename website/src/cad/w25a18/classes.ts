@@ -164,9 +164,9 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   offsetFace: ["offsetface"],
   deleteFace: ["deleteface"],
   thicken: ["thicken"],
-  // kolo 9 (a18b): barva je jen vzhled (žádný objem/plochy/hrany) a v CLI je app-only – proto mimo matici; GUI = window.mncad.run
+  // kolo 9 (a18b): barva je jen vzhled (žádný objem/plochy/hrany) a v CLI je app-only – proto mimo matici; GUI = window.mcad.run
   // ověřuje e2e cad-w25-a18 blok FC (doc.faceColors po „● Červená“ = `barva plochy F1 #e03930`, „Výchozí barva“ = `… výchozí`)
-  faceColor: "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC",
+  faceColor: "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC",
   pattern: ["pole-linearni", "pole-kruhove", "pole-krivka"],
   mirror: ["zrcadlit", "zrcadlit-plocha"],
   transform: ["otocit", "posunout"],
@@ -204,8 +204,8 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   "menu:sketch/mid": ["skica-stredni"],
   "menu:sketch/pts":
     "rovina ze 3 vybraných vrcholů – textový jazyk nemá hlavu pro rovinu třemi body (skica bere XY|XZ|YZ, plochu nebo pomocnou rovinu), takže parita text = GUI není definovaná; stejná rovina je dosažitelná přes `pomocná rovina` + `skica rovina \"…\"` (scénář datum)",
-  "menu:faceColor/*": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)",
-  "menu:faceColor/reset": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset",
+  "menu:faceColor/*": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC (● Červená)",
+  "menu:faceColor/reset": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC-reset",
   "menu:sketch/*": "nabídka Skica je jen rozcestník – sama nic nevytváří; každá její položka má vlastní řádek výše",
   "adv.chainFillet": ["adv-chainfillet"],
   "adv.partingDraft": ["adv-partingdraft"],

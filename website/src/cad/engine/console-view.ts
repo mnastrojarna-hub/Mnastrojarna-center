@@ -1,8 +1,8 @@
 /**
  * Pohled konzole Textové příkazy na běhy (vlna 22, bod 15 – „konzole je příliš ukecaná a nemá vhodnou historii“).
- * Čistá logika (bez Reactu) nad `RunReport` běhu – stejná data jako `mncad run --json`:
+ * Čistá logika (bez Reactu) nad `RunReport` běhu – stejná data jako `mcad run --json`:
  *
- *  * `summaryText` – výchozí stručný souhrn = stručný protokol MNCAD/1 (≤ 2 kB, jako CLI): hlavička, ✗ / ⚠, výpisy `=`,
+ *  * `summaryText` – výchozí stručný souhrn = stručný protokol MCAD/1 (≤ 2 kB, jako CLI): hlavička, ✗ / ⚠, výpisy `=`,
  *    řádky D, F, O a Σ; detail (plný text konzole) jen na vyžádání;
  *  * `filterEntries` – filtr záznamů: úroveň (chyby, varování, chyby + varování, vše), dokument, text (díl, vazba, kód,
  *    id záznamu) – nad sloučenými záznamy se stabilními id (`engine/entry-ids.ts`);
@@ -23,7 +23,7 @@ const SYM: Record<Level, string> = { ok: "✓", note: "ℹ", warn: "⚠", error:
 /** záznamy reportu sloučené a se stabilními id (report z `runReport` je už má – idempotentní) */
 export const reportEntries = (r: RunReport): Entry[] => withEntryIds(finalizeReport(r).entries);
 
-/** výchozí souhrn: stručný protokol MNCAD/1 (rozpočet 2 kB) */
+/** výchozí souhrn: stručný protokol MCAD/1 (rozpočet 2 kB) */
 export const summaryText = (r: RunReport): string => finalizeReport(r).protocol + (r.autoReport?.lines.length ? `\n${r.autoReport.lines.join("\n")}` : ""); // vlna 25 hl: hlášení, NEHLÁŠENO
 
 /** detail na vyžádání: text konzole (řádky operací, stav dokumentu), jinak plný protokol */
@@ -92,10 +92,10 @@ export function runHeadline(o: { id: string; at: number; label: string; report?:
   return [o.id, hh, o.report ? countsText(o.report) : (o.state ?? ""), o.label].filter(Boolean).join(" · ");
 }
 
-/** strukturovaný JSON ke stažení: jako `mncad run --json` s plným protokolem a stabilními id záznamů */
+/** strukturovaný JSON ke stažení: jako `mcad run --json` s plným protokolem a stabilními id záznamů */
 export function reportJson(r: RunReport): string {
   return JSON.stringify(finalizeReport(r, { full: true }), null, 1);
 }
 
-/** název staženého souboru: `mncad-run-r3.json` */
-export const reportFileName = (runId: string | undefined, ext: "json" | "txt" = "json"): string => `mncad-run-${(runId ?? "run").replace(/[^A-Za-z0-9_-]+/g, "")}.${ext}`;
+/** název staženého souboru: `mcad-run-r3.json` */
+export const reportFileName = (runId: string | undefined, ext: "json" | "txt" = "json"): string => `mcad-run-${(runId ?? "run").replace(/[^A-Za-z0-9_-]+/g, "")}.${ext}`;

@@ -18,16 +18,16 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   await Promise.all(who.filter((x) => !process.env.E2E_WHO || x[0] === process.env.E2E_WHO).map(async ([w, o]) => {
     const phone = w === 'telefon';
     const ctx = await b.newContext({ locale: 'cs-CZ', ...o });
-    await ctx.route(/supabase\.co|mncad_report/, (r) => r.abort());
+    await ctx.route(/supabase\.co|mcad_report/, (r) => r.abort());
     const p = await ctx.newPage();
     p.setDefaultTimeout(30000);
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     const shot = async (n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}-${n}.png`) }); };
-    const doc = () => p.evaluate(() => window.mncad.getDocument());
+    const doc = () => p.evaluate(() => window.mcad.getDocument());
     const until = (f, a) => p.waitForFunction(f, a, { timeout: 30000, polling: 100 });
-    const isAsm = (n) => until((k) => { const d = window.mncad.getDocument(); return d.kind === 'assembly' && (d.components ?? []).length === k; }, n);
-    const isPart = () => until(() => { const d = window.mncad.getDocument(); return d.kind !== 'assembly' && !d.features.length; });
+    const isAsm = (n) => until((k) => { const d = window.mcad.getDocument(); return d.kind === 'assembly' && (d.components ?? []).length === k; }, n);
+    const isPart = () => until(() => { const d = window.mcad.getDocument(); return d.kind !== 'assembly' && !d.features.length; });
     const item = (n) => p.locator('[data-cad-menu]').getByText(n, { exact: true }).first();
     // na telefonu je v téže nabídce nahoře i seznam otevřených karet, založení je pod ním
     const plus = async (n) => { await p.locator(phone ? '[data-family-picker]' : '[data-family-new]').first().click(); await p.locator('[data-cad-menu]').getByText(n, { exact: true }).last().click(); };
@@ -36,7 +36,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     const kostka = async () => {
       await p.locator('[data-ribbon-group="Primitiva"] button').first().click();
       await p.getByRole('button', { name: /^OK/ }).first().click();
-      await until(() => window.mncad.getDocument().features.length === 1);
+      await until(() => window.mcad.getDocument().features.length === 1);
     };
     const toAsm = p.locator('[data-to-asm]').first();
     try {
@@ -101,7 +101,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       ok(a2.name === a1.name && a2.components[1].placement.position[0] > 0 && !a2.components[1].fixed, `${w}: druhý díl přibyl do téže sestavy vedle prvního (x = ${a2.components[1].placement.position[0]})`);
       // celý druhý díl je vidět: pravý dolní roh vloženého kvádru leží uvnitř 3D okna
       const x2 = a2.components[1].placement.position[0];
-      const seen = await p.waitForFunction((x) => { const q = window.mncadTest.screenOfPoint([x + 30, 0, 10]); return q && q.x > 0 && q.x < window.innerWidth && q.y > 0 && q.y < window.innerHeight; }, x2, { timeout: 15000 }).then(() => true, () => false);
+      const seen = await p.waitForFunction((x) => { const q = window.mcadTest.screenOfPoint([x + 30, 0, 10]); return q && q.x > 0 && q.x < window.innerWidth && q.y > 0 && q.y < window.innerHeight; }, x2, { timeout: 15000 }).then(() => true, () => false);
       ok(seen, `${w}: po vložení je vidět i nový díl`);
       await shot('5-dva-dily');
       await p.locator('header button[title="Zpět (Ctrl+Z)"]').click();
@@ -113,8 +113,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       // sestava pozná změnu dílu v jeho kartě
       const name = a2.components[1].source.doc.name;
       if (phone) { await p.locator('[data-family-picker]').click(); await p.locator('[data-cad-menu]').getByText(name).first().click(); } else await p.locator(`[role=tab][data-card="${name}"] button`).first().click();
-      await until(() => window.mncad.getDocument().kind !== 'assembly');
-      await p.evaluate(() => window.mncad.run('díra 8 skrz v 5 5'));
+      await until(() => window.mcad.getDocument().kind !== 'assembly');
+      await p.evaluate(() => window.mcad.run('díra 8 skrz v 5 5'));
       if (phone) { await p.locator('[data-family-picker]').click(); await p.locator('[data-cad-menu]').getByText(a1.name).last().click(); } else await p.locator(`[role=tab][data-card="${a1.name}"] button`).first().click();
       await isAsm(2);
       await p.locator('[data-family-take]').waitFor();

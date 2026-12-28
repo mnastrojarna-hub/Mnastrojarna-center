@@ -1,7 +1,7 @@
 // Vlna 25 kolo 18 (stopa obejit) v prohlížeči – změny jádra a hlášení sdílené s CLI, PC i telefon:
 //  - AG1-17: opakované ⚠ téhož kódu v jednom běhu = JEDNO automatické hlášení s počtem (count=N), ✗ zůstává samostatně;
 //  - OB18-05: v prohlížeči (bez značky zakázky agenta) „zakázka začít / zakázka konec“ dál funguje (✓ ukončena),
-//    kód job.end-agent patří jen agentovi v zakázce z `mncad start` – GUI se nemění;
+//    kód job.end-agent patří jen agentovi v zakázce z `mcad start` – GUI se nemění;
 //  - hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Syntetické díly, neutrální názvy. Spuštění (server na :4081): E2E_BASE=http://127.0.0.1:4081 node e2e/cad-w25-obejit18.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
@@ -10,14 +10,14 @@ const S = (process.argv[2] || '/tmp/e2e-w25-obejit18').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:4081').replace(/\/$/, '');
-const coreReady = (page) => page.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+const coreReady = (page) => page.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
 
 async function scenario(b, name, viewport, mobile) {
   const ctx = await b.newContext({ viewport, isMobile: mobile, hasTouch: mobile, acceptDownloads: true });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
   const got = [];
-  await ctx.route('**/__mncad_report', async (route) => {
+  await ctx.route('**/__mcad_report', async (route) => {
     let j = {};
     try { j = JSON.parse(route.request().postData() || '{}'); got.push({ code: j.p_report && j.p_report.code, actual: (j.p_report && j.p_report.actual) || '' }); } catch { got.push({ code: '?' }); }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: j.p_request_id || null }) });
@@ -29,7 +29,7 @@ async function scenario(b, name, viewport, mobile) {
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   // AG1-17: 6× parse.unused (nevyužitá slova) v jednom běhu + jedna chyba ✗ – počet řádků ze vzorce, ne z hlavy
   const N = 6;
@@ -38,7 +38,7 @@ async function scenario(b, name, viewport, mobile) {
   for (let i = 0; i < N; i++) lines.push(`díra 3 skrz v ${5 + 5 * i} 10 navic${i}`);
   lines.push('upravit "Neexistuje" radius=3');
   const n0 = got.length;
-  const t = String(await p.evaluate((s) => window.mncad.run(s), lines.join('\n')));
+  const t = String(await p.evaluate((s) => window.mcad.run(s), lines.join('\n')));
   fs.writeFileSync(S + `${name}-ag117.txt`, t);
   const warns = (t.match(/^⚠ řádek \d+: nevyužitá slova/gm) || []).length;
   ok(warns >= N, `${name} AG1-17: protokol má ${N}× ⚠ parse.unused (${warns})`);
@@ -65,8 +65,8 @@ async function scenario(b, name, viewport, mobile) {
     await p.waitForFunction(() => /(^|\n)J job=/.test((document.querySelector('[data-agent-output]') || {}).textContent || ''), null, { timeout: 300000 });
     tk = (await out.textContent()) || '';
   } else {
-    console.log(`ok: ${name}: konzole agenta skrytá (telefon) – stejné jádro přes window.mncad.run`);
-    tk = String(await p.evaluate((x) => window.mncad.run(x), script));
+    console.log(`ok: ${name}: konzole agenta skrytá (telefon) – stejné jádro přes window.mcad.run`);
+    tk = String(await p.evaluate((x) => window.mcad.run(x), script));
   }
   fs.writeFileSync(S + `${name}-zakazka.txt`, tk);
   ok(/✓ zakázka \S+ ukončena/.test(tk), `${name} OB18-05: GUI zakázka konec ✓ ukončena`);

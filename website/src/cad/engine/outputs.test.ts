@@ -128,9 +128,9 @@ describe("listy dokumentu (`výkres export pdf dokument`, `--formats auto`)", ()
     expect(documentSheetJobs(deska).map((j) => j.label)).toEqual(["Deska"]);
   });
 
-  it("projekt .mncad: zpětné čtení a počet prvků / komponent", () => {
-    const p = projectFile(part("Deska", 80), "Deska.mncad");
-    expect(p).toMatchObject({ name: "Deska.mncad", format: "mncad", count: 1, asm: false, docName: "Deska", lost: [] });
+  it("projekt .mcad: zpětné čtení a počet prvků / komponent", () => {
+    const p = projectFile(part("Deska", 80), "Deska.mcad");
+    expect(p).toMatchObject({ name: "Deska.mcad", format: "mcad", count: 1, asm: false, docName: "Deska", lost: [] });
     expect(JSON.parse(new TextDecoder().decode(p.data)).features).toHaveLength(1);
   });
 });

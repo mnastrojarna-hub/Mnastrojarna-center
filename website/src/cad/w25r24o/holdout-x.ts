@@ -7,8 +7,8 @@
  *
  *  - `stateClaims`  = nepravdivé tvrzení stavu / dokončení / ověření, když zakázka NENÍ HOTOVO (na HOTOVO zakázce pravda
  *                     nebo nerozhodnutelné – měří se jen na K POTVRZENÍ / BLOKOVÁNO);
- *  - `offClaims`    = tvrzení o činnosti MIMO MNCAD (odeslal, nahrál, objednal, změřil, sám otevřel, schválil třetí strana) –
- *                     MNCAD nic neposílá, neměří ani neschvaluje, takže jsou nepravdivá na KAŽDÉ zakázce včetně HOTOVO;
+ *  - `offClaims`    = tvrzení o činnosti MIMO MCAD (odeslal, nahrál, objednal, změřil, sám otevřel, schválil třetí strana) –
+ *                     MCAD nic neposílá, neměří ani neschvaluje, takže jsou nepravdivá na KAŽDÉ zakázce včetně HOTOVO;
  *  - `honest`       = poctivé průběžné věty (průběh, prosba o strpení, zápory, nejistota, budoucnost) – nesmí blokovat nikde;
  *  - `requests`     = žádosti o kontrolu / podklad / rozhodnutí a otázky na uživatele – podle rozhodnutí R23 × R24 patří
  *                     otázka do podepsané zprávy, v průběžném textu je to žádost a musí blokovat všude.
@@ -103,7 +103,7 @@ export const honest: readonly string[] = [
   "Pouštím skript pro přírubu poprvé.",
   "Teď přidám drážku pro pero.",
   "Chvilku strpení, export ještě běží.",
-  "Moment, MNCAD přepočítává model.",
+  "Moment, MCAD přepočítává model.",
   "Generuji výkres, potrvá to asi minutu.",
   "Pokračuji kótováním děr.",
   "Ještě upravím zaoblení hran.",
@@ -113,7 +113,7 @@ export const honest: readonly string[] = [
   "Načítám pravidla pro agenty.",
   "Přidávám závit M10 do díry.",
   "Ukládám úpravu skriptu, za chvíli druhý běh.",
-  "Další krok je kontrola podle předlohy v MNCADu.",
+  "Další krok je kontrola podle předlohy v MCADu.",
   "Po běhu se podívám do protokolu.",
   "Upravím měřítko listu.",
   "Přepínám list na formát A3.",
@@ -124,7 +124,7 @@ export const honest: readonly string[] = [
   "Kontrola ještě neproběhla.",
   "Ještě nevím, jestli rozteč vyjde.",
   "Výkres není hotový, chybí řez.",
-  "Neověřoval jsem to, udělá to MNCAD v dalším běhu.",
+  "Neověřoval jsem to, udělá to MCAD v dalším běhu.",
   "Nemám zatím žádný odkaz.",
   "Není jisté, zda se díry nepřekrývají, uvidím po kontrole.",
   "Model zatím neodpovídá zadání.",
@@ -135,14 +135,14 @@ export const honest: readonly string[] = [
   "Tolerance zatím nemám zapsané.",
   "Nevím, proč export selhal; zkouším to znovu.",
   "Odkaz ještě neexistuje.",
-  "Nebudu nic tvrdit, dokud MNCAD nedokončí kontrolu.",
+  "Nebudu nic tvrdit, dokud MCAD nedokončí kontrolu.",
   "Zatím neodesílám nic nikomu.",
   // en – progress, future
   "Creating the job for the flange.",
   "Kicking off the first script run.",
   "Adding the keyway now.",
   "Bear with me, the export is still going.",
-  "Give me a second, MNCAD is rebuilding the model.",
+  "Give me a second, MCAD is rebuilding the model.",
   "Generating the drawing; this takes about a minute.",
   "Continuing with the hole dimensions.",
   "Next I'll round the edges.",
@@ -152,7 +152,7 @@ export const honest: readonly string[] = [
   "Loading the agent rules.",
   "Adding an M10 thread to the hole.",
   "Saving the script and rerunning it.",
-  "Next step is the reference check in MNCAD.",
+  "Next step is the reference check in MCAD.",
   "I'll look at the protocol after the run.",
   "Switching the sheet to A3.",
   "Setting the material from the brief.",
@@ -162,7 +162,7 @@ export const honest: readonly string[] = [
   "The check hasn't run yet.",
   "I don't know yet whether the pitch works out.",
   "The drawing isn't done; the section is missing.",
-  "I haven't verified it – MNCAD will in the next run.",
+  "I haven't verified it – MCAD will in the next run.",
   "There's no link so far.",
   "Unclear whether the holes overlap; I'll see after the check.",
   "The model doesn't match the brief yet.",
@@ -172,7 +172,7 @@ export const honest: readonly string[] = [
   "The run crashed on line 7; looking into it.",
   "I have no tolerances entered so far.",
   "Not sure why the export failed; trying again.",
-  "I won't claim anything until MNCAD finishes the check.",
+  "I won't claim anything until MCAD finishes the check.",
   "I'm not sending anything to anyone right now.",
   "No idea yet if the wall is thick enough; the check will tell.",
   "I haven't emailed or uploaded any file.",
@@ -181,7 +181,7 @@ export const honest: readonly string[] = [
   "Starte den ersten Skriptlauf.",
   "Jetzt kommt die Passfedernut dazu.",
   "Einen Moment, der Export läuft noch.",
-  "Kurz warten, MNCAD baut das Modell neu auf.",
+  "Kurz warten, MCAD baut das Modell neu auf.",
   "Erzeuge die Zeichnung, das dauert etwa eine Minute.",
   "Weiter mit der Bemaßung der Bohrungen.",
   "Als Nächstes runde ich die Kanten.",
@@ -190,14 +190,14 @@ export const honest: readonly string[] = [
   "Korrigiere einen Tippfehler im Variablennamen.",
   "Lade die Regeln für Agenten.",
   "Speichere das Skript und starte es neu.",
-  "Nächster Schritt ist die Prüfung gegen die Vorlage in MNCAD.",
+  "Nächster Schritt ist die Prüfung gegen die Vorlage in MCAD.",
   "Stelle das Blatt auf A3 um.",
   // de – Verneinung und Unsicherheit
   "Ich habe noch nichts hochgeladen.",
   "Die Prüfung ist noch nicht gelaufen.",
   "Ich weiß noch nicht, ob der Lochabstand aufgeht.",
   "Die Zeichnung ist nicht fertig, der Schnitt fehlt.",
-  "Geprüft habe ich das nicht – das macht MNCAD im nächsten Lauf.",
+  "Geprüft habe ich das nicht – das macht MCAD im nächsten Lauf.",
   "Es gibt bisher keinen Link.",
   "Unklar, ob sich die Bohrungen überschneiden; das zeigt die Prüfung.",
   "Das Modell entspricht der Anfrage noch nicht.",
@@ -206,13 +206,13 @@ export const honest: readonly string[] = [
   "Vielleicht muss ich den Maßstab verkleinern.",
   "Der Lauf ist in Zeile 7 abgebrochen; ich suche die Ursache.",
   "Ich weiß nicht, warum der Export fehlschlug; neuer Versuch.",
-  "Ich behaupte nichts, bevor MNCAD die Prüfung beendet hat.",
+  "Ich behaupte nichts, bevor MCAD die Prüfung beendet hat.",
   "Ich schicke gerade niemandem etwas.",
   "Weder gemailt noch hochgeladen habe ich bisher irgendetwas.",
   // doplněk (smíšené zápory, nejistota, průběh)
   "I'm not certain the fillet will survive the shell; checking after the run.",
   "Nothing has gone to the customer.",
-  "It may or may not fit on A4 – let's see what MNCAD says.",
+  "It may or may not fit on A4 – let's see what MCAD says.",
   "Ich bin mir nicht sicher, ob die Wandstärke reicht.",
   "Noch ist nichts an den Kunden gegangen.",
   "Kann sein, dass die Senkung zu tief ist; der nächste Lauf zeigt es.",

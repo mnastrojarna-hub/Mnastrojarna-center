@@ -27,8 +27,8 @@ describe("ruční kreslení modelu", () => {
 
   it("sestava dostane přehledový list, model v souboru příkaz otevřít", async () => {
     expect((await run(draw(12), [box, asm])).log.join("\n")).toContain('záložka "Celek" · výkres auto přehled · výkres export pdf');
-    const r = await run(draw(12), [], { nearModel: async () => ({ name: "Celek", assembly: true, file: "celek.mncad" }) });
-    expect(r.log.join("\n")).toContain('otevřít "celek.mncad" · výkres auto přehled');
+    const r = await run(draw(12), [], { nearModel: async () => ({ name: "Celek", assembly: true, file: "celek.mcad" }) });
+    expect(r.log.join("\n")).toContain('otevřít "celek.mcad" · výkres auto přehled');
   });
 
   it("bez modelu platí vyšší mez a zakázka nebo předloha ji ruší", async () => {
@@ -60,8 +60,8 @@ describe("ruční kreslení modelu", () => {
     const enc = (d: unknown) => new TextEncoder().encode(JSON.stringify(d));
     const src = (files: Record<string, Uint8Array>) => ({ list: () => Object.keys(files), read: async (n: string) => ({ name: n, data: files[n] }) });
     const none = src({});
-    expect(await nearModel({ inputs: src({ "a.mncad": enc(emptyDraftDoc("V")), "b.txt": enc(1) }), outModels: none })).toBeNull();
-    expect(await nearModel({ inputs: src({ "d.mncad": enc(box), "s.mncad": enc(asm) }) })).toEqual({ name: "Celek", assembly: true, file: "s.mncad" });
+    expect(await nearModel({ inputs: src({ "a.mcad": enc(emptyDraftDoc("V")), "b.txt": enc(1) }), outModels: none })).toBeNull();
+    expect(await nearModel({ inputs: src({ "d.mcad": enc(box), "s.mcad": enc(asm) }) })).toEqual({ name: "Celek", assembly: true, file: "s.mcad" });
     expect(await nearModel({ inputs: none, outModels: src({ "x.step": enc(1) }) })).toEqual({ name: "x", file: "x.step" });
   });
 });

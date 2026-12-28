@@ -16,7 +16,7 @@ export const COMMAND_HINTS: readonly { cmd: string; kw: string }[] = [
   { cmd: "měřit F3", kw: "zjistit průměry děr hloubka vůle mezera vzdálenost mezi díly find diameters clearance gap durchmesser spiel abstand" },
   { cmd: "smazat poslední · stav", kw: "hmotnost objem rozměry obálka přehled dokumentu poslední prvek mass weight volume size bounding box summary masse gewicht volumen" },
   { cmd: "sdílet", kw: "platnost expirace vyprší heslo expiry expires validity password gültigkeit ablauf passwort" },
-  { cmd: "uložit", kw: "soubor mncad jiný název jméno save as file speichern unter datei" },
+  { cmd: "uložit", kw: "soubor mcad jiný název jméno save as file speichern unter datei" },
   { cmd: "export step", kw: "soubor step stl uložit model save file export datei" },
   { cmd: "otevřít \"", kw: "načíst import soubor step load import file laden importieren datei" },
   { cmd: "název …", kw: "hustota materiálu hmotnost density mass dichte" },

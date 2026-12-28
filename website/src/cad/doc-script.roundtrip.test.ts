@@ -143,7 +143,7 @@ async function roundTripAssembly(orig: CadDoc, script: DocScript) {
 describe("tam a zpět: díly z fixtures", () => {
   for (const name of ["impeller-A", "impeller-B"]) {
     it(`${name}: skript → stejný díl`, async () => {
-      const orig = read(path.join(WEB, "src", "cad", "fixtures", `${name}.mncad.json`));
+      const orig = read(path.join(WEB, "src", "cad", "fixtures", `${name}.mcad.json`));
       const script = docToScript(orig);
       expect(script.notes).toEqual([]);
       expect(script.stats.json, "no JSON fallback").toBe(0);

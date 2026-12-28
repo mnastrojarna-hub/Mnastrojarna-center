@@ -2,7 +2,7 @@
  * Vlna 24, kolo 3 – pravidla tolerancí výkresu pro agenty (R9, R10, R11) nad listem dílu. Čisté funkce bez jádra; volají je
  * všechna místa, kudy jde list agenta: vyhodnocení listu na konci běhu (engine/sheet-eval.ts), `výkres stav` a `výkres
  * kontrola kót` (drawing-agent.ts) a brána exportu `renderSheet(..., { agent })` (drawing-export.ts – `výkres export`, CLI
- * `--formats`, HTTP, `window.mncad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
+ * `--formats`, HTTP, `window.mcad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
  *
  *  - **R9a** hlavička: obecné tolerance délek a úhlů (ISO 2768-1 / tabulka / DIN 7168 …), obecné geometrické tolerance
  *    (ISO 2768-2 H/K/L, volba ISO 22081), obecná drsnost (razítko kreslí „Ra … (√)“), hrany ISO 13715. Chybí u agenta →

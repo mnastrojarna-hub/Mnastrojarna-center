@@ -1,7 +1,7 @@
 "use client";
 /**
  * „Změřit výkon“ (vlna 26, kap. 5): tři čísla z počítače uživatele – otevření sestavy, otáčení, kontrola kolizí. Kontejner,
- * ve kterém se MNCAD zkouší, nemá grafickou kartu, proto se skutečná plynulost dá zjistit jen takhle. Odesílá se až po
+ * ve kterém se MCAD zkouší, nemá grafickou kartu, proto se skutečná plynulost dá zjistit jen takhle. Odesílá se až po
  * kliknutí a jen čísla a velikost sestavy – žádný název, soubor ani tvar.
  */
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { parseCadIssue, submitCadIssue } from "@/cad/issue-report";
 import { perfEntries } from "@/cad/perf-log";
 import { renderStats, resetRenderStats } from "@/cad/render-stats";
-import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { isCancelled } from "@/cad/kernel-client";
 import { reportGuiError } from "./gui-error-report";
 import type { ViewportHandle } from "./viewport";
@@ -81,7 +81,7 @@ export function PerfSampleSetting() {
       await submitCadIssue(
         parseCadIssue({
           p_request_id: crypto.randomUUID(),
-          p_report: { kind: "friction", source: "browser", version: MNCAD_VERSION, operation: "perf.sample", code: "perf.sample", expected: "orbit_fps>=30", actual: sampleText(res) },
+          p_report: { kind: "friction", source: "browser", version: MCAD_VERSION, operation: "perf.sample", code: "perf.sample", expected: "orbit_fps>=30", actual: sampleText(res) },
         }),
       );
       setMsg(tr("Výsledek odeslán. Děkujeme."));

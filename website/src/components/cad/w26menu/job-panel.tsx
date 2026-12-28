@@ -326,7 +326,7 @@ function TemplateTab({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) 
   return (
     <Box
       title={tr("Podle výkresu zákazníka")}
-      hint={step2 ? tr("Předloha je načtená a model existuje: tlačítko teď porovná kóty s předlohou jednu po druhé.") : tr("Vyberte výkres zákazníka. MNCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.")}
+      hint={step2 ? tr("Předloha je načtená a model existuje: tlačítko teď porovná kóty s předlohou jednu po druhé.") : tr("Vyberte výkres zákazníka. MCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.")}
     >
       <FilePick id="template" label={tr("Vybrat výkres…")} accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg" value={name} onPick={setFile} />
       <div className="flex flex-wrap gap-2">
@@ -466,8 +466,8 @@ function ChecksTab({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
         </Act>
       </Box>
       <Box title={tr("Původ dílu")} hint={tr("Deník zakázky se přehraje v čisté relaci a výsledek se porovná s modelem. S vybraným souborem ověří hotový výstup.")}>
-        <FilePick id="origin-out" label={tr("Výstup… (nepovinné)")} accept=".step,.stp,.pdf,.dxf,.mncad" value={out} onPick={setOut} />
-        {out && <FilePick id="origin-journal" label={tr("Deník…")} accept=".txt,.mncad" value={journal} onPick={setJournal} />}
+        <FilePick id="origin-out" label={tr("Výstup… (nepovinné)")} accept=".step,.stp,.pdf,.dxf,.mcad,.mncad" value={out} onPick={setOut} />
+        {out && <FilePick id="origin-journal" label={tr("Deník…")} accept=".txt,.mcad,.mncad" value={journal} onPick={setJournal} />}
         <Act id="origin" primary disabled={busy || (!out && !jobOf(doc))} title={jobOf(doc) ? undefined : tr("Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.")} onClick={() => void go(CMD.origin(out, journal))}>
           {tr("Ověřit původ")}
         </Act>

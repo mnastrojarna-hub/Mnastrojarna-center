@@ -36,7 +36,7 @@ export function outStateCode(s: OutState): OutStateCode {
 export function outStateLine(s: OutState, fallback: string): string {
   if (outStateCode(s) !== "drawing.output-confirm") return fallback;
   // vlna 26 (V26-05, V26-06): návrh drsnosti a nevyplněné razítko listu z `výkres auto`
-  if (s.open.some(isProposalPoint)) return tr("K POTVRZENÍ – otevřené body jsou návrhy MNCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));
+  if (s.open.some(isProposalPoint)) return tr("K POTVRZENÍ – otevřené body jsou návrhy MCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));
   // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ (A21) – doplněný rozměr, materiál, nepřečtená věta zadání
   if (s.open.some(isHeldPoint)) return tr("K POTVRZENÍ – otevřené body jsou body předání K POTVRZENÍ (A21) nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));
   return tr("K POTVRZENÍ – jediné otevřené body jsou kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));

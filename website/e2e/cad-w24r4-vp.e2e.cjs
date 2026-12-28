@@ -1,12 +1,12 @@
-// Vlna 24, kolo 4, stopa vp (předloha R12, přepočet R15, výstupní brána R19–R21) – cesta window.mncad (agent) i GUI (člověk):
-//  R21 / REG-2-3   materiál jiné třídy (ČSN 11 423 + třída Nerez) = otevřený bod výstupu: window.mncad.exportDrawing →
+// Vlna 24, kolo 4, stopa vp (předloha R12, přepočet R15, výstupní brána R19–R21) – cesta window.mcad (agent) i GUI (člověk):
+//  R21 / REG-2-3   materiál jiné třídy (ČSN 11 423 + třída Nerez) = otevřený bod výstupu: window.mcad.exportDrawing →
 //                  stav „pracovní“, v GUI hláška exportu PDF „PRACOVNÍ – otevřené body“.
 //  R15d / OPP2-11  `výkres vydat zrušit` po změně modelu nechá stopu: ⚠ „nese rev. A“ v `výkres stav`, výstup PRACOVNÍ
 //                  (agent i GUI); stopu nesmaže ani export z výkresového prostředí; `výkres vydat` → rev. B, GUI export HOTOVO.
-//  R19 / OPP2-13   soubor připojený přes window.mncad.attach: bílá výplň přes list, CropBox, useknutý konec → ✗ neodpovídá
+//  R19 / OPP2-13   soubor připojený přes window.mcad.attach: bílá výplň přes list, CropBox, useknutý konec → ✗ neodpovídá
 //                  listu; nepoškozený export = ✓ ověřeno.
 //  R20 / OPP2-15   `sdílet odkazem` → `odkaz ověřit` beze změny bez upozornění; po `materiál C45` ⚠ odkaz je starší (materiál).
-//  R1/R4 / OPP2-12 logo s osmi řádky „písma“ (window.mncad.attach) → ✗ text není strojařsky heslovitý, logo se nenastaví.
+//  R1/R4 / OPP2-12 logo s osmi řádky „písma“ (window.mcad.attach) → ✗ text není strojařsky heslovitý, logo se nenastaví.
 //  R12 / OPP2-5    agent předlohu neodebere (✗), soupis výpis založí soupis.
 // Spuštění: E2E_BASE=http://localhost:3801 node e2e/cad-w24r4-vp.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
@@ -75,13 +75,13 @@ const PLATE = [
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mncad.exportDrawing(f); return { ok: true, ...r }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
-  const attach = (name, buf) => p.evaluate(([n, b64]) => window.mncad.attach({ name: n, base64: b64 }), [name, Buffer.from(buf).toString('base64')]);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mcad.exportDrawing(f); return { ok: true, ...r }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
+  const attach = (name, buf) => p.evaluate(([n, b64]) => window.mcad.attach({ name: n, base64: b64 }), [name, Buffer.from(buf).toString('base64')]);
   const lines = (log, re) => log.split('\n').filter((l) => re.test(l)).join(' | ').slice(0, 400);
 
   // ── R21 + R15d: materiál jiné třídy a stopa zrušeného vydání (agent) ──

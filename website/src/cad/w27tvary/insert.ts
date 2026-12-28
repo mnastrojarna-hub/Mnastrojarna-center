@@ -1,5 +1,5 @@
 /**
- * TV27-02 „Vložit díl jako těleso“: jiný díl (otevřená karta, soubor .mncad / STEP, normálie) se vloží do dílu jako další
+ * TV27-02 „Vložit díl jako těleso“: jiný díl (otevřená karta, soubor .mcad / STEP, normálie) se vloží do dílu jako další
  * těleso – jeden prvek historie. Prvek drží snímek zdroje, takže soubor je samostatný; když se otevřený zdroj změní, formulář
  * i text to řeknou a nabídnou „Aktualizovat“. Nikdy se nemění potichu. Bez jádra a DOM – sdílí aplikace, konzole i testy.
  */

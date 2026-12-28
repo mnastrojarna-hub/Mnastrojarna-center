@@ -1,6 +1,6 @@
 /**
  * Vlna 25 a15 – plán 4a.2 / 4a.6 č. 3 (A19): automatické hlášení i z čistého GUI (klik ve formuláři prvku, bez konzole).
- * Kolo 1 hlásilo jen běhy enginu (konzole, window.mncad, CLI, serve); prvek přidaný nebo upravený myší, který se nepostavil
+ * Kolo 1 hlásilo jen běhy enginu (konzole, window.mcad, CLI, serve); prvek přidaný nebo upravený myší, který se nepostavil
  * (✗) nebo skončil ⚠, se neohlásil – cesta `gui` v AutoPath existovala, ale nikdo ji nepoužíval.
  *
  * Tento modul je izomorfní (bez DOM): z výsledku stavby GUI (`BuildResult.status`) a dokumentu sestaví syntetický `RunReport`

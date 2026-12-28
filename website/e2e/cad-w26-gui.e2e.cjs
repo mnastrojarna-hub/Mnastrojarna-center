@@ -26,7 +26,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('dialog', (d) => d.dismiss().catch(() => {}));
     await p.goto(BASE + url, { waitUntil: 'networkidle', timeout: 200000 });
-    await p.waitForFunction(() => !!window.mncad && !/Načítám jádro|Loading kernel|Kernel wird geladen/.test(document.body.innerText), null, { timeout: 200000 });
+    await p.waitForFunction(() => !!window.mcad && !/Načítám jádro|Loading kernel|Kernel wird geladen/.test(document.body.innerText), null, { timeout: 200000 });
     await p.waitForTimeout(600);
     return { p, c };
   };
@@ -94,7 +94,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     const f0 = await p.evaluate(() => document.activeElement.textContent); await p.keyboard.press('ArrowRight');
     ok((await p.evaluate(() => document.activeElement.textContent)) !== f0, 'šipky přecházejí mezi tlačítky');
     // zapnutý příkaz přijede do záběru (skica: nástroj zapnutý klávesou, tlačítko je mimo)
-    await p.evaluate(() => window.mncad.run('nový díl')); await p.waitForTimeout(500);
+    await p.evaluate(() => window.mcad.run('nový díl')); await p.waitForTimeout(500);
     await p.locator(`${R} [data-tip-id="sketch"] button`).click(); await p.locator('[data-cad-menu] [data-tip-id="xy"] button').click(); await p.waitForTimeout(1500);
     if (await p.locator(`${R} [data-variants="sketch/circle"]`).count()) {
       await p.locator('[data-ribbon-strip]').evaluate((x) => (x.scrollLeft = x.scrollWidth)); await p.waitForTimeout(200);
@@ -125,7 +125,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     await p.locator('[data-cad-menu] [data-variant="cylinder"]').click(); await p.waitForTimeout(400);
     ok((await cur()) === 'cylinder', 'po použití Válce je na tlačítku Válec');
     await p.keyboard.press('Escape');
-    await p.reload({ waitUntil: 'networkidle' }); await p.waitForFunction(() => !!window.mncad, null, { timeout: 200000 }); await p.waitForTimeout(1500);
+    await p.reload({ waitUntil: 'networkidle' }); await p.waitForFunction(() => !!window.mcad, null, { timeout: 200000 }); await p.waitForTimeout(1500);
     ok((await cur()) === 'cylinder', 'naposledy použitá varianta přežije načtení stránky');
     const main = await p.locator(`${R} [data-variants="${key}"] [data-tip-id] button`).first().boundingBox();
     await p.mouse.move(main.x + 30, main.y + 30); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
@@ -148,7 +148,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 
   if (ONLY.includes('C')) {
     const { p, c } = await open(PC);
-    await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(800);
+    await p.evaluate(() => window.mcad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(800);
     await p.locator(`${R} [data-tip-id="fillet"] button`).first().click(); await p.waitForTimeout(700);
     const form = p.getByRole('button', { name: /^OK/ }).first();
     const was = await form.isVisible();
@@ -161,7 +161,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   if (ONLY.includes('D')) {
     for (const [url, tabs] of [['/cad', ['Tvorba', 'Zobrazení', 'Data']], ['/en/cad', ['Create']], ['/de/cad', ['Erstellen']]]) {
       const { p, c } = await open(PC, { url });
-      await p.evaluate((n) => window.mncad.run(n), url === '/cad' ? 'nový díl\nkvádr 60 40 20' : 'new part\nbox 60x40x20').catch(() => {}); await p.waitForTimeout(800);
+      await p.evaluate((n) => window.mcad.run(n), url === '/cad' ? 'nový díl\nkvádr 60 40 20' : 'new part\nbox 60x40x20').catch(() => {}); await p.waitForTimeout(800);
       if (url === '/cad') {
         const e = await p.locator(`${R} [data-tip-id="extrude"] button`).first().boundingBox();
         await p.mouse.move(700, 600); await p.waitForTimeout(500); await p.mouse.move(e.x + 20, e.y + 20);
@@ -207,18 +207,18 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   if (ONLY.includes('E')) {
     for (const [v, o] of [['23,5', PC], ['23.5', { ...devices['Pixel 7'] }]]) {
       const { p, c } = await open(o);
-      await p.evaluate(() => window.mncad.run('nový díl'));
+      await p.evaluate(() => window.mcad.run('nový díl'));
       await p.locator(`${R} [data-variants="create/prim"] [data-tip-id] button`).first().click(); await p.waitForTimeout(700);
       const f = p.locator('input[inputmode="decimal"], input.font-mono').first();
       await f.fill(v); await f.press('Enter'); await p.waitForTimeout(500);
       await p.getByRole('button', { name: /^OK/ }).first().click().catch(() => {}); await p.waitForTimeout(1500);
-      const d = JSON.stringify(await p.evaluate(() => window.mncad.getDocument()));
+      const d = JSON.stringify(await p.evaluate(() => window.mcad.getDocument()));
       ok(/23\.5\b/.test(d), `pole v menu přijme „${v}“ (kvádr má rozměr 23,5 mm)`);
       await c.close();
     }
     for (const theme of ['light', 'dark']) {
       const { p, c } = await open(PC, { theme });
-      await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(1500);
+      await p.evaluate(() => window.mcad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(1500);
       await p.waitForSelector('[data-validity]', { timeout: 20000 });
       await p.screenshot({ path: path.join(S, `pc-${theme}.png`) });
       const chip = await p.evaluate(() => { const v = document.querySelector('[data-validity]'); const g = (x) => { const c = getComputedStyle(x); return [c.backgroundColor, c.color, c.borderTopColor].join(' '); }; return [g(v), g([...v.parentElement.querySelectorAll('.backdrop-blur')].find((x) => x !== v))]; });
@@ -235,16 +235,16 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   if (ONLY.includes('G')) {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
     await p.goto(BASE + '/cad', { waitUntil: 'domcontentloaded', timeout: 240000 });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     const start = p.getByText('Pokračovat v práci').first();
     await start.waitFor({ timeout: 60000 });
     await p.keyboard.press('Escape');
     ok(await start.waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false), 'Esc zavře úvodní obrazovku');
     await p.evaluate(() => sessionStorage.clear());
     await p.reload({ waitUntil: 'domcontentloaded' });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
     await start.waitFor({ timeout: 60000 });
-    await p.evaluate(() => window.mncad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
+    await p.evaluate(() => window.mcad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
     ok(await p.waitForSelector('[data-drawing-workspace] [data-title-panel]', { timeout: 60000 }).then(() => true, () => false), 'text „nový díl, kvádr, výkres“ otevře záložku výkresu');
     ok(!(await start.isVisible()), 'běh zavře úvodní obrazovku, i když dokument zapsal už příkaz uprostřed');
     await p.close();
@@ -253,11 +253,11 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   if (ONLY.includes('F')) {
     const c = await b.newContext(PC);
     let v = '';
-    await c.route('https://registry.npmjs.org/mncad', (r) => r.fulfill({ json: { 'dist-tags': { latest: '0.1.0-0123abcd' }, time: { '0.1.0-0123abcd': v } }, headers: { 'access-control-allow-origin': '*' } }));
+    await c.route('https://registry.npmjs.org/mcad', (r) => r.fulfill({ json: { 'dist-tags': { latest: '0.1.0-0123abcd' }, time: { '0.1.0-0123abcd': v } }, headers: { 'access-control-allow-origin': '*' } }));
     for (const [at, state, re] of [['2099-01-01T00:00:00Z', 'newer', /novější verze 0\.1\.0-0123abcd/], ['2020-01-01T00:00:00Z', 'older', /starší verze 0\.1\.0-0123abcd/]]) {
       v = at;
       const { p } = await open(PC, { ctx: c });
-      await p.locator('[data-mncad-version]').click();
+      await p.locator('[data-mcad-version]').click();
       await p.waitForSelector(`[data-version-info][data-npm-state="${state}"]`, { timeout: 8000 }).catch(() => {});
       ok(re.test(await p.locator('[data-version-info]').innerText()), `klik na verzi v patičce: npm ${state}`);
       await p.close();

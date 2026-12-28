@@ -1,7 +1,7 @@
 /**
  * Kontrola tam a zpět převodníku dokument → skript pro vše, co agent umí napsat textem (vlna E, balík export): dokument
- * se postaví textem v enginu (stejná smyčka operací jako konzole prohlížeče i `mncad run`, skutečné jádro v procesu),
- * převede se `scriptOfDocWith` (jádro hostitele – jako `export skript` a `window.mncad.script()`), skript se spustí v novém
+ * se postaví textem v enginu (stejná smyčka operací jako konzole prohlížeče i `mcad run`, skutečné jádro v procesu),
+ * převede se `scriptOfDocWith` (jádro hostitele – jako `export skript` a `window.mcad.script()`), skript se spustí v novém
  * pracovním prostoru a dokumenty se porovnají: volby a údaje listů (razítko, revize, funkční kóty, díry, pohledy navíc,
  * detaily, řezy, přerušení, uložení, upravené vygenerované kóty), komponenty s přezdívkami, pružiny, vazby, pohyb.
  * Co skript nepřenese, musí říct poznámka (ℹ v protokolu `export skript`) i komentář ve skriptu.

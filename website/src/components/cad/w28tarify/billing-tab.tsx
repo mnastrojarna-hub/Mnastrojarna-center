@@ -218,7 +218,7 @@ function Account() {
     act(async () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc("cad_billing_my_data"), null, 2)], { type: "application/json" }));
-      a.download = "mncad-moje-data.json";
+      a.download = "mcad-moje-data.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     });

@@ -87,7 +87,7 @@ function p10Report(): RunReport {
   const files: OutFile[] = [
     { name: `${MAIN}.step`, format: "step", bytes: 1402368, sha256: "0".repeat(64), doc: MAIN, check: { ok: true, text: "" }, run: "fail" },
     { name: `${MAIN} výkres.pdf`, format: "pdf", bytes: 831488, sha256: "1".repeat(64), doc: MAIN, sheets: 4, run: "fail" },
-    { name: `${MAIN}.mncad`, format: "mncad", bytes: 412001, sha256: "2".repeat(64), doc: MAIN, run: "fail" },
+    { name: `${MAIN}.mcad`, format: "mcad", bytes: 412001, sha256: "2".repeat(64), doc: MAIN, run: "fail" },
   ];
   return rb.finish({ docs, files, share: { url: "https://www.mnastrojarna.cz/cad#q=XW830bNW7w.UmyMkW-xoYRPXawojuAAqw", mode: "store", bytes: 61, exp: "2026-11-23" }, ms: 41800 });
 }
@@ -222,7 +222,7 @@ function withDefaultLocale<T>(loc: string, fn: () => T): T {
 }
 
 /** zlatý výstup (cs) syntetického nástroje P10 – mění se jen záměrnou změnou gramatiky */
-const GOLDEN_CS = `MNCAD/1 FAIL lines=397 ops=390 err=1 warn=44 note=6 t=41.8
+const GOLDEN_CS = `MCAD/1 FAIL lines=397 ops=390 err=1 warn=44 note=6 t=41.8
 ✗ L- build.failed "900-01-00-03 Střižnicová deska": stavba selhala: prvek „Úkos 2“
 ⚠ L57 drawing.section-miss "900-01-00 Nástroj": rovina řezu neprotíná těleso: list 1, XZ 0
 ⚠ L120,L131,L142 ×3 hole.cbore-dropped "900-01-00-01 Základová deska": zahloubení Ø16 se u díry se závitem M10 nepostaví
@@ -237,7 +237,7 @@ D "900-01-00-01 Základová deska" part feat=12/0/1 V=2347.22cm3 m=18.426kg bbox
 D "900-01-00-03 Střižnicová deska" part feat=8/1/0 V=- bbox=-
 F step "900-01-00 Nástroj.step" 1402368B check=ok run=fail
 F pdf "900-01-00 Nástroj výkres.pdf" 831488B sheets=4 run=fail
-F mncad "900-01-00 Nástroj.mncad" 412001B run=fail
+F mcad "900-01-00 Nástroj.mcad" 412001B run=fail
 O https://www.mnastrojarna.cz/cad#q=XW830bNW7w.UmyMkW-xoYRPXawojuAAqw exp=2026-11-23 mode=store
 … 1 entries 1453B in protocol-full.txt
 Σ docs=20 comp=70 mates=53/53 V.sum=5241.73cm3 V.union=5239.11cm3 clash=thread:40,real:0 files=3 share=store t=41.8 slow=L395:asm:12.1 mem=812MB`;
@@ -558,7 +558,7 @@ describe("protokol – tvrdý rozpočet a priority (4.1)", () => {
     const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
     const words = ["díra", "Ø8,5", "„X“", 'quote "q"', '"začíná uvozovkou', "back\\slash", "nový\nřádek", "a\u2028b", "c\u2029d", "e\u0085f", "\u001b[31m", "\t", "😀", "€", "x".repeat(60), "kvádr 10 20 30"];
     const txt = () => Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => pick(words)).join(" ");
-    const order = (l: string) => (l.startsWith("MNCAD") ? 0 : l.startsWith("✗") ? 1 : l.startsWith("⚠") ? 2 : l.startsWith("ℹ") ? 3 : l.startsWith("=") || l.startsWith("  ") ? 4 : l.startsWith("D ") ? 5 : l.startsWith("F ") ? 6 : l.startsWith("O ") ? 7 : l.startsWith("…") ? 8 : 9);
+    const order = (l: string) => (l.startsWith("MCAD") ? 0 : l.startsWith("✗") ? 1 : l.startsWith("⚠") ? 2 : l.startsWith("ℹ") ? 3 : l.startsWith("=") || l.startsWith("  ") ? 4 : l.startsWith("D ") ? 5 : l.startsWith("F ") ? 6 : l.startsWith("O ") ? 7 : l.startsWith("…") ? 8 : 9);
     for (let n = 0; n < 400; n++) {
       const rb = new ReportBuilder({ lang: "cs", lines: 500 });
       const docs: DocSummary[] = Array.from({ length: Math.floor(rnd() * 5) }, (_, i) => ({ ref: `r${i}`, name: `Dok ${txt()}`, kind: pick(["part", "assembly", "draft"] as const), main: i === 0 && rnd() < 0.5, features: { ok: 1, warn: Math.floor(rnd() * 2), error: 0 }, volume_mm3: rnd() * 1e7, bbox: box(rnd() * 500, rnd() * 500, rnd() * 50) }));
@@ -585,7 +585,7 @@ describe("protokol – tvrdý rozpočet a priority (4.1)", () => {
       expect(lines[0]).toMatch(GRAMMAR.header);
       expect(lines.at(-1)).toMatch(GRAMMAR.sum);
       const big = shortProtocol(r, { budget: 1e7, notes });
-      const items = (t: string) => t.split("\n").filter((l) => !/^(MNCAD|Σ|…| {2})/.test(l)).length;
+      const items = (t: string) => t.split("\n").filter((l) => !/^(MCAD|Σ|…| {2})/.test(l)).length;
       expect(big.overflow).toBeUndefined();
       expect(items(s.text) - (s.text.split("\n").some((l) => SUM_F.test(l)) ? 1 : 0) + (s.overflow?.entries ?? 0)).toBe(items(big.text));
       checkSelection(s, allItems(r, notes));
@@ -705,7 +705,7 @@ describe("protokol – slučování, formáty, JSON", () => {
       const r = new ReportBuilder({ lang: "cs", lines: 1, now }).finish({ ms });
       expect(Number.isFinite(r.ms)).toBe(true);
       const t = formatShort(r).split("\n");
-      expect(t[0]).toBe("MNCAD/1 OK lines=1 ops=0 err=0 warn=0 note=0 t=0");
+      expect(t[0]).toBe("MCAD/1 OK lines=1 ops=0 err=0 warn=0 note=0 t=0");
       expect(t.at(-1)).toMatch(/ t=0$/);
     }
     // i hotový report s NaN (ručně sestavený) dá platnou hlavičku
@@ -786,7 +786,7 @@ describe("protokol – slučování, formáty, JSON", () => {
     expect(r.ok).toBe(false);
     expect(r.stopped).toEqual({ line: 3, code: "select.ambiguous" });
     const t = formatShort(r);
-    expect(t.split("\n")[0]).toMatch(/^MNCAD\/1 STOP /);
+    expect(t.split("\n")[0]).toMatch(/^MCAD\/1 STOP /);
     expect(t).toMatch(/stop=L3:select\.ambiguous/);
   });
   it("JSON: RunReport s protocol, overflow, timing (5 nejpomalejších), peakMB; full na vyžádání", () => {

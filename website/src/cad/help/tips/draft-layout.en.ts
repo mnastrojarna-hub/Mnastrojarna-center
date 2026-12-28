@@ -53,7 +53,7 @@ export default {
     cmd: "2d bclose",
   },
   "draft/lo-wblock": {
-    what: "Saves a block as a separate DXF drawing (or DWG, .mncad) with its insertion point at the origin 0,0.",
+    what: "Saves a block as a separate DXF drawing (or DWG, .mcad) with its insertion point at the origin 0,0.",
     when: "A library of parts and symbols for other drawings or for a colleague with AutoCAD.",
     select: "A block reference, or pick the block in the menu.",
     steps: ["Pick the block in the menu.", "The file is saved; the log shows name and size."],

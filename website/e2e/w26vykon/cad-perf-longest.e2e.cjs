@@ -34,13 +34,13 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   let from = 0;
   if (what === 'kolize') {
     from = await p.evaluate(() => performance.now());
-    await p.evaluate(() => window.mncad.run('kolize'));
+    await p.evaluate(() => window.mcad.run('kolize'));
     await p.waitForTimeout(600);
   }
   const end = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
   await cdp.send('Tracing.end');
   await end;
-  const perf = await p.evaluate(() => window.mncad.perf().map((e) => ({ ...e, t: e.at - performance.timeOrigin }))); // t = konec kroku
+  const perf = await p.evaluate(() => window.mcad.perf().map((e) => ({ ...e, t: e.at - performance.timeOrigin }))); // t = konec kroku
   const z = ev.find((x) => x.name === 'mn-t0');
   const off = z ? z.ts / 1000 - t0 : 0;
   const main = (x) => names.get(`${x.pid}:${x.tid}`) === 'CrRendererMain' && (!z || x.pid === z.pid);

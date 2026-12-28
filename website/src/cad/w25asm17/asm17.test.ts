@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17 (stopa asm, průzkum „sestava“ S17-01, -02, -04 … -08): regresní testy na skutečném jádře (OCCT WASM).
- * Jen veřejná cesta enginu (`runReport` – stejná jako CLI, window.mncad a HTTP), syntetická neutrální geometrie, žádná síť.
+ * Jen veřejná cesta enginu (`runReport` – stejná jako CLI, window.mcad a HTTP), syntetická neutrální geometrie, žádná síť.
  */
 import { describe, expect, it } from "vitest";
 import { engine, type Engine } from "../w25replay/fresh-session";

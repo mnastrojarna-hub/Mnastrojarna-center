@@ -15,7 +15,7 @@ process.on('exit', (code) => console.log(`SOUHRN cad-w26-vzhled: ${tally.ok} ok,
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:4044').replace(/\/$/, '');
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
 
 /** viditelné texty a jejich kontrast proti skutečnému pozadí (stejné měření jako cad-w25-gui216) */
 const contrastScan = (p, root) => p.evaluate((sel) => {
@@ -41,7 +41,7 @@ const contrastScan = (p, root) => p.evaluate((sel) => {
     const el = t.parentElement;
     if (!el || seen.has(el) || !t.textContent.trim()) continue;
     seen.add(el);
-    if (el.closest('[data-sheet], canvas, svg, [aria-hidden="true"], button:disabled, [data-mncad-light], [data-logo]')) continue;
+    if (el.closest('[data-sheet], canvas, svg, [aria-hidden="true"], button:disabled, [data-mcad-light], [data-logo]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     const cs = getComputedStyle(el);
@@ -98,7 +98,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
     const p = await ctx.newPage();
     p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); p.on('dialog', (d) => d.dismiss().catch(() => {}));
     await p.goto(BASE + url, { waitUntil: 'load', timeout: 300000 });
-    if (url === '/cad') { await p.waitForFunction(() => !!window.mncad && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); }
+    if (url === '/cad') { await p.waitForFunction(() => !!window.mcad && !/Načítám jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); }
     return { ctx, p };
   };
   const safe = async (name, fn) => {
@@ -112,7 +112,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
     const { ctx, p } = await open({ colorScheme: theme });
     const n = theme === 'light' ? 'A světlý' : 'A tmavý';
     await part(p);
-    ok((await p.evaluate(() => document.documentElement.dataset.mncadTheme)) === theme, `${n}: motiv podle systému`);
+    ok((await p.evaluate(() => document.documentElement.dataset.mcadTheme)) === theme, `${n}: motiv podle systému`);
     // pozadí scény podle motivu: barva v rohu 3D okna
     const bg = await p.evaluate(() => { for (let e = document.querySelector('main canvas')?.parentElement; e; e = e.parentElement) { const i = getComputedStyle(e).backgroundImage; if (/gradient/.test(i)) return i; } return ''; });
     const v = avg(bg);
@@ -196,8 +196,8 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
     ok((await p.getByRole('dialog').count()) === 0, 'C Esc Nastavení zavře');
     // cesta z CADu na stránku pro asistenty: Nápověda i text
     await p.getByRole('button', { name: /Nápověda/ }).first().click();
-    const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }), p.getByRole('menuitem', { name: /MNCAD pro AI asistenty/ }).or(p.getByText('MNCAD pro AI asistenty – instalace (web)')).first().click()]);
-    ok(/\/cad\/asistenti/.test(pop.url()) || (await pop.waitForURL(/\/cad\/asistenti/, { timeout: 60000 }).then(() => true, () => false)), `C Nápověda › MNCAD pro AI asistenty otevře stránku (${pop.url()})`);
+    const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }), p.getByRole('menuitem', { name: /MCAD pro AI asistenty/ }).or(p.getByText('MCAD pro AI asistenty – instalace (web)')).first().click()]);
+    ok(/\/cad\/asistenti/.test(pop.url()) || (await pop.waitForURL(/\/cad\/asistenti/, { timeout: 60000 }).then(() => true, () => false)), `C Nápověda › MCAD pro AI asistenty otevře stránku (${pop.url()})`);
     await pop.close();
     const t = await run(p, 'program asistenti');
     ok(/\/cad\/asistenti/.test(t), 'C text `program asistenti` vypíše adresu');
@@ -206,7 +206,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
 
   await safe('D', async () => {
     const V = '0.1.0-0123abcd';
-    for (const [url, head, tab] of [['/cad/asistenti', 'MNCAD pro AI asistenty', 'Kopírovat'], ['/en/cad/assistants', 'MNCAD for AI assistants', 'Copy'], ['/de/cad/assistenten', 'MNCAD für KI-Assistenten', 'Kopieren']]) for (const phone of [false, true]) {
+    for (const [url, head, tab] of [['/cad/asistenti', 'MCAD pro AI asistenty', 'Kopírovat'], ['/en/cad/assistants', 'MCAD for AI assistants', 'Copy'], ['/de/cad/assistenten', 'MCAD für KI-Assistenten', 'Kopieren']]) for (const phone of [false, true]) {
       const { ctx, p } = await open({ ...(phone ? PHONE : {}), permissions: ['clipboard-read', 'clipboard-write'] }, '/kontakt');
       await ctx.route('**/cad/cli/latest.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'last-modified': 'Fri, 25 Dec 2026 10:00:00 GMT' }, body: JSON.stringify({ version: V, tgz: `${V}/mncad-${V}.tgz` }) }));
       await p.goto(BASE + url, { waitUntil: 'load', timeout: 300000 });
@@ -221,7 +221,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
       await p.waitForTimeout(300);
       ok((await p.evaluate(() => navigator.clipboard.readText())) === cmd, `${n}: tlačítko „${tab}“ zkopíruje celý příkaz`);
       ok((await p.locator('[data-page-qr]').getAttribute('data-page-qr')) === `https://www.mnastrojarna.cz${url}`, `${n}: QR vede na tutéž stránku`);
-      ok((await p.locator('[data-assistant="claude-desktop"] a[download]').getAttribute('href')) === '/cad/cli/mncad.mcpb', `${n}: stažení balíku pro Claude Desktop`);
+      ok((await p.locator('[data-assistant="claude-desktop"] a[download]').getAttribute('href')) === '/cad/cli/mcad.mcpb', `${n}: stažení balíku pro Claude Desktop`);
       const tested = await p.locator('[data-tested]').evaluateAll((x) => x.map((e) => e.dataset.tested).join());
       ok(tested === 'install,package,install,install', `${n}: stav ověření u každého asistenta (${tested})`);
       ok((await p.locator('[data-cheat] svg[data-icon-set="b"]').count()) >= 12, `${n}: tahák má ikony ze sady`);

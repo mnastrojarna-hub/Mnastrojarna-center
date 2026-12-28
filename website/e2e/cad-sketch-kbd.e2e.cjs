@@ -28,8 +28,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // ── pomocníci ──
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
   const tool = () => p.getAttribute('[data-sketch-canvas]', 'data-tool');
-  const hints = () => p.evaluate(() => window.mncad.hints());
-  const docOf = () => p.evaluate(() => window.mncad.getDocument());
+  const hints = () => p.evaluate(() => window.mcad.hints());
+  const docOf = () => p.evaluate(() => window.mcad.getDocument());
   const sketch = async () => (await docOf()).features.filter((f) => f.type === 'sketch').pop();
   const ents = async (type) => (await sketch()).entities.filter((e) => !type || e.type === type);
   const cons = async (type) => ((await sketch()).constraints || []).filter((c) => !type || c.type === type);
@@ -77,7 +77,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   };
 
   // ═══════════════════════ A. skica zadaná z klávesnice ═══════════════════════
-  await p.evaluate(() => window.mncad.run('nový díl Klávesnice'));
+  await p.evaluate(() => window.mcad.run('nový díl Klávesnice'));
   await p.waitForTimeout(500);
   const opened = await openSketch();
   ok(opened, 'skica v rovině XY otevřena');
@@ -222,12 +222,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ═══════════════════════ B. podklad skici ═══════════════════════
   await esc2();
-  await p.evaluate(() => window.mncad.run('nový díl Podklad'));
+  await p.evaluate(() => window.mcad.run('nový díl Podklad'));
   // nová záložka: skicář předchozího dílu se zavře
   await p.waitForSelector('[data-sketch-canvas]', { state: 'detached', timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(500);
   ok(await openSketch(), 'nová skica pro podklad otevřena');
-  ok((await p.evaluate(() => window.mncad.getDocument().name)) === 'Podklad' && (await ents()).length === 0, 'skica je v novém dílu „Podklad“ a je prázdná');
+  ok((await p.evaluate(() => window.mcad.getDocument().name)) === 'Podklad' && (await ents()).length === 0, 'skica je v novém dílu „Podklad“ a je prázdná');
   const ul = async () => { const d = await docOf(); const s = (d.features.filter((f) => f.type === 'sketch').pop() || {}); return { u: (d.underlays || {})[s.id] || null, d, s }; };
   const img = () => p.locator('[data-sketch-underlay-img]');
   const imgBox = () => img().boundingBox();
@@ -325,7 +325,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const fc = await chooser;
     if (fc) await fc.setFiles({ name: 'vykres.pdf', mimeType: 'application/pdf', buffer: pdfBuf });
     else await p.setInputFiles('[data-sketch-underlay-file]', { name: 'vykres.pdf', mimeType: 'application/pdf', buffer: pdfBuf });
-    await p.waitForFunction(() => { const d = window.mncad.getDocument(); return Object.values(d.underlays || {}).some((x) => x.page); }, null, { timeout: 60000 }).catch(() => {});
+    await p.waitForFunction(() => { const d = window.mcad.getDocument(); return Object.values(d.underlays || {}).some((x) => x.page); }, null, { timeout: 60000 }).catch(() => {});
     ({ u } = await ul());
     const err = await p.locator('[data-ul-error]').textContent().catch(() => '');
     ok(u && u.page === 1 && u.pages === 2 && u.pxPerPt > 0 && Math.abs(wUl(u) - 297) < 0.5 && Math.abs(u.h * u.mmPerPx - 210) < 0.5, `PDF: strana 1 ze 2 ve skutečné velikosti ${u && wUl(u).toFixed(2)} × ${u && (u.h * u.mmPerPx).toFixed(2)} mm (${u && u.w}×${u && u.h} px)${err ? ' – ' + err : ''}`);
@@ -333,7 +333,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await p.screenshot({ path: S + 'underlay-pdf.png' });
     const nEnt = (await ents()).length;
     await panel.locator('[data-ul-convert]').click();
-    await p.waitForFunction((n) => { const d = window.mncad.getDocument(); return d.features.filter((f) => f.type === 'sketch').pop().entities.length > n; }, nEnt, { timeout: 60000 }).catch(() => {});
+    await p.waitForFunction((n) => { const d = window.mcad.getDocument(); return d.features.filter((f) => f.type === 'sketch').pop().entities.length > n; }, nEnt, { timeout: 60000 }).catch(() => {});
     const es = (await ents()).slice(nEnt);
     const tl = [u.x - wUl(u) / 2, u.y + (u.h * u.mmPerPx) / 2]; // levý horní roh stránky ve skice
     const P = (x, y) => [tl[0] + x, tl[1] - y];
@@ -349,7 +349,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // druhá stránka: poloha a měřítko zůstávají
     const idBefore = u.id;
     await panel.getByRole('button', { name: '›' }).click();
-    await p.waitForFunction(() => Object.values(window.mncad.getDocument().underlays || {}).some((x) => x.page === 2), null, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction(() => Object.values(window.mcad.getDocument().underlays || {}).some((x) => x.page === 2), null, { timeout: 30000 }).catch(() => {});
     const u2 = (await ul()).u;
     ok(u2 && u2.page === 2 && u2.id === idBefore && Math.abs(u2.x - u.x) < 1e-9 && Math.abs(wUl(u2) - wUl(u)) < 0.5, `změna stránky PDF: ${u2 && u2.page} / ${u2 && u2.pages}, poloha a velikost zůstaly`);
     ok(/2 \/ 2/.test(await panel.locator('[data-ul-page]').textContent()), 'panel ukazuje stránku 2 / 2');
@@ -381,7 +381,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await q.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 });
     { const c = q.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); }
     await q.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 }).catch(() => {});
-    await q.evaluate(() => window.mncad.run('nový díl Bez PDF'));
+    await q.evaluate(() => window.mcad.run('nový díl Bez PDF'));
     await q.waitForTimeout(600);
     await q.getByRole('button', { name: 'Tvorba', exact: true }).click().catch(() => {});
     await q.getByRole('button', { name: /^Skica/ }).first().click().catch(() => {});
@@ -401,7 +401,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const fc2 = await ch2;
     if (fc2) await fc2.setFiles({ name: 'podklad.png', mimeType: 'image/png', buffer: png });
     await q.waitForSelector('[data-sketch-underlay-img]', { timeout: 15000 }).catch(() => {});
-    const qu = await q.evaluate(() => { const d = window.mncad.getDocument(); return Object.values(d.underlays || {})[0] || null; });
+    const qu = await q.evaluate(() => { const d = window.mcad.getDocument(); return Object.values(d.underlays || {})[0] || null; });
     ok(!!qu && qu.w === 400 && (await q.locator('[data-ul-error]').count()) === 0, 'bez čtečky PDF obrázkový podklad funguje dál');
     ok(qErrs.length === 0, 'bez chyb stránky (bez čtečky PDF)' + (qErrs.length ? ': ' + qErrs.join(' | ') : ''));
     await q.close();

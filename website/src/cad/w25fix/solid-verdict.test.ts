@@ -49,11 +49,11 @@ describe("A03: neplatné konečné těleso = ✗ solid.invalid, hlavička FAIL",
     expect(full).toMatch(/valid=0 vcheck=exact/);
     expect(r.strict).toBe(false);
     expect(runStatus(r)).toBe("FAIL");
-    expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 FAIL .*err=[1-9]/);
+    expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 FAIL .*err=[1-9]/);
     expect(full).toMatch(/✗ .*solid\.invalid/);
     expect(r.agent?.verdicts?.command ?? "fail").toBe("fail");
     const ok = await run('nový díl "Kvádr P"\nkvádr 40 30 20\nkontrola přesně');
-    expect(ok.r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK /);
+    expect(ok.r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK /);
     expect(ok.r.full ?? "").not.toMatch(/solid\.invalid/);
   });
 });

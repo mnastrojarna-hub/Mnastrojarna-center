@@ -4,7 +4,7 @@
  * Dřív: `výkres stav` dal ✗ drawing.asm-incomplete („chybí: výkres dílu …“), ale brána exportu R22 brala jen obsah listu –
  * export listu agenta prošel a `výkres ověřit výstup` dal HOTOVO, ač návod (R22) říká „u agenta export odmítnut“.
  * Teď jeden verdikt podle návodu a vzoru drawing.gear-table-missing:
- *  - agent (text = CLI / HTTP / řádek JSON dokumentu, window.mncad.exportDrawing): ✗ a export odmítnut, `výkres ověřit
+ *  - agent (text = CLI / HTTP / řádek JSON dokumentu, window.mcad.exportDrawing): ✗ a export odmítnut, `výkres ověřit
  *    výstup` nikdy HOTOVO;
  *  - člověk (GUI, list člověka): ⚠ a výstup PRACOVNÍ s otevřeným bodem „výkres dílu …“ – soubor se zapíše (export je jeho
  *    volba), a to jak u jednoho listu (výkresové prostředí), tak u všech listů;
@@ -63,7 +63,7 @@ describe("vlna 24 kolo 4 – R22: list sestavy bez výkresů dílů, jeden verdi
     expect(txt).not.toMatch(/HOTOVO pro výrobu/);
   }, 240_000);
 
-  it("agent (window.mncad.exportDrawing): stejné ✗ drawing.asm-incomplete, soubor nevznikne", async () => {
+  it("agent (window.mcad.exportDrawing): stejné ✗ drawing.asm-incomplete, soubor nevznikne", async () => {
     const { ws } = await run(ASM);
     const d = asmDoc(ws);
     expect(d.drawings?.[0]?.by).toBe("agent");
@@ -117,7 +117,7 @@ describe("vlna 24 kolo 4 – R22: list sestavy bez výkresů dílů, jeden verdi
     expect(pdfs(host.files)).toHaveLength(1);
     // výstup ze starší kopie není hotový pro výrobu (kusovník z vložení) – PRACOVNÍ s radou obnovit
     expect(txt).not.toMatch(/HOTOVO pro výrobu/);
-    // window.mncad.exportDrawing: doplňky hostitele (drawExtras) nesou totéž – export projde
+    // window.mcad.exportDrawing: doplňky hostitele (drawExtras) nesou totéž – export projde
     const d = asmDoc(ws);
     const extras = await drawExtras(ws, kernel, d, { flat: true });
     expect([...(extras.partDrawings ?? [])].sort()).toEqual(expect.arrayContaining(["Deska R22", "Čep R22"]));

@@ -288,7 +288,7 @@ describe("přísný režim (5.3)", () => {
     const r = await runFake("nový díl A\ndíra 5 v 1 1 1\npřísně\nkvádr 1 1 1\ndíra 5 v 2 2 2", fakeKernel(), {}, ws);
     expect(r.stopped).toEqual({ line: 5, code: "hole.depth-default" });
     expect(ws.tabs().map((t) => t.title)).not.toContain("A"); // nic se neprovedlo
-    expect(formatShort(r).split("\n")[0]).toMatch(/^MNCAD\/1 STOP /);
+    expect(formatShort(r).split("\n")[0]).toMatch(/^MCAD\/1 STOP /);
     expect(formatConsole(r)).toMatch(/■ přísný režim: zastaveno na řádku 5 \(hole\.depth-default\)/);
   });
   it("za běhu zastaví první ⚠/✗ na řádku prvku (stavba po každé operaci); kromě = výjimka; ℹ nezastaví", async () => {
@@ -545,7 +545,7 @@ describe("recenze B4: načtené dokumenty se ověří, jedna chyba = jeden ✗",
     expect(s.stopped).toEqual({ line: 1, code: "feature.failed" });
   }, 180_000);
   it("nález 6: dokument z --open (preloaded) se ověří i po přechodu na jiný; přísně = STOP před skriptem", async () => {
-    const files = { "A.mncad": new TextEncoder().encode(jsonA) };
+    const files = { "A.mcad": new TextEncoder().encode(jsonA) };
     const { engineRun } = await import("../cli/job");
     const { ReportBuilder } = await import("./protocol");
     for (const strict of [false, true]) {
@@ -553,7 +553,7 @@ describe("recenze B4: načtené dokumenty se ověří, jedna chyba = jeden ✗",
       const host: EngineHost = { kernel: real as unknown as KernelApi, files: memoryFileSink(), inputs: memoryFileSource(files), now: () => Date.now() };
       const rb = new ReportBuilder({ lang: "cs", lines: 2, strict });
       const ops: string[] = [];
-      await engineRun(ws, "nový díl B\nkvádr 1 1 1", host, rb, { strict, open: ["A.mncad"] }, { opStart: (_l, op) => void ops.push(op), opEnd: () => undefined });
+      await engineRun(ws, "nový díl B\nkvádr 1 1 1", host, rb, { strict, open: ["A.mcad"] }, { opStart: (_l, op) => void ops.push(op), opEnd: () => undefined });
       const r = rb.finish();
       expect(coded(r)).toContain("L- error feature.failed");
       if (strict) {
@@ -577,11 +577,11 @@ describe("recenze B4: načtené dokumenty se ověří, jedna chyba = jeden ✗",
     for (const strict of [true, false]) {
       const ws = new MemoryWorkspace();
       const files = memoryFileSink();
-      const host: EngineHost = { kernel, files, inputs: memoryFileSource({ "deska-r.mncad": new TextEncoder().encode(JSON.stringify(doc)) }), now: () => Date.now() };
+      const host: EngineHost = { kernel, files, inputs: memoryFileSource({ "deska-r.mcad": new TextEncoder().encode(JSON.stringify(doc)) }), now: () => Date.now() };
       const rb = new ReportBuilder({ lang: "cs", lines: 2, strict });
       const ops: string[] = [];
       const hooks = { opStart: (_l: number | null, op: string) => void ops.push(op), opEnd: () => undefined };
-      await engineRun(ws, "stav\nexport stl r7", host, rb, { strict, open: ["deska-r.mncad"] }, hooks);
+      await engineRun(ws, "stav\nexport stl r7", host, rb, { strict, open: ["deska-r.mcad"] }, hooks);
       await finishRun(ws, host, rb, { formats: "none", allDocs: false, noOutputOnError: false, share: false, strict }, hooks);
       const r = rb.finish();
       expect(coded(r)).toContain("L- warn thread.tip-tangent");

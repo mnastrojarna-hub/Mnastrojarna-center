@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 11 (stopa r24y): napojení kontroly tvrzení (turn-claims.ts) na kontrolu tahu háku Stop
- * (`mncad odpoved --stop`, w25r24z/stop-gate.ts) a identita vypálení pojistky.
+ * (`mcad odpoved --stop`, w25r24z/stop-gate.ts) a identita vypálení pojistky.
  */
 import crypto from "node:crypto";
 import { tr } from "../i18n";
@@ -25,7 +25,7 @@ export async function claimCheck(i: TurnIn, lines: string[]): Promise<string[]> 
   lines.push(
     truth
       ? tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}", bad.slice(0, 3).join(" · "))
-      : tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}", bad.slice(0, 3).join(" · ")),
+      : tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MCADu (R24): {0}", bad.slice(0, 3).join(" · ")),
   );
   lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: truth ? "false-claim" : "claim-without-handover", extra: `claims ${bad.length}`, sentences: await (await import("../w25hlas16/gate-detail")).sentencesFor(texts, bad) })}`); // kolo 16 (hlas, HL16-7): očištěné věty k reprodukci
   return [...new Set([...bad, ...more])].slice(0, 8);

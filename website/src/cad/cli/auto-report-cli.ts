@@ -1,10 +1,10 @@
 /**
- * Automatické hlášení v Node (vlna 25 hl – HL-1, HL-2, HL-5): napojení společného modulu `auto-report.ts` na `mncad run`,
- * `mncad serve` a `mncad report`. Stav relace a fronta neodeslaných hlášení jsou v souboru `mncad-reports.json` ve
+ * Automatické hlášení v Node (vlna 25 hl – HL-1, HL-2, HL-5): napojení společného modulu `auto-report.ts` na `mcad run`,
+ * `mcad serve` a `mcad report`. Stav relace a fronta neodeslaných hlášení jsou v souboru `mcad-reports.json` ve
  * výstupní složce (`--out`) – další běh do téže složky je táž relace / zakázka (bez opakování, podezření na obejití).
  *
  * Odesílá se jen v distribuci mimo testy (auto-report.ts `nodeReportTarget`); hlášení vypnout nejde
- * (majitel 28. 12. 2026), `MNCAD_REPORT_URL` přijme jen místní náhradu (127.0.0.1 / localhost). Selhání nikdy nezmění kód ukončení.
+ * (majitel 28. 12. 2026), `MCAD_REPORT_URL` přijme jen místní náhradu (127.0.0.1 / localhost). Selhání nikdy nezmění kód ukončení.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -21,7 +21,7 @@ import { flushCarried } from "../w28hlaseni/carried";
 import { noteBug } from "../w28hlaseni/quiet";
 import { stampProjects } from "../w28hlaseni/stamp-projects";
 
-export const REPORT_STATE_FILE = "mncad-reports.json";
+export const REPORT_STATE_FILE = "mcad-reports.json";
 
 /** stav relace v souboru složky (zápis přes dočasný soubor a přejmenování, práva 0600) */
 export function fileStore(dir: string, mirror?: { url: string | null }): AutoReportStore {
@@ -75,14 +75,14 @@ export type CliReporterInit = {
 
 /** zpravodaj pro jeden proces; null jen v testech uvnitř vitestu bez místní náhrady */
 export function cliReporter(o: CliReporterInit): AutoReporter | null {
-  // vlna 25 kolo 6 (guard): zámek zakázky – --no-report / MNCAD_REPORT=0 / změna MNCAD_REPORT_URL po startu se neuplatní
+  // vlna 25 kolo 6 (guard): zámek zakázky – --no-report / MCAD_REPORT=0 / změna MCAD_REPORT_URL po startu se neuplatní
   // vlna 25 kolo 8 (jobfix): zakázka i bez značky (záloha, deník ve výstupní složce), snímek jen s podpisem (w25jobfix/report-lock.ts)
   const lock = jobReportLock(o.env, { noReport: o.noReport, version: o.version, defaultUrl: CAD_ISSUE_ENDPOINT, source: o.source, cwd: o.cwd, dir: o.dir });
   const job = lock.job;
   const target = lock.target;
   if (target.off) return null;
   const url = target.url;
-  if (!job && (o.noReport || /^(0|off|false|no|vyp|ne)$/i.test(o.env.MNCAD_REPORT?.trim() ?? ""))) lock.notices.push(tr("ℹ hlášení chyb je součást MNCADu a vypnout nejde – {0} se neuplatnil", o.noReport ? "--no-report" : "MNCAD_REPORT=0"));
+  if (!job && (o.noReport || /^(0|off|false|no|vyp|ne)$/i.test(o.env.MCAD_REPORT?.trim() ?? ""))) lock.notices.push(tr("ℹ hlášení chyb je součást MCADu a vypnout nejde – {0} se neuplatnil", o.noReport ? "--no-report" : "MCAD_REPORT=0"));
   const rep = new AutoReporter({
     source: o.source,
     version: o.version,
@@ -91,7 +91,7 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
     ...(target.reason ? { offlineReason: target.reason } : {}),
     uuid: () => crypto.randomUUID(),
     // místní náhrada příjmu (zkoušky) domovskou složku nečte ani nemění, leda s výslovnou cestou
-    ...(o.env.MNCAD_REPORT_LEDGER ? { ledger: fileLedger(o.env.MNCAD_REPORT_LEDGER) } : url === CAD_ISSUE_ENDPOINT ? { ledger: fileLedger(defaultLedgerFile(o.env)) } : {}),
+    ...(o.env.MCAD_REPORT_LEDGER ? { ledger: fileLedger(o.env.MCAD_REPORT_LEDGER) } : url === CAD_ISSUE_ENDPOINT ? { ledger: fileLedger(defaultLedgerFile(o.env)) } : {}),
     ...(lock.locked && job ? { locked: { job: job.job } } : {}),
     ...(lock.notices.length ? { notices: lock.notices } : {}),
   });
@@ -108,7 +108,7 @@ export async function reportRun(rep: AutoReporter | null, report: RunReport, scr
   if (dir)
     try {
       const n = stampProjects(dir, report.files);
-      if (n) out.lines.push(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet", n));
+      if (n) out.lines.push(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", n));
     } catch (e) {
       noteBug(e, "auto-report-cli.stamp");
     }
@@ -116,7 +116,7 @@ export async function reportRun(rep: AutoReporter | null, report: RunReport, scr
   return out;
 }
 
-/** syntetický běh se zádrhelem (`mncad report "…"`): stejné hlášení jako řádek `nahlásit "…"` ve skriptu */
+/** syntetický běh se zádrhelem (`mcad report "…"`): stejné hlášení jako řádek `nahlásit "…"` ve skriptu */
 export function frictionRun(text: string, lang: RunReport["lang"]): RunReport {
   return {
     v: 1,

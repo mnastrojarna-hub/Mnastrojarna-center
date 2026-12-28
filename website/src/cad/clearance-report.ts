@@ -1,6 +1,6 @@
 /**
  * Výstupy vůle a spojitosti kontroly kolizí pohybové studie (vlna 22, bod 6): souhrn studie, záznamy s kódem, strojová pole
- * řádku `= … motion …`, sloupce CSV, `pohyb krok N`, řádek „Pohyb:“ ve `stav`, `window.mncad.motion()` a úsečka vůle ve 3D.
+ * řádku `= … motion …`, sloupce CSV, `pohyb krok N`, řádek „Pohyb:“ ve `stav`, `window.mcad.motion()` a úsečka vůle ve 3D.
  * Čisté funkce nad výsledkem studie (cad/motion-clearance.ts) – stejné v prohlížeči i v CLI.
  *
  * Zásada (owner, priorita 1): „žádný průnik v N polohách“ není „bez kolizí“ a nulový průnik není „nic nedře“. Každý souhrn kolizí
@@ -303,7 +303,7 @@ export function clearanceStepLines(res: Res, doc: CadDoc, i: number): string[] {
   return out;
 }
 
-/** vůle pro `window.mncad.motion()`: limit, nejmenší (dvojice, krok, body), dvojice s řadou po krocích; spojitost kontroly */
+/** vůle pro `window.mcad.motion()`: limit, nejmenší (dvojice, krok, body), dvojice s řadou po krocích; spojitost kontroly */
 export function clearanceApi(res: Res, doc: CadDoc) {
   const ext = clearanceOf(res as never);
   const c = ext.clearance;

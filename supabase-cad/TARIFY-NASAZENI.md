@@ -1,9 +1,9 @@
-# Účty a licence MNCADu: zapnutí krok za krokem
+# Účty a licence MCADu: zapnutí krok za krokem
 
-Návod pro majitele. Dokud v CRM nepřepnete hlavní vypínač (krok 6), nikdo v MNCADu nic nového neuvidí. Vypnout jde kdykoli
+Návod pro majitele. Dokud v CRM nepřepnete hlavní vypínač (krok 6), nikdo v MCADu nic nového neuvidí. Vypnout jde kdykoli
 a nic se tím nesmaže. Web i CRM s touto větví musí být nejdřív nasazené.
 
-Projekt Supabase: **qoquknfrhhahlmwznvff** (samostatný projekt MNCADu, ne databáze CRM).
+Projekt Supabase: **qoquknfrhhahlmwznvff** (samostatný projekt MCADu, ne databáze CRM).
 
 ## 1. Databáze (jednou, asi 2 minuty)
 
@@ -22,11 +22,11 @@ Projekt Supabase: **qoquknfrhhahlmwznvff** (samostatný projekt MNCADu, ne datab
    *Sensitive* a jen prostředí *Production*. Potom dejte **Redeploy**.
 3. Klíč nikomu neposílejte, ani Claudovi, a nedávejte ho do repozitáře. Otevírá jen firmy, platby a vypínač, k modelům zákazníků nevede.
 
-Po přihlášení do CRM jako super admin přibude v části Správa záložka **MNCAD**. Obchodník ani zaměstnanec ji nevidí.
+Po přihlášení do CRM jako super admin přibude v části Správa záložka **MCAD**. Obchodník ani zaměstnanec ji nevidí.
 
 ## 3. Přihlašování zákazníků (jednou)
 
-V Supabase projektu MNCADu:
+V Supabase projektu MCADu:
 
 1. **Authentication → URL Configuration:** *Site URL* `https://www.mnastrojarna.cz/cad?ucet=1`, do *Redirect URLs* přidejte
    `https://www.mnastrojarna.cz/cad?ucet=1`, `https://www.mnastrojarna.cz/en/cad?ucet=1` a `https://www.mnastrojarna.cz/de/cad?ucet=1`.
@@ -38,7 +38,7 @@ V Supabase projektu MNCADu:
 
 ## 4. Účet, ceny a vaše vlastní licence
 
-V CRM na záložce **MNCAD** (hlavní vypínač zůstává vypnutý):
+V CRM na záložce **MCAD** (hlavní vypínač zůstává vypnutý):
 
 1. **Ceny:** číslo účtu pro platby a ceny tarifů za měsíc bez DPH. Sazbu DPH určí účetní; předvyplněných 21 % jde u každé výzvy přepsat.
 2. **Firmy → Nová licence:** vaše firma, tarif **Bez omezení**, platnost **bez konce, bez platby**. Klíč si uložte, podruhé se neukáže.
@@ -49,7 +49,7 @@ Zákaznická část se ukáže, až je vypínač zapnutý, a to všem. Vyzkouše
 
 ## 6. Zapnutí
 
-Záložka **MNCAD → Zapnout…** Do minuty se v MNCADu objeví v Nastavení karta **Můj účet**, i na otevřených stránkách. Potom:
+Záložka **MCAD → Zapnout…** Do minuty se v MCADu objeví v Nastavení karta **Můj účet**, i na otevřených stránkách. Potom:
 
 1. Otevřete <https://www.mnastrojarna.cz/cad?ucet=1>, dejte **Nemám účet**, vyplňte e-mail, heslo a svůj firemní klíč.
    Má se ukázat „Platí bez časového omezení“.
@@ -78,8 +78,8 @@ důvod firma uvidí. Odejde-li z firmy člověk, odeberte ho a vydejte **Nový k
 
 | Co se děje | Co s tím |
 | --- | --- |
-| záložka MNCAD píše, že chybí klíč správy | krok 2; po přidání proměnné je potřeba Redeploy |
-| „Klíč správy MNCADu neplatí“ | ve Vercelu je starý klíč, vydejte nový (krok 2) |
+| záložka MCAD píše, že chybí klíč správy | krok 2; po přidání proměnné je potřeba Redeploy |
+| „Klíč správy MCADu neplatí“ | ve Vercelu je starý klíč, vydejte nový (krok 2) |
 | „ještě není migrace licencí“ | chybí krok 1 |
 | zákazníkovi nepřišel e-mail | krok 3, spam, v Supabase Authentication → Logs |
 | odkaz z e-mailu otevře jinou stránku | krok 3, bod 1 |
@@ -88,7 +88,7 @@ důvod firma uvidí. Odejde-li z firmy člověk, odeberte ho a vydejte **Nový k
 
 ## Vypnutí
 
-Záložka **MNCAD → Vypnout…** Do minuty zmizí přihlášení všem a placený výpočet se zastaví i firmám, které mají zaplaceno. Firmy,
+Záložka **MCAD → Vypnout…** Do minuty zmizí přihlášení všem a placený výpočet se zastaví i firmám, které mají zaplaceno. Firmy,
 platby i ceny zůstanou uložené, po zapnutí se nikdo nemusí znovu registrovat. Nouzově v SQL Editoru:
 `update cad_billing_private.settings set enabled = false;`
 
@@ -97,6 +97,6 @@ Zneplatnění klíče správy: `delete from cad_billing_private.admin_keys;`. Kd
 ## Pro vývoj
 
 - Databáze: `supabase-cad/tests/run-billing.sh` (jednorázová místní databáze PostgreSQL 16, i souběh dvou lidí na poslední místo).
-- MNCAD klikáním: `website/e2e/cad-w28-tarify.e2e.cjs`; bránu nad místní databází dělá `website/e2e/lib/fake-billing.cjs`. Aplikaci na ni
-  přepne `window.__mncadBilling = "http://127.0.0.1:…"`, jiná než místní adresa neplatí.
-- CRM klikáním: `tools/e2e/mncad.cjs`. Jinou databázi licencí nastaví `MNCAD_DB_URL` (výchozí je projekt výše).
+- MCAD klikáním: `website/e2e/cad-w28-tarify.e2e.cjs`; bránu nad místní databází dělá `website/e2e/lib/fake-billing.cjs`. Aplikaci na ni
+  přepne `window.__mcadBilling = "http://127.0.0.1:…"`, jiná než místní adresa neplatí.
+- CRM klikáním: `tools/e2e/mcad.cjs`. Jinou databázi licencí nastaví `MNCAD_DB_URL` (výchozí je projekt výše).

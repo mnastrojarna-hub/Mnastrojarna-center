@@ -1,7 +1,7 @@
-// Vlna 24, kolo 3, stopa r (R15 / K14 – přepočet výkresu po změně modelu) – GUI a cesta window.mncad:
+// Vlna 24, kolo 3, stopa r (R15 / K14 – přepočet výkresu po změně modelu) – GUI a cesta window.mcad:
 //  R15a       změna rozměru modelu → nad listem výrazný pruh „Model se změnil – Přepočítat výkres“ (data-drawing-outdated),
 //             list zešedlý (data-sheet-grey) a označený „Zastaralý výkres“, odznak ⟳ na záložce listu; i na telefonu.
-//  R15-agent  `výkres stav` ukáže „⚠ Přepočet: model se změnil …“; window.mncad.exportDrawing listu agenta = odmítnut.
+//  R15-agent  `výkres stav` ukáže „⚠ Přepočet: model se změnil …“; window.mcad.exportDrawing listu agenta = odmítnut.
 //  R15b       „Přepočítat výkres“ → kóta má novou hodnotu (Ø12) a starou toleranci H7 (id, odsazení zůstanou);
 //             smazaný prvek → kóta se nesmaže, je červeně (data-dim-lost) v seznamu osiřelých (data-drawing-orphans)
 //             s „Připojit jinam“ (výběr nové geometrie) a „Smazat“.
@@ -25,13 +25,13 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mncad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mcad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
   const sheet0 = (d) => (d.drawings || [])[0] || {};
   const dimA4 = (d) => (sheet0(d).annotations || [])[3] || {};
   const tolOf = (a) => JSON.stringify([a.suffix || null, a.tolerance || null]);
@@ -64,7 +64,7 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await idle();
   ok(/⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·\w+, model je teď r·\w+: kóty mají novou hodnotu \(a4 Ø8 ?H7 → Ø12 ?H7\)/.test(log), 'R15-agent: výkres stav – ' + line(log, /Přepočet/));
   let ex = await exportPdf();
-  ok(!ex.ok && /export odmítnut/.test(ex.msg || '') && /model se změnil/.test(ex.msg || ''), `R15-agent: window.mncad.exportDrawing zastaralého listu agenta odmítnut (${(ex.msg || ex.name || '').slice(0, 140)})`);
+  ok(!ex.ok && /export odmítnut/.test(ex.msg || '') && /model se změnil/.test(ex.msg || ''), `R15-agent: window.mcad.exportDrawing zastaralého listu agenta odmítnut (${(ex.msg || ex.name || '').slice(0, 140)})`);
   await openDrawing();
   await banner().waitFor({ timeout: 30000 }).catch(() => {});
   ok(await banner().isVisible().catch(() => false), 'R15a: pruh „Model se změnil“ je vidět');
@@ -140,7 +140,7 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await p.waitForTimeout(400);
   const otherIds = (sheet0(d).annotations || []).filter((ann) => ann.id !== a4.id).map((ann) => ann.id);
   await orphanA4.locator('[data-orphan-delete]').click();
-  await p.waitForFunction((id) => !window.mncad.getDocument().drawings[0].annotations.some((ann) => ann.id === id), a4.id, { timeout: 30000 });
+  await p.waitForFunction((id) => !window.mcad.getDocument().drawings[0].annotations.some((ann) => ann.id === id), a4.id, { timeout: 30000 });
   await idle();
   d = await getDoc();
   ok(JSON.stringify((sheet0(d).annotations || []).map((ann) => ann.id)) === JSON.stringify(otherIds), 'R15b: „Smazat“ odstraní a4 a zachová ostatní kóty');

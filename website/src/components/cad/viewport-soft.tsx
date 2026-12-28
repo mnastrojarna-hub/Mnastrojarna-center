@@ -193,7 +193,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   lhoverRef.current = lhover;
   const snaps = useRef<{ key: string; list: Snap[] }>({ key: "", list: [] });
   const pix = useRef<{ key: string; items: PickItem[]; ix: SoftPickIndex } | null>(null);
-  /** výběr oknem pro window.mncad.selectBox (nastaví obsluha myši) */
+  /** výběr oknem pro window.mcad.selectBox (nastaví obsluha myši) */
   const boxApi = useRef<((r: BoxRect, crossing: boolean) => SelItem[] | null) | null>(null);
   const [hintList, setHintList] = useState<SoftHint[]>([]);
   /** popisky pro index snímku; `blocked` = zkoušená místa zakrytá jiným prvkem stránky (x, y po dvojicích) */

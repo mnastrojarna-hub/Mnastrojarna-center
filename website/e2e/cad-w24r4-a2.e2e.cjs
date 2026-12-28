@@ -41,12 +41,12 @@ const SK = {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const load = async (name, features) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(name, features))); await p.waitForTimeout(1500); await idle(); };
   const settings = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('mn-cad-settings-v2') || '{}'); } catch { return {}; } });
   const ls = (k) => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, k);
@@ -249,7 +249,7 @@ const SK = {
     pdf.setLineWidth(0.3); pdf.line(20, 20, 120, 20); pdf.rect(30, 100, 50, 30); pdf.circle(200, 60, 25);
     pdf.addPage(); pdf.line(10, 10, 60, 10);
     await p.setInputFiles('[data-sketch-underlay-file]', { name: 'vykres.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf.output('arraybuffer')) });
-    await p.waitForFunction(() => Object.values(window.mncad.getDocument().underlays || {}).some((x) => x.page), null, { timeout: 60000 }).catch(() => {});
+    await p.waitForFunction(() => Object.values(window.mcad.getDocument().underlays || {}).some((x) => x.page), null, { timeout: 60000 }).catch(() => {});
     ({ u } = await ul());
     ok(u && u.page === 1 && u.pages === 2, `SK-BG: PDF vloženo (strana ${u && u.page} z ${u && u.pages})`);
     const n0 = (await ul()).s.entities.length;
@@ -259,7 +259,7 @@ const SK = {
     const added = s1.entities.slice(n0);
     ok(added.length === 3 && added.some((e) => e.type === 'circle' && near(e.r, 25, 0.05)) && added.some((e) => e.type === 'line'), `SK-BG-004: podklad převést → ${added.length} entit (${added.map((e) => e.type).join(', ')}; ${log.split('\n')[0].slice(0, 90)})`);
     log = await run('podklad strana 2');
-    await p.waitForFunction(() => Object.values(window.mncad.getDocument().underlays || {}).some((x) => x.page === 2), null, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction(() => Object.values(window.mcad.getDocument().underlays || {}).some((x) => x.page === 2), null, { timeout: 30000 }).catch(() => {});
     ({ u } = await ul());
     ok(u && u.page === 2, `SK-BG: podklad strana 2 → strana ${u && u.page} (${log.split('\n')[0].slice(0, 80)})`);
     const tooFar = await run('podklad strana 5');

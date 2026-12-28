@@ -1,6 +1,6 @@
 /**
- * `mncad start --open <odkaz|kód|qr.png>` a MCP `start` s `open` (vlna 26, M26-01 doplněk): sdílený dokument se uloží jako
- * `.mncad` do výstupní složky (stejně i výkres DWG / DXF jako 2D výkres, DD27-14) a zakázka pokračuje nad ním jako nad běžným souborem (cli start-open). Soubor .mncad vrátí beze změny.
+ * `mcad start --open <odkaz|kód|qr.png>` a MCP `start` s `open` (vlna 26, M26-01 doplněk): sdílený dokument se uloží jako
+ * `.mcad` do výstupní složky (stejně i výkres DWG / DXF jako 2D výkres, DD27-14) a zakázka pokračuje nad ním jako nad běžným souborem (cli start-open). Soubor .mcad vrátí beze změny.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,8 +17,8 @@ export async function materializeShare(open: string, io: { cwd: string; env: Rec
   const save = (doc: CadDoc) => {
     const dir = prepareOutDir(path.resolve(cwd, out));
     const stem = plainName(doc.name);
-    let file = path.join(dir, `${stem}.mncad`);
-    for (let i = 2; fs.existsSync(file) && i < 1000; i++) file = path.join(dir, `${stem} (${i}).mncad`);
+    let file = path.join(dir, `${stem}.mcad`);
+    for (let i = 2; fs.existsSync(file) && i < 1000; i++) file = path.join(dir, `${stem} (${i}).mcad`);
     const data = projectFile(doc, stem).data;
     fs.writeFileSync(file, data);
     recordOutput(dir, file, sha256(data));
@@ -41,7 +41,7 @@ export async function materializeShare(open: string, io: { cwd: string; env: Rec
       link = await linkFromImage(b, path.basename(p));
     }
     // samotný kód (bez adresy webu): úložiště webu, na který sdílí i CLI (v testech a zdrojovém stromu vypnuté)
-    const own = guardedShareStore(io.env, undefined) ?? `${(io.env.MNCAD_ORIGIN || "https://mnastrojarna.cz").replace(/\/$/, "")}/cad/share/`;
+    const own = guardedShareStore(io.env, undefined) ?? `${(io.env.MCAD_ORIGIN || "https://mnastrojarna.cz").replace(/\/$/, "")}/cad/share/`;
     let s: Awaited<ReturnType<typeof openSharedDoc>>;
     try {
       s = await openSharedDoc(link, /:\/\//.test(link) ? {} : { store: /^https?:/i.test(own) ? own : null });

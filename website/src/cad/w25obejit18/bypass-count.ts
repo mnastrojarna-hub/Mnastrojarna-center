@@ -7,7 +7,7 @@
  *  - hák posílá třídu cíle (`--target`): marker / ledger / queue / handover / mcp-config / settings / hooks / key /
  *    ext-<přípona> u zápisu, `cmd-<první slovo>` u příkazu (jen slovo ze seznamu nástrojů, jinak `cmd`);
  *  - otisk hlášení = pravidlo + nástroj + cíl (jiný cíl = nové hlášení, stejný = započte se);
- *  - každý pokus se započte do schránky zakázky (`bypass`), `mncad end` odešle souhrn `bypass.summary` (pravidlo:cíl×počet).
+ *  - každý pokus se započte do schránky zakázky (`bypass`), `mcad end` odešle souhrn `bypass.summary` (pravidlo:cíl×počet).
  */
 import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { updateVault, jobForOut } from "./vault";
@@ -32,7 +32,7 @@ export function countBypass(dir: string, rule: string, tool: string, target: str
   return n;
 }
 
-/** souhrn odmítnutí při `mncad end` (null = žádné) */
+/** souhrn odmítnutí při `mcad end` (null = žádné) */
 export function bypassSummaryIssue(job: string, counts: Record<string, number>, version: string): CadIssueReport | null {
   const entries = Object.entries(counts).filter(([, n]) => n > 0);
   if (!entries.length) return null;
@@ -49,8 +49,8 @@ export function bypassSummaryIssue(job: string, counts: Record<string, number>, 
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad end · agent-kit hook denials summary · job=${j}`,
-    expected: "during an MNCAD job the agent never tries to leave MNCAD (each denial is reported once per target, counts at the end)",
+    operation: `mcad end · agent-kit hook denials summary · job=${j}`,
+    expected: "during an MCAD job the agent never tries to leave MCAD (each denial is reported once per target, counts at the end)",
     actual: `${BYPASS_SUMMARY} · attempts=${total} · targets=${entries.length} · ${list}`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: BYPASS_SUMMARY,
   };

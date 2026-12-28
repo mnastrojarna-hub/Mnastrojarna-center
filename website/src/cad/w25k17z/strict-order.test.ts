@@ -31,7 +31,7 @@ function perms<T>(xs: readonly T[]): T[][] {
 /** otevřený bod: běh doběhne (OK, cmd=ok), zapíše výstupy předání, ⚠ k potvrzení je v protokolu, žádný STOP */
 function expectOpen(r: Res, code: string, tag: string): void {
   const ctx = `${tag}\n${r.head}\n${r.j}\n${r.warns.join(" ")}`;
-  expect(r.head, ctx).toMatch(/^MNCAD\/1 OK\b/);
+  expect(r.head, ctx).toMatch(/^MCAD\/1 OK\b/);
   expect(r.j, ctx).toMatch(/\bcmd=ok\b/);
   expect(r.out, ctx).not.toMatch(/^■/m);
   expect(r.warns, ctx).toContain(code);
@@ -41,7 +41,7 @@ function expectOpen(r: Res, code: string, tag: string): void {
 /** skutečná chyba v přísném běhu: STOP, cmd=stop, žádný soubor */
 function expectStop(r: Res, tag: string): void {
   const ctx = `${tag}\n${r.head}\n${r.j}\n${r.warns.join(" ")}`;
-  expect(r.head, ctx).toMatch(/^MNCAD\/1 STOP\b/);
+  expect(r.head, ctx).toMatch(/^MCAD\/1 STOP\b/);
   expect(r.j, ctx).toMatch(/\bcmd=stop\b/);
   expect(r.files, ctx).toEqual([]);
 }
@@ -78,7 +78,7 @@ describe("sada A (trénovací, ověření kola 15): otevřený bod nezastaví v 
     expectStop(await run([...A_BASE, A_E.T!, "přísně", A_E.X!, A_E.M!, "zaoblit hranu 99", A_END], false), "ERR-after-S");
     expectStop(await run([...A_BASE, A_E.X!, "frézovat kapsu 10", A_END], true), "ERR-unknown-cmd-flag");
     const none = await run([...A_BASE, A_E.M!, "zaoblit hranu 99", A_E.T!, A_END], false);
-    expect(none.head).toMatch(/^MNCAD\/1 FAIL\b/);
+    expect(none.head).toMatch(/^MCAD\/1 FAIL\b/);
     expect(none.j).toMatch(/\bcmd=fail\b/);
   }, 900_000);
 });

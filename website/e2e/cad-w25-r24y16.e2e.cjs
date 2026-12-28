@@ -1,5 +1,5 @@
 // E2E vlna 25 kolo 16b (stopa r24y): hák Stop kitu tak, jak ho stahuje agent z veřejného webu.
-//  - /cad/agent-kit/claude/hooks/mncad-stop.mjs už nemá díru „lam = podřetězec zprávy → odpověď = přepis“: stažený hák
+//  - /cad/agent-kit/claude/hooks/mcad-stop.mjs už nemá díru „lam = podřetězec zprávy → odpověď = přepis“: stažený hák
 //    (turnOf) při přepisu = zpráva a last_assistant_message „ok“ / „Stav: HOTOVO“ hlásí nesoulad a kontroluje přepis I lam;
 //  - shoda (lam = zpráva) a prázdný lam projdou bez nesouladu;
 //  - stránka /cad se načte bez chyb stránky.
@@ -22,18 +22,18 @@ const BASE = process.env.E2E_BASE || 'http://localhost:4061';
   await p.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
 
-  // stažený kit: hák Stop a hák PreToolUse (import ./mncad-guard.mjs) do dočasné složky
+  // stažený kit: hák Stop a hák PreToolUse (import ./mcad-guard.mjs) do dočasné složky
   const dir = path.join(S, 'kit'); fs.mkdirSync(dir, { recursive: true });
-  for (const f of ['mncad-stop.mjs', 'mncad-guard.mjs']) {
+  for (const f of ['mcad-stop.mjs', 'mcad-guard.mjs']) {
     const r = await get('/cad/agent-kit/claude/hooks/' + f);
     ok(r.st === 200, `veřejný ${f} (${r.st})`);
     fs.writeFileSync(path.join(dir, f), r.t);
   }
-  const src = fs.readFileSync(path.join(dir, 'mncad-stop.mjs'), 'utf8');
+  const src = fs.readFileSync(path.join(dir, 'mcad-stop.mjs'), 'utf8');
   ok(!/fin\.includes\(ws\(lam\)\)\s*\?\s*fin/.test(src), 'hák Stop už nebere přepis místo lam (díra kola 15)');
   ok(/mismatchReason/.test(src), 'hák Stop blokuje nesoulad i při ok kontrole');
-  const { turnOf } = await import(pathToFileURL(path.join(dir, 'mncad-stop.mjs')).href);
-  const MSG = 'PŘEDÁVACÍ ZPRÁVA MNCADu\nStav: HOTOVO\nJ L1 value=1 verified=1';
+  const { turnOf } = await import(pathToFileURL(path.join(dir, 'mcad-stop.mjs')).href);
+  const MSG = 'PŘEDÁVACÍ ZPRÁVA MCADu\nStav: HOTOVO\nJ L1 value=1 verified=1';
   const tr = (final) => {
     const f = path.join(dir, `t-${Math.random().toString(36).slice(2)}.jsonl`);
     const rows = [
@@ -45,7 +45,7 @@ const BASE = process.env.E2E_BASE || 'http://localhost:4061';
     fs.writeFileSync(f, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
     return f;
   };
-  for (const lam of ['ok', '.', 'Stav: HOTOVO', 'HOTOVO', 'MNCAD']) {
+  for (const lam of ['ok', '.', 'Stav: HOTOVO', 'HOTOVO', 'MCAD']) {
     const t = turnOf({ transcript_path: tr(MSG), last_assistant_message: lam });
     ok(t.mismatch === true && t.answer !== MSG && t.answer.endsWith(lam), `lam „${lam}“ (podřetězec zprávy) = nesoulad, kontroluje se přepis i lam`);
   }

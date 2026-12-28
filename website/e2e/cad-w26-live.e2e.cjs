@@ -1,9 +1,9 @@
-// Vlna 26, M26-01 – sdílení mezi AGENTEM (skutečné `mncad` CLI a MCP server) a ČLOVĚKEM (klikání v prohlížeči, PC i telefon),
+// Vlna 26, M26-01 – sdílení mezi AGENTEM (skutečné `mcad` CLI a MCP server) a ČLOVĚKEM (klikání v prohlížeči, PC i telefon),
 // všechny čtyři kombinace, bez jediného spojení ven (e2e/lib/w26-stack.cjs):
 //   1. statický odkaz agent → člověk: `sdílet úložiště` → krátký odkaz + obrázek QR; přečtený QR otevře v telefonu model i výkres
 //   2. statický odkaz člověk → agent: Sdílet (menu) → Stáhnout PNG / kopírovat odkaz → `run --open`, `start --open`, MCP `start open`
-//   3. živě agent → člověk: `mncad live start` → QR → telefon i PC sledují tři běhy po sobě; výpadek přenosu; pád držitele (kill -9)
-//   4. živě člověk → agent: Soubor › Živá relace → QR PNG → `mncad live join qr.png` a MCP `live join`; dva běhy, změna člověka mezi nimi
+//   3. živě agent → člověk: `mcad live start` → QR → telefon i PC sledují tři běhy po sobě; výpadek přenosu; pád držitele (kill -9)
+//   4. živě člověk → agent: Soubor › Živá relace → QR PNG → `mcad live join qr.png` a MCP `live join`; dva běhy, změna člověka mezi nimi
 //   + člověk otevírá obrázek QR v menu (soubor), živý odkaz v poli pro sdílený dokument nabídne připojení, konec relace
 // Spuštění:  node scripts/cad-cli-build.mjs
 //   NEXT_PUBLIC_CAD_LIVE_URL=http://127.0.0.1:3961 NEXT_PUBLIC_CAD_LIVE_KEY=e2e scripts/zkouska.sh npx next dev -p 3962   (nebo build + start)
@@ -30,7 +30,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
   const mn = (cwd, ...a) => new Promise((res) => { const c = spawn(process.execPath, [st.cli, ...a], { cwd, env: st.env }); let out = ''; c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (out += d)); c.on('close', (code) => res({ code, out })); });
   void cli;
   const script = (cwd, name, text) => (fs.writeFileSync(path.join(cwd, name), text + '\n'), name);
-  /** nezávislé čtení QR: dekodér prohlížeče není, použije se dekodér MNCADu nad skutečným obrázkem + OpenCV, je-li v systému */
+  /** nezávislé čtení QR: dekodér prohlížeče není, použije se dekodér MCADu nad skutečným obrázkem + OpenCV, je-li v systému */
   const dec = path.join(S, 'qr-image.mjs');
   execFileSync(path.join(__dirname, '../node_modules/.bin/rolldown'), [path.join(__dirname, '../src/cad/w26gui/qr-image.ts'), '-o', dec], { stdio: 'ignore', env: { ...process.env, NODE_OPTIONS: '' } });
   const readQr = (file) => {
@@ -63,11 +63,11 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('dialog', (d) => d.dismiss().catch(() => {}));
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 400000 });
-    if (wait) await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 400000 });
+    if (wait) await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 400000 });
     return p;
   };
   const start = async (p) => { const c = p.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 2500 }).catch(() => false)) await c.click(); };
-  const doc = (p) => p.evaluate(() => { try { const d = window.mncad.getDocument(); return { name: d.name, n: d.features?.length ?? 0, size: d.features?.[0]?.size ?? null, drawings: d.drawings?.length ?? 0, draft: !!d.draft }; } catch { return null; } });
+  const doc = (p) => p.evaluate(() => { try { const d = window.mcad.getDocument(); return { name: d.name, n: d.features?.length ?? 0, size: d.features?.[0]?.size ?? null, drawings: d.drawings?.length ?? 0, draft: !!d.draft }; } catch { return null; } });
   const menu = async (p, item) => { await p.getByRole('button', { name: 'Soubor', exact: true }).click(); await p.locator('button:not([data-share-cta])').filter({ hasText: item }).last().click(); };
   const joinAs = async (p, name) => { const d = p.locator('[data-live-join]'); await d.waitFor(); await d.getByLabel('Vaše jméno').fill(name); await p.getByRole('button', { name: 'Připojit', exact: true }).click(); };
 
@@ -77,8 +77,8 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       const cwd = folder('1');
       const r = await mn(cwd, 'run', script(cwd, 's.txt', 'nový díl Deska\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\nsdílet úložiště'));
       ok(r.code === 0, `CLI běh se sdílením (${r.code})`);
-      const png = path.join(cwd, 'mncad-out/qr-Deska.png');
-      ok(fs.existsSync(png) && /QR kód odkazu: mncad-out\/qr-Deska\.png/.test(r.out), 'běh zapsal obrázek QR a řekl, že ho má agent poslat člověku');
+      const png = path.join(cwd, 'mcad-out/qr-Deska.png');
+      ok(fs.existsSync(png) && /QR kód odkazu: mcad-out\/qr-Deska\.png/.test(r.out), 'běh zapsal obrázek QR a řekl, že ho má agent poslat člověku');
       const url = readQr(png);
       ok(url.startsWith(`${BASE}/s#`) && r.out.includes(url), `QR = krátký odkaz běhu (${url})`);
       const phone = await ctxOf(PHONE);
@@ -109,7 +109,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       const ctx = await ctxOf(PC);
       const p = await open(ctx, `${BASE}/cad`);
       await start(p);
-      await p.evaluate(() => window.mncad.run('nový díl Víko\nkvádr 60 40 12\ndíra 6 skrz v 15 15'));
+      await p.evaluate(() => window.mcad.run('nový díl Víko\nkvádr 60 40 12\ndíra 6 skrz v 15 15'));
       await until(async () => (await doc(p))?.n === 2);
       await menu(p, /^Sdílet odkazem…/);
       const field = p.getByLabel('Sdílený odkaz');
@@ -150,8 +150,8 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       console.log('── 3. živě: agent → člověk ──');
       const cwd = folder('3');
       const s = await mn(cwd, 'live', 'start', '--name', 'Agent');
-      ok(s.code === 0, `mncad live start (${s.code})`);
-      const url = readQr(path.join(cwd, '.mncad-live/qr-zive.png'));
+      ok(s.code === 0, `mcad live start (${s.code})`);
+      const url = readQr(path.join(cwd, '.mcad-live/qr-zive.png'));
       ok(url.startsWith(`${BASE}/l#`) && s.out.includes(url), `QR = odkaz živé relace (${url})`);
       const phone = await ctxOf(PHONE);
       const T = await open(phone, url);
@@ -174,9 +174,9 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       await sleep(2500);
       await T.screenshot({ path: path.join(S, '3-telefon.png') });
       await P.screenshot({ path: path.join(S, '3-pc.png') });
-      const r2 = await mn(cwd, 'run', script(cwd, 's2.txt', 'zaoblení 1'), '--resume', 'mncad-out/session.mncad-ws');
+      const r2 = await mn(cwd, 'run', script(cwd, 's2.txt', 'zaoblení 1'), '--resume', 'mcad-out/session.mcad-ws');
       ok(r2.code === 0 && (await both((d) => d?.n === 7)), 'běh 2 (--resume): změna u obou, táž záložka');
-      ok(await P.evaluate(() => window.mncad.getDocument() && true) && !(await P.evaluate(async () => { const b4 = window.mncad.getDocument().features.length; await window.mncad.run('kvádr 5 5 5').catch(() => 0); await new Promise((r) => setTimeout(r, 1500)); return window.mncad.getDocument().features.length > b4 && window.mncadLive.role() === 'edit'; })), 'odkaz k nahlížení člověku zápis do relace nedá');
+      ok(await P.evaluate(() => window.mcad.getDocument() && true) && !(await P.evaluate(async () => { const b4 = window.mcad.getDocument().features.length; await window.mcad.run('kvádr 5 5 5').catch(() => 0); await new Promise((r) => setTimeout(r, 1500)); return window.mcad.getDocument().features.length > b4 && window.mcadLive.role() === 'edit'; })), 'odkaz k nahlížení člověku zápis do relace nedá');
       // výpadek přenosu během běhu
       st.rt.drop();
       const t0 = Date.now();
@@ -186,16 +186,16 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       st.rt.up();
       ok(await both((d) => d?.name === 'Deska2', 60000), 'po obnovení spojení se u obou objeví, co agent mezitím udělal');
       // pád držitele
-      process.kill(JSON.parse(fs.readFileSync(path.join(cwd, '.mncad-live/hold.json'))).pid, 'SIGKILL');
+      process.kill(JSON.parse(fs.readFileSync(path.join(cwd, '.mcad-live/hold.json'))).pid, 'SIGKILL');
       await sleep(6500);
-      const r4 = await mn(cwd, 'run', script(cwd, 's4.txt', 'kvádr 5 5 5 v 0 0 11'), '--open', 'mncad-out/Deska2.mncad');
+      const r4 = await mn(cwd, 'run', script(cwd, 's4.txt', 'kvádr 5 5 5 v 0 0 11'), '--open', 'mcad-out/Deska2.mcad');
       ok(r4.code === 0 && (await both((d) => d?.name === 'Deska2' && d.n === 2, 60000)), 'držitel zabit (kill -9): další běh relaci obnoví, sledující pokračují týmž odkazem');
       const late = await open(await ctxOf(PHONE), url);
       await joinAs(late, 'Pozdní');
       ok(await until(async () => (await doc(late))?.name === 'Deska2'), 'pozdní příchozí: poslední stav');
       await late.context().close();
       const e = await mn(cwd, 'live', 'end');
-      ok(e.code === 0 && (await until(() => T.evaluate(() => window.mncadLive.status() === 'ended'), 20000)), 'mncad live end: telefon ví, že relace skončila; model zůstal');
+      ok(e.code === 0 && (await until(() => T.evaluate(() => window.mcadLive.status() === 'ended'), 20000)), 'mcad live end: telefon ví, že relace skončila; model zůstal');
       ok((await doc(T))?.name === 'Deska2', 'po konci relace člověku zůstala místní kopie');
       await phone.close();
       await pc.close();
@@ -207,7 +207,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       const p = await open(ctx, `${BASE}/cad`);
       await start(p);
       await p.evaluate(() => localStorage.setItem('mn-cad-live-name', 'Majitel'));
-      await p.evaluate(() => window.mncad.run('nový díl Páka\nkvádr 90 20 8'));
+      await p.evaluate(() => window.mcad.run('nový díl Páka\nkvádr 90 20 8'));
       await until(async () => (await doc(p))?.n === 1);
       await menu(p, /^Živá relace – založit/);
       const inv = p.locator('[data-live-invite="edit"]');
@@ -215,19 +215,19 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       ok(/\/l#\w{10}$/.test(url), `menu Soubor › Živá relace – založit: odkaz K úpravám (${url})`);
       await inv.locator('[data-live-agent-note]').click();
       const note = await until(() => p.evaluate(() => navigator.clipboard.readText()).catch(() => ''), 5000);
-      ok(note?.includes(url) && /mncad live join/.test(note), 'Pokyn pro agenta: zpráva s odkazem a příkazem ve schránce');
+      ok(note?.includes(url) && /mcad live join/.test(note), 'Pokyn pro agenta: zpráva s odkazem a příkazem ve schránce');
       const cwd = folder('4');
       const dl = p.waitForEvent('download');
       await inv.getByRole('button', { name: 'Stáhnout PNG' }).click();
       await (await dl).saveAs(path.join(cwd, 'qr.png'));
       await p.screenshot({ path: path.join(S, '4-pozvanky.png') });
       const j = await mn(cwd, 'live', 'join', 'qr.png', '--name', 'Agent');
-      ok(j.code === 0 && /„Páka“/.test(j.out), 'agent: mncad live join qr.png (obrázek místo odkazu)');
-      ok(await until(() => p.evaluate(() => window.mncadLive.peers?.().some?.((x) => x.name === 'Agent') ?? document.body.innerText.includes('Agent')), 15000), 'člověk vidí agenta v účastnících');
+      ok(j.code === 0 && /„Páka“/.test(j.out), 'agent: mcad live join qr.png (obrázek místo odkazu)');
+      ok(await until(() => p.evaluate(() => window.mcadLive.peers?.().some?.((x) => x.name === 'Agent') ?? document.body.innerText.includes('Agent')), 15000), 'člověk vidí agenta v účastnících');
       const r1 = await mn(cwd, 'run', script(cwd, 's1.txt', 'díra 6 skrz v 10 10'), '--live');
       ok(r1.code === 0 && (await until(async () => (await doc(p))?.n === 2)), 'běh 1 --live: díra agenta se člověku objeví');
       // člověk mezi běhy změní rozměr klikáním: strom → pole → Enter (tady API panelu formuláře)
-      await p.evaluate(() => window.mncad.run('kvádr 10 20 30 v 80 0 0'));
+      await p.evaluate(() => window.mcad.run('kvádr 10 20 30 v 80 0 0'));
       await until(async () => (await doc(p))?.n === 3);
       await sleep(800);
       const r2 = await mn(cwd, 'run', script(cwd, 's2.txt', 'zaoblení 1'), '--live');
@@ -248,7 +248,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       await t.screenshot({ path: path.join(S, '4-telefon.png') });
       await t.context().close();
       const e = await mn(cwd, 'live', 'end');
-      ok(e.code === 0 && (await p.evaluate(() => window.mncadLive.status())) === 'live', 'agent odešel, relace člověka běží dál');
+      ok(e.code === 0 && (await p.evaluate(() => window.mcadLive.status())) === 'live', 'agent odešel, relace člověka běží dál');
       const p5 = await open(await ctxOf(PHONE), `${BASE}/cad`);
       await start(p5);
       await menu(p5, /^Připojit se k živé relaci/);
@@ -264,7 +264,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
     for (const c of b.contexts()) for (const [i, p] of c.pages().entries()) await p.screenshot({ path: path.join(S, `chyba-${i}.png`) }).catch(() => {});
   } finally {
     for (const d of ['3', '4']) {
-      try { process.kill(JSON.parse(fs.readFileSync(path.join(S, d, '.mncad-live/hold.json'))).pid); } catch { /* neběží */ }
+      try { process.kill(JSON.parse(fs.readFileSync(path.join(S, d, '.mcad-live/hold.json'))).pid); } catch { /* neběží */ }
     }
     await b.close();
     st.close();

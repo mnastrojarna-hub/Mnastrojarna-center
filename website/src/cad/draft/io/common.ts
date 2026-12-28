@@ -90,7 +90,9 @@ export function chunks(s: string, n = 240): string[] {
 }
 
 /** název XDATA aplikace pro vlastní údaje Mnástrojárna CAD (id entity, údaje bez obdoby v DXF) */
-export const MNCAD_APP = "MNCAD";
+export const MCAD_APP = "MCAD";
+/** aplikace v XDATA – i soubory z doby, kdy se program jmenoval MNCAD */
+export const isMcadApp = (name: string): boolean => /^MN?CAD$/i.test(name);
 
 /** obsah MTEXT bez formátovacích kódů (náhrada MTEXT → TEXT pro R12 a hledání) */
 export function mtextPlain(s: string): string[] {

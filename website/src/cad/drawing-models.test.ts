@@ -38,7 +38,7 @@ describe("další modely na listu výkresu (komponenta sestavy, vložený dokume
     };
     const models: ModelView[] = [
       { id: "a", name: "Čep", source: { kind: "component", compId: "c1" }, view: "front", scale: "auto" },
-      { id: "b", name: "Oběžné kolo B", source: { kind: "doc", doc: fixture("impeller-B.mncad.json") }, view: "front", scale: 0.2 },
+      { id: "b", name: "Oběžné kolo B", source: { kind: "doc", doc: fixture("impeller-B.mcad.json") }, view: "front", scale: 0.2 },
       { id: "x", name: "Smazaná", source: { kind: "component", compId: "nic" }, view: "front", scale: "auto" },
     ];
     const s1 = await drawingModelShapes(asm, models);

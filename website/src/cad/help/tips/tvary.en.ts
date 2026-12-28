@@ -40,7 +40,7 @@ export default {
   "body.insert": {
     what: "Inserts another part into the open part as one more separate body.",
     when: "You want to subtract another part, merge two parts, or keep a screw in the part without an assembly.",
-    steps: ["Click Insert part.", "Choose an open part, a file (.mncad, STEP) or a standard part.", "Continue with Place at."],
+    steps: ["Click Insert part.", "Choose an open part, a file (.mcad, STEP) or a standard part.", "Continue with Place at."],
     cmd: 'insert "Pin" at 0 0 20',
     note: "If you change the open source part, an update is offered; nothing is overwritten by itself.",
   },
@@ -51,7 +51,7 @@ export default {
     note: "Take over changes of the source part with Update.",
   },
   "menu:body.insert/body-file": {
-    what: "Inserts a part from a .mncad, STEP, IGES or STL file as one more body.",
+    what: "Inserts a part from a .mcad, STEP, IGES or STL file as one more body.",
     when: "A purchased or previously saved part should be right in this part.",
     steps: ["Click From a file… and choose the file.", "Click Put in position (Place at…)."],
     note: "A separate copy is inserted, no longer linked to the file. STL is only a mesh; STEP is better for placing.",

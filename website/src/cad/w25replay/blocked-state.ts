@@ -2,7 +2,7 @@
  * Vlna 25 kolo 6 (stopa replay, nález ver5): BLOKOVÁNO trvá, dokud ho agent výslovně nezmění.
  *
  * Dřív `předat blokováno "důvod"` platilo jen pro svůj řádek: další běh (i další `předat` v tomtéž běhu) ukázal
- * J verified=1 open=0 a stav BLOKOVÁNO zmizel. Teď se důvod uloží do zakázky dokumentu (`CadJob.blocked`, nese ho `.mncad`)
+ * J verified=1 open=0 a stav BLOKOVÁNO zmizel. Teď se důvod uloží do zakázky dokumentu (`CadJob.blocked`, nese ho `.mcad`)
  * a platí, dokud agent nenapíše:
  *
  *   předat blokováno "jiný důvod"   – nový důvod (stav dál BLOKOVÁNO)

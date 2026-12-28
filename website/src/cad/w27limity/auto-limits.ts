@@ -28,7 +28,7 @@ export function nextDeadline(call: { timeoutSec: number; extendTo?: number }, mo
   return next > now ? next : null;
 }
 
-/** volby pro vnitřní `mncad run` (ověření, vyrobitelnost): jen meze, které uživatel opravdu zadal */
+/** volby pro vnitřní `mcad run` (ověření, vyrobitelnost): jen meze, které uživatel opravdu zadal */
 export const limitWords = (a: { timeout?: number; maxMem?: number; auto?: AutoLimits }): string[] => [
   ...(a.timeout === undefined || a.auto?.time ? [] : ["--timeout", String(a.timeout)]),
   ...(a.maxMem === undefined || a.auto?.mem ? [] : ["--max-mem", String(a.maxMem)]),

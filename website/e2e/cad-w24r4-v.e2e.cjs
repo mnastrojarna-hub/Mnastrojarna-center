@@ -2,7 +2,7 @@
 //  TG2-VYK-48 / VYK-ROZ-07/08  příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
 //                              započte; „Doplnit vše“ → výška 48 (ne 46,5) na listu; opakované dokótování nepřidá duplicitu.
 //  TXT-08                      tlačítko DXF: bublina „Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit“.
-//  VY-010                      `výkres zavřít` (window.mncad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
+//  VY-010                      `výkres zavřít` (window.mcad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
 //  B07c / Q-U12c               nástroj Kóta: čelo + skrytá stěna slepé díry → nabídka variant (úhel, hloubka, délky hran),
 //                              výchozí hloubka 12; volba „úhel“ vloží úhlovou kótu.
 //  B07b                        kóta naklikaná v kruhu detailu má vazbu na detail (det); po změně měřítka detailu hodnota 4.
@@ -24,11 +24,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const anns = async () => ((await getDoc()).drawings?.[0]?.annotations || []);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const ws = () => p.locator('[data-drawing-workspace]');
@@ -56,7 +56,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
 
   // ═════════════ TG2-VYK-48 / VYK-ROZ-07/08: příruba, „Doplnit“ Ø88, „Doplnit vše“ ═════════════
   await step('priruba', async () => {
-    await p.waitForFunction(() => !!window.mncad); await p.evaluate(() => window.mncad.run('ukázka příruba')); await p.waitForTimeout(3000);
+    await p.waitForFunction(() => !!window.mcad); await p.evaluate(() => window.mcad.run('ukázka příruba')); await p.waitForTimeout(3000);
     const log = await openDrawing('výkres A4 na výšku pohledy horní,pravý\nkótovat nic\nvýkres');
     ok(!/^✗ (?!.*kót)/m.test(log), 'příruba, list A4 horní + pravý bez kót');
     await openCheck();

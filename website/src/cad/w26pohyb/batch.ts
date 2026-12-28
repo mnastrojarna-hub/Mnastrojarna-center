@@ -1,5 +1,5 @@
 /**
- * Vlna 26 N22-14 (a N20-06): `mncad davka` – jedna dávka přes mnoho dílů. Každý skript běží jako vlastní proces `mncad run` se svou
+ * Vlna 26 N22-14 (a N20-06): `mcad davka` – jedna dávka přes mnoho dílů. Každý skript běží jako vlastní proces `mcad run` se svou
  * složkou, takže chyba, pád ani kód 137 jedné položky nezastaví ostatní. Po každé položce se zapíše soupis (`davka.json`,
  * `davka.txt`): vyrobené dokumenty, nesplněné podmínky a ID hlášení. `--continue` přeskočí hotové beze změny a u nedokončených
  * pokračuje od chybného řádku. Soupis o výrobě nerozhoduje – předání a schválení zůstávají zvlášť u každého dokumentu.
@@ -101,7 +101,7 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 function reportIds(dir: string, text: string): string[] {
   let q = "";
   try {
-    q = (JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, "mncad-reports.json"), "utf8"))).match(/"p_request_id":"[^"]+"/g) ?? []).join(" ");
+    q = (JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, "mcad-reports.json"), "utf8"))).match(/"p_request_id":"[^"]+"/g) ?? []).join(" ");
   } catch (bug0) {
     noteBug(bug0, "batch.reportIds");
     /* bez fronty */
@@ -109,7 +109,7 @@ function reportIds(dir: string, text: string): string[] {
   return [...new Set(`${text} ${q}`.match(UUID) ?? [])];
 }
 
-/** jeden běh `mncad run` v samostatném procesu */
+/** jeden běh `mcad run` v samostatném procesu */
 function runChild(io: BatchIo, argv: string[]): Promise<{ code: number; out: string; err: string }> {
   return new Promise((resolve) => {
     const entry = io.entry.startsWith("file:") ? fileURLToPath(io.entry) : io.entry;
@@ -136,7 +136,7 @@ export async function cmdBatch(a: BatchArgs, io: BatchIo, run: typeof runChild =
   try {
     scripts = batchScripts(a.items, io.cwd);
   } catch (e) {
-    io.stderr(`mncad: ${(e as Error).message}`);
+    io.stderr(`mcad: ${(e as Error).message}`);
     return 3;
   }
   const outDir = path.resolve(io.cwd, a.out);
@@ -189,7 +189,7 @@ export async function cmdBatch(a: BatchArgs, io: BatchIo, run: typeof runChild =
       reports: reportIds(itemOut, `${rep?.autoReport?.lines.join(" ") ?? ""} ${r.err}`),
     };
     const why = EXIT[r.code]?.() ?? (rep ? undefined : tr("běh skončil bez protokolu: {0}", r.err.trim().split("\n").at(-1) ?? ""));
-    if (why || cont) item.note = [why, cont ? tr("po opravě řádku: mncad davka … --continue (hotové položky se přeskočí)") : ""].filter(Boolean).join(" · ");
+    if (why || cont) item.note = [why, cont ? tr("po opravě řádku: mcad davka … --continue (hotové položky se přeskočí)") : ""].filter(Boolean).join(" · ");
     done.push(item);
     save();
     io.stderr(`  ${WORD[item.status]()} · ${(item.ms / 1000).toFixed(1)} s`);

@@ -17,7 +17,7 @@ process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' +
 process.on('exit', (code) => console.log(`SOUHRN cad-w24r10-s: ${tally.ok} ok, ${tally.fail} FAIL, kód ${code}`));
 const BASE = (process.env.E2E_BASE || 'http://localhost:3796').replace(/\/$/, '');
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
-const coreReady = (page) => page.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
+const coreReady = (page) => page.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 const docOf = (name, features) => ({ app: 'mnastrojarna-cad', version: 2, name, material: 'ocel', features });
 const first = (log, re) => (String(log).split('\n').find((l) => re.test(l)) || '').slice(0, 220);
@@ -53,9 +53,9 @@ const slotDoc = () => ({
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
   await p.keyboard.press('Escape');
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), Array.isArray(t) ? t.join('\n') : t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), Array.isArray(t) ? t.join('\n') : t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
   const safe = async (name, fn) => {
     if (ONLY && !ONLY.has(name)) return;
     try { await fn(); } catch (e) {

@@ -5,14 +5,15 @@
  *
  *  - díl: objem, povrch, obálka, počet ploch / hran / těles (cad/provenance.ts `geoPrint`, otisk `geoFingerprint`);
  *  - list výkresu (díl s výkresem, 2D výkres): kóty listu (texty vrstvy kót s polohou – `dimsFingerprint`);
- *  - soubor výstupu (`zakázka ověřit "výstup" "deník"`, CLI `mncad overit`): STEP se načte a změří, PDF / DXF se přečte zpět
- *    a porovná s listy přehraného modelu (R19 – drawing-outgate.ts `verifyFile`), .mncad se postaví; štítek ve výstupu
+ *  - soubor výstupu (`zakázka ověřit "výstup" "deník"`, CLI `mcad overit`): STEP se načte a změří, PDF / DXF se přečte zpět
+ *    a porovná s listy přehraného modelu (R19 – drawing-outgate.ts `verifyFile`), .mcad se postaví; štítek ve výstupu
  *    (hlavička STEP, razítko listu, komentář DXF) musí patřit témuž deníku.
  *
  * Výsledek přehrání drží jen tato relace (`rememberProof`); štítek výstupu se z něj počítá v `originFor`.
  */
+import { ownExt } from "../w28jmeno/old-name";
 import { draftOutputDiff } from "../w26vyroba/draft-origin";
-import { fileOriginOf, ORIGIN_PROP } from "../w26vyroba/origin-file";
+import { fileOriginOf, OLD_ORIGIN_PROP, ORIGIN_PROP } from "../w26vyroba/origin-file";
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
 import { lineOwn, nestedJournalImports, verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type OwnDoc, type Proof, type ReplayRun, type StampInfo } from "../provenance";
@@ -50,7 +51,7 @@ export async function dimsOf(host: EngineHost, ws: Workspace, d: CadDoc): Promis
   return dimsFingerprint(g.sheets.flatMap((s) => s.out.texts));
 }
 
-/** vlastní dokumenty pro přehrání: `files` = co otevřou řádky `otevřít "….mncad"` v pořadí (null = řádek se vynechá, dokument vytvořil týž deník), `pre` = otevřené před během (`--open`) */
+/** vlastní dokumenty pro přehrání: `files` = co otevřou řádky `otevřít "….mcad"` v pořadí (null = řádek se vynechá, dokument vytvořil týž deník), `pre` = otevřené před během (`--open`) */
 export type OwnSupply = { files: (CadDoc | null)[]; pre: CadDoc[]; reasons: string[]; /** otevřené dokumenty bez vlastního deníku – vysvětlení, proč je přehrání nenajde */ bare: string[] };
 /** soubory se podávají v pořadí řádků – tentýž název může v deníku znamenat pokaždé jiný stav */
 function ownSource(own: OwnSupply): EngineHost["inputs"] {
@@ -65,7 +66,7 @@ function ownSource(own: OwnSupply): EngineHost["inputs"] {
     },
   };
 }
-const OWN_FILE = /\.(mncad|json)$/i;
+const OWN_FILE = /\.(mn?cad|json)$/i;
 
 /** je deník `a` začátkem deníku `b`? (dokument vznikl touž historií, přehrání ho vytvoří samo) */
 const prefixOf = (a: readonly ReplayRun[], b: readonly ReplayRun[]): boolean => {
@@ -74,7 +75,7 @@ const prefixOf = (a: readonly ReplayRun[], b: readonly ReplayRun[]): boolean => 
 };
 
 /**
- * Vlastní dokumenty deníku (vlna 27, MG27-03): ke každému řádku `otevřít "….mncad"` najde dokument vložený v sestavě (jinak
+ * Vlastní dokumenty deníku (vlna 27, MG27-03): ke každému řádku `otevřít "….mcad"` najde dokument vložený v sestavě (jinak
  * soubor ze vstupů hostitele) a DOLOŽÍ ho přehráním jeho vlastního deníku. Co se doložit nedá, jde do `reasons` = NEOVĚŘENO.
  */
 async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[]): Promise<OwnSupply> {
@@ -362,14 +363,14 @@ export type FileVerdict = {
   latest?: import("./output-latest").LatestInfo | null;
 };
 
-const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+const extOf = (name: string) => ownExt((/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase());
 
 type JournalIn = { runs: ReplayRun[]; own: OwnDoc[]; imports: string[]; lines: number; id: string; dropped: boolean; doc: CadDoc | null };
 
-/** deník ze souboru: dokument .mncad se zakázkou, nebo text skriptu (`zakázka deník`) */
+/** deník ze souboru: dokument .mcad se zakázkou, nebo text skriptu (`zakázka deník`) */
 async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
   const ext = extOf(name);
-  if (ext === "mncad" || ext === "json") {
+  if (ext === "mcad" || ext === "json") {
     const { readDocument } = await import("./open-file");
     const { doc } = await readDocument(host, name);
     const job = jobOf(doc);
@@ -386,7 +387,7 @@ async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
 async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | null> {
   if (format === "step" || format === "stp") return stepOriginOf(data);
   if (format === "svg" || format === "png") return fileOriginOf(format, data);
-  if (format === "dwg") return parseOriginMachine((await import("../draft/io/files")).dwgProperty(data, ORIGIN_PROP) ?? "");
+  if (format === "dwg") return parseOriginMachine((await import("../draft/io/files")).dwgProperty(data, ORIGIN_PROP) ?? (await import("../draft/io/files")).dwgProperty(data, OLD_ORIGIN_PROP) ?? "");
   if (format === "dxf") {
     const c = fileOriginOf(format, data) ?? dxfOriginOf(new TextDecoder().decode(data.subarray(0, 4096)));
     if (c) return c;
@@ -412,7 +413,7 @@ async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | nu
 }
 
 /**
- * `zakázka ověřit "výstup" "deník"` / `mncad overit <výstup> <deník>`: přehraje deník v čisté relaci (u výstupu se štítkem
+ * `zakázka ověřit "výstup" "deník"` / `mcad overit <výstup> <deník>`: přehraje deník v čisté relaci (u výstupu se štítkem
  * jen řádky platné v okamžiku exportu) a porovná výstup. NATIVNÍ jen když deník nemá import, přehrání projde bez ✗, výstup
  * odpovídá přehranému modelu / listu a jeho štítek patří témuž deníku.
  */
@@ -420,7 +421,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const j = await journalFrom(host, journalName);
   const out = await host.inputs.read(outputName);
   const format = extOf(out.name);
-  if (!["step", "stp", "pdf", "dxf", "dwg", "svg", "png", "mncad", "json"].includes(format)) throw new Error(tr("ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mncad", format || out.name));
+  if (!["step", "stp", "pdf", "dxf", "dwg", "svg", "png", "mcad", "json"].includes(format)) throw new Error(tr("ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mcad", format || out.name));
   const reasons: string[] = [];
   let mismatch = false;
   const stamp = await stampOf(format, out.data);
@@ -444,12 +445,12 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const imports = [...new Set([...j.imports, ...(stamp?.imports ?? [])])];
   let outDoc: CadDoc | null = null;
   let outGeo: GeoPrint | null = null;
-  if (format === "step" || format === "stp" || format === "mncad" || format === "json") {
+  if (format === "step" || format === "stp" || format === "mcad" || format === "json") {
     const { readDocument } = await import("./open-file");
     outDoc = (await readDocument(host, outputName)).doc;
-    if (format === "mncad" || format === "json") {
+    if (format === "mcad" || format === "json") {
       const oj = jobOf(outDoc);
-      if (!oj) reasons.push(tr("výstup .mncad nemá zakázku"));
+      if (!oj) reasons.push(tr("výstup .mcad nemá zakázku"));
       else if (journalFingerprint(oj) !== runsFingerprint(j.id, j.runs)) {
         mismatch = true;
         reasons.push(tr("deník ve výstupu není zadaný deník – historie byla změněna"));
@@ -458,9 +459,9 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
     }
     outGeo = await geoOf(host.kernel, outDoc);
   }
-  const name = j.doc?.name ?? (format === "mncad" || format === "json" ? (outDoc?.name ?? "") : "");
-  const kind = j.doc?.kind ?? (format === "mncad" || format === "json" ? outDoc?.kind : undefined);
-  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mncad" || format === "json" ? outDoc : null), j.id, runs, j.own, []);
+  const name = j.doc?.name ?? (format === "mcad" || format === "json" ? (outDoc?.name ?? "") : "");
+  const kind = j.doc?.kind ?? (format === "mcad" || format === "json" ? outDoc?.kind : undefined);
+  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mcad" || format === "json" ? outDoc : null), j.id, runs, j.own, []);
   reasons.push(...own.reasons);
   const rp = await replayRuns(host, runs, name, kind, undefined, own);
   // deník jako text nezná název dokumentu – porovná se dokument, který přehrání nechalo aktivní
@@ -499,7 +500,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
     }
   } else if (outDoc && doc && (outDoc.kind === "assembly" || doc.kind === "assembly")) {
     // vlna 27 (MG27-03): sestava se dřív neporovnala vůbec – rozhodl jen štítek
-    const d = format === "mncad" || format === "json" ? await asmTreeDiff(host.kernel, outDoc, doc) : (await asmSumDiff(host.kernel, outDoc, doc)).diff;
+    const d = format === "mcad" || format === "json" ? await asmTreeDiff(host.kernel, outDoc, doc) : (await asmSumDiff(host.kernel, outDoc, doc)).diff;
     if (d.length) {
       mismatch = true;
       reasons.push(tr("geometrie výstupu se liší od přehraného deníku: {0}", d.join(", ")));
@@ -510,7 +511,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
       reasons.push(tr("přehrání: těleso {0} × {1}", outGeo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
     } else {
       // STEP po převodu: počty ploch / hran se mohou lišit švy – rozhoduje objem, povrch a obálka
-      const d = geoDiff(outGeo, replayGeo).filter((x) => format === "mncad" || format === "json" || !/^(ploch|hran|faces|edges|Flächen|Kanten)/.test(x));
+      const d = geoDiff(outGeo, replayGeo).filter((x) => format === "mcad" || format === "json" || !/^(ploch|hran|faces|edges|Flächen|Kanten)/.test(x));
       if (d.length) {
         mismatch = true;
         reasons.push(tr("geometrie výstupu se liší od přehraného deníku: {0}", d.join(", ")));
@@ -521,13 +522,13 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
     mismatch = true;
     reasons.push(tr("výstup tvrdí NATIVNÍ, deník ale obsahuje import"));
   }
-  if (!stamp && format !== "mncad" && format !== "json") reasons.push(tr("výstup nenese štítek původu (exportováno bez zakázky nebo mimo MNCAD)"));
+  if (!stamp && format !== "mcad" && format !== "json") reasons.push(tr("výstup nenese štítek původu (exportováno bez zakázky nebo mimo MCAD)"));
   if (j.dropped) reasons.push(tr("deník je neúplný – nejstarší řádky vypuštěny nad limit"));
   const imp = [...new Set(imports)];
-  const clean = !mismatch && !own.reasons.length && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
+  const clean = !mismatch && !own.reasons.length && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mcad" || format === "json");
   const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
   // není poslední revize (rN/rM)? – jen u výstupu, který jinak sedí (engine/output-latest.ts)
-  const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, stampRev: stamp?.rev ?? null, format, name, kind, outGeo, data: out.data }) : null;
+  const latest = !mismatch && format !== "mcad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, stampRev: stamp?.rev ?? null, format, name, kind, outGeo, data: out.data }) : null;
   const docName = doc?.name || name || outDoc?.name || "";
   return { ...(docName ? { doc: docName } : {}), latest, kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
 }

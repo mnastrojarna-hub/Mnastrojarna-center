@@ -13,7 +13,7 @@ import { useRootFlag } from "./root-flag";
 import type { PickFilterCtl } from "./use-pick-filter";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
-const KEY = "mncad.w27.visbar";
+const KEY = "mcad.w27.visbar";
 const STYLES = ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"];
 
 export type VisBarProps = {

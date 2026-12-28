@@ -44,7 +44,7 @@
 2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem.	2D CAD like AutoCAD: layers, linetypes, command line, object snaps, DXF / DWG – by mouse and by text.
 2D výkres	2D drawing
 2D výkres – napište příkaz (čára, kružnice, hladina…, zkratky L, C, PL…) nebo vyberte nástroj na pásu karet.	2D drawing – type a command (line, circle, layer…, aliases L, C, PL…) or pick a tool on the ribbon.
-2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()	2D drawing (like AutoCAD): drawing, layers, linetypes, properties, selection, inquiry, DXF / DWG export – the same commands as the 2D command line; also window.mncad.draft()
+2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mcad.draft()	2D drawing (like AutoCAD): drawing, layers, linetypes, properties, selection, inquiry, DXF / DWG export – the same commands as the 2D command line; also window.mcad.draft()
 2D výkres{0} · jednotky {1} · přesnost {2} · LTSCALE {3} · prostor {4}	2D drawing{0} · units {1} · precision {2} · LTSCALE {3} · space {4}
 3 body	3 points
 Aktuální hladina	Current layer
@@ -106,7 +106,7 @@ chybí hodnota vlastnosti {0}	missing value of property {0}
 chybí název hladiny	missing layer name
 chybí název typu čáry	missing linetype name
 chybí zadání – {0}	missing input – {0}
-import: zadejte název a obsah souboru v base64, nebo použijte window.mncad.draftImport	import: give the file name and its content in base64, or use window.mncad.draftImport
+import: zadejte název a obsah souboru v base64, nebo použijte window.mcad.draftImport	import: give the file name and its content in base64, or use window.mcad.draftImport
 jedna entita z úseků a oblouků (Oblouk = tečný oblouk, Druhý = oblouk třemi body, Úsečka = zpět na úseky), šířka, uzavření	one entity of segments and arcs (Arc = tangent arc, Second = three-point arc, Line = back to segments), width, close
 jednořádkový text	single-line text
 jednořádkový text: bod, výška, natočení, obsah (v uvozovkách); Zarovnání (Střed, Vpravo, Uprostřed, TL…BR, Zarovnat, Přizpůsobit), Styl	single-line text: point, height, rotation, content (in quotes); Justify (Center, Right, Middle, TL…BR, Align, Fit), Style
@@ -299,7 +299,7 @@ typy čar: načíst z knihovny (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HI
 úhel bodem potřebuje výchozí bod – zadejte úhel ve stupních	an angle by point needs a start point – enter the angle in degrees
 úhel oblouku musí být mezi 0° a 360°	the arc angle must be between 0° and 360°
 UCHOP	OSNAP
-Uložit .mncad	Save .mncad
+Uložit .mcad	Save .mcad
 úsečky na sebe navazující · Uzavřít, Zpět	connected lines · Close, Undo
 úsečky na sebe navazující (každý úsek je samostatná entita); Uzavřít spojí s prvním bodem, Zpět vrátí poslední úsek	connected lines (each segment is a separate entity); Close joins to the first point, Undo removes the last segment
 úsek {0} neexistuje	segment {0} does not exist

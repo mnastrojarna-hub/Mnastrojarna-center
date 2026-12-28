@@ -28,10 +28,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const net = { reports: 0, supabase: 0 };
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ acceptDownloads: true, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   await ctx.route(/supabase\.co/, (r) => { net.supabase++; return r.abort(); });
-  await ctx.route('**/__mncad_report', (r) => { net.reports++; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
+  await ctx.route('**/__mcad_report', (r) => { net.reports++; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
   return ctx;
 }
 async function openCad(ctx) {
@@ -41,7 +41,7 @@ async function openCad(ctx) {
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 300)));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   for (let i = 0; i < 10; i++) {
     const cont = p.getByRole('button', { name: /Pokračovat v práci|Continue working|Weiter arbeiten/ }).first();
     if (!(await cont.isVisible().catch(() => false))) break;
@@ -50,9 +50,9 @@ async function openCad(ctx) {
   }
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
-const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
+const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), t)); await idle(p); return r; };
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const step = async (name, p, fn) => {
   if (ONLY && !ONLY.test(name)) return;
   try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0]}`); await p.screenshot({ path: S + name + '-chyba.png' }).catch(() => {}); }
@@ -190,7 +190,7 @@ async function dialogNumber(p, tel, tag) {
     await more.click(); await p.waitForTimeout(400);
     await p.locator('div.fixed button').filter({ hasText: /^Bod na hraně v % délky/ }).first().click();
     await p.waitForTimeout(600);
-    const hit = await p.evaluate(() => { for (let i = 0; i < 20; i++) { const h = window.mncadTest.screenOf(null, 'edge', i); if (h) return { i, x: h.x, y: h.y }; } return null; });
+    const hit = await p.evaluate(() => { for (let i = 0; i < 20; i++) { const h = window.mcadTest.screenOf(null, 'edge', i); if (h) return { i, x: h.x, y: h.y }; } return null; });
     if (!hit) return ok(false, `${tag} dialog: žádná hrana k vybrání`);
     if (tel) await p.touchscreen.tap(hit.x, hit.y); else await p.mouse.click(hit.x, hit.y);
     await p.waitForTimeout(900);

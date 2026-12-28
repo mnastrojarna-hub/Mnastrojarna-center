@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/mncad-guard.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/mcad-guard.mjs\"",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/mncad-stop.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/mcad-stop.mjs\"",
             "timeout": 60
           }
         ]

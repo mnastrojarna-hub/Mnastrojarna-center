@@ -2,7 +2,7 @@
  * Pružiny po načtení dokumentu (vlna 22, bod 7 zprávy – „po importu zůstávají neaktuální odvozené parametry pružiny“).
  *
  * Řídicí jsou polohy komponent, dosedací plochy a L0 / Ln / tuhost; `spring.length` / `offset` / `seat` jsou jen odvozená mezipaměť
- * (cad/types.ts SpringDef). Po každém načtení celého dokumentu – CLI `--open`, řádek JSON ve skriptu (i `window.mncad.setDocument`
+ * (cad/types.ts SpringDef). Po každém načtení celého dokumentu – CLI `--open`, řádek JSON ve skriptu (i `window.mcad.setDocument`
  * a vložení JSON do konzole), `otevřít "soubor"` – se délka odvodí z ploch v nynějších polohách; rozpor s uloženou délkou nad
  * 0,01 mm se srovná jedním krokem historie a řekne jedním ℹ `spring.stale` za všechny pružiny (uložená → z ploch; vlna 27). `stav`, kolize, STEP i 3D
  * pak pracují s délkou z ploch. Stejnou kontrolu (bez zápisu) dělá `stav` (`springCheck` – řádek „Pružiny: … délka odvozená

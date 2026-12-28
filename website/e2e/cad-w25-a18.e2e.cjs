@@ -1,7 +1,7 @@
 // Vlna 25, stopa a18 (A18) – matice modelovacích příkazů v GUI. Každý scénář ze scripts/cad-a18-lib.mjs se udělá
 // v prohlížeči tlačítkem pásu karet a formulářem (myš + klávesnice, čárka v čísle), změří se (objem, obálka, plochy,
 // hrany, tělesa, strom prvků) a porovná s referencí textové cesty (testdata/matice/a18-text.json). Zároveň se týž
-// kanonický skript pustí přes window.mncad.run (sloupec API). Výsledek: <složka>/a18-gui.json. Jen syntetické díly.
+// kanonický skript pustí přes window.mcad.run (sloupec API). Výsledek: <složka>/a18-gui.json. Jen syntetické díly.
 // Spuštění: E2E_BASE=http://localhost:3984 node e2e/cad-w25-a18.e2e.cjs <složka>   (A18_ONLY=id,id… jen vybrané; F6 = kontrola výchozí roviny Rozdělit)
 // Kolo 9 (a18b): recepty pro dřívější mezery (závit … sloučit) a zbylá tlačítka karty Tvorba; scénář bez tlačítka (noGui) = „neaplikovatelné“ s důvodem.
 const { chromium } = require('./lib/ribbon.cjs');
@@ -27,13 +27,13 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
   const click = async (loc) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); const bb = await loc.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(450); };
   /** metriky aktivního dílu stejnou cestou jako text/CLI: měřit těleso + stav → parseMetrics */
@@ -127,7 +127,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     const inp = p.locator('[data-a18-row]').first();
     await inp.click(); await p.keyboard.press('Control+A'); await p.keyboard.type(val, { delay: 25 }); await p.keyboard.press('Tab'); await p.waitForTimeout(500);
   };
-  /** výběr ve 3D stejně jako klik (vyber F1 / V1 = window.mncad.select) – pak formulář „⋯ › Použít aktuální výběr“ */
+  /** výběr ve 3D stejně jako klik (vyber F1 / V1 = window.mcad.select) – pak formulář „⋯ › Použít aktuální výběr“ */
   const pickSelection = async () => {
     await click(p.getByRole('button', { name: '⋯', exact: true }).filter({ visible: true }).last());
     await click(p.getByRole('menuitem', { name: /Použít aktuální výběr/ }).or(p.getByRole('button', { name: /Použít aktuální výběr/ })).first());
@@ -311,7 +311,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     } catch (e) { ok(false, `F6 ${id}: výjimka ${String(e && e.message).split('\n')[0]}`); await p.keyboard.press('Escape').catch(() => {}); }
   }
   // FC (kolo 9, a18b): Barva plochy ▼ (faceColor, menu:faceColor/*, reset) – jen vzhled, v CLI app-only (host.app-only),
-  // proto mimo matici: GUI (výběr F1 + položka nabídky) = window.mncad.run `barva plochy F1 #e03930` / `… výchozí` (doc.faceColors)
+  // proto mimo matici: GUI (výběr F1 + položka nabídky) = window.mcad.run `barva plochy F1 #e03930` / `… výchozí` (doc.faceColors)
   if (ONLY.length ? ONLY.includes('FC') : DIL === 1) {
     try {
       const menuItem = (re) => p.getByRole('menuitem', { name: re }).or(p.getByRole('button', { name: re })).filter({ visible: true }).and(p.locator(':not([data-ribbon] *)')).first();
@@ -326,8 +326,8 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       const a2 = JSON.stringify((await getDoc()).faceColors || {});
       const good1 = g1 === a1 && g1 !== '{}';
       const good2 = g2 === a2;
-      ok(good1, `FC barva plochy: GUI (F1, ● Červená) = window.mncad (${g1} vs ${a1})`);
-      ok(good2, `FC výchozí barva: GUI = window.mncad (${g2} vs ${a2})`);
+      ok(good1, `FC barva plochy: GUI (F1, ● Červená) = window.mcad (${g1} vs ${a1})`);
+      ok(good2, `FC výchozí barva: GUI = window.mcad (${g2} vs ${a2})`);
       results.push({ id: 'FC', path: 'GUI', status: good1 ? 'prošlo' : 'selhalo', detail: `faceColor + menu:faceColor/* · doc.faceColors ${g1} = ${a1}` });
       results.push({ id: 'FC-reset', path: 'GUI', status: good2 ? 'prošlo' : 'selhalo', detail: `menu:faceColor/reset · doc.faceColors ${g2} = ${a2}` });
     } catch (e) { ok(false, `FC: výjimka ${String(e && e.message).split('\n')[0]}`); results.push({ id: 'FC', path: 'GUI', status: 'selhalo', detail: String(e && e.message).split('\n')[0] }); await p.keyboard.press('Escape').catch(() => {}); }
@@ -337,16 +337,16 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     n++;
     if (ONLY.length ? !ONLY.includes(s.id) : (n - 1) % DILU !== DIL - 1) continue;
     const ref = (REF.scenarios.find((x) => x.id === s.id) || {}).ref;
-    // API: kanonický skript přes window.mncad.run
+    // API: kanonický skript přes window.mcad.run
     try {
       const log = await run(`nový díl "Zkouska API ${n}" nový\n${lib.scriptFor(s, s.cmd.cs)}`);
       const m = lib.parseMetrics(log);
       const c = lib.sameMetrics(m, ref);
-      ok(c.ok && !m.errors.length, `${s.id}: API window.mncad.run = text (${c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ')})`);
-      results.push({ id: s.id, path: 'API (window.mncad)', status: c.ok && !m.errors.length ? 'prošlo' : 'selhalo', detail: c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ') });
+      ok(c.ok && !m.errors.length, `${s.id}: API window.mcad.run = text (${c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ')})`);
+      results.push({ id: s.id, path: 'API (window.mcad)', status: c.ok && !m.errors.length ? 'prošlo' : 'selhalo', detail: c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ') });
     } catch (e) {
       ok(false, `${s.id}: API výjimka ${String(e && e.message).slice(0, 200)}`);
-      results.push({ id: s.id, path: 'API (window.mncad)', status: 'selhalo', detail: String(e && e.message).slice(0, 200) });
+      results.push({ id: s.id, path: 'API (window.mcad)', status: 'selhalo', detail: String(e && e.message).slice(0, 200) });
     }
     // GUI
     const recipe = RECIPES[s.id];

@@ -237,7 +237,7 @@ výkres	Zeichnung
 výkresy	Zeichnungen
 výkresů	Zeichnungen
 Zvolte úložiště.	Wählen Sie den Speicher.
-Uložte .mncad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.	Speichern Sie .mncad oder STEP und senden Sie die Datei, oder richten Sie den Freigabespeicher ein.
+Uložte .mcad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.	Speichern Sie .mcad oder STEP und senden Sie die Datei, oder richten Sie den Freigabespeicher ein.
 ; přeskočeno: {0}	; übersprungen: {0}
 soubor se nepodařilo načíst.	die Datei konnte nicht geladen werden.
 Síťový model ({0} trojúhelníků) – vloženo jako těleso z plošek.	Netzmodel ({0} Dreiecke) – als facettierter Körper eingefügt.

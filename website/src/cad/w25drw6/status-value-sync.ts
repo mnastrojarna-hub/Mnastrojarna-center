@@ -1,11 +1,11 @@
 /**
  * Vlna 25 kolo 15 (stopa drw6, bod 4 – ver14-report kap. 4): po předání HOTOVO ukazoval nástroj MCP `stav`
- * (i `mncad run` se `zakázka stav`) dva různé údaje o téže věci: výpis `= value … job=… export=none link=none`
+ * (i `mcad run` se `zakázka stav`) dva různé údaje o téže věci: výpis `= value … job=… export=none link=none`
  * (verdikty TOHOTO běhu, engine/ops/job.ts) a pod ním `J … export=ok link=verified` (převzaté z podepsané předávací
  * zprávy, w25msg4/carry-handover.ts). Jeden zdroj pravdy: když carryHandoverVerdicts převezme verdikty do J, přepíše
  * se jimi i výpis `zakázka stav` téže zakázky – strojová část (`export=`, `link=`) i lokalizovaný řádek „verdikty: …“.
  *
- * Totéž u původu: CLI `mncad run --resume` přehraje deník zakázky až na konci běhu (cli/out-dedupe.ts → ensureProof), takže
+ * Totéž u původu: CLI `mcad run --resume` přehraje deník zakázky až na konci běhu (cli/out-dedupe.ts → ensureProof), takže
  * výpis uprostřed běhu tvrdil `origin=undetermined` a J téže odpovědi `origin=native`. Původ je vlastnost stavu modelu, ne
  * okamžiku: když výpis mluví o TÉŽE zakázce a revizi modelu jako J (`rev=` shodné), převezme původ z J (alignJobStatusWithJ).
  * Verdikt příkazu ani export/odkaz se nepřepisují (ty výpis uvádí „do teď“; export/odkaz jen z předání výše).

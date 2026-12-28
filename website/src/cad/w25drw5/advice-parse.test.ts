@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 14 (drw5, cizí agent kola 13 T04 bod 1): rada ke kódu `drawing.overlap` radila `výkres pohled … poloha …`,
  * který parser nezná (✗ parse.error „neznámý pohled poloha“). Test projde VŠECHNY rady (engine/code-advice.ts) a radu
- * k překryvu na listu (w25mcpx/overlap-tip.ts) ve všech třech jazycích: každý úsek, který začíná slovem příkazu MNCADu,
+ * k překryvu na listu (w25mcpx/overlap-tip.ts) ve všech třech jazycích: každý úsek, který začíná slovem příkazu MCADu,
  * musí parser přijmout (zástupná místa aN / <id> / N se dosadí; úsek se „…“ má v INSTANCES konkrétní tvar, který se
  * zkouší místo něj; věta, která jen začíná slovem příkazu, je v PROSE). Nová rada s nepřijatelným příkazem test shodí.
  */

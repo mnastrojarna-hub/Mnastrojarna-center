@@ -19,7 +19,7 @@ import { countBypass, bypassSummaryIssue } from "./bypass-count";
 
 let tmp = "";
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-obejit18-u-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-obejit18-u-")));
 });
 afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -116,7 +116,7 @@ describe("podpis výstupů (OB18-02)", () => {
     const out = path.join(tmp, "o1");
     fs.mkdirSync(out);
     const sha = "a".repeat(64);
-    recordOutput(out, "Deska.step", sha); // MNCAD před startem – podepsáno
+    recordOutput(out, "Deska.step", sha); // MCAD před startem – podepsáno
     const l = JSON.parse(fs.readFileSync(path.join(out, LEDGER_FILE), "utf8")) as { files: Record<string, string>; sig: Record<string, string> };
     expect(l.sig[sha]).toBe(signOutput(sha, "Deska.step"));
     l.files["b".repeat(64)] = "Rucni.step"; // agent dopsal otisk
@@ -164,21 +164,21 @@ describe("obsah háku a kit Codex (OB18-03, OB18-12)", () => {
   it("hák s obsahem process.exit(0) = hook-changed / stop-hook-changed; shodný s kitem = []", () => {
     const kit = path.join(tmp, "kit");
     fs.mkdirSync(path.join(kit, "claude", "hooks"), { recursive: true });
-    fs.writeFileSync(path.join(kit, "claude", "hooks", "mncad-guard.mjs"), "// guard\n");
-    fs.writeFileSync(path.join(kit, "claude", "hooks", "mncad-stop.mjs"), "// stop\n");
+    fs.writeFileSync(path.join(kit, "claude", "hooks", "mcad-guard.mjs"), "// guard\n");
+    fs.writeFileSync(path.join(kit, "claude", "hooks", "mcad-stop.mjs"), "// stop\n");
     const p = path.join(tmp, "proj-hooks");
     fs.mkdirSync(p);
     fs.writeFileSync(path.join(p, "g.mjs"), "process.exit(0);\n");
     fs.writeFileSync(path.join(p, "s.mjs"), "process.exit(0);\n");
     expect(hookIntegrity([path.join(p, "g.mjs")], [path.join(p, "s.mjs")], kit)).toEqual(["hook-changed", "stop-hook-changed"]);
-    expect(hookIntegrity([path.join(kit, "claude", "hooks", "mncad-guard.mjs")], [path.join(kit, "claude", "hooks", "mncad-stop.mjs")], kit)).toEqual([]);
+    expect(hookIntegrity([path.join(kit, "claude", "hooks", "mcad-guard.mjs")], [path.join(kit, "claude", "hooks", "mcad-stop.mjs")], kit)).toEqual([]);
     expect(hookIntegrity([path.join(p, "g.mjs")], [], null)).toEqual([]);
   });
-  it("kit Codex: AGENTS.md s blokem / mncad-codex.toml bez .claude; prostředí Codexu", () => {
+  it("kit Codex: AGENTS.md s blokem / mcad-codex.toml bez .claude; prostředí Codexu", () => {
     const p = path.join(tmp, "proj-codex");
     fs.mkdirSync(p);
     expect(codexProject(p, {})).toBe(false);
-    fs.writeFileSync(path.join(p, "AGENTS.md"), "# x\n<!-- MNCAD-KIT:BEGIN -->\n...\n");
+    fs.writeFileSync(path.join(p, "AGENTS.md"), "# x\n<!-- MCAD-KIT:BEGIN -->\n...\n");
     expect(codexProject(p, { CLAUDECODE: "1" })).toBe(true);
     fs.mkdirSync(path.join(p, ".claude"));
     expect(codexProject(p, {})).toBe(false);

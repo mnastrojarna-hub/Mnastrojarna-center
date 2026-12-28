@@ -1,5 +1,5 @@
 // E2E 15. vlna (test 959, balík „hole“) – agent, který má jen textovou konzoli (Ctrl+Shift+K) a prohlížeč BEZ WebGL,
-// bez window.mncad: všechno se zadá psaním do konzole a ověří z řádků protokolu (✓ / ⚠ / ✗ s čísly řádků) a z formuláře.
+// bez window.mcad: všechno se zadá psaním do konzole a ověří z řádků protokolu (✓ / ⚠ / ✗ s čísly řádků) a z formuláře.
 //  B3: `díra … v x y v x y` – polohy po skupinách (2 čísla = na povrchu tělesa v místě díry, 3 = x y z), stav vypíše
 //      všechny polohy, objem z `měřit těleso` = 2 díry od povrchu (různé výšky) + 1 od z = 5; skupina s 1 číslem = ✗ řádku.
 //  B4: zahloubení + závit = zahloubení + vrták + závit: stav, objem, `měřit díry`, ⚠ při zahloubení menším než závit,

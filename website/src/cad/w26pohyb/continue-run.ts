@@ -106,7 +106,7 @@ export class RunPoints<S> {
 
 export const changedText = (line: number, next: number): string => tr("řádek {0} se od minulého běhu změnil – pokračovat jde jen beze změny řádků 1–{1}; spusťte celý skript znovu", line, next - 1);
 
-/* ---------- aplikace: bod posledního běhu konzole / window.mncad.run ---------- */
+/* ---------- aplikace: bod posledního běhu konzole / window.mcad.run ---------- */
 export type BrowserState = { doc: CadDoc; tab: string | null };
 type Held = RunPoint<BrowserState> & { runId: string; prefix: string[]; errorLine: number };
 let held: Held | null = null;

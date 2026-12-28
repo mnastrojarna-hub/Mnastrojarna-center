@@ -13,14 +13,14 @@ const wait = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() 
     const ctx = p.context();
     const got = [], sealed = [];
     // vlastní zachycení příjmu (přebije náhradu z openCad) – vrátí platné id
-    await ctx.route('**/__mncad_report', (r) => { let q = {}; try { q = r.request().postDataJSON(); } catch {} if (q.p_sealed) { sealed.push(q.p_sealed.id); return down ? r.abort() : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: q.p_sealed.id }) }); } if (q.p_request_id) got.push(q.p_request_id); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: q.p_request_id || null }) }); });
+    await ctx.route('**/__mcad_report', (r) => { let q = {}; try { q = r.request().postDataJSON(); } catch {} if (q.p_sealed) { sealed.push(q.p_sealed.id); return down ? r.abort() : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: q.p_sealed.id }) }); } if (q.p_request_id) got.push(q.p_request_id); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: q.p_request_id || null }) }); });
     let down = false;
-    const doc = JSON.parse(await p.evaluate(() => JSON.stringify(window.mncad.getDocument())));
+    const doc = JSON.parse(await p.evaluate(() => JSON.stringify(window.mcad.getDocument())));
     const mine = (n) => got.filter((x) => x.startsWith('00000000')).length === n;
     const open = async (ids) => {
-      const f = path.join(S, `${who}-${ids.join('-')}.mncad`);
+      const f = path.join(S, `${who}-${ids.join('-')}.mcad`);
       fs.writeFileSync(f, JSON.stringify({ ...doc, unsentReports: ids.map(req) }));
-      await p.locator('input[type="file"][accept*=".mncad"]').first().setInputFiles(f);
+      await p.locator('input[type="file"][accept*=".mcad"]').first().setInputFiles(f);
     };
     await open([1, 2]);
     ok(await wait(() => mine(2)), `${who}: 2 hlášení se po otevření odešla SAMA, bez kliknutí`);
@@ -34,9 +34,9 @@ const wait = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() 
     ok(await wait(() => mine(3)), `${who}: nové hlášení z dalšího souboru odejde taky samo`);
     // zašifrovaná v projektu (HL28-02): při výpadku počkají a po návratu připojení odejdou samy, jednou
     const box = (n) => ({ v: 1, id: req(n).p_request_id, k: '0123456789abcdef', e: 'QUFB', i: 'QUFB', d: 'QUFB', m: 'QUFB' });
-    const f = path.join(S, `${who}-sifra.mncad`);
+    const f = path.join(S, `${who}-sifra.mcad`);
     fs.writeFileSync(f, JSON.stringify({ ...doc, unsentReports: { info: 'x', reports: [box(8), box(9)] } }));
-    const openSealed = () => p.locator('input[type="file"][accept*=".mncad"]').first().setInputFiles(f);
+    const openSealed = () => p.locator('input[type="file"][accept*=".mcad"]').first().setInputFiles(f);
     down = true;
     await openSealed();
     ok(await wait(() => sealed.length > 0), `${who}: zašifrovaná se hned zkusí odeslat`);

@@ -108,7 +108,7 @@ describe("výběr nastavený přes API, dokud ho aplikace nevykreslí (pendingSe
       },
       /** klik do modelu / Esc: vlastní setSelection aplikace (bez API) */
       click: (s: Sel) => void (queued = s),
-      /** window.mncad.select / clearSelection / „vyber …“ */
+      /** window.mcad.select / clearSelection / „vyber …“ */
       apiSet: (items: Sel) => {
         pend.set(state, items);
         queued = items;

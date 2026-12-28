@@ -1,7 +1,7 @@
 /**
  * Kolize pohybové studie podle tříd (vlna 22, bod 5): zařazení dvojic už PŘI výpočtu kroku (geometricky v jádře – `clashDetail`,
  * clash-class.ts) a souhrny pro protokol z čistého modulu clash-report.ts. Výsledek studie v mezipaměti (cad/motion-cache.ts)
- * tak nese třídy dvojic a panel pohybu, `window.mncad.motion()`, CSV i textový protokol čtou totéž – dřív panel a API četly
+ * tak nese třídy dvojic a panel pohybu, `window.mcad.motion()`, CSV i textový protokol čtou totéž – dřív panel a API četly
  * surové průniky (šroub v závitu = „první kolize v kroku 0“) a pohyb uvnitř podsestavy ztrácel cesty listů (→ falešný
  * ⚠ nevyhodnotitelné „Horní skupina × Horní skupina“).
  */

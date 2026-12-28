@@ -49,8 +49,8 @@ const pdfText = (buf) => {
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const dl = []; p.on('download', (d) => dl.push(d));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const blur = () => p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   const nextDownload = async (n, ms = 120000) => {
     const t0 = Date.now();
@@ -112,7 +112,7 @@ const pdfText = (buf) => {
     await settings('Skica', { 'Zobrazovat značky vazeb': true, 'Automatické vazby při kreslení': false });
     ok(!(await avOn()), 'B52 / SETS-003: Nastavení AV vyp → AV na pásu šedé');
     await av.click(); await p.waitForTimeout(300);
-    const st = await p.evaluate(() => window.mncad.settings().autoConstraints);
+    const st = await p.evaluate(() => window.mcad.settings().autoConstraints);
     ok(st === true && (await avOn()), `B52: klik na AV zapíše volbu do Nastavení (autoConstraints=${st})`);
     // QA2-07: Délka úsečky −5 → chyba u pole, úsečka beze změny
     const len = p.getByLabel(/^Délka/).first();
@@ -218,7 +218,7 @@ const pdfText = (buf) => {
     const udl = []; u.on('download', (d) => udl.push(d));
     await u.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
     await start(u);
-    await u.evaluate((x) => window.mncad.run(x), 'nový díl "Evidence V"\nkvádr 50 40 10\nvýkres');
+    await u.evaluate((x) => window.mcad.run(x), 'nový díl "Evidence V"\nkvádr 50 40 10\nvýkres');
     await u.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
     await u.waitForTimeout(3500);
     await u.locator('[data-drawing-workspace] button').filter({ hasText: /^SVG$/ }).first().click();
@@ -228,19 +228,19 @@ const pdfText = (buf) => {
     const t0 = Date.now(); while (!udl.length && Date.now() - t0 < 30000) await u.waitForTimeout(150);
     await u.waitForTimeout(800);
     ok(udl.length === 1 && udl[0].suggestedFilename() === 'VYDANI_V133.svg', `B133: stažený soubor má potvrzené jméno (${udl[0] && udl[0].suggestedFilename()})`);
-    const outs = await u.evaluate(() => (window.mncad.getDocument().outputs || []).map((o) => o.file));
+    const outs = await u.evaluate(() => (window.mcad.getDocument().outputs || []).map((o) => o.file));
     ok(outs.includes('VYDANI_V133.svg') && !outs.some((f) => /_vykres\.svg$/.test(f)), `B133: evidence výstupů zapsala potvrzené jméno (${outs.join(', ')})`);
     // zrušený dialog = bez záznamu
     await u.locator('[data-drawing-workspace] button').filter({ hasText: /^SVG$/ }).first().click();
     await ask.waitFor({ timeout: 15000 });
     await u.locator('[data-ask-cancel]').click(); await u.waitForTimeout(800);
-    const outs2 = await u.evaluate(() => (window.mncad.getDocument().outputs || []).length);
+    const outs2 = await u.evaluate(() => (window.mcad.getDocument().outputs || []).length);
     ok(outs2 === outs.length, `B133: zrušený dialog nic nezapsal (${outs.length} → ${outs2})`);
     await ctxU.close();
   });
 
   // ═════════════════════════════ 2D CAD ═════════════════════════════
-  const draft = (t) => p.evaluate((x) => window.mncad.draft(x), t);
+  const draft = (t) => p.evaluate((x) => window.mcad.draft(x), t);
   const ents = async () => (await getDoc()).draft.entities;
   const input = p.locator('[data-draft-input]');
   const cmd = async (t) => { await input.click(); await input.fill(t); await input.press('Enter'); await p.waitForTimeout(250); };
@@ -366,7 +366,7 @@ const pdfText = (buf) => {
 
   await step('u109', async () => {
     await open2d();
-    const sh = await p.evaluate(() => window.mncad.share({ days: 1 }));
+    const sh = await p.evaluate(() => window.mcad.share({ days: 1 }));
     ok(!!sh && !!sh.url, `U109: odkaz na sdílení 2D výkresu (${sh && sh.mode}, ${sh && sh.chars} znaků)`);
     const ctxR = await b.newContext({ viewport: { width: 1500, height: 950 } });
     const r = await ctxR.newPage();

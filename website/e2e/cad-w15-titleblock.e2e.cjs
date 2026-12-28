@@ -1,4 +1,4 @@
-// E2E – razítko výkresu (w15, zpráva 959 kap. 5.4) přes TEXTOVOU KONZOLI (bez window.mncad) a v GUI:
+// E2E – razítko výkresu (w15, zpráva 959 kap. 5.4) přes TEXTOVOU KONZOLI (bez window.mcad) a v GUI:
 //  - konzole: Připojit soubor… (logo), výkres razítko pole=… (cs / en / de), šablona nástrojářská / kompaktní, logo,
 //    výkres nepředepsané desetinná / ISO 2768, výkres razítko (stav), export SVG / DXF / PDF / DWG z konzole;
 //    ⚠ při exportu dílu bez nepředepsaných tolerancí; dlouhý „Kreslil“ celý (dřív „Claude dle Vojtě“); značka promítání
@@ -225,7 +225,7 @@ const INTER = pngAdam7(241, 83, (x, y) => (x > 20 && x < 220 && y > 15 && y < 65
     await mf.fill('ČSN 11 423');
     await mf.press('Tab');
     await waitNote('material.class');
-    ok((await mnote()) === 'material.class' && /ČSN 11 423 \(hustota podle: Ocel\)/.test(await p.evaluate(() => window.mncad.status())), `GUI razítko: Materiál „ČSN 11 423“ → ℹ třída Ocel pod polem (${await mnote()})`);
+    ok((await mnote()) === 'material.class' && /ČSN 11 423 \(hustota podle: Ocel\)/.test(await p.evaluate(() => window.mcad.status())), `GUI razítko: Materiál „ČSN 11 423“ → ℹ třída Ocel pod polem (${await mnote()})`);
     await mf.fill(prevMat);
     await mf.press('Tab');
     if (!prevMat.trim()) await waitNote(null);

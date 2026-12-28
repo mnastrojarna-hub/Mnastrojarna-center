@@ -63,5 +63,5 @@ Výkresy ({0}): {1}	Drawings ({0}): {1}
 Výkresy: zatím žádný (první vznikne příkazem výkresu)	Drawings: none yet (the first one is created by a drawing command)
 Vytvořit z vybraných	Create from selected
 Vytvořit z vybraných ({0})	Create from selected ({0})
-další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mncad.exportDrawing("pdf", { sheet: "all" })	another drawing of the same part with its own sheets (Drawing 2…), switching and managing drawings; export to a file – all = all sheets of the active drawing (multi-page PDF, otherwise ZIP), also window.mncad.exportDrawing("pdf", { sheet: "all" })
-Uložit podsestavu (.mncad)	Save sub-assembly (.mncad)
+další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mcad.exportDrawing("pdf", { sheet: "all" })	another drawing of the same part with its own sheets (Drawing 2…), switching and managing drawings; export to a file – all = all sheets of the active drawing (multi-page PDF, otherwise ZIP), also window.mcad.exportDrawing("pdf", { sheet: "all" })
+Uložit podsestavu (.mcad)	Save sub-assembly (.mcad)

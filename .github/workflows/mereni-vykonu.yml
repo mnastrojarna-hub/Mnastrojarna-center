@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MNCAD_REPORT_URL: http://127.0.0.1:9/
+  MCAD_REPORT_URL: http://127.0.0.1:9/
 
 defaults:
   run:

@@ -40,7 +40,7 @@ export default {
   "body.insert": {
     what: "Fügt ein anderes Teil als weiteren eigenen Körper in das geöffnete Teil ein.",
     when: "Sie wollen ein anderes Teil abziehen, zwei Teile vereinigen oder eine Schraube ohne Baugruppe im Teil haben.",
-    steps: ["Klicken Sie auf Teil einfügen.", "Wählen Sie ein geöffnetes Teil, eine Datei (.mncad, STEP) oder ein Normteil.", "Weiter mit Platzieren an."],
+    steps: ["Klicken Sie auf Teil einfügen.", "Wählen Sie ein geöffnetes Teil, eine Datei (.mcad, STEP) oder ein Normteil.", "Weiter mit Platzieren an."],
     cmd: 'einfügen "Zapfen" bei 0 0 20',
     note: "Ändern Sie das geöffnete Quellteil, wird eine Aktualisierung angeboten; von selbst wird nichts überschrieben.",
   },
@@ -51,7 +51,7 @@ export default {
     note: "Änderungen des Quellteils übernehmen Sie mit Aktualisieren.",
   },
   "menu:body.insert/body-file": {
-    what: "Fügt ein Teil aus einer .mncad-, STEP-, IGES- oder STL-Datei als weiteren Körper ein.",
+    what: "Fügt ein Teil aus einer .mcad-, STEP-, IGES- oder STL-Datei als weiteren Körper ein.",
     when: "Ein Kaufteil oder früher gespeichertes Teil soll direkt in diesem Teil sein.",
     steps: ["Klicken Sie auf Aus Datei… und wählen Sie die Datei.", "Klicken Sie auf An den Platz setzen (Platzieren an…)."],
     note: "Eingefügt wird eine eigene Kopie ohne Bezug zur Datei. STL ist nur ein Netz, STEP eignet sich besser.",

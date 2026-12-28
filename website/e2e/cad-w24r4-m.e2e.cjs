@@ -44,10 +44,10 @@ const pixelDiff = async (a, b) => {
   let acceptDialogs = false;
   const dialogs = [];
   p.on('dialog', (d) => { dialogs.push(d.message()); (acceptDialogs ? d.accept() : d.dismiss()).catch(() => {}); });
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const body = () => p.locator('body').innerText();
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
   const vol = async () => num(((await p.locator('[data-volume-chip]').first().innerText().catch(() => '')).match(/[\d  ,.]+/) || [''])[0]);
   const tab = async (name) => { await p.getByRole('button', { name, exact: true }).first().click(); await p.waitForTimeout(400); };
   const ribbon = async (label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
@@ -219,7 +219,7 @@ const pixelDiff = async (a, b) => {
     await run('2d nový POLEM');
     await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
     await p.waitForTimeout(800);
-    const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
+    const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
     const ents = async () => (await getDoc()).draft.entities;
     const prompt = async () => (await p.textContent('[data-draft-prompt]').catch(() => '')) || '';
     const logText = async () => (await p.textContent('[data-draft-log]').catch(() => '')) || '';

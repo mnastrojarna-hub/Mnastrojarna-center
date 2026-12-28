@@ -1,7 +1,7 @@
 /**
  * Vlna 26 N20-04: deník zakázky zapsaný do souboru je doprovodný soubor, ne geometrie. Ověřuje se přečtením zpět a porovnáním
  * otisku revize s deníkem zakázky (F `check=ok`); dřív kontrolu neměl vůbec, takže ověřený STEP spadl na `J verified=0
- * export=unchecked` a MNCAD radil „kontrola přesně step“ pro textový soubor. Rozdíl = ✗ out.check-failed.
+ * export=unchecked` a MCAD radil „kontrola přesně step“ pro textový soubor. Rozdíl = ✗ out.check-failed.
  */
 import type { CadJob } from "../job";
 import { tr } from "../i18n";

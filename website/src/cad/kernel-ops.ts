@@ -454,7 +454,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measure": {
-        // příkaz „měřit“ / window.mncad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
+        // příkaz „měřit“ / window.mcad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
         if (m.doc) {
           const res = await buildDoc(m.doc, { onProgress: progressTo(m.id) });
           body?.delete?.();

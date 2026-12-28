@@ -1,7 +1,7 @@
 /**
  * A03 (vlna 25, kolo 2): neplatné konečné těleso dílu je jednoznačný verdikt ✗, ne „OK“ s varováním.
  *
- * Dřív: mimo přísný režim vrátil běh s tělesem `valid=0` hlavičku `MNCAD/1 OK` (err=0, jen ⚠ `feature.warning` nebo
+ * Dřív: mimo přísný režim vrátil běh s tělesem `valid=0` hlavičku `MCAD/1 OK` (err=0, jen ⚠ `feature.warning` nebo
  * `check.invalid`), CLI skončil kódem 0 a automatické hlášení poslalo jen „friction“. Hlavička, kód ukončení, stav
  * příkazu i verdikt tělesa teď souhlasí: řádek D `valid=0` vždy doprovází ✗ `solid.invalid` (kód 1, hlášení „bug“).
  *

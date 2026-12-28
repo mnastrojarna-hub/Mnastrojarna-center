@@ -3,7 +3,7 @@
  * výsledky“. Revize modelu je JEDNA – `modelRev` / `geometrySig` z engine/result-key.ts (A1): krátké `r·a1b2c3` k zobrazení,
  * shodu určuje 64bitový otisk téhož řetězce (`hashPair`, stejné FNV jako `resultKey` – žádné druhé hashování).
  *
- * Trvalé záznamy v dokumentu (uloží se se souborem .mncad i se sdílením):
+ * Trvalé záznamy v dokumentu (uloží se se souborem .mcad i se sdílením):
  *  * **vydání listu** `DrawingDoc.issued` – zapíše jen `výkres vydat [B]` / tlačítko „Vydat list“ (písmeno revize + revize
  *    modelu + datum). Export list NEvydává (kritik 2c.11 – vydání je rozhodnutí člověka). Po změně modelu je vydaný list
  *    „zastaralý“: ⚠ `drawing.stale` ve `výkres stav`, `stav`, na konci běhu, při exportu se stejným písmenem revize

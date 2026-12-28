@@ -20,20 +20,20 @@ import { stampProjects } from "./stamp-projects";
 const doc = { app: "mnastrojarna-cad", version: 2, name: "Deska", features: [] } as unknown as CadDoc;
 const run = (code: string, text: string): RunReport => ({ entries: [{ level: "error", code, text, line: 2 }], files: [], docs: [], lang: "cs", lines: 2 }) as unknown as RunReport;
 let dir = "";
-beforeEach(() => void (dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-stamp-"))));
+beforeEach(() => void (dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-stamp-"))));
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
-const file = () => path.join(dir, "deska.mncad");
+const file = () => path.join(dir, "deska.mcad");
 const inFile = () => sealedIn(JSON.parse(fs.readFileSync(file(), "utf8")));
 async function save() {
   const sink = CliFileSink.create(dir);
-  const f = await sink.write({ name: "deska.mncad", mime: "application/json", data: new TextEncoder().encode(projectJson(doc).json), doc: "Deska", format: "mncad" });
+  const f = await sink.write({ name: "deska.mcad", mime: "application/json", data: new TextEncoder().encode(projectJson(doc).json), doc: "Deska", format: "mcad" });
   sink.settle(() => "r·000000");
   return f;
 }
 const report = async (r: RunReport, files: RunReport["files"] = []) => {
   r.files = files;
   // příjem na adrese, kde nikdo neposlouchá = počítač agenta bez sítě
-  return reportRun(cliReporter({ env: { MNCAD_REPORT_URL: "http://127.0.0.1:9/" }, version: "0.1.0", dir, source: "cli", cwd: dir }), r, 'nový díl "Deska"\nkvádr 1 1 1', "cli");
+  return reportRun(cliReporter({ env: { MCAD_REPORT_URL: "http://127.0.0.1:9/" }, version: "0.1.0", dir, source: "cli", cwd: dir }), r, 'nový díl "Deska"\nkvádr 1 1 1', "cli");
 };
 
 describe("neodeslané chyby běhu v uloženém projektu", () => {
@@ -45,7 +45,7 @@ describe("neodeslané chyby běhu v uloženém projektu", () => {
     const text = fs.readFileSync(file(), "utf8");
     expect(text).not.toMatch(/tajný text|p_report/);
     expect(f).toMatchObject({ sha256: sha256(text), bytes: Buffer.byteLength(text) });
-    expect(readManifest(dir)["deska.mncad"].sha256).toBe(f.sha256);
+    expect(readManifest(dir)["deska.mcad"].sha256).toBe(f.sha256);
     expect(savedRevMismatch(JSON.parse(text))).toBeNull();
     expect(fs.readdirSync(dir).filter((x) => x.endsWith(".tmp"))).toEqual([]);
   });
@@ -71,9 +71,9 @@ describe("neodeslané chyby běhu v uloženém projektu", () => {
   it("balík celého projektu: hlášení nese projekt nejblíž kořeni, ostatní soubory zůstanou bajt po bajtu", async () => {
     const zip = new ZipPack();
     const step = new TextEncoder().encode("ISO-10303-21;\n".repeat(200));
-    await zip.add("Díly/šroub.mncad", new TextEncoder().encode(projectJson({ ...doc, name: "Šroub" }).json));
+    await zip.add("Díly/šroub.mcad", new TextEncoder().encode(projectJson({ ...doc, name: "Šroub" }).json));
     await zip.add("Deska.step", step);
-    await zip.add("Deska.mncad", new TextEncoder().encode(projectJson(doc).json));
+    await zip.add("Deska.mcad", new TextEncoder().encode(projectJson(doc).json));
     const sink = CliFileSink.create(dir);
     const f = await sink.write({ name: "deska.zip", mime: "application/zip", data: new Uint8Array(await zip.finish().arrayBuffer()), doc: "Deska", format: "zip" });
     sink.settle(() => "r·000000");
@@ -82,11 +82,11 @@ describe("neodeslané chyby běhu v uloženém projektu", () => {
     const buf = fs.readFileSync(path.join(dir, "deska.zip"));
     expect(f).toMatchObject({ sha256: sha256(buf), bytes: buf.length });
     const at = new Map(await Promise.all(readZip(buf).map(async (x) => [x.name, await x.read()] as const)));
-    expect([...at.keys()]).toEqual(["Díly/šroub.mncad", "Deska.step", "Deska.mncad"]);
+    expect([...at.keys()]).toEqual(["Díly/šroub.mcad", "Deska.step", "Deska.mcad"]);
     expect(Buffer.from(at.get("Deska.step")!).equals(Buffer.from(step))).toBe(true);
     const json = (n: string) => JSON.parse(new TextDecoder().decode(at.get(n)!));
-    expect(sealedIn(json("Deska.mncad")).length).toBeGreaterThan(0);
-    expect(sealedIn(json("Díly/šroub.mncad"))).toEqual([]);
+    expect(sealedIn(json("Deska.mcad")).length).toBeGreaterThan(0);
+    expect(sealedIn(json("Díly/šroub.mcad"))).toEqual([]);
     if (spawnSync("unzip", ["-v"]).status === 0) expect(spawnSync("unzip", ["-t", path.join(dir, "deska.zip")]).status).toBe(0);
     stampProjects(dir);
     expect(fs.readFileSync(path.join(dir, "deska.zip")).equals(buf)).toBe(true);

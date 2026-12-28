@@ -13,12 +13,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const CAD = BASE + '/cad';
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
 const start = async (p) => {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
   await p.waitForTimeout(1200);
 };
 /** rozbor softwarového náhledu: počet zakrytých pixelů, ohraničení obrysu, pixely v barvě řezu, otisk obrazu */
@@ -94,7 +94,7 @@ const setPos = async (p, text) => {
     await p.locator('[data-viewport-help]').click({ position: { x: 5, y: 5 } }).catch(() => {});
     const note = await p.locator('[data-soft-note]').innerText();
     ok(!/nelze spustit|cannot start|kann nicht/i.test(note), `A: upozornění nad vykresleným modelem netvrdí, že 3D nelze spustit (vlna 22 kolo 6, bod 21): ${note.slice(0, 80).replace(/\s+/g, ' ')}`);
-    ok(/Softwarové zobrazení – WebGL není dostupné/.test(note) && /Klik vybere plochu, hranu nebo vrchol/.test(note) && /vyber F3 E2/.test(note) && /window\.mncad\.select/.test(note), 'A: upozornění – zjednodušený náhled, výběr kliknutím, textem „vyber“ a window.mncad.select');
+    ok(/Softwarové zobrazení – WebGL není dostupné/.test(note) && /Klik vybere plochu, hranu nebo vrchol/.test(note) && /vyber F3 E2/.test(note) && /window\.mcad\.select/.test(note), 'A: upozornění – zjednodušený náhled, výběr kliknutím, textem „vyber“ a window.mcad.select');
 
     // prázdný díl → prázdné plátno; po textovém příkazu se model objeví
     await run(p, 'nový díl Náhled');
@@ -335,9 +335,9 @@ const setPos = async (p, text) => {
     const full = g.n;
 
     // výběr horní plochy přes popisky (klik na plochu)
-    await p.evaluate(() => window.mncad.hints(true));
+    await p.evaluate(() => window.mcad.hints(true));
     await p.waitForTimeout(900);
-    const hints = await p.evaluate(() => window.mncad.hints());
+    const hints = await p.evaluate(() => window.mcad.hints());
     const top = hints.find((h) => h.kind === 'face' && /\+Z/.test(h.title));
     const side = hints.find((h) => h.kind === 'face' && /\+X/.test(h.title));
     ok(!!top && !!side, 'B: popisky ploch +Z a +X jsou k dispozici');
@@ -369,7 +369,7 @@ const setPos = async (p, text) => {
     await p.locator('[data-section-tab="face"]').click();
     await p.waitForTimeout(300);
     ok(await p.locator('[data-section-wait]').isVisible() && planeIs(await plane(p), [0, 1, 0, -12.5]), 'B: záložka Plocha bez výběru čeká, rovina se zatím nemění');
-    await p.evaluate((id) => window.mncad.clickHint(id), top.id);
+    await p.evaluate((id) => window.mcad.clickHint(id), top.id);
     await p.waitForTimeout(600);
     ok(planeIs(await plane(p), [0, 0, -1, 20]) && (await p.locator('[data-section-controls]').getAttribute('data-section-mode')) === 'face', 'B: kliknutí na horní plochu položí rovinu řezu na ni (normála +Z, z = 20)');
     const nFace0 = (await gl(p)).n;
@@ -379,7 +379,7 @@ const setPos = async (p, text) => {
     await p.screenshot({ path: S + 'webgl-section-face.png' });
     // jiná plocha tlačítkem „Použít vybranou plochu“ (rovina x = 40 je mimo oříznutou část → vyber před posunem)
     await setPos(p, '0');
-    await p.evaluate((id) => window.mncad.clickHint(id), side.id);
+    await p.evaluate((id) => window.mcad.clickHint(id), side.id);
     await p.waitForTimeout(500);
     ok(planeIs(await plane(p), [0, 0, -1, 20]), 'B: další výběr plochy rovinu sám nezmění');
     await p.locator('[data-section-use-face]').click();

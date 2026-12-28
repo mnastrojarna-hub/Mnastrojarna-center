@@ -17,7 +17,7 @@ Průměr měřicího válečku D_M	Messrollendurchmesser D_M
 Přesně: evolventa 30°, hlavový a patní průměr, posunutí a tloušťka zubu podle DIN 5480, středění na bocích. Přibližně: zaoblení paty náboje (oblouk 0,16·m). Nemodeluje se: toleranční třídy boků (zadejte úchylku tloušťky zubu) a výběh nástroje.	Genau: Evolvente 30°, Kopf- und Fußkreis, Profilverschiebung und Zahndicke nach DIN 5480, Flankenzentrierung. Angenähert: Fußausrundung der Nabe (Bogen 0,16·m). Nicht modelliert: Toleranzklassen der Flanken (Zahndickenabmaß eingeben) und Werkzeugauslauf.
 Rozměr mezi válečky	Maß zwischen Messrollen
 Spojení hřídele s nábojem	Welle-Nabe-Verbindung
-Toleranční třídu „{0}“ MNCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MNCAD rechnet die Toleranzklasse „{0}“ nicht in ein Abmaß um – weglassen und abmaß <mm> eingeben (dünnerer Wellenzahn oder weitere Nabenlücke).
+Toleranční třídu „{0}“ MCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MCAD rechnet die Toleranzklasse „{0}“ nicht in ein Abmaß um – weglassen und abmaß <mm> eingeben (dünnerer Wellenzahn oder weitere Nabenlücke).
 Vnější průměr náboje	Außendurchmesser der Nabe
 Vnější průměr náboje Ø{0} musí být větší než patní průměr drážkování Ø{1} aspoň o 1·m.	Der Außendurchmesser der Nabe Ø{0} muss mindestens 1·m größer sein als der Fußkreis Ø{1}.
 Vztažný průměr	Bezugsdurchmesser

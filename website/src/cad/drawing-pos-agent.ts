@@ -1,6 +1,6 @@
 /**
  * Provedení `výkres pozice …` (parser cad/agent-drawing-pos.ts) nad aktivním listem sestavy (vlna 22, bod 17) a řádky stavu
- * pozic, kusovníku a překryvů pro `výkres stav` / `výkres pozice` (stejný text v konzoli, CLI i `window.mncad`):
+ * pozic, kusovníku a překryvů pro `výkres stav` / `výkres pozice` (stejný text v konzoli, CLI i `window.mcad`):
  * - přiřazení pozic pohledům = volba listu `balloonViews` (pos → pohled), `auto` přiřazení zruší;
  * - zámek = `genEdit.lock` (absolutní střed balónku z přepočtu listu; klíče `pos:<n>` vlny E) – přežije přepočet modelu;
  * - každý příkaz list přepočítá a vypíše výsledek kontroly překryvů (nikdy „překryvy 0“ bez kontroly).

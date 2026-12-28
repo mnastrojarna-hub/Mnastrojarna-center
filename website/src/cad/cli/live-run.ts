@@ -1,5 +1,5 @@
 /**
- * `mncad run … --live <odkaz|kód> [--live-name "Agent"] [--live-tab "Díl"]` (vlna 24, kolo 5 – K13, L5): běh skriptu jako
+ * `mcad run … --live <odkaz|kód> [--live-name "Agent"] [--live-tab "Díl"]` (vlna 24, kolo 5 – K13, L5): běh skriptu jako
  * pojmenovaný účastník živé relace. Dokument záložky relace se otevře v pracovním prostoru běhu; po každé operaci skriptu
  * se změna pošle ostatním (vidí agenta jménem v účastnících a jeho změny živě); na konci se agent odpojí, relace běží dál.
  * Pozvánka k nahlížení = jen čtení (výstupy, měření ze živého modelu).

@@ -1,16 +1,16 @@
-/** Kolo 18 (gui, VERZE): verze MNCADu v GUI = verze CLI; nasazeno × tato stránka; hlášení nesou verzi. */
+/** Kolo 18 (gui, VERZE): verze MCADu v GUI = verze CLI; nasazeno × tato stránka; hlášení nesou verzi. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CAD_VERSION } from "../diagnostics";
-import { MNCAD_VERSION, npmLine, npmState, parseNpmPackage, parseLatestVersion, versionLines, versionState } from "./app-version";
+import { MCAD_VERSION, npmLine, npmState, parseNpmPackage, parseLatestVersion, versionLines, versionState } from "./app-version";
 
-describe("verze MNCADu v GUI", () => {
+describe("verze MCADu v GUI", () => {
   it("tvar 0.1.0-<hash> jako CLI (bez sestavení 0.1.0-dev); diagnostika a hlášení nesou tutéž verzi", () => {
-    expect(MNCAD_VERSION).toMatch(/^\d+\.\d+\.\d+-(?:[0-9a-f]{8}|dev)$/);
-    expect(CAD_VERSION).toBe(MNCAD_VERSION);
+    expect(MCAD_VERSION).toMatch(/^\d+\.\d+\.\d+-(?:[0-9a-f]{8}|dev)$/);
+    expect(CAD_VERSION).toBe(MCAD_VERSION);
   });
   it("latest.json: jen platná verze", () => {
     expect(parseLatestVersion({ version: "0.1.0-0123abcd" })).toBe("0.1.0-0123abcd");
@@ -41,7 +41,7 @@ describe("verze MNCADu v GUI", () => {
   it("vlna 26 (M26-02): cad-version.mjs spočítá verzi zdrojového stromu stejně jako sestavení, bez latest.json z .gitignore", async () => {
     const { report, treeVersion } = (await import(pathToFileURL(path.resolve(__dirname, "../../../scripts/cad-version.mjs")).href)) as { treeVersion(): Promise<string>; report(o: object): { lines: string[]; code: number } };
     const { buildDist } = (await import(pathToFileURL(path.resolve(__dirname, "../../../scripts/cad-cli-build.mjs")).href)) as { buildDist(o: object): Promise<{ version: string }> };
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-ver-"));
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-ver-"));
     try {
       expect(await treeVersion()).toBe((await buildDist({ outRoot: out, tgz: false, log: () => undefined })).version);
     } finally {
@@ -51,9 +51,9 @@ describe("verze MNCADu v GUI", () => {
     expect(report({ git: "a", web: "b", npm: "b" })).toMatchObject({ code: 1 });
     expect(report({ git: "a", web: null, npm: "a" }).lines.join("\n")).toMatch(/nezjištěno/);
   }, 120_000);
-  it("next.config předá stránce verzi CLI z public/cad/cli/latest.json (NEXT_PUBLIC_MNCAD_VERSION)", () => {
+  it("next.config předá stránce verzi CLI z public/cad/cli/latest.json (NEXT_PUBLIC_MCAD_VERSION)", () => {
     const cfg = fs.readFileSync(path.resolve(__dirname, "../../../next.config.mjs"), "utf8");
-    expect(cfg).toMatch(/NEXT_PUBLIC_MNCAD_VERSION/);
+    expect(cfg).toMatch(/NEXT_PUBLIC_MCAD_VERSION/);
     expect(cfg).toMatch(/public\/cad\/cli\/latest\.json/);
   });
 });

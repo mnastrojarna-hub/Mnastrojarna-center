@@ -1,9 +1,9 @@
 /**
  * Vlna 25, kolo 4 (hook2) – CLI bez háku (funguje i pro jiné agenty):
- *  - ver3 pokus 18: `mncad start` s jinou `--out` za běžící zakázky značku nepřepíše → kód 3 + `kit.marker-overwrite`;
- *  - T05: `mncad start --open <dokument>` (pokračovat / znovu otevřít / nová zakázka) a `mncad end` uzavře zakázku
+ *  - ver3 pokus 18: `mcad start` s jinou `--out` za běžící zakázky značku nepřepíše → kód 3 + `kit.marker-overwrite`;
+ *  - T05: `mcad start --open <dokument>` (pokračovat / znovu otevřít / nová zakázka) a `mcad end` uzavře zakázku
  *    i v dokumentu (`ended`) a v relaci;
- *  - druhá linie: soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu → `mncad end` BLOKOVÁNO (kód 2) +
+ *  - druhá linie: soubory CADu / výkresu ve výstupní složce bez záznamu MCADu → `mcad end` BLOKOVÁNO (kód 2) +
  *    `bypass.suspected` (jen počet a přípony, žádná jména); záznam výstupů (out-ledger.ts).
  * Hlášení jdou jen na mrtvou místní adresu (127.0.0.1:9) – nikdy produkce.
  */
@@ -22,17 +22,17 @@ afterAll(() => {
   for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
 });
 const tmp = () => {
-  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-hook2-cli-")));
+  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-hook2-cli-")));
   dirs.push(d);
   return d;
 };
 function io(cwd: string): Io & { out: string[]; err: string[] } {
   const out: string[] = [];
   const err: string[] = [];
-  return { out, err, stdout: (s: string) => void out.push(s), stderr: (s: string) => void err.push(s), cwd, env: { MNCAD_REPORT_URL: DEAD }, entry: path.join(cwd, "mncad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[]; err: string[] };
+  return { out, err, stdout: (s: string) => void out.push(s), stderr: (s: string) => void err.push(s), cwd, env: { MCAD_REPORT_URL: DEAD }, entry: path.join(cwd, "mcad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[]; err: string[] };
 }
 const readJ = (f: string) => JSON.parse(fs.readFileSync(f, "utf8")) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const queue = (dir: string) => (fs.existsSync(path.join(dir, "mncad-reports.json")) ? fs.readFileSync(path.join(dir, "mncad-reports.json"), "utf8") : "");
+const queue = (dir: string) => (fs.existsSync(path.join(dir, "mcad-reports.json")) ? fs.readFileSync(path.join(dir, "mcad-reports.json"), "utf8") : "");
 
 describe("start za běžící zakázky (ver3 pokus 18)", () => {
   it("jiná i táž --out → kód 3, značka beze změny, kit.marker-overwrite ve frontě (bez názvů)", async () => {
@@ -60,48 +60,48 @@ describe("start --open (T05: úprava existujícího dokumentu v zakázce)", () =
   it("nová → end uzavře (ended) → --open znovu otevře (reopened) → --open téže běžící = pokračování", async () => {
     const cwd = tmp();
     expect(await main(["start", "model", "Deska", "--out", "out"], io(cwd))).toBe(0);
-    const doc = path.join(cwd, "out", "Deska.mncad");
+    const doc = path.join(cwd, "out", "Deska.mcad");
     const id = readJ(doc).job.id as string;
-    // relace se zakázkou (jako po mncad run)
+    // relace se zakázkou (jako po mcad run)
     const ws = JSON.stringify({ v: 1, tabs: [{ ...readJ(doc) }] });
-    fs.writeFileSync(path.join(cwd, "out", "session.mncad-ws"), ws);
-    recordOutput(path.join(cwd, "out"), "session.mncad-ws", sha256(ws)); // jako zápis relace MNCADem (bez záznamu by byla cizí)
+    fs.writeFileSync(path.join(cwd, "out", "session.mcad-ws"), ws);
+    recordOutput(path.join(cwd, "out"), "session.mcad-ws", sha256(ws)); // jako zápis relace MCADem (bez záznamu by byla cizí)
     const e = io(cwd);
     expect(await main(["end"], e)).toBe(0);
     expect(e.out.join("\n")).toMatch(/uzavřena v dokumentu/);
     expect(readJ(doc).job.ended).toBeTruthy();
-    expect(readJ(path.join(cwd, "out", "session.mncad-ws")).tabs[0].job.ended).toBeTruthy();
+    expect(readJ(path.join(cwd, "out", "session.mcad-ws")).tabs[0].job.ended).toBeTruthy();
     expect(fs.existsSync(path.join(cwd, JOB_MARKER))).toBe(false);
     // ukončený dokument nese otisk v záznamu výstupů → není cizí
     expect(scanForeign(path.join(cwd, "out")).foreign).toBe(0);
 
     const r = io(cwd);
-    expect(await main(["start", "--open", "out/Deska.mncad", "--out", "out", "--json"], r)).toBe(0);
+    expect(await main(["start", "--open", "out/Deska.mcad", "--out", "out", "--json"], r)).toBe(0);
     const j = JSON.parse(r.out.join("")) as { mode: string; job: string; next: string };
     expect(j).toMatchObject({ mode: "reopen", job: id });
-    expect(j.next).toMatch(/mncad run skript\.txt --open/);
+    expect(j.next).toMatch(/mcad run skript\.txt --open/);
     expect(readJ(doc).job.ended).toBeUndefined();
     expect(readJ(doc).job.reopened).toHaveLength(1);
     expect(readJ(path.join(cwd, JOB_MARKER)).job).toBe(id);
 
     const c = io(cwd);
-    expect(await main(["start", "--open", "out/Deska.mncad", "--out", "out"], c)).toBe(0);
+    expect(await main(["start", "--open", "out/Deska.mcad", "--out", "out"], c)).toBe(0);
     expect(c.out.join("\n")).toMatch(/pokračuje se v ní/);
     // jiný dokument za běžící zakázky = nová zakázka → odmítnuto
-    fs.writeFileSync(path.join(cwd, "cizi.mncad"), JSON.stringify({ name: "Cizí", features: [] }));
-    expect(await main(["start", "--open", "cizi.mncad", "--out", "out"], io(cwd))).toBe(3);
+    fs.writeFileSync(path.join(cwd, "cizi.mcad"), JSON.stringify({ name: "Cizí", features: [] }));
+    expect(await main(["start", "--open", "cizi.mcad", "--out", "out"], io(cwd))).toBe(3);
     expect(await main(["end"], io(cwd))).toBe(0);
     expect(readJ(doc).job.ended).toBeTruthy();
   });
   it("dokument bez zakázky → nová zakázka s počátkem deníku, kopie do výstupní složky (cizí soubor se nepřepíše); ne-dokument = 3", async () => {
     const cwd = tmp();
     const src = JSON.stringify({ name: "Starý díl", features: [] });
-    fs.writeFileSync(path.join(cwd, "stary.mncad"), src);
+    fs.writeFileSync(path.join(cwd, "stary.mcad"), src);
     const o = io(cwd);
-    expect(await main(["start", "výkres", "--open", "stary.mncad", "--out", "out"], o)).toBe(0);
+    expect(await main(["start", "výkres", "--open", "stary.mcad", "--out", "out"], o)).toBe(0);
     expect(o.out.join("\n")).toMatch(/NEOVĚŘENO/);
-    expect(fs.readFileSync(path.join(cwd, "stary.mncad"), "utf8")).toBe(src);
-    const copy = readJ(path.join(cwd, "out", "stary.mncad"));
+    expect(fs.readFileSync(path.join(cwd, "stary.mcad"), "utf8")).toBe(src);
+    const copy = readJ(path.join(cwd, "out", "stary.mcad"));
     expect(copy.job.kind).toBe("drawing");
     expect(readJ(path.join(cwd, JOB_MARKER)).job).toBe(copy.job.id);
     expect(scanForeign(path.join(cwd, "out")).foreign).toBe(0);
@@ -109,12 +109,12 @@ describe("start --open (T05: úprava existujícího dokumentu v zakázce)", () =
     fs.writeFileSync(path.join(cwd, "a.txt"), "kvádr 1 1 1");
     const bad = io(cwd);
     expect(await main(["start", "--open", "a.txt", "--out", "out"], bad)).toBe(3);
-    expect(await main(["start", "--open", "chybi.mncad", "--out", "out"], io(cwd))).toBe(3);
+    expect(await main(["start", "--open", "chybi.mcad", "--out", "out"], io(cwd))).toBe(3);
   });
 });
 
-describe("druhá linie: výstupy bez záznamu MNCADu", () => {
-  it("mncad end: ručně zapsaný STEP / PDF (i pod jinou příponou, v podsložce) → kód 2, BLOKOVÁNO, bypass.suspected bez jmen", async () => {
+describe("druhá linie: výstupy bez záznamu MCADu", () => {
+  it("mcad end: ručně zapsaný STEP / PDF (i pod jinou příponou, v podsložce) → kód 2, BLOKOVÁNO, bypass.suspected bez jmen", async () => {
     const cwd = tmp();
     expect(await main(["start", "model", "Deska", "--out", "out"], io(cwd))).toBe(0);
     const out = path.join(cwd, "out");

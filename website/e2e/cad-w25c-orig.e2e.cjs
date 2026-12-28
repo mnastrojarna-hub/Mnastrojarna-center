@@ -1,9 +1,9 @@
 // Vlna 25 kolo 3, stopa orig (A10 / A22 / A13, bod 5) – doporučená cesta agenta v prohlížeči (WebGL swiftshader):
-//  a) window.mncad.run: ukázka `mncad` stažená z veřejného /cad/rezim-pro-agenty.md a provedená jako jeden skript →
+//  a) window.mcad.run: ukázka `mcad` stažená z veřejného /cad/rezim-pro-agenty.md a provedená jako jeden skript →
 //     předat HOTOVO / native, hlavička J verified=1 origin=native;
 //  b) konzole Textové příkazy (Ctrl+Shift+K): `zakázka začít` nad úvodní záložkou, práce ve dvou dalších bězích →
 //     HOTOVO / native, J verified=1; `export step` → stažený STEP se štítkem NATIVNI (origin=native);
-//  c) negativní: import hotového tělesa (STEP z jiné relace, připojený přes window.mncad.attach) → S IMPORTEM, nikdy HOTOVO.
+//  c) negativní: import hotového tělesa (STEP z jiné relace, připojený přes window.mcad.attach) → S IMPORTEM, nikdy HOTOVO.
 // Syntetická geometrie, neutrální názvy; požadavky mimo testovaný server se zahodí (nic nejde ven).
 // Spuštění: E2E_BASE=http://localhost:3921 node e2e/cad-w25c-orig.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
@@ -19,7 +19,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -35,22 +35,22 @@ const start = async (p, url) => {
     return p;
   };
 
-  // ═══ a) ukázka z veřejné dokumentace → window.mncad.run ═══
+  // ═══ a) ukázka z veřejné dokumentace → window.mcad.run ═══
   const p = await page();
   await start(p, `${BASE}/cad?agent=0`);
   const doc = await p.evaluate(async () => (await fetch('/cad/rezim-pro-agenty.md')).text());
-  const block = (/^```mncad\n([\s\S]*?)\n```$/m.exec(doc) || ['', ''])[1];
+  const block = (/^```mcad\n([\s\S]*?)\n```$/m.exec(doc) || ['', ''])[1];
   ok(/^zakázka začít model "Deska"\n[\s\S]*\npředat$/.test(block), `ukázka z /cad/rezim-pro-agenty.md: ${block.split('\n').length} řádků (zakázka první, předat poslední)`);
   // přesně podle dokumentace: stručný protokol (úplná hlavička J a strojový řádek předání)
-  const a = String(await p.evaluate((t) => window.mncad.run(t, { protocol: 'short' }), block));
+  const a = String(await p.evaluate((t) => window.mcad.run(t, { protocol: 'short' }), block));
   fs.writeFileSync(S + 'a-docs-run.txt', a);
   const ha = handover(a);
   ok(ha && ha[1] === 'hotovo' && ha[2] === 'native', `předat (ukázka z dokumentace): state=${ha && ha[1]} origin=${ha && ha[2]}`);
   ok(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native /.test(jLine(a)), `hlavička J: ${jLine(a)}`);
-  // výchozí protokol konzole (window.mncad.run bez voleb): tentýž výsledek předání a původ
+  // výchozí protokol konzole (window.mcad.run bez voleb): tentýž výsledek předání a původ
   const p2 = await page();
   await start(p2, `${BASE}/cad?agent=0`);
-  const a2 = String(await p2.evaluate((t) => window.mncad.run(t), block));
+  const a2 = String(await p2.evaluate((t) => window.mcad.run(t), block));
   fs.writeFileSync(S + 'a-docs-run-console.txt', a2);
   ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/.test(a2) && /Původ: NATIVNÍ – ověřeno přehráním \(native\)/.test(a2), 'výchozí protokol konzole: stav HOTOVO, Původ NATIVNÍ');
   ok(/ verified=1 .*origin=native /.test(jLine(a2)), `výchozí protokol konzole: ${jLine(a2)}`);
@@ -70,7 +70,7 @@ const start = async (p, url) => {
     return String(await out.textContent());
   };
   const r0 = await run('zakázka začít model "Deska"');
-  ok(/MNCAD-RULES [0-9a-f]{8}/.test(r0), 'konzole: zakázka začít vrátí pravidla s otiskem');
+  ok(/MCAD-RULES [0-9a-f]{8}/.test(r0), 'konzole: zakázka začít vrátí pravidla s otiskem');
   // vlna 25 kolo 4 (A21): zadání do deníku zakázky – bez něj je předání K POTVRZENÍ (rozměry doplněné agentem)
   await run('zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."');
   await run('kvádr 80 50 10');
@@ -83,7 +83,7 @@ const start = async (p, url) => {
   const d = await dl;
   let stepTxt = '';
   if (d) { const f = S + 'b-deska.step'; await d.saveAs(f); stepTxt = fs.readFileSync(f, 'latin1').slice(0, 16384); }
-  ok(/'MNCAD origin: [^']*origin=native /.test(stepTxt), `stažený STEP: ${(stepTxt.match(/'MNCAD origin: [^']{0,40}/) || ['bez štítku'])[0]}`);
+  ok(/'MCAD origin: [^']*origin=native /.test(stepTxt), `stažený STEP: ${(stepTxt.match(/'MCAD origin: [^']{0,40}/) || ['bez štítku'])[0]}`);
   ok(/ verified=1 .*origin=native export=ok /.test(jLine(r3)), `konzole po exportu: ${jLine(r3)}`);
   await q.screenshot({ path: S + 'b-console.png' });
 
@@ -91,15 +91,15 @@ const start = async (p, url) => {
   const g = await page();
   await start(g, `${BASE}/cad?agent=0`);
   const dl2 = g.waitForEvent('download', { timeout: 120000 }).catch(() => null);
-  await g.evaluate(() => window.mncad.run('kvádr 80 50 10\nexport step jako cizi'));
+  await g.evaluate(() => window.mcad.run('kvádr 80 50 10\nexport step jako cizi'));
   const d2 = await dl2;
   const cizi = d2 ? fs.readFileSync(await d2.path()).toString('base64') : '';
   ok(cizi.length > 100, `cizí STEP z jiné relace (${cizi.length} B base64)`);
   const n = await page();
   await start(n, `${BASE}/cad?agent=0`);
-  await n.evaluate(() => window.mncad.run('zakázka začít model "Deska"'));
-  await n.evaluate((b64) => window.mncad.attach({ name: 'cizi.step', base64: b64 }), cizi);
-  const c = String(await n.evaluate(() => window.mncad.run('otevřít "cizi.step"\npředat')));
+  await n.evaluate(() => window.mcad.run('zakázka začít model "Deska"'));
+  await n.evaluate((b64) => window.mcad.attach({ name: 'cizi.step', base64: b64 }), cizi);
+  const c = String(await n.evaluate(() => window.mcad.run('otevřít "cizi.step"\npředat')));
   fs.writeFileSync(S + 'c-import.txt', c);
   const hc = handover(c);
   ok(!hc || hc[1] !== 'hotovo', `import: předat není HOTOVO (state=${hc && hc[1]})`);

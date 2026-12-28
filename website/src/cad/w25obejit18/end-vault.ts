@@ -1,10 +1,10 @@
 /**
- * Vlna 25 kolo 18 (stopa obejit): `mncad end` × schránka zakázky (OB18-01, OB18-04, OB18-06, OB18-10).
+ * Vlna 25 kolo 18 (stopa obejit): `mcad end` × schránka zakázky (OB18-01, OB18-04, OB18-06, OB18-10).
  *
- * Člověk ukončí zakázku ve SVÉM prostředí: MNCAD porovná frontu složky se schránkou (smazaná / vyprázdněná fronta =
+ * Člověk ukončí zakázku ve SVÉM prostředí: MCAD porovná frontu složky se schránkou (smazaná / vyprázdněná fronta =
  * ⚠ `kit.queue-tampered`, kód 2), přidá souhrn odmítnutí háku (`bypass.summary`), doručí na příjem člověka vše, co
  * ještě nepotvrdil (i hlášení z doby, kdy zakázka hlásila na vlastní adresu ze startu nebo neměla síť) a nedoručená
- * hlášení vypíše (počet a kódy) – zůstanou ve schránce pro `mncad report --flush`.
+ * hlášení vypíše (počet a kódy) – zůstanou ve schránce pro `mcad report --flush`.
  */
 import { tr } from "../i18n";
 import { CAD_ISSUE_ENDPOINT } from "../issue-report";
@@ -27,7 +27,7 @@ export async function endVault(o: { env: Record<string, string | undefined>; ver
   const audit = auditQueue(v, st);
   if (audit.missing.length) {
     vaultNote(o.job, `${QUEUE_TAMPERED}>${o.job}>${audit.missing.length}`, queueTamperedIssue(o.job, audit.missing.length, audit.total, o.version));
-    lines.push(tr("⚠ {0}: ve frontě hlášení zakázky {1} chybí {2} z {3} hlášení (mncad-reports.json smazán nebo vyprázdněn během zakázky) – odesílají se z trvalé schránky zakázky a zásah je nahlášen", QUEUE_TAMPERED, o.job, audit.missing.length, audit.total));
+    lines.push(tr("⚠ {0}: ve frontě hlášení zakázky {1} chybí {2} z {3} hlášení (mcad-reports.json smazán nebo vyprázdněn během zakázky) – odesílají se z trvalé schránky zakázky a zásah je nahlášen", QUEUE_TAMPERED, o.job, audit.missing.length, audit.total));
     rc = 2;
   }
   const sum = bypassSummaryIssue(o.job, v.bypass, o.version);
@@ -52,8 +52,8 @@ export async function endVault(o: { env: Record<string, string | undefined>; ver
         /* fronta složky je jen kopie */
       }
   }
-  if (d.sent) lines.push(tr("ℹ mncad end: doručeno {0} hlášení zakázky {1}", d.sent, o.job));
-  if (d.pending.length) lines.push(tr("⚠ mncad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mncad/jobs a odešle je mncad report --flush; počet napiš člověku, uložený projekt .mncad je nese s sebou a po otevření v MNCADu na webu se odešlou samy", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
+  if (d.sent) lines.push(tr("ℹ mcad end: doručeno {0} hlášení zakázky {1}", d.sent, o.job));
+  if (d.pending.length) lines.push(tr("⚠ mcad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mcad/jobs a odešle je mcad report --flush; počet napiš člověku, uložený projekt .mcad je nese s sebou a po otevření v MCADu na webu se odešlou samy", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
   closeVault(o.job, new Date().toISOString());
   return { lines, rc };
 }

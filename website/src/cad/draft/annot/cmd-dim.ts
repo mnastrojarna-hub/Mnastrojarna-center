@@ -11,7 +11,8 @@ import { add, angleOf, deg, dist, dot, mid, mul, normA, polar, rad, rot90, sub, 
 import { entityCurves, invalidateGeometry, type KindCtx } from "../kinds";
 import { spaceEntities, type DraftDimStyle, type DraftEntity, type NewEntity, type Vec2 } from "../model";
 import { normDeg } from "../units";
-import { annoMultiplier, annoScaleLabel, cannoscaleOf, parseAnnoScale } from "./anno";
+import { withNotesScale } from "../../w28stavba/notes-scale";
+import { annoMultiplier, annoScaleLabel, parseAnnoScale } from "./anno";
 import { centerMark, dimSizes, dimTextAt, ordinateAxes } from "./dimgeom";
 import { angleRounding, countDims, createDimStyle, currentDimStyle, DIM_VARS, deleteDimStyle, dimStyles, dimVarDef, ensureDimStyles, findDimStyle, materializeDimStyles, modifyDimStyle, parseDimVar, renameDimStyle, resolveDimStyle, setCurrentDimStyle } from "./dimstyle";
 import { dimGeom, dimMeasuredText } from "./kinds-annot";
@@ -784,10 +785,11 @@ registerCommand({
     if (isW(op, ...DW.anno)) {
       const k = parseAnnoScale(a[1] ?? "");
       // CANNOSCALE = papír : skutečnost (1:50 → 0,02) jako v AutoCADu a v balíku layout
-      c.tx.setVars({ cannoscale: cannoscaleOf(k) });
+      const ns = withNotesScale(c.tx.model, k); // ST28-06: i kótovací styl, ne jen anotativní objekty
+      c.tx.setModel(() => ns.model);
       c.out("annoScale", k);
       invalidateGeometry();
-      c.log(tr("✓ měřítko poznámek: {0}", annoScaleLabel(k)));
+      c.log(tr("✓ měřítko poznámek: {0}", annoScaleLabel(k)) + (ns.dim ? tr(", kótovací styl {0} DIMSCALE {1}", currentDimStyle(c.tx.model), ns.dim) : ""));
       return;
     }
     if (isW(op, ...DW.apply)) {

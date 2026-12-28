@@ -22,5 +22,5 @@ export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: 
     hint: tr("vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)"),
     onClick: () => pick(structuredClone(t.hist.present)),
   }));
-  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mncad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
+  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mcad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
 }

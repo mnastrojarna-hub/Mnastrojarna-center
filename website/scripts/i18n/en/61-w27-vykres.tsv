@@ -9,7 +9,7 @@ těsnicí plocha	sealing face
 kresba SVG se liší od výkresu	the SVG drawing differs from the drawing document
 obrázek PNG se s výkresem porovnat nedá – ověřen je jen štítek a deník	a PNG image cannot be compared with the drawing – only the label and the journal are verified
 obsah {0} se liší od výkresu	the {0} content differs from the drawing
-ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mncad	verify origin: format “{0}” – STEP, PDF, DXF, DWG, SVG, PNG and .mncad can be verified
+ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mcad	verify origin: format “{0}” – STEP, PDF, DXF, DWG, SVG, PNG and .mcad can be verified
 podmínka: nejvýš {0} ploch na jednu podmínku	condition: at most {0} faces per condition
 SVG nemá údaj, z jakého tisku vzniklo	the SVG does not say which print it came from
 podmínka [F3 | F3 F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	condition [F3 | F3 F5 | "Hole 1"] "text" [operation "grinding"] [place "…"] [check "…"] · condition 2 "new text" · condition clear 2|all · conditions
@@ -248,7 +248,7 @@ značka × značka nebo text	mark × mark or text
 značky na volné místo: výkres uspořádat	marks to a free place: drawing arrange
   žádný uložený styl – uložit: výkres styl kót uložit "Firma" výchozí	  no saved style – save one: drawing dimension style save "Company" default
  jako výchozí pro nové listy	 as the default for new sheets
-„{0}“ není soubor stylu kót MNCADu	“{0}” is not an MNCAD dimension style file
+„{0}“ není soubor stylu kót MCADu	“{0}” is not an MCAD dimension style file
 = styl kót listu: {0}	= dimension style of the sheet: {0}
 ⚠ průřez se rozpadl na {0} samostatné části – podle ISO 128-3 se takové místo kreslí jako řez: výkres řez zalomený {1} body …	⚠ the cross-section falls into {0} separate parts – ISO 128-3 requires a section there: drawing section stepped {1} points …
 ✓ {0} {1} (pohled {2}, čára {3}) – na listu x {4}…{5}, y {6}…{7}	✓ {0} {1} (view {2}, line {3}) – on the sheet x {4}…{5}, y {6}…{7}

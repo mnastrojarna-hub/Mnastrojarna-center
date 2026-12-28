@@ -133,7 +133,7 @@ describe("GUI – otevřené body výstupu výkresu (docOpenPoints) bez enginu",
     expect((await docOpenPoints(doc, undefined, { clearance: far })).join("\n")).toMatch(/komponenty „Deska“ a „Sloupek“ se nedotýkají – vzdálenost 140 mm/);
     expect(await asmWeldTouchIssues(doc, async () => ({ dist: [{ d: 0.5, exact: true }] }))).toEqual([]);
   });
-  it("window.mncad.exportDrawing / drawingStatus: jádro okna přijde v extras (weldClearance), ne jen v enginu", async () => {
+  it("window.mcad.exportDrawing / drawingStatus: jádro okna přijde v extras (weldClearance), ne jen v enginu", async () => {
     const far = async () => ({ dist: [{ d: 140, exact: true }] });
     const compute = (async () => ({})) as never;
     expect((await docOpenPoints(doc, { compute, extras: { weldClearance: far as never } })).join("\n")).toMatch(/se nedotýkají – vzdálenost 140 mm/);

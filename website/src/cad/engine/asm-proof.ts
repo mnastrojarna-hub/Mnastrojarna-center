@@ -4,7 +4,7 @@
  *  - `asmTreeDiff` – sestava × přehraná sestava: počet dílů, geometrie každého dílu (otisk bez náhodných id, jinak změřená
  *    jádrem) a jeho poloha. Dřív se u sestavy porovnal jen počet prvků (vždy 0 × 0), takže ručně zaměněný díl prošel.
  *  - `asmSumDiff` – sestava × soubor STEP (rozdělený jinak): součet objemu a povrchu a společné těžiště.
- *  - `embeddedDocs`, `matchOwn` – `otevřít "podsestava.mncad"` v deníku: soubor doloží JEN vložený dokument se zakázkou,
+ *  - `embeddedDocs`, `matchOwn` – `otevřít "podsestava.mcad"` v deníku: soubor doloží JEN vložený dokument se zakázkou,
  *    jehož vlastní deník se přehrál a dal tentýž model (engine/provenance-replay.ts `proveDoc`). Obsah z disku se nečte
  *    naslepo – bez důkazu je původ NEOVĚŘENO; cizí STEP / BREP kdekoli uvnitř = S IMPORTEM (cad/provenance.ts `docImports`).
  */

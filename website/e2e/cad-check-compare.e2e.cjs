@@ -1,5 +1,5 @@
 // E2E (balík B5, CAD-HEADLESS-NAVRH.md kap. 6): kontrola dílu textem (tabulka děr se sloučeným zahloubením, závitem a dnem),
-// přiložený soubor reference (window.mncad.attach i tlačítko „Připojit soubor…“ v konzoli), porovnat s vlastním STEP = shoda,
+// přiložený soubor reference (window.mcad.attach i tlačítko „Připojit soubor…“ v konzoli), porovnat s vlastním STEP = shoda,
 // změněný díl = ⚠ compare.mismatch, chybějící soubor = ✗ se seznamem přiložených, kolize šroub × závit = šroub v závitu
 // (ne ⚠), kolík s přesahem = ⚠ skutečná kolize, kontrola sestavy s V.sum / V.union a třídami kolizí; po změně sestavy stav
 // označí kolize jako neplatné, knihovní šroub ISO 4762 v průchozí díře je jen šroub v závitu, průchozí díra má vstup u prvku.
@@ -32,7 +32,7 @@ díra 11 skrz v 150 100 40 zahloubení 18 11`;
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p);
   await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
   const line = (l, re) => (l.match(re) || [''])[0];
   const bad = (l) => l.split('\n').filter((x) => x.startsWith('✗'));
 
@@ -44,10 +44,10 @@ díra 11 skrz v 150 100 40 zahloubení 18 11`;
   ok(/^ {2}2× Ø25 skrz/m.test(log) && /^ {2}2× Ø8 ↧20 · dno kužel 118°/m.test(log), 'průchozí Ø25 a slepé Ø8 s hrotem');
 
   // ── přiložený soubor + porovnat ──
-  const step = await p.evaluate(() => window.mncad.exportFile('step'));
-  ok(step && step.base64 && step.base64.length > 1000, 'export STEP dílu přes window.mncad.exportFile (' + (step && step.bytes) + ' B)');
-  const list = await p.evaluate((b64) => window.mncad.attach({ name: 'deska.step', base64: b64 }), step.base64);
-  ok(Array.isArray(list) && list.length === 1 && list[0].name === 'deska.step' && list[0].bytes === step.bytes, 'window.mncad.attach vrátí přiložené soubory ' + JSON.stringify(list));
+  const step = await p.evaluate(() => window.mcad.exportFile('step'));
+  ok(step && step.base64 && step.base64.length > 1000, 'export STEP dílu přes window.mcad.exportFile (' + (step && step.bytes) + ' B)');
+  const list = await p.evaluate((b64) => window.mcad.attach({ name: 'deska.step', base64: b64 }), step.base64);
+  ok(Array.isArray(list) && list.length === 1 && list[0].name === 'deska.step' && list[0].bytes === step.bytes, 'window.mcad.attach vrátí přiložené soubory ' + JSON.stringify(list));
   log = await run('porovnat "deska.step" tolerance 0,05');
   ok(!bad(log).length && /POROVNÁNÍ S REFERENČNÍM MODELEM/.test(log) && /Žádné rozdílové oblasti nad prahem šumu\./.test(log) && !/⚠/.test(log.split('\nDokument:')[0]), 'porovnat s vlastním STEP: shoda bez ⚠');
   log = await run('upravit "Díra 2" diameter=26\nporovnat deska.step');
@@ -66,10 +66,10 @@ díra 11 skrz v 150 100 40 zahloubení 18 11`;
   await p.locator('[data-agent-attach-input]').setInputFiles(f);
   await p.waitForSelector('[data-attached="ref2.step"]', { timeout: 15000 }).catch(() => {});
   ok(await p.locator('[data-attached="ref2.step"]').isVisible().catch(() => false) && /Připojeno: ref2\.step/.test(await p.evaluate(() => document.body.innerText)), 'po výběru souboru hláška „Připojeno: …“ a soubor v seznamu připojených');
-  const names = await p.evaluate(() => window.mncad.attachments().map((x) => x.name));
-  ok(JSON.stringify(names) === JSON.stringify(['deska.step', 'ref2.step']), 'window.mncad.attachments() = ' + JSON.stringify(names));
+  const names = await p.evaluate(() => window.mcad.attachments().map((x) => x.name));
+  ok(JSON.stringify(names) === JSON.stringify(['deska.step', 'ref2.step']), 'window.mcad.attachments() = ' + JSON.stringify(names));
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.detach('ref2.step'));
+  await p.evaluate(() => window.mcad.detach('ref2.step'));
 
   // ── kolize šroub × závit a kontrola sestavy ──
   log = await run(`nový díl Deska
@@ -90,13 +90,13 @@ kolize`);
   log = await run('kontrola sestava díry');
   ok(/Kontrola sestavy „Spoj“: 3 komponent \(3 různých dílů\) · objem Σ [\d\s,]+ cm³, sjednocení [\d\s,]+ cm³/.test(log) && /kolize 2 \(šroub v závitu 1, pod hlavou 0, skutečné 1, nevyhodnotitelné 0\)/.test(log), 'kontrola sestava: V.sum, V.union, třídy kolizí (' + line(log, /^Kontrola sestavy[^\n]*/m).slice(0, 160) + ')');
   ok(/1× „Deska“ – objem/.test(log) && /M10 · Ø8,5 ↧25/.test(log), 'kontrola sestava díry: řádek dílu a jeho díry');
-  let st = await p.evaluate(() => window.mncad.status());
+  let st = await p.evaluate(() => window.mcad.status());
   ok(/Kolize: 2 –/.test(st) && !/NEPLATÍ/.test(st), 'stav sestavy: Kolize: 2 (výsledek kontroly)');
   // po změně sestavy výsledek kontroly kolizí neplatí – stav to řekne; nová kontrola ho obnoví
   log = await run('sestava komponenta "Šroub" v 21 20 5\nstav');
   ok(!bad(log).length && /Kolize: 2 – .*NEPLATÍ: sestava se od kontroly změnila/.test(log), 'posunutý šroub: stav označí kolize jako neplatné (' + line(log, /^Kolize:[^\n]*/m).slice(-90) + ')');
   log = await run('kolize');
-  st = await p.evaluate(() => window.mncad.status());
+  st = await p.evaluate(() => window.mcad.status());
   ok(/^kolize: 2 – šroub v závitu 0, skutečné 2$/m.test(log) && !/NEPLATÍ/.test(st), 'nová kontrola: šroub mimo osu = skutečná kolize, stav zase platí (' + line(log, /^kolize:[^\n]*/m) + ')');
   log = await run('kontrola díl "Šroub"');
   ok(/^Kontrola „Šroub“: objem 1,963 cm³/m.test(log), 'kontrola díl komponenty: výpis patří komponentě (' + line(log, /^Kontrola[^\n]*/m).slice(0, 80) + ')');

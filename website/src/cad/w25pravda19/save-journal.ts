@@ -3,10 +3,10 @@
  *
  * Nález: deník zakázky se do dokumentu připisoval až NA KONCI běhu (engine/job-run.ts `recordRunJournal`), takže `uložit`
  * v půli běhu zapsal model nynějšího stavu, ale deník bez řádků tohoto běhu (16 řádků místo 24 u exportu téhož běhu).
- * Ověření výstupu z uloženého projektu (`zakázka ověřit "výstup" "projekt.mncad"`, `mncad overit`) pak přehrálo starší
+ * Ověření výstupu z uloženého projektu (`zakázka ověřit "výstup" "projekt.mcad"`, `mcad overit`) pak přehrálo starší
  * deník a selhalo – model a historie v souboru nepatřily k téže revizi.
  *
- * Teď běh enginu zaregistruje svůj průběžný deník (`registerRunJournal`) a `uložit` / `export mncad` zapíše dokument s deníkem
+ * Teď běh enginu zaregistruje svůj průběžný deník (`registerRunJournal`) a `uložit` / `export mcad` zapíše dokument s deníkem
  * až po NYNĚJŠÍ řádek včetně (`docWithRunJournal`) – stejné řádky, jaké běh připíše na konci. Dokument běhu se nemění
  * (kopie jen pro soubor), takže konec běhu nepřipíše nic dvakrát.
  */

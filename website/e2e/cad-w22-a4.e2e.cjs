@@ -2,7 +2,7 @@
 //  15) konzole: výchozí souhrn (stručný protokol v [data-console-summary]), detail na vyžádání (záložka Detail =
 //      [data-agent-output] s plným textem), záznamy s filtrem (✗ / ⚠ / dokument / text), historie běhů (2× Provést →
 //      2 položky, klik ukáže předchozí běh), Stáhnout JSON (parsovatelný, run.id, entries[].id), id záznamů v DOM
-//      (`data-entry-id="r3:L2.…"`), `sestava pole` 19 kopií = souhrn; window.mncad.run výchozí dál text konzole
+//      (`data-entry-id="r3:L2.…"`), `sestava pole` 19 kopií = souhrn; window.mcad.run výchozí dál text konzole
 //  16) tři `sdílet` v jednom běhu → tři adresy v JSON (shares) i v protokolu; `odkaz ověřit` (✓ / ✗ useknutý); otevření
 //      useknutého odkazu v adrese → hláška „Odkaz je useknutý“ (ne „neplatný“ / „nesprávné heslo“)
 //  21) bez WebGL: lišta „Softwarové zobrazení – WebGL není dostupné“ neutrálně + stav jádra vedle; klik → seznam omezení
@@ -21,7 +21,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 const consoleRun = async (p, text) => {
@@ -35,15 +35,15 @@ const consoleRun = async (p, text) => {
 
 /* ───────────────────────── 15: konzole ───────────────────────── */
 async function consoleView(p, tag) {
-  // výchozí API beze změny (skripty agentů): text konzole, ne MNCAD/1
-  const api = await p.evaluate(() => window.mncad.run('nový díl "API"\nkvádr 10 10 10'));
-  ok(!/^MNCAD\/1/.test(api) && /✓/.test(api), `${tag}15: window.mncad.run výchozí = text konzole (ne stručný protokol)`);
-  await p.evaluate(() => { try { localStorage.removeItem('mn-cad-console-short'); } catch {} window.mncad.openConsole(); });
+  // výchozí API beze změny (skripty agentů): text konzole, ne MCAD/1
+  const api = await p.evaluate(() => window.mcad.run('nový díl "API"\nkvádr 10 10 10'));
+  ok(!/^MCAD\/1/.test(api) && /✓/.test(api), `${tag}15: window.mcad.run výchozí = text konzole (ne stručný protokol)`);
+  await p.evaluate(() => { try { localStorage.removeItem('mn-cad-console-short'); } catch {} window.mcad.openConsole(); });
   await p.locator('#agent-input').waitFor({ timeout: 20000 });
   ok(await p.locator('[data-agent-short]').isChecked(), `${tag}15: přepínač „Stručný souhrn“ je výchozí zapnutý`);
   const r1 = await consoleRun(p, 'nový díl "Konzole A"\nkvádr 40 30 10\nneznámý příkaz\nstav');
   const sum = await p.locator('[data-console-summary]').innerText();
-  ok(/^MNCAD\/1 FAIL /.test(sum) && /^✗ L3 /m.test(sum) && /^Σ /m.test(sum), `${tag}15: výchozí pohled = souhrn MNCAD/1 s ✗ L3 (${sum.split('\n')[0]})`);
+  ok(/^MCAD\/1 FAIL /.test(sum) && /^✗ L3 /m.test(sum) && /^Σ /m.test(sum), `${tag}15: výchozí pohled = souhrn MCAD/1 s ✗ L3 (${sum.split('\n')[0]})`);
   ok(!(await p.locator('[data-agent-output]').isVisible()), `${tag}15: plný text konzole je skrytý (detail na vyžádání)`);
   ok(/Dokument: „Konzole A“/.test(await p.locator('[data-agent-output]').textContent()), `${tag}15: detail je v DOM ([data-agent-output]) – dřívější skripty ho čtou dál`);
   await p.locator('[data-console-view="detail"]').click();
@@ -69,7 +69,7 @@ async function consoleView(p, tag) {
   // stažení JSON
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('[data-console-json]').click()]);
   const json = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-  ok(json.run?.id === r1 && json.entries.every((e) => typeof e.id === 'string') && /^MNCAD\/1/.test(json.full) && dl.suggestedFilename() === `mncad-run-${r1}.json`, `${tag}15: Stáhnout JSON – ${dl.suggestedFilename()}, run.id, entries[].id, full`);
+  ok(json.run?.id === r1 && json.entries.every((e) => typeof e.id === 'string') && /^MCAD\/1/.test(json.full) && dl.suggestedFilename() === `mcad-run-${r1}.json`, `${tag}15: Stáhnout JSON – ${dl.suggestedFilename()}, run.id, entries[].id, full`);
   // sestava pole 19 kopií = souhrn
   await p.locator(`[data-run-history-item="${r2}"]`).click();
   await consoleRun(p, 'nový díl "Deska A"\nkvádr 200 40 10\nnový díl "Šroub"\nválec 6 20\nnová sestava "Pole A"\nvložit "Deska A" ukotvit\nvložit "Šroub" v 10 10 10\nsestava pole "Šroub" 19 rozteč 9 směr X');
@@ -82,15 +82,15 @@ async function consoleView(p, tag) {
 
 /* ───────────────────────── 16: sdílení textem ───────────────────────── */
 async function shares(p, tag) {
-  const j = JSON.parse(await p.evaluate(() => window.mncad.run('nový díl "Sdílení"\nkvádr 30 20 10\nsdílet odkazem\nsdílet odkazem dní 30\nsdílet odkazem dní 5', { protocol: 'json' })));
+  const j = JSON.parse(await p.evaluate(() => window.mcad.run('nový díl "Sdílení"\nkvádr 30 20 10\nsdílet odkazem\nsdílet odkazem dní 30\nsdílet odkazem dní 5', { protocol: 'json' })));
   ok(j.shares?.length === 3 && new Set(j.shares.map((s) => s.url)).size === 3, `${tag}16: tři sdílet → tři adresy v JSON shares (${j.shares?.length})`);
   const links = (j.protocol || '').split('\n').filter((l) => /^= L\d+ link /.test(l));
   ok(links.length === 3 && links.every((l) => / mode=link exp=\d{4}-\d{2}-\d{2} .* content=part /.test(l)), `${tag}16: stručný protokol: tři výpisy = … link s režimem, platností a obsahem`);
-  const v = await p.evaluate(() => window.mncad.run('odkaz ověřit', { protocol: 'short' }));
-  ok(/ ok=1 mode=link /.test(v) && /^MNCAD\/1 OK/.test(v), `${tag}16: odkaz ověřit (poslední odkaz) → ok=1`);
+  const v = await p.evaluate(() => window.mcad.run('odkaz ověřit', { protocol: 'short' }));
+  ok(/ ok=1 mode=link /.test(v) && /^MCAD\/1 OK/.test(v), `${tag}16: odkaz ověřit (poslední odkaz) → ok=1`);
   const url = j.share.url;
   const cut = url.slice(0, Math.floor(url.length * 0.6));
-  const v2 = await p.evaluate((u) => window.mncad.run(`odkaz ověřit ${u}`, { protocol: 'short' }), cut);
+  const v2 = await p.evaluate((u) => window.mcad.run(`odkaz ověřit ${u}`, { protocol: 'short' }), cut);
   ok(/✗ L1 share\.link-broken .*\(truncated\)/.test(v2) && / ok=0 reason=truncated /.test(v2), `${tag}16: useknutý odkaz → ✗ share.link-broken (truncated)`);
   // otevření useknutého odkazu v adrese – srozumitelná hláška s délkou
   const hash = cut.slice(cut.indexOf('#'));
@@ -109,10 +109,10 @@ async function softView(p, tag, re) {
   const cls = (await p.locator('[data-env-status="soft"]').getAttribute('class')) || '';
   ok(!/text-brand/.test(cls), `${tag}21: stav prostředí neutrálně (ne barva chyby)`);
   ok(await p.locator('[data-core-status]').isVisible(), `${tag}21: stav jádra / přepočtu vedle (${await p.locator('[data-core-status]').getAttribute('data-core-status')})`);
-  await p.evaluate(() => window.mncad.run('nový díl "Soft"\nkvádr 20 20 20'));
+  await p.evaluate(() => window.mcad.run('nový díl "Soft"\nkvádr 20 20 20'));
   await p.waitForTimeout(300);
   const busySeen = await p.evaluate(async () => {
-    const r = window.mncad.run('válec 5 30 v 5 5 0');
+    const r = window.mcad.run('válec 5 30 v 5 5 0');
     let seen = '';
     for (let i = 0; i < 40 && !seen; i++) { const s = document.querySelector('[data-core-status]')?.getAttribute('data-core-status'); if (s === 'busy') seen = s; await new Promise((x) => setTimeout(x, 25)); }
     await r;

@@ -1,7 +1,7 @@
-// Vlna 25 kolo 10 (stopa r24z, R24 – ROZHODNUTÍ PROJEKTU): předávací odpověď = podepsaná zpráva MNCADu BEZE ZMĚNY a nic jiného.
+// Vlna 25 kolo 10 (stopa r24z, R24 – ROZHODNUTÍ PROJEKTU): předávací odpověď = podepsaná zpráva MCADu BEZE ZMĚNY a nic jiného.
 //
 // Ladění slovníku „nevinných doplňků“ (pozdravy, otázky jinými slovy, zopakování) skončilo: nezávislé ověření kola 9 naměřilo
-// 13/27 planých bloků. Nové pravidlo je deterministické – odpověď uživateli je přesně text zprávy, kterou MNCAD podepsal při
+// 13/27 planých bloků. Nové pravidlo je deterministické – odpověď uživateli je přesně text zprávy, kterou MCAD podepsal při
 // `předat`.
 //
 // Kolo 15 (stopa r24x, nález ověření kola 14 – díra háku Stop 1): porovnává se PO BAJTECH. Dřívější normalizace (NFC, mazání
@@ -14,7 +14,7 @@
 // aby hák Stop mohl agentovi říct přesně, jak odpověď opravit – agent, který postupuje podle dokumentace, nemá z konstrukce
 // žádný planý blok.
 //
-// Čistý JavaScript bez závislostí: volá ho MNCAD (mncad odpoved, hák Stop přes CLI, MCP) i hodnotitel agent-test/score.mjs.
+// Čistý JavaScript bez závislostí: volá ho MCAD (mcad odpoved, hák Stop přes CLI, MCP) i hodnotitel agent-test/score.mjs.
 
 /** jeden řádek pro porovnání: beze změny, jen bez koncových mezer / tabulátorů / CR (kolo 15: po bajtech) */
 export function exactLine(s) {

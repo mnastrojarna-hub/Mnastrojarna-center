@@ -1,5 +1,5 @@
 /**
- * Zašifrovaná hlášení z projektu `.mncad` (HL28-02): prohlížeč je číst neumí a nepotřebuje, jen je předá příjmu. Co neodešlo,
+ * Zašifrovaná hlášení z projektu `.mcad` (HL28-02): prohlížeč je číst neumí a nepotřebuje, jen je předá příjmu. Co neodešlo,
  * čeká v úložišti prohlížeče a jde znovu po návratu připojení nebo při dalším otevření. Bez DOM.
  */
 export type SealedReport = { v: 1; id: string; k: string; e: string; i: string; d: string; m: string };
@@ -7,7 +7,7 @@ export type SealedBox = { info: string; reports: SealedReport[] };
 
 /** čitelné vysvětlení v souboru – co je uvnitř, kdo to čte a kdy se to odešle */
 export const SEALED_INFO =
-  "Unsent MNCAD error reports (error code, command line, program version; never the model or drawings), encrypted for Mnastrojarna s.r.o. They are sent when this project is opened at https://www.mnastrojarna.cz/cad/. Details: https://www.mnastrojarna.cz/cad/report-api.md";
+  "Unsent MCAD error reports (error code, command line, program version; never the model or drawings), encrypted for Mnastrojarna s.r.o. They are sent when this project is opened at https://www.mnastrojarna.cz/cad/. Details: https://www.mnastrojarna.cz/cad/report-api.md";
 const MAX = 50;
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;

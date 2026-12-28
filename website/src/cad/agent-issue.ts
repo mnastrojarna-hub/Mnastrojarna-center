@@ -9,7 +9,7 @@
  * `einstellungen meldungen aus|an`. Samotné `report` zůstává synonymem `stav` (agent.ts) – zádrhel jen s textem v uvozovkách.
  *
  * Čistý rozbor bez závislostí (načítá ho parser agent.ts); provedení: engine/ops/issue.ts zapíše záznam protokolu a hlášení
- * odešle po běhu společný modul auto-report.ts (CLI, `mncad serve`, konzole i window.mncad stejně).
+ * odešle po běhu společný modul auto-report.ts (CLI, `mcad serve`, konzole i window.mcad stejně).
  */
 import { tr } from "./i18n";
 

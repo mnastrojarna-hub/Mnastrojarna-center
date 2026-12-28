@@ -19,7 +19,7 @@ export function recordReplay(entries: readonly Entry[], line: number | null, tex
 }
 
 const owns = new WeakMap<readonly Entry[], Map<number, { name: string; rev: string }>>();
-/** vlastní dokument (.mncad) otevřený řádkem běhu (vlna 27, MG27-03) – do deníku `JobLogEntry.own` */
+/** vlastní dokument (.mcad) otevřený řádkem běhu (vlna 27, MG27-03) – do deníku `JobLogEntry.own` */
 export function recordOwn(entries: readonly Entry[], line: number | null, own: { name: string; rev: string }): void {
   if (line === null) return;
   let m = owns.get(entries);

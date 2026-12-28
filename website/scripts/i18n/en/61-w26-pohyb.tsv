@@ -43,12 +43,12 @@
 {0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku	{0} verified by reading back: pages {1}/{1} – {2}; diacritics correct
 {0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5	{0}: unread rest "{1}" – separate the next sketch entity with a semicolon: rectangle 40 20; circle 8 at 5 5
 {0}/{1} {2}: hotové z minulé dávky	{0}/{1} {2}: done in the previous batch
-→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ the run can be continued from line {0}: {1}run mncad run {2} --continue (same --out) – lines 1–{3} are not executed again
+→ pokračovat jde od řádku {0}: {1}spusťte mcad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ the run can be continued from line {0}: {1}run mcad run {2} --continue (same --out) – lines 1–{3} are not executed again
 ⚠ nespárované pohledy předlohy: {0} – jejich kóty se s modelem neporovnaly (ne „chybí“); přiřaďte ručně: předloha pohled {1} = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic	⚠ unpaired reference views: {0} – their dimensions were not compared with the model (not "missing"); assign them manually: reference view {1} = front | section XZ [Y=…] | section A-A | detail front [2:1] | none
 ⚠ NESPÁROVÁNO {0} kót: jejich pohled předlohy nemá protějšek v modelu (pohledy {1}) – přiřaďte ho: předloha pohled N.M = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic, pak předloha kontrolní výkres	⚠ UNPAIRED {0} dimensions: their reference view has no counterpart in the model (views {1}) – assign it: reference view N.M = front | section XZ [Y=…] | section A-A | detail front [2:1] | none, then reference control drawing
 ⚠ Popisek poloměru: {0}	⚠ Radius label: {0}
 ⚠ shoda je pod 50 % – pohled a model si neodpovídají, nebo má pohled jiné měřítko	⚠ the match is below 50 % – the view and the model do not correspond, or the view has another scale
-⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mncad davka), nebo snižte --max-mem na {2}	⚠ only {0} MB of memory is free and the run may use {1} MB – the system may kill it (code 137). Run the computations one by one (mncad batch), or lower --max-mem to {2}
+⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mcad davka), nebo snižte --max-mem na {2}	⚠ only {0} MB of memory is free and the run may use {1} MB – the system may kill it (code 137). Run the computations one by one (mcad batch), or lower --max-mem to {2}
 ✓ diagram pohybu: kanálů {0}, t {1}–{2} s{3}	✓ motion diagram: {0} channels, t {1}–{2} s{3}
 ✓ kontrola kolizí pohybu omezena na skupinu	✓ motion clash check limited to a group
 ✓ kontrola kolizí pohybu v celé sestavě	✓ motion clash check in the whole assembly
@@ -123,7 +123,7 @@ mezi kroky {0} a {1}	between steps {0} and {1}
 mezipoloha neřešitelná	intermediate position unsolvable
 mimo skupinu: {0}	outside the group: {0}
 minus	minus
-mncad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mncad batch <script.txt|folder>… [--out DIR] [--continue] – scripts are missing
+mcad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mcad batch <script.txt|folder>… [--out DIR] [--continue] – scripts are missing
 Najít díl	Find part
 NEHOTOVO	NOT FINISHED
 nejednoznačné číslo „{0}“ – čárka v čísle je desetinná ({1}); dvě čísla oddělte mezerou: {2}	ambiguous number "{0}" – a comma inside a number is decimal ({1}); separate two numbers with a space: {2}
@@ -154,7 +154,7 @@ ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-p
 ozubení – určuje ho tabulka ozubení	gear teeth – given by the gear data table
 pád výpočtu	computation crashed
 plus	plus
-po opravě řádku: mncad davka … --continue (hotové položky se přeskočí)	after fixing the line: mncad batch … --continue (finished items are skipped)
+po opravě řádku: mcad davka … --continue (hotové položky se přeskočí)	after fixing the line: mcad batch … --continue (finished items are skipped)
 počet stran: soubor {0}, rozvržení k tisku {1}	page count: file {0}, layouts to print {1}
 Pohled nebo řez modelu	Model view or section
 Pohled předlohy	Reference view

@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 10 (stopa msg2, cizí agent T04-3): tabulka „Kóty k potvrzení zákazníkem“ (R23), kterou na list vkládá sám
- * MNCAD, stála v patičce razítka. Dlouhý seznam se do patičky nevešel a na A0 přetekl přes rám (⚠ drawing.overlap text × rám)
+ * MCAD, stála v patičce razítka. Dlouhý seznam se do patičky nevešel a na A0 přetekl přes rám (⚠ drawing.overlap text × rám)
  * – a agent ji neměl čím posunout. Teď je to samostatná tabulka s rámečkem:
  *
  *  - umístí se automaticky na volné místo (nad razítko a tabulky nad ním, vlevo od razítka, levý / pravý horní roh) mimo

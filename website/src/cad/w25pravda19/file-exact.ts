@@ -6,7 +6,7 @@
  * proto ten příkaz musí soubor nad 400 ploch skutečně přesně ověřit:
  *
  *  - `kontrola přesně step` kontroluje znovu načtený soubor přesně až do `EXACT_MAX_FACES` (5000) ploch;
- *  - výsledek ✓ (věrná kopie, přesná kontrola souboru) si MNCAD zapamatuje k otisku geometrie (jako `kontrola přesně` těleso –
+ *  - výsledek ✓ (věrná kopie, přesná kontrola souboru) si MCAD zapamatuje k otisku geometrie (jako `kontrola přesně` těleso –
  *    validity-store.ts); následný `export step` TÉŽE geometrie převezme výsledek místo ℹ PŘESNĚ NEOVĚŘENO (zápis STEP je
  *    deterministický – stejný model, stejné entity souboru) a `předat step` ho bere jako ověřený soubor;
  *  - změna geometrie výsledek zneplatní (jiný otisk).

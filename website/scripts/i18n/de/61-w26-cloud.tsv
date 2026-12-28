@@ -9,7 +9,7 @@ Data se do cloudu nepřenesla celá a server je smazal. Zkuste to znovu.	Die Dat
 Díl {0}	Teil {0}
 Dnešní počet uložení nebo otevření z cloudu je vyčerpaný. Zkuste to zítra.	Die heutige Anzahl an Speicherungen oder Öffnungen aus der Cloud ist aufgebraucht. Versuchen Sie es morgen.
 dní	Tage
-do cloudu se ukládá jen s přepínačem --cloud (nebo MNCAD_CLOUD=1)	in die Cloud wird nur mit dem Schalter --cloud (oder MNCAD_CLOUD=1) gespeichert
+do cloudu se ukládá jen s přepínačem --cloud (nebo MCAD_CLOUD=1)	in die Cloud wird nur mit dem Schalter --cloud (oder MCAD_CLOUD=1) gespeichert
 Do tohoto počítače se sestavu nepodařilo uložit: {0}	Die Baugruppe konnte auf diesem Computer nicht gespeichert werden: {0}
 Chybí dílů: {0}.	Fehlende Teile: {0}.
 Jen do tohoto počítače	Nur auf diesem Computer
@@ -71,7 +71,7 @@ Uloží zobrazení sestavy v tomto počítači, případně zašifrované v clou
 V cloudu: sestava z {0}, {1} dílů, {2} MB, platí do {3}.	In der Cloud: Baugruppe vom {0}, {1} Teile, {2} MB, gültig bis {3}.
 v příkazovém řádku uloží sestavu do počítače přepínač --cache SLOŽKA	in der Befehlszeile speichert der Schalter --cache ORDNER die Baugruppe auf dem Computer
 Velké sestavy ukládat do cloudu bez ptaní	Große Baugruppen ohne Nachfrage in der Cloud speichern
-Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MNCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).	Große Baugruppen in der Cloud: --cloud[=TAGE] (oder MNCAD_CLOUD=1) erlaubt den Befehl „zwischenspeicher speichern cloud“ und öffnet eine früher gespeicherte Baugruppe aus der Cloud. Ohne den Schalter wird nichts in die Cloud gesendet; gesendet wird nur die verschlüsselte Anzeige ohne Namen, sie wird automatisch gelöscht (standardmäßig nach 10 Tagen).
+Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).	Große Baugruppen in der Cloud: --cloud[=TAGE] (oder MCAD_CLOUD=1) erlaubt den Befehl „zwischenspeicher speichern cloud“ und öffnet eine früher gespeicherte Baugruppe aus der Cloud. Ohne den Schalter wird nichts in die Cloud gesendet; gesendet wird nur die verschlüsselte Anzeige ohne Namen, sie wird automatisch gelöscht (standardmäßig nach 10 Tagen).
 Zadejte celé dny od 1 do {0}.	Geben Sie ganze Tage von 1 bis {0} ein.
 Zapamatováno ✓	Gemerkt ✓
 Zapamatovat zde	Hier merken

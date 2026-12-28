@@ -951,7 +951,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
 }
 
 /** Značka zpřesnění v hlavičce STEP (FILE_DESCRIPTION) – strojově čitelná, kontrola exportu ji přečte zpět. */
-const TAG = "MN CAD pcurve-refine";
+const TAG = "MCAD pcurve-refine";
 
 /** Přidá do FILE_DESCRIPTION záznam o zpřesnění p-křivek (hrany, p-křivky, odchylka před/po v mm). */
 export function markStepRefine(bytes: Uint8Array, ref: Pick<PcurveRefine, "edges" | "pcurves" | "devBefore" | "devAfter"> & { curves3d?: number }): Uint8Array {
@@ -975,7 +975,7 @@ export type StepRefineNote = { edges: number; pcurves: number; devBefore: number
 /** Záznam o zpřesnění p-křivek z hlavičky STEP (markStepRefine), nebo null. */
 export function readStepRefine(bytes: Uint8Array): StepRefineNote | null {
   const head = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
-  const m = /MN CAD pcurve-refine edges=(\d+) pcurves=(\d+) dev-before=([0-9.eE+-]+) dev-after=([0-9.eE+-]+) mm(?: curves3d=(\d+))?/.exec(head);
+  const m = /MCAD pcurve-refine edges=(\d+) pcurves=(\d+) dev-before=([0-9.eE+-]+) dev-after=([0-9.eE+-]+) mm(?: curves3d=(\d+))?/.exec(head);
   return m ? { edges: Number(m[1]), pcurves: Number(m[2]), devBefore: Number(m[3]), devAfter: Number(m[4]), curves3d: Number(m[5] ?? 0) } : null;
 }
 

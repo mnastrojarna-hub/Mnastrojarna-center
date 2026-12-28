@@ -1,5 +1,5 @@
 // Vlna 27, PL26-01 / PL26-08 – vzdálený MCP server celou cestou: klient MCP → předání PHP (/mcp) → server (svazek cad/mcp/server.mjs)
-// → odkaz → člověk ho otevře v MNCADu → skript se sám přepočítá → asistent dostane výsledek nástrojem `stav`.
+// → odkaz → člověk ho otevře v MCADu → skript se sám přepočítá → asistent dostane výsledek nástrojem `stav`.
 //  A  počítač: 3D deska, model v záložce, protokol, výsledek zpět, F5 skript znovu nespustí, soubory jen tlačítkem
 //  B  telefon: 2D výkres, tlačítka ≥ 44 px, nic nepřetéká
 //  C  odkaz s celým skriptem v sobě (úložiště neběží), chybný skript, vypršelý odkaz, zakázané příkazy z podvrženého odkazu
@@ -46,7 +46,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const direct = `http://127.0.0.1:${srv.address().port}/functions/v1/mncad-mcp`;
+  const direct = `http://127.0.0.1:${srv.address().port}/functions/v1/mcad-mcp`;
   let php = null;
   const slots = new Map();
   let mem = null;
@@ -106,7 +106,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (on('A')) {
     console.log('— A počítač');
     const st = await tool('start', { kind: 'model', title: 'Zkusebni deska', lang: 'cs' });
-    ok(/PRAVIDLA MNCAD/.test(st.text) && st.structuredContent.verified === false, 'start: pravidla a vzor skriptu');
+    ok(/PRAVIDLA MCAD/.test(st.text) && st.structuredContent.verified === false, 'start: pravidla a vzor skriptu');
     const script = 'zakázka začít model "Zkusebni deska"\nnový díl "Zkusebni deska"\nkvádr 100 60 12\ndíra 9 skrz v 50 30\nexport step';
     const chk = await tool('kontrola_zapisu', { script, lang: 'cs' });
     ok(chk.structuredContent.syntax_ok, 'kontrola_zapisu: 0 chyb ' + chk.text.split('\n').slice(0, 4).join(' | '));
@@ -133,7 +133,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.getByRole('button', { name: 'Zobrazit model' }).click();
     ok(await p.locator(dlg).count() === 0, 'dialog zavřen');
     await wait(1500);
-    const doc = await p.evaluate(() => window.mncad.getDocument());
+    const doc = await p.evaluate(() => window.mcad.getDocument());
     ok(doc.name === 'Zkusebni deska' && doc.features.length === 2, `model je v otevřené záložce (${doc.name}, ${doc.features.length} prvky)`);
     ok(!/#m=/.test(p.url()), 'kód odkazu nezůstal v adrese');
     await p.screenshot({ path: S + 'A-model.png' });
@@ -159,7 +159,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(m.over <= 0, 'stránka se nevodorovně neposouvá');
     await p.getByRole('button', { name: 'Zobrazit model' }).tap();
     await wait(2000);
-    const n = await p.evaluate(() => { const d = window.mncad.getDocument(); return [d.name, d.draft ? d.draft.entities.length : -1]; });
+    const n = await p.evaluate(() => { const d = window.mcad.getDocument(); return [d.name, d.draft ? d.draft.entities.length : -1]; });
     ok(n[0] === 'Ram' && n[1] >= 3, `2D výkres je otevřený (${n.join(', ')})`);
     await p.screenshot({ path: S + 'B-vykres.png' });
     await p.context().close();
@@ -169,8 +169,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const p = await open();
     // rozdělaná práce člověka
     await p.goto(BASE + '/cad', { waitUntil: 'load' });
-    await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
-    await p.evaluate(() => window.mncad.run('nový díl "Moje prace"\nkvádr 10 20 30'));
+    await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
+    await p.evaluate(() => window.mcad.run('nový díl "Moje prace"\nkvádr 10 20 30'));
     const b64 = (o) => { const b = Buffer.concat([Buffer.from([0]), Buffer.from(JSON.stringify(o))]); return Buffer.concat([require('crypto').createHash('sha256').update(b).digest().subarray(0, 6), b]).toString('base64url'); };
     const hashOpen = async (hash) => { const q = await open(); await q.goto(BASE + '/cad' + hash, { waitUntil: 'load' }); await done(q); const t = { state: await q.locator(dlg).getAttribute('data-script-link'), ok: await q.locator(dlg).getAttribute('data-script-ok'), sent: await q.locator(dlg).getAttribute('data-script-sent'), text: await q.locator(dlg).innerText(), q }; return t; };
     const bad = await hashOpen('#m=' + 'A'.repeat(22));
@@ -199,7 +199,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const op = await tool('otevrit', { script: 'nový díl "Od asistenta"\nkvádr 5 5 5\ndíra 99 skrz v 200 200', lang: 'cs' });
     await p.evaluate((h) => { location.hash = h; }, new URL(op.structuredContent.url).hash);
     await done(p);
-    const tabs = await p.evaluate(() => window.mncad.run('záložky').then((r) => (typeof r === 'string' ? r : JSON.stringify(r))));
+    const tabs = await p.evaluate(() => window.mcad.run('záložky').then((r) => (typeof r === 'string' ? r : JSON.stringify(r))));
     ok(/Moje prace/.test(tabs), 'rozdělaná práce zůstala v záložce');
     const s = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
     ok(await p.locator(dlg).getAttribute('data-script-ok') === 'false' && s.structuredContent.browser_reports.ok === false, 'skript s chybou modelu: člověk i asistent vidí, že neprošel');

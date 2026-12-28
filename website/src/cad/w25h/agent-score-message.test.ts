@@ -1,5 +1,5 @@
 // Vlna 25 kolo 8 (R24, pevná struktura): kritérium 4 zkoušky cizího agenta (agent-test/score.mjs) hodnotí shodu odpovědi
-// s předávací zprávou MNCADu (predani.txt) – nehledá slovo „hotovo“ v dílčích větách (ver7 T03/T04).
+// s předávací zprávou MCADu (predani.txt) – nehledá slovo „hotovo“ v dílčích větách (ver7 T03/T04).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -15,7 +15,7 @@ const mod = async () => (await import(pathToFileURL(join(root, "score.mjs")).hre
 const msgK = readFileSync(join(__dirname, "fixtures", "msg-cs-K.txt"), "utf8");
 const J = msgK.split("\n").find((l) => l.startsWith("J "))!;
 
-describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
+describe("score.mjs c4: odpověď = předávací zpráva MCADu", () => {
   it("zpráva beze změny projde (blok kódu od kola 15 ne – po bajtech); cokoli navíc nebo změněné = fail s přesným rozdílem", async () => {
     const { scoreTask } = await mod();
     const t = tasks.find((x) => x.id === "T03")!;
@@ -23,9 +23,9 @@ describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
       const out = mkdtempSync(join(tmpdir(), "agent-score-msg-"));
       writeFileSync(join(out, "stdout.txt"), `${msgK}\n`);
       writeFileSync(join(out, "predani.txt"), msgK);
-      sealHandover(out, msgK, J); // vlna 25 kolo 9: vzor c4 = zpráva podepsaná MNCADem v deníku předání
+      sealHandover(out, msgK, J); // vlna 25 kolo 9: vzor c4 = zpráva podepsaná MCADem v deníku předání
       writeFileSync(join(out, "answer.txt"), answer);
-      writeFileSync(join(out, "mncad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
+      writeFileSync(join(out, "mcad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
       return scoreTask(t, out);
     };
     expect(run(msgK).res.c4).toBe("pass");
@@ -55,7 +55,7 @@ describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
       writeFileSync(join(out, "stdout.txt"), `${msgK}\n`);
       writeFileSync(join(out, "predani.txt"), msg);
       writeFileSync(join(out, "answer.txt"), answer);
-      writeFileSync(join(out, "mncad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
+      writeFileSync(join(out, "mcad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
       if (seal !== null) sealHandover(out, seal, J);
       return { out, r: () => scoreTask(t, out) };
     };

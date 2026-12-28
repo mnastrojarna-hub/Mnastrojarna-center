@@ -2,7 +2,7 @@
  * Vlna 24 kolo 4, stopa vp – pravidla R12 (předloha, soupis, kontrolní výkres, protokol 1 : 1), R13, R15b (vazba ruční
  * kóty, osiřelé kóty), R21 (otevřené body výstupu) a R1/R4 (logo není kanál poznámek) se skutečným jádrem, cestou textu
  * (CLI / HTTP / konzole) i JSON řádkem dokumentu. Vstupy jsou neutrální a vznikají v testu: prázdný bílý PNG („fotografie“
- * předlohy), PNG s osmi řádky „písma“ (pruhy čárek), DXF z vlastního exportu MN CAD (deska se dvěma dírami).
+ * předlohy), PNG s osmi řádky „písma“ (pruhy čárek), DXF z vlastního exportu MCAD (deska se dvěma dírami).
  */
 import fs from "node:fs";
 import path from "node:path";

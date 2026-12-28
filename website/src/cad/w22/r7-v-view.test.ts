@@ -1,12 +1,12 @@
 /**
- * Kolo 7, bod 21 (CAD-M1-OPRAVY.md „Co zbývá“: `window.mncad.status()` neuvádí `view=`): řádek zobrazení ve stavu aplikace.
+ * Kolo 7, bod 21 (CAD-M1-OPRAVY.md „Co zbývá“: `window.mcad.status()` neuvádí `view=`): řádek zobrazení ve stavu aplikace.
  * Před opravou (260ff8b) funkce neexistovala a stav neříkal, zda model kreslí 3D okno, nebo softwarový náhled.
  */
 import { describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import { viewStatusLine } from "../soft-view";
 
-describe("bod 21: window.mncad.status() – řádek zobrazení (view=…)", () => {
+describe("bod 21: window.mcad.status() – řádek zobrazení (view=…)", () => {
   it("WebGL: perspektiva / pravoúhlá podle volby; strojová část view=webgl", () => {
     expect(viewStatusLine("webgl")).toBe("Zobrazení: 3D okno (WebGL) · perspektiva · view=webgl projection=persp");
     expect(viewStatusLine("webgl", { ortho: true })).toBe("Zobrazení: 3D okno (WebGL) · pravoúhlá · view=webgl projection=ortho");

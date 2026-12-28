@@ -23,10 +23,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const net = { reports: [], supabase: 0 };
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ acceptDownloads: true, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   await ctx.route(/supabase\.co/, (r) => { net.supabase++; return r.abort(); });
-  await ctx.route('**/__mncad_report', (r) => { try { net.reports.push(JSON.parse(r.request().postData() || '{}').p_report || {}); } catch { net.reports.push({}); } return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
+  await ctx.route('**/__mcad_report', (r) => { try { net.reports.push(JSON.parse(r.request().postData() || '{}').p_report || {}); } catch { net.reports.push({}); } return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }); });
   return ctx;
 }
 async function openCad(ctx) {
@@ -36,7 +36,7 @@ async function openCad(ctx) {
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 300)));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   for (let i = 0; i < 10; i++) {
     const cont = p.getByRole('button', { name: /Pokračovat v práci|Continue working|Weiter arbeiten/ }).first();
     if (!(await cont.isVisible().catch(() => false))) break;
@@ -45,9 +45,9 @@ async function openCad(ctx) {
   }
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad?.progress?.(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
-const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad?.progress?.(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
+const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mcad.run(t), t)); await idle(p); return r; };
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const step = async (name, b, opts, fn) => {
   if (ONLY && !ONLY.test(name)) return;
   const ctx = await ctxOf(b, opts);
@@ -81,7 +81,7 @@ async function predloha(p, name) {
   await p.locator('[data-ref-open]').first().click();
   await p.locator('[data-ref-panel]').waitFor();
   await p.locator('[data-ref-file]').setInputFiles(refPdf);
-  await p.waitForFunction(() => !!window.mncad.getDocument().reference, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad.getDocument().reference, null, { timeout: 60000 });
   await idle(p);
   await p.locator('[data-ref-act="inventory"]').click(); await idle(p);
   await p.locator('[data-ref-act="protocol"]').click(); await idle(p);
@@ -110,7 +110,7 @@ async function predloha(p, name) {
 
 /** příkaz vepsaný do konzole a tlačítko Provést (cesta člověka, ne API) */
 async function konzole(p, text) {
-  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.mcad.openConsole()); await p.waitForTimeout(400);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill(text);
   const before = await p.locator('[data-agent-output]').innerText();
@@ -296,7 +296,7 @@ async function pokracovani(p, name) {
   const c = p.locator('[data-run-continue]');
   await c.waitFor({ timeout: 30000 });
   const n = Number(await c.getAttribute('data-run-continue'));
-  const tabs = await p.evaluate(() => (window.mncad.documents ? window.mncad.documents().length : -1));
+  const tabs = await p.evaluate(() => (window.mcad.documents ? window.mcad.documents().length : -1));
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill((await ta.inputValue()).replace('skrs', 'skrz'));
   ok(await reachable(p, '[data-run-continue]'), `${name}: tlačítko Pokračovat od řádku ${n} je v okně`);
@@ -306,7 +306,7 @@ async function pokracovani(p, name) {
   { const bad = o2.split('\n').filter((l) => /^\s*✗/.test(l)); ok(!bad.length && /Díra 1/.test(o2), `${name}: pokračování bez chyby (${(bad.join(' ') || o2.split('\n').filter((l) => l.includes('✗')).join(' ') || o2.slice(0, 120)).slice(0, 300).replace(/\n/g, ' ')})`); };
   const f = (await getDoc(p)).features.map((x) => x.type);
   ok(f.join() === 'box,hole,fillet', `${name}: řádky před chybou se neopakovaly (${f.join()})`);
-  ok(tabs < 0 || (await p.evaluate(() => window.mncad.documents().length)) === tabs, `${name}: žádná záložka navíc`);
+  ok(tabs < 0 || (await p.evaluate(() => window.mcad.documents().length)) === tabs, `${name}: žádná záložka navíc`);
 }
 /** N22-12: nakupovaný díl – druh, revize a odkaz v poli, připojovací plochy v Porovnat s referencí */
 async function nakup(p, name) {

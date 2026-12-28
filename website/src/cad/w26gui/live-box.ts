@@ -1,5 +1,5 @@
 /**
- * Živá relace ze strany BĚHU (vlna 26, M26-01): po každé operaci odloží změněné dokumenty do `.mncad-live/box`; rozešle je
+ * Živá relace ze strany BĚHU (vlna 26, M26-01): po každé operaci odloží změněné dokumenty do `.mcad-live/box`; rozešle je
  * držitel. Běh nečeká na síť a výpadek spojení ho nezastaví – změny odejdou po obnovení.
  *  - own: sleduje se všechno, na čem agent pracuje (nový díl, sestava, výkres, `--open`, `--resume`) bez dalšího zadání;
  *  - join: pracuje se na záložce relace člověka (otevře se její aktuální stav), zpět jde jen změna.
@@ -24,7 +24,7 @@ const joined = new WeakMap<MemoryWorkspace, Map<string, string>>();
 
 export async function liveBoxAttach(req: LiveBoxRequest, ws: MemoryWorkspace, rb: ReportBuilder, o: { ackMs?: number } = {}): Promise<LiveBoxRun> {
   const st = readState(req.dir);
-  if (!st || st.ended) throw new Error(tr("živá relace není založená nebo skončila – založte ji: mncad live start (nebo se připojte: mncad live join <odkaz>)"));
+  if (!st || st.ended) throw new Error(tr("živá relace není založená nebo skončila – založte ji: mcad live start (nebo se připojte: mcad live join <odkaz>)"));
   const run = `r${Date.now().toString(36)}${uid().slice(-4)}`;
   let seq = 0;
   let sent = 0;

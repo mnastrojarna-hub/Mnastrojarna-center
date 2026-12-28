@@ -1,4 +1,4 @@
-# 900-01-00 Střižný nástroj – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)
+# 900-01-00 Střižný nástroj – syntetický nástroj pro zkoušku hotovosti MCAD (scripts/cad-harness/synth-tool.mjs)
 # 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · 12 listů výkresu
 
 # ── 900-01-00-01 Základová deska

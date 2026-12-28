@@ -1,5 +1,5 @@
 /**
- * Integrace kola 12 (síťová pojistka brány, nález e2e `cad-cli`): `mncad selftest` přehrává ukázky návodu bez úložiště
+ * Integrace kola 12 (síťová pojistka brány, nález e2e `cad-cli`): `mcad selftest` přehrává ukázky návodu bez úložiště
  * (`share.store = null`) a mezi nimi je `odkaz ověřit https://mnastrojarna.cz/s#…`. Ověření si úložiště bralo z adresy
  * odkazu (`storeForLink`), takže zkouška sahala na produkční web. Pravidlo: běh s VYPNUTÝM úložištěm odkazů (ukázky
  * selftestu, `--share-store off`, pojistka testů `guardedShareStore`) neověřuje přes síť odkaz mimo tento počítač –

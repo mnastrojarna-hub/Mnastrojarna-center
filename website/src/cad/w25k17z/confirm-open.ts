@@ -10,7 +10,7 @@ import { tr } from "../i18n";
 /** šablony, jejichž text je otevřený bod k potvrzení (začátek před „ (“ / „ –“ / „ ·“ = slovo stavu v jazyce běhu) */
 const KEYS = [
   "K POTVRZENÍ",
-  "K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání \"…\" a předat znovu",
+  "K POTVRZENÍ (A21): zadání nezapsáno – MCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání \"…\" a předat znovu",
   "K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}",
 ] as const;
 

@@ -71,7 +71,7 @@ describe.skipIf(!PHP_OK)("A09: přímý odkaz na PDF a QR proti místnímu store
     const h = { ...h0, share: { ...(h0.share ?? {}), store: base } } as EngineHost;
     const r1 = finalizeReport(await runReport(ws, 'nový díl "Deska Q"\nkvádr 60 40 10\nvýkres A4 na šířku pohledy přední,horní\nvýkres export pdf odkaz\nodkaz qr', h), { full: true });
     const full = r1.full ?? "";
-    expect(r1.protocol.split("\n")[0], full.slice(0, 3000)).toMatch(/^MNCAD\/1 OK /);
+    expect(r1.protocol.split("\n")[0], full.slice(0, 3000)).toMatch(/^MCAD\/1 OK /);
     const pdfUrl = /pdf=(\S+)/.exec(full)?.[1];
     expect(pdfUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/cad\/soubor\/index\.html#f=[0-9A-Za-z]{8,12}\.[A-Za-z0-9_-]{22}&open$/);
     expect(full).toMatch(/link .*act=qr kind=file version=\d+ modules=\d+/);
@@ -99,7 +99,7 @@ describe.skipIf(!PHP_OK)("A09: přímý odkaz na PDF a QR proti místnímu store
     const h = { ...h0, share: { ...(h0.share ?? {}), store: base } } as EngineHost;
     const r = finalizeReport(await runReport(new MemoryWorkspace(), '2d nový "List S"\n2d obdélník 0,0 @100,50\n2d kružnice 50,25 10\n2d tisk odkaz\nodkaz qr', h), { full: true });
     const full = r.full ?? "";
-    expect(r.protocol.split("\n")[0], full.slice(0, 2000)).toMatch(/^MNCAD\/1 OK /);
+    expect(r.protocol.split("\n")[0], full.slice(0, 2000)).toMatch(/^MCAD\/1 OK /);
     const pdfUrl = /pdf=(\S+)/.exec(full)?.[1];
     expect(pdfUrl).toMatch(/#f=[0-9A-Za-z]{8,12}\.[A-Za-z0-9_-]{22}&open$/);
     expect(full).toMatch(/act=qr kind=file/);

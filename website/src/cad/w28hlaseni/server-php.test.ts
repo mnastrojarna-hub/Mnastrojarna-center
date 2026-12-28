@@ -76,7 +76,7 @@ describe.skipIf(!PHP)("chyby serveru webu se hlásí samy", () => {
     expect(await wait(1)).toEqual([]);
     status = 200;
     // čekající hlášení drží odklad 5 minut – zkouška ho zkrátí
-    const t = fs.readdirSync(dir).filter((d) => d.startsWith("t")).map((d) => path.join(dir, d)).flatMap((d) => fs.readdirSync(d).filter((f) => f.startsWith("mncad-hlas-")).map((f) => path.join(d, f)));
+    const t = fs.readdirSync(dir).filter((d) => d.startsWith("t")).map((d) => path.join(dir, d)).flatMap((d) => fs.readdirSync(d).filter((f) => f.startsWith("mcad-hlas-")).map((f) => path.join(d, f)));
     for (const f of t) fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, "utf8")), next: 0 }));
     await fetch(`${base}/cad/share/index.php?get=TajnyOdkaz123`);
     fs.writeFileSync(store, ok);

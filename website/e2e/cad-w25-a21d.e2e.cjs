@@ -1,8 +1,8 @@
-// E2E vlna 25 kolo 7 (stopa a21d): A21 v aplikaci – konzole Textové příkazy a window.mncad.run.
+// E2E vlna 25 kolo 7 (stopa a21d): A21 v aplikaci – konzole Textové příkazy a window.mcad.run.
 //  - N3: změna „z Ø20 na Ø22“ ve STEJNÉM zadání jako původní rozměr → HOTOVO (dřív „díry Ø22: model 1×, zadání 2×“),
 //    model se starým Ø20 → NESHODA;
 //  - N2: zadání v cm s modelem v mm stejných čísel → NESHODA, správný model → HOTOVO a vypsaný převod jednotek;
-//  - P2: závit M8 hloubka 10 → správný model HOTOVO, M10 → NESHODA (window.mncad.run);
+//  - P2: závit M8 hloubka 10 → správný model HOTOVO, M10 → NESHODA (window.mcad.run);
 //  - bod 4: „místo 40 bude 42“ nejednoznačné → K POTVRZENÍ, ne BLOKOVÁNO.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3971): E2E_BASE=http://127.0.0.1:3971 node e2e/cad-w25-a21d.e2e.cjs <složka>
@@ -23,9 +23,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -33,7 +33,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -65,14 +65,14 @@ let b = null;
   fs.writeFileSync(S + 'a21d-cm-ok.txt', log);
   ok(stateOf(log) === 'HOTOVO' && /jednotky převedeny na mm/.test(log), `cm × správný model: stav ${stateOf(log)}, převod vypsán`);
 
-  // 3) P2 přes window.mncad.run: závit
-  const thr = (d) => p.evaluate((x) => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska E"', 'zadání "Deska 80 × 50 × 10, závit M8 hloubka 10 v 40; 25. Materiál ocel."', 'nový díl "Deska E"', 'kvádr 80 50 10', x, 'výkres z modelu', 'předat'].join('\n')), d).then(String);
+  // 3) P2 přes window.mcad.run: závit
+  const thr = (d) => p.evaluate((x) => window.mcad.run(['zakázka konec', 'zakázka začít model "Deska E"', 'zadání "Deska 80 × 50 × 10, závit M8 hloubka 10 v 40; 25. Materiál ocel."', 'nový díl "Deska E"', 'kvádr 80 50 10', x, 'výkres z modelu', 'předat'].join('\n')), d).then(String);
   const t1 = await thr('díra závit M8 hloubka 10 v 40 25');
   fs.writeFileSync(S + 'a21d-m8.txt', t1);
-  ok(stateOf(t1) === 'HOTOVO', `window.mncad.run závit M8: stav ${stateOf(t1)}`);
+  ok(stateOf(t1) === 'HOTOVO', `window.mcad.run závit M8: stav ${stateOf(t1)}`);
   const t2 = await thr('díra závit M10 hloubka 10 v 40 25');
   fs.writeFileSync(S + 'a21d-m10.txt', t2);
-  ok(stateOf(t2) === 'BLOKOVÁNO' && /závit M8 ze zadání: model má M10/.test(proto(t2)), `window.mncad.run závit M10: stav ${stateOf(t2)}`);
+  ok(stateOf(t2) === 'BLOKOVÁNO' && /závit M8 ze zadání: model má M10/.test(proto(t2)), `window.mcad.run závit M10: stav ${stateOf(t2)}`);
 
   // 4) bod 4: nejednoznačná změna bez Ø → K POTVRZENÍ
   log = await run(['zakázka konec', 'zakázka začít model "Deska A"', 'zadání "Deska 100 × 40 × 10, díra Ø8 skrz v 40; 20. Změna: místo 40 bude 42. Materiál ocel."', 'nový díl "Deska A"', 'kvádr 100 42 10', 'díra 8 skrz v 40 20', 'výkres z modelu', 'předat'].join('\n'));

@@ -1,5 +1,5 @@
 {
- "generated": "node scripts/cad-a18-api.mjs --cli 0.1.0-8c02ad81/mncad.mjs",
+ "generated": "node scripts/cad-a18-api.mjs --cli 0.1.0-8c02ad81/mcad.mjs",
  "cells": [
   {
    "id": "kvadr",

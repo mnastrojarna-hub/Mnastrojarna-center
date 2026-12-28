@@ -2,9 +2,9 @@
  * Vlna 22, bod 16 – „dokumentaci držet shodnou s nasazenou verzí“ (kritik M12: pojistka, ne jednorázová oprava řádků):
  * příklad výstupu sdílení v návodu pro AI (agent-guide.ts, oddíl „Sdílení“, blok „# skript:“ / „# stručný protokol:“)
  * se tu SPUSTÍ tak, jak je napsaný (skutečné jádro, engine CLI se stránkou https://www.mnastrojarna.cz/cad a vypnutým
- * úložištěm – `mncad run skript.txt --share-store off`), a každý dokumentovaný řádek protokolu musí ve skutečném výstupu
+ * úložištěm – `mcad run skript.txt --share-store off`), a každý dokumentovaný řádek protokolu musí ve skutečném výstupu
  * být (po náhradě proměnných částí: data v odkazu, datum platnosti, délky a velikosti → zástupné znaky). Návod i příručka
- * musí uvádět verzi, kterou popisují (vlna 22) a jak ji zjistit (`mncad --version`).
+ * musí uvádět verzi, kterou popisují (vlna 22) a jak ji zjistit (`mcad --version`).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -93,7 +93,7 @@ describe("dokumentace sdílení = skutečný výstup (bod 16)", async () => {
   it("návod i příručka popisují výstup CLI i konzole a uvádějí verzi, kterou popisují", () => {
     expect(AGENT_GUIDE).toMatch(/konzoli prohlížeče na řádku `URL: …`/);
     expect(AGENT_GUIDE).toMatch(/= L<n> link/);
-    expect(AGENT_GUIDE).toMatch(/od vlny 22 – 20\. 11\. 2026, verzi CLI vypíše `mncad --version`/);
+    expect(AGENT_GUIDE).toMatch(/od vlny 22 – 20\. 11\. 2026, verzi CLI vypíše `mcad --version`/);
     const docs = JSON.stringify(CAD_DOCS);
     expect(docs).toMatch(/URL: …/);
     expect(docs).toMatch(/= L<n> link/);

@@ -357,7 +357,7 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
   });
   it("přísný režim: export, který zastaví běh, soubor NEZAPÍŠE (model bez tělesa, ⚠ out.reload-invalid); bez přísného režimu ano", { timeout: 300_000 }, async () => {
     const a = await run(`${SHELL}\nexport step`, true);
-    expect(a.r.protocol).toMatch(/^MNCAD\/1 STOP /);
+    expect(a.r.protocol).toMatch(/^MCAD\/1 STOP /);
     expect(a.r.entries.find((e) => e.code === "out.no-solid")?.text).toMatch(/^soubor nezapsán \(přísný režim zastaví běh\) – /);
     expect(a.files.size).toBe(0);
     expect(a.r.protocol).not.toMatch(/^F /m);
@@ -371,7 +371,7 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
     const ok = await run("nový díl Kostka\nkvádr 10 10 10\nexport step", true);
     expect(ok.files.size).toBe(1); // čistá kontrola: zapíše se i v přísném režimu
     expect(ok.phases.filter((p) => p.startsWith("export:step:"))).toEqual(["export:step:model", "export:step:convert", "export:step:verify", "export:step:write"]);
-    expect(ok.r.protocol).not.toMatch(/^MNCAD\/1 STOP/);
+    expect(ok.r.protocol).not.toMatch(/^MCAD\/1 STOP/);
   });
 });
 
@@ -431,7 +431,7 @@ describe("kolo 7: „✓ výkres PDF“ nad ⚠ / ✗ listu – zápis výkresu 
   });
   it("přísný režim: ⚠ listu zastaví běh a soubor výkresu se NEZAPÍŠE (žádný F, files=0); čistý list se zapíše a je ✓", { timeout: 180_000 }, async () => {
     const a = await run(NO_TOL, true);
-    expect(a.r.protocol).toMatch(/^MNCAD\/1 STOP /);
+    expect(a.r.protocol).toMatch(/^MCAD\/1 STOP /);
     // vlna 24: ⚠ listu (R10) přijde už u příkazu tolerance – přísný režim zastaví běh tam, výkres se nezapíše
     expect(a.r.entries.find((e) => e.code === "drawing.fit-nonstandard")?.text).toMatch(/číselná tolerance na lícovaném průměru/);
     expect(a.files.size).toBe(0);
@@ -439,7 +439,7 @@ describe("kolo 7: „✓ výkres PDF“ nad ⚠ / ✗ listu – zápis výkresu 
     expect(a.r.full).not.toMatch(/výkres PDF: Deska/);
     const ok = await run('nový díl "Deska A"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres export pdf', true);
     expect(ok.files.size).toBe(1);
-    expect(ok.r.protocol).not.toMatch(/^MNCAD\/1 STOP/);
+    expect(ok.r.protocol).not.toMatch(/^MCAD\/1 STOP/);
     expect(drawOk(ok.r.full)).toHaveLength(1); // ✓ zápisu zůstává jen u listu bez nálezu
   });
   it("přísný režim s výjimkou `přísně kromě drawing.warning`: soubor se zapíše, řádek zápisu ℹ, ⚠ pod ním", { timeout: 180_000 }, async () => {
@@ -459,7 +459,7 @@ describe("kolo 7 (oponentura): přísný běh na ⚠ výchozího listu – soubo
   const BARE = 'nový díl "Deska A"\nkvádr 60 40 10\nvýkres export pdf';
   it("`přísně kromě drawing.warning` + dokument bez listu: STOP na drawing.default-sheet a ŽÁDNÝ soubor (dřív F pdf, files=1)", { timeout: 180_000 }, async () => {
     const { r, files } = await run(`přísně kromě drawing.warning\n${BARE}`);
-    expect(r.protocol).toMatch(/^MNCAD\/1 STOP /);
+    expect(r.protocol).toMatch(/^MCAD\/1 STOP /);
     expect(r.protocol).toMatch(/stop=L4:drawing\.default-sheet/);
     expect(files.size).toBe(0);
     expect(r.protocol).not.toMatch(/^F /m);

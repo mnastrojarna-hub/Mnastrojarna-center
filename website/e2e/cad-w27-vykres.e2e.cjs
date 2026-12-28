@@ -22,8 +22,8 @@ async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true, ...opts });
   // ukládání jako stažení (bez systémového okna)
   await ctx.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(15000);
@@ -33,12 +33,12 @@ async function openCad(b, opts = {}) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mncad.run(x), t)); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
+const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mcad.run(x), t)); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
 const settle = async (p) => {
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
   await p.waitForFunction(() => !!document.querySelector('[data-sheet] svg text') && !/Promítám pohledy/.test(document.querySelector('[data-drawing-workspace]').innerText), null, { timeout: 120000 });
@@ -99,7 +99,7 @@ const STAMP = /origin=(native|undetermined) job=Z\S+ journal=[0-9a-f]{8}/;
       await newDrawing(p, tap);
       await press(p, '[data-drawing-auto]', tap);
       await done(p);
-      const o = await p.evaluate(() => { const d = window.mncad.getDocument(); return d.drawings[d.drawings.length - 1].options; });
+      const o = await p.evaluate(() => { const d = window.mcad.getDocument(); return d.drawings[d.drawings.length - 1].options; });
       ok(o.sheet === 'A3' && (await texts(p)).includes('1:2'), `${name} 01: Výkres auto malé sestavy → ${o.sheet}`);
       const s1 = await score(p);
       const panel = await p.locator('[data-w26-auto]').innerText();
@@ -124,7 +124,7 @@ const STAMP = /origin=(native|undetermined) job=Z\S+ journal=[0-9a-f]{8}/;
       await p.screenshot({ path: S + name + '-02.png' });
       await hit(p, '[data-tech-save]', tap);
       await p.waitForSelector('[data-tech-item="1"]');
-      const faces = await p.evaluate(() => { const m = window.mncad.getDocument().functional.find((x) => x.kind === 'condition'); return [m.face?.index, ...(m.also ?? []).map((x) => x.face?.index)]; });
+      const faces = await p.evaluate(() => { const m = window.mcad.getDocument().functional.find((x) => x.kind === 'condition'); return [m.face?.index, ...(m.also ?? []).map((x) => x.face?.index)]; });
       ok(faces.join() === '4,1,2', `${name} 02: podmínka drží tři plochy (${faces.map((x) => 'F' + (x + 1)).join(', ')})`);
       await hit(p, '[data-tech-edit="1"]', tap);
       ok((await p.locator('[data-tech-field="face"]').inputValue()) === '5, 2, 3', `${name} 02: úprava ukáže všechny plochy`);
@@ -132,7 +132,7 @@ const STAMP = /origin=(native|undetermined) job=Z\S+ journal=[0-9a-f]{8}/;
       ok(await p.locator('[data-tech-face-error]').isVisible() && await p.locator('[data-tech-save]').isDisabled(), `${name} 02: chybný vzorec v čísle plochy hlásí chybu`);
       await p.locator('[data-tech-field="face"]').fill('5, 2+1'); // vzorec jako v každém číselném poli
       await hit(p, '[data-tech-save]', tap);
-      await p.waitForFunction(() => window.mncad.getDocument().functional.find((x) => x.kind === 'condition').also?.length === 1, null, { timeout: 15000 });
+      await p.waitForFunction(() => window.mcad.getDocument().functional.find((x) => x.kind === 'condition').also?.length === 1, null, { timeout: 15000 });
       // 03
       await newDrawing(p, tap);
       await press(p, '[data-drawing-auto]', tap);
@@ -155,7 +155,7 @@ const STAMP = /origin=(native|undetermined) job=Z\S+ journal=[0-9a-f]{8}/;
         await p.waitForTimeout(400);
         const x = await saved(p, () => hit(p, '[data-plot-go]', tap));
         const body = x.data.toString('latin1');
-        ok(x.name.endsWith('.' + f) && STAMP.test(body) && (f === 'png' ? body.startsWith('\x89PNG') && body.slice(37, 41) === 'tEXt' : body.includes('id="mncad-origin"')), `${name} 04: Tisk ${f.toUpperCase()} z panelu nese štítek (${x.name}: ${(STAMP.exec(body) || ['nic'])[0]})`);
+        ok(x.name.endsWith('.' + f) && STAMP.test(body) && (f === 'png' ? body.startsWith('\x89PNG') && body.slice(37, 41) === 'tEXt' : body.includes('id="mcad-origin"')), `${name} 04: Tisk ${f.toUpperCase()} z panelu nese štítek (${x.name}: ${(STAMP.exec(body) || ['nic'])[0]})`);
       }
       await out();
       const io = p.locator('[data-draft-workspace] [data-ribbon] button').filter({ hasText: 'Uložit jako…' }).first();

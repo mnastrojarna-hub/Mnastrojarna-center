@@ -1,5 +1,5 @@
 /**
- * Textové příkazy živé relace v konzoli aplikace a `window.mncad.run` (vlna 24, kolo 5 – K13, L5):
+ * Textové příkazy živé relace v konzoli aplikace a `window.mcad.run` (vlna 24, kolo 5 – K13, L5):
  *   živě připojit <odkaz|kód> [jako "Jméno"]   (EN live join … as "Name", DE live beitreten … als "Name")
  *   živě stav · živě odejít · živě založit · živě ukončit
  * Provádějí se v aplikaci (relace drží otevřený CAD), ne v enginu – skript musí obsahovat jen tyto řádky (a komentáře).

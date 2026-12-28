@@ -1,4 +1,4 @@
-// Vlna 27 (UK27): výroba ukázkových modelů od nuly. Skript příkazů MNCADu → CLI → .mncad → soubor ukázky s předpočítanými
+// Vlna 27 (UK27): výroba ukázkových modelů od nuly. Skript příkazů MCADu → CLI → .mcad → soubor ukázky s předpočítanými
 // sítěmi dílů public/cad/ukazky/<název>.mnu. Nejdřív sestavte CLI: node scripts/cad-cli-build.mjs
 // Sestavy dostanou i hotové pohledy výkresu <název>.mnv (první otevření výkresu bez výpočtu); --jen-pohledy = jen ty, z hotové .mnu.
 // Použití: node scripts/cad-ukazky/vyrob.mjs [název …] [--jen-skript] [--jen-zapect] [--jen-pohledy] [--slozka <pracovní složka>]
@@ -19,7 +19,7 @@ export const UKAZKY = {
 };
 const arg = process.argv.slice(2), volba = (n) => arg.includes(n);
 const iSl = arg.indexOf("--slozka");
-const SLOZKA = path.resolve(iSl >= 0 ? arg.splice(iSl, 2)[1] : path.join(os.tmpdir(), "mncad-ukazky"));
+const SLOZKA = path.resolve(iSl >= 0 ? arg.splice(iSl, 2)[1] : path.join(os.tmpdir(), "mcad-ukazky"));
 const jmena = arg.filter((a) => !a.startsWith("--"));
 const CLI = path.join(WEB, "public/cad/cli");
 const CIL = path.join(WEB, "public/cad/ukazky");
@@ -41,16 +41,16 @@ if (import.meta.main) {
     if (!volba("--jen-zapect")) {
       fs.writeFileSync(txt, (await UKAZKY[n]()).join("\n") + "\n");
       if (volba("--jen-skript")) continue;
-      const mncad = path.join(CLI, JSON.parse(fs.readFileSync(path.join(CLI, "latest.json"), "utf8")).version, "mncad.mjs");
+      const mcad = path.join(CLI, JSON.parse(fs.readFileSync(path.join(CLI, "latest.json"), "utf8")).version, "mcad.mjs");
       fs.rmSync(out, { recursive: true, force: true });
-      const r = spawnSync(process.execPath, [mncad, "run", txt, "--out", out, "--formats", "mncad", "--full", "--timeout", "2400", "--max-mem", "6000"], { encoding: "utf8", maxBuffer: 1 << 28 });
+      const r = spawnSync(process.execPath, [mcad, "run", txt, "--out", out, "--formats", "mcad", "--full", "--timeout", "2400", "--max-mem", "6000"], { encoding: "utf8", maxBuffer: 1 << 28 });
       fs.writeFileSync(path.join(SLOZKA, `${n}.log`), r.stdout + r.stderr);
       if (r.status === null || !fs.existsSync(out)) { console.log(`${n}: CLI skončilo ${r.signal ?? r.status}`); process.exit(1); }
       const chyby = r.stdout.split("\n").filter((l) => /^[✗⚠]/.test(l));
       console.log(`${n}: ${chyby.length ? `\n  ${chyby.map((l) => l.slice(0, 260)).join("\n  ")}` : "bez výhrad"}`);
       if (chyby.some((l) => l.startsWith("✗"))) process.exit(1);
     }
-    const f = fs.readdirSync(out).find((x) => x.endsWith(".mncad"));
+    const f = fs.readdirSync(out).find((x) => x.endsWith(".mcad"));
     const doc = JSON.parse(fs.readFileSync(path.join(out, f), "utf8"));
     const { bake } = await load("example-bake.ts");
     const b = await bake(WEB, doc.doc ?? doc);

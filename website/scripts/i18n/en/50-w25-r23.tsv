@@ -29,8 +29,8 @@
 3) model = originál: {0}	3) model = original: {0}
 a další {0}	and {0} more
 BLOKOVÁNO	BLOCKED
-Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24).	Next step: justify the dimensions the reference does not have (dims sources), then deliver – the MNCAD protocol delivers the result (R24).
-Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}	Next step: model the part with native MNCAD features from the inventory dimensions: {0}
+Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MCADu (R24).	Next step: justify the dimensions the reference does not have (dims sources), then deliver – the MCAD protocol delivers the result (R24).
+Další krok: vymodeluj díl nativními prvky MCADu podle kót soupisu: {0}	Next step: model the part with native MCAD features from the inventory dimensions: {0}
 dodá zákazník	supplied by customer
 dokument nemá výkres – kóty mají zdroj až na listu (výkres z modelu, překreslit "předloha")	the document has no drawing – dimensions get a source on a sheet (drawing from model, redraw "reference")
 doplní zákazník	customer supplies
@@ -44,7 +44,7 @@ Kóty mimo SHODA ({0}):	Dimensions not MATCH ({0}):
 kóty zdroje	dims sources
 list „{0}“: VAZBA NA MODEL ODPOJENA – list je z revize {1}, model je {2}; výkres přepočítat	sheet “{0}”: LINK TO MODEL DETACHED – the sheet is from revision {1}, the model is {2}; drawing recompute
 materiál a název dílu podle předlohy (materiál …, výkres razítko název="…"), kusovník se přepočítá	material and part name as in the reference (material …, drawing title block name="…"), the BOM is recomputed
-Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení.	Do not hand over: fix the open items in MNCAD (edit the feature in the tree, drawing recompute, dim aN …), then deliver again; report what MNCAD cannot do (mncad report) and state the report ID.
+Neodevzdávej: oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MCAD neumí, nahlas (mcad report) a uveď ID hlášení.	Do not hand over: fix the open items in MCAD (edit the feature in the tree, drawing recompute, dim aN …), then deliver again; report what MCAD cannot do (mcad report) and state the report ID.
 neprokázáno – viz 2)	not proven – see 2)
 NESHODA s originálem {0}	MISMATCH with the original {0}
 NEZDŮVODNĚNÁ	UNJUSTIFIED
@@ -55,7 +55,7 @@ odhad ±{0}	estimate ±{0}
 odvozeno	derived
 originál	original
 Otevřené body ({0}):	Open items ({0}):
-Pak znovu: {0} "{1}" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Then again: {0} "{1}" – MNCAD places the same dimensions at the same places and compares them one by one.
+Pak znovu: {0} "{1}" – MCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Then again: {0} "{1}" – MCAD places the same dimensions at the same places and compares them one by one.
 platnost tělesa {0}	solid validity {0}
 plyne z 1)	follows from 1)
 plyne z 1) a 2)	follows from 1) and 2)
@@ -95,10 +95,10 @@ Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel
 Změna proti minulému protokolu ({0}): {1}	Change against the previous protocol ({0}): {1}
 Změna proti minulému protokolu: žádná	Change against the previous protocol: none
 #!dynamic – texty kódů dim.* / handover.* (engine/codes.ts, tr(def.key)), rady ke kódům (engine/code-advice.ts, tr(rada)) a název kapitoly návodu
-kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	dim {0} ({1}): estimate without recorded user consent – MNCAD does not accept it; the dimension stays MISSING and the job BLOCKED, ask the user (R23)
+kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	dim {0} ({1}): estimate without recorded user consent – MCAD does not accept it; the dimension stays MISSING and the job BLOCKED, ask the user (R23)
 kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu	dim {0}: intentional change to {1}, but the model measures {2} – first edit the feature in the tree ({3}), then record the change
 kóta {0} je NEZDŮVODNĚNÁ: {1}	dim {0} is UNJUSTIFIED: {1}
-předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)	deliver refused – the message asks the user for a check that MNCAD does (“{0}”); hand over only the protocol (R24)
+předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MCAD („{0}“); předávej jen protokol (R24)	deliver refused – the message asks the user for a check that MCAD does (“{0}”); hand over only the protocol (R24)
 předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)	deliver refused – the message claims “{0}”, but the handover protocol is {1}; claim only what the protocol proves (R24)
 předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník	handover TO BE CONFIRMED (R23): {0} – the drawing is never DONE until the customer confirms the dimensions with “?”
 předání BLOKOVÁNO – otevřené body ({0}): {1}	handover BLOCKED – open items ({0}): {1}
@@ -107,10 +107,10 @@ zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu
 záměrná změna platí až po úpravě modelu: upravit "prvek" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna "stará→nová, důvod, kdo"	an intentional change applies only after the model is edited: edit "feature" parameter=new value, drawing recompute, then dim aN change "old→new, reason, who"
 kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"); přepsaný text kóty smaž (výkres upravit aN text="")	a dimension without a source: it belongs to the reference, or justify it after asking the user (dim aN estimate "consent: …" | customer | user "…" | derived "…"); delete an overwritten dimension text (drawing edit aN text="")
 list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu	the sheet is from an older model revision: drawing recompute (dimensions, views and the PDF are renewed from the model), then deliver again
-nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	do not ask the user for a check that MNCAD does: deliver without a message, or a message with only the link, state and protocol summary
+nežádej uživatele o kontrolu, kterou dělá MCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	do not ask the user for a check that MCAD does: deliver without a message, or a message with only the link, state and protocol summary
 netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů	do not claim done / matches / verified without a green protocol: fix the open items (edit the feature in the tree) and deliver again, or hand over the state and the list of items
 kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo	dimensions with “?” must be confirmed by the customer: hand over the state TO BE CONFIRMED and the list of dimensions to confirm, never done
-oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)	fix the open items in MNCAD (edit the feature in the tree, drawing recompute, dim aN …) and deliver again; report what MNCAD cannot do (mncad report)
+oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MCAD neumí, nahlas (mcad report)	fix the open items in MCAD (edit the feature in the tree, drawing recompute, dim aN …) and deliver again; report what MCAD cannot do (mcad report)
 Přesnost a předání – překreslit, vymodelovat podle, výkres z modelu, kóta aN …, předat (R23, R24)	Accuracy and handover – redraw, model from, drawing from model, dim aN …, deliver (R23, R24)
 Přesnost a předání	Accuracy and handover
 výkres nevydán: {0}	drawing not released: {0}

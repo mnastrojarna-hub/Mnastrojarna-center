@@ -1,6 +1,6 @@
 /**
  * Zařazené kolize pro všechny výstupy (vlna 22, bod 5 zprávy majitele): protokol `kolize`, `stav`, řádek D, panel Kolize,
- * zvýraznění ve 3D, souhrn pohybové studie, `window.mncad.motion()`. Dřív zařazoval jen protokol enginu – panel, zvýraznění,
+ * zvýraznění ve 3D, souhrn pohybové studie, `window.mcad.motion()`. Dřív zařazoval jen protokol enginu – panel, zvýraznění,
  * souhrn pohybu a `stav` pracovaly se surovými dvojicemi (šroub v závitu = „kolize“, „Horní skupina × Horní skupina“).
  *
  * Čisté funkce (bez jádra a Reactu), stejné v prohlížeči i v CLI:
@@ -362,7 +362,7 @@ export const stepClashes = (doc: CadDoc, s: ClashStep): ClashDetail[] => (s.stat
 /** má krok závadu (skutečnou / nevyhodnotitelnou kolizi)? – štítek kroku v panelu pohybu */
 export const stepHasFault = (doc: CadDoc, s: ClashStep | undefined): boolean => !!s && stepClashes(doc, s).some((x) => isFault(x.cls));
 
-/** první závada studie: krok, čas, dvojice s popisy instancí, třída, místo (window.mncad.motion().collision) */
+/** první závada studie: krok, čas, dvojice s popisy instancí, třída, místo (window.mcad.motion().collision) */
 export function firstFault(res: ClashStudy, doc: CadDoc): { step: number; t: number; a: string; b: string; volume: number; cls: ClashClass; at?: Vec3; aPath?: string[]; bPath?: string[]; between?: [number, number] } | null {
   // kroky i kontakty nalezené mezi kroky (zjemnění, vlna 22 bod 6) podle polohy
   for (const s of [...res.steps, ...betweenSteps(res)].sort((x, y) => x.i - y.i)) {
@@ -529,7 +529,7 @@ export function clashCsvCell(d: CadDoc, s: ClashStep): string {
     .join(", ");
 }
 
-/** kolize kroků pro `window.mncad.motion()`: dvojice s popisy instancí, třídou, objemem a místem */
+/** kolize kroků pro `window.mcad.motion()`: dvojice s popisy instancí, třídou, objemem a místem */
 export function apiStepClashes(d: CadDoc, s: ClashStep): { a: string; b: string; cls: ClashClass; volume: number; at?: Vec3 }[] {
   return stepClashes(d, s).map((x) => ({ a: leafLabel(d, pathA(x)), b: leafLabel(d, pathB(x)), cls: x.cls, volume: x.volume, ...(x.at ? { at: x.at } : {}) }));
 }

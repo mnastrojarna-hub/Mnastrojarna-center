@@ -16,8 +16,8 @@ const run = async (model: string) => {
 
 describe("KT28-10: výkresy dílů motorky", () => {
   it("nápis určuje jeden popis, ne kóty tahů písmen", async () => {
-    const t = await run('kvádr 120 40 5\ntext "MNCAD 01" výška 12 hloubka 1 v 60 20 odebrat');
-    expect(t).toContain("text „MNCAD 01“");
+    const t = await run('kvádr 120 40 5\ntext "MCAD 01" výška 12 hloubka 1 v 60 20 odebrat');
+    expect(t).toContain("text „MCAD 01“");
     expect(t).toContain("výška 12 · hloubka 1");
     expect(/Kóty a popisy \((\d+)/.exec(t)![1]).toMatch(/^\d$/);
   }, 100_000);

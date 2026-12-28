@@ -200,7 +200,7 @@ export function staleNotes(ws: Workspace, doc: CadDoc, key: string): StaleNote[]
 }
 
 /**
- * Textový stav aktivního dokumentu (`window.mncad.status()`, stav konzole aplikace) – stejný výpočet jako příkaz `stav`:
+ * Textový stav aktivního dokumentu (`window.mcad.status()`, stav konzole aplikace) – stejný výpočet jako příkaz `stav`:
  * stavba dílu, u sestavy `asmStatus` (díly postavené, stav vazeb, kolize pod klíčem aktivní záložky).
  */
 export async function presentStatusText(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = {}): Promise<string> {

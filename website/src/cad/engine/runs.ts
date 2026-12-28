@@ -1,11 +1,11 @@
 /**
  * Opakovaný běh téhož skriptu (vlna E, balík runs) – pravidlo pro každý dokument, který běh založí (zápis agent-runs.ts).
  *
- * Druhé spuštění skriptu v prohlížeči (`window.mncad.run` dvakrát, konzole) i v CLI (`--resume relace`) nesmí založit druhou
+ * Druhé spuštění skriptu v prohlížeči (`window.mcad.run` dvakrát, konzole) i v CLI (`--resume relace`) nesmí založit druhou
  * sadu záložek („Deska“, „Deska“…) ani zdvojit prvky. Platí pro všechny dokumenty běhu, ne jen `nový díl`:
  * * každý nový dokument běhu má **původ** (`RunOrigin`, workspace.ts): `new` = vytvořený příkazem (`nový díl`, `nová sestava`,
  *   normálie, rám formy, `2d nový`, komponenta otevřená jako kopie, sestava z vyhazovačů / chlazení), `open` = načtený zvenku
- *   (`otevřít "soubor"`, JSON dokument / `window.mncad.setDocument`, `předloha otevřít`);
+ *   (`otevřít "soubor"`, JSON dokument / `window.mcad.setDocument`, `předloha otevřít`);
  * * záložka stejného názvu a druhu (díl / sestava / 2D výkres), kterou založil DŘÍVĚJŠÍ běh dokumentem téhož původu
  *   (`Workspace.namedTabs` → `origin`) a tento běh ji ještě nepoužil (`claimed`), se převezme: aktivuje se, její dokument
  *   se nahradí novým (jeden krok historie – zpět vrátí předchozí obsah), stav vazeb a kolizí pod jejím klíčem se zahodí;

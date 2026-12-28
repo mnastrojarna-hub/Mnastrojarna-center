@@ -1,7 +1,7 @@
 /**
- * Bezpečnost `mncad serve` (CAD-HEADLESS-NAVRH.md kap. 3.2) – výchozí stav, ne volba:
+ * Bezpečnost `mcad serve` (CAD-HEADLESS-NAVRH.md kap. 3.2) – výchozí stav, ne volba:
  *
- * * **token povinný** – bez `--token-file` se vygeneruje 32 bajtů (`crypto.randomBytes`) do `~/.config/mncad/token`
+ * * **token povinný** – bez `--token-file` se vygeneruje 32 bajtů (`crypto.randomBytes`) do `~/.config/mcad/token`
  *   (práva 0600, složka 0700) a cesta se vypíše na stderr; požadavek bez platného `Authorization: Bearer` → 401;
  * * **původ** – hlavička `Origin` (jakákoli) nebo `Sec-Fetch-Site` mimo `none`/`same-origin` → 403 (CSRF z cizí stránky);
  * * **DNS rebinding** – `Host` musí být `127.0.0.1:<port>`, `localhost:<port>`, `[::1]:<port>` nebo místní adresa
@@ -25,10 +25,10 @@ export const TOKEN_MIN = 16;
 
 export const isLoopbackHost = (h: string) => /^(127(?:\.\d{1,3}){3}|localhost|::1|\[::1\])$/i.test(h.trim());
 
-/** výchozí soubor tokenu: `$XDG_CONFIG_HOME/mncad/token`, jinak `~/.config/mncad/token` */
+/** výchozí soubor tokenu: `$XDG_CONFIG_HOME/mcad/token`, jinak `~/.config/mcad/token` */
 export function defaultTokenFile(env: Record<string, string | undefined> = process.env, home = os.homedir()): string {
   const base = env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : path.join(home, ".config");
-  return path.join(base, "mncad", "token");
+  return path.join(base, "mcad", "token");
 }
 
 export type TokenInfo = { token: string; file: string; created: boolean };

@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
-  "name": "mncad",
-  "display_name": "MNCAD – Mnástrojárna CAD",
+  "name": "mcad",
+  "display_name": "MCAD – Mnástrojárna CAD",
   "version": "0.0.0",
   "description": "Modelování, výkresy a předání dílů přímo z chatu: STEP, PDF výkres, odkaz s QR a živé sledování. / CAD modelling and drawings from chat.",
   "author": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
@@ -14,7 +14,7 @@
     "mcp_config": {
       "command": "node",
       "args": ["${__dirname}/server/index.mjs"],
-      "env": { "MNCAD_DESKTOP_DIR": "${user_config.folder}" }
+      "env": { "MCAD_DESKTOP_DIR": "${user_config.folder}" }
     }
   },
   "tools_generated": true,
@@ -23,8 +23,8 @@
     "folder": {
       "type": "directory",
       "title": "Složka pro zakázky / Jobs folder",
-      "description": "Sem MNCAD ukládá modely, výkresy a předávací zprávy.",
-      "default": "${DOCUMENTS}/MNCAD",
+      "description": "Sem MCAD ukládá modely, výkresy a předávací zprávy.",
+      "default": "${DOCUMENTS}/MCAD",
       "required": false
     }
   },

@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 18 (stopa obejit, OB18-07): `mncad overit` s nesouladem původu (`origin.mismatch` – výstup neodpovídá
+ * Vlna 25 kolo 18 (stopa obejit, OB18-07): `mcad overit` s nesouladem původu (`origin.mismatch` – výstup neodpovídá
  * deníku, např. ručně upravený STEP) se nahlásí jako podezření na obejití. Ověření dál nic jiného neodesílá (verdikt
  * NATIVNÍ / S IMPORTEM není zádrhel). V zakázce jde hlášení do její fronty (a schránky), mimo zakázku jen z paměti procesu.
  * Obsah: kód, formát výstupu a zakázka – nikdy názvy souborů ani cesty.
@@ -22,14 +22,14 @@ export function mismatchIssue(ext: string, job: string | null, version: string, 
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad overit <output.${e}> <journal> · path=cli`,
-    expected: "the delivered output matches the job journal replayed by MNCAD (NATIVE)",
+    operation: `mcad overit <output.${e}> <journal> · path=cli`,
+    expected: "the delivered output matches the job journal replayed by MCAD (NATIVE)",
     actual: `bypass.suspected · ${code} · output .${e} differs from the replayed journal · job=${job ? job.replace(/[^A-Za-z0-9-]+/g, "").slice(0, 40) : "-"}`,
     code: "bypass.suspected",
   };
 }
 
-/** po `mncad overit`: nesoulad původu → hlášení; vrací řádek pro stderr nebo null */
+/** po `mcad overit`: nesoulad původu → hlášení; vrací řádek pro stderr nebo null */
 export async function reportVerify(o: { cwd: string; env: Record<string, string | undefined>; version: string; output: string; text: string }): Promise<string | null> {
   const m = /origin\.(mismatch|not-latest)/.exec(o.text);
   if (!m) return null;
@@ -39,7 +39,7 @@ export async function reportVerify(o: { cwd: string; env: Record<string, string 
     const dir = found?.out ? path.resolve(o.cwd, found.out) : null;
     const { cliReporter } = await import("../cli/auto-report-cli");
     const rep = cliReporter({ env: o.env, version: o.version, dir, source: "cli", cwd: o.cwd });
-    if (!rep) return tr("ℹ nesoulad původu ({0}) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"", code);
+    if (!rep) return tr("ℹ nesoulad původu ({0}) – automatické hlášení je vypnuté, nahlaste ručně: mcad report \"{0}\"", code);
     const ext = path.extname(o.output).slice(1);
     let sha = "-";
     try {

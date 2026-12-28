@@ -3,7 +3,7 @@
  *
  * Vývojová kopie = soubor CLI (vstup `io.entry`) leží v checkoutu repozitáře: od jeho složky nahoru existuje
  * `scripts/netguard.mjs` a zároveň `src/cad/issue-report.ts` (také ve `website/` pod danou složkou), nebo kód běží
- * uvnitř vitestu (proměnná `VITEST` nestačí). Svazek z npm (`node_modules/mncad/mncad.mjs`) ani stažený `mncad.mjs` tyto soubory nad sebou nemají.
+ * uvnitř vitestu (proměnná `VITEST` nestačí). Svazek z npm (`node_modules/mncad/mcad.mjs`) ani stažený `mcad.mjs` tyto soubory nad sebou nemají.
  */
 import fs from "node:fs";
 import path from "node:path";

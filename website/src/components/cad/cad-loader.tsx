@@ -1,5 +1,6 @@
 "use client";
 
+import "./w28jmeno/old-keys"; // první: ostatní moduly už čtou nové klíče
 import { setLang, tr, type CadLang } from "@/cad/i18n";
 import dynamic from "next/dynamic";
 import { NumKeysBar } from "./w26pohyb/num-keys";

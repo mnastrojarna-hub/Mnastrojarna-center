@@ -1,9 +1,9 @@
 /**
- * Vlna 25 kolo 19 (stopa step, N19-10): neplatné těleso, které nevzniklo z prvků MNCADu, ale z importovaného souboru.
+ * Vlna 25 kolo 19 (stopa step, N19-10): neplatné těleso, které nevzniklo z prvků MCADu, ale z importovaného souboru.
  *
  * Zpráva z fronty (neutrálně): těleso kola 1485 a 427 ploch `solid.invalid`, u dílu `features=0/0/0` resp. `1/0/0` – tedy bez
- * modelovacích prvků (jen import). Ozubená kola stavěná MNCADem (čelní, šikmé, šípové, s nábojem, s polem otvorů) jsou
- * přesně platná (w25step19/import-invalid.test.ts); syntetický neplatný STEP otevřený v MNCADu dával `solid.invalid` s radou
+ * modelovacích prvků (jen import). Ozubená kola stavěná MCADem (čelní, šikmé, šípové, s nábojem, s polem otvorů) jsou
+ * přesně platná (w25step19/import-invalid.test.ts); syntetický neplatný STEP otevřený v MCADu dával `solid.invalid` s radou
  * „oprav vadný prvek ve stromu“ – žádný takový prvek není, vadu má vstupní soubor. Text teď říká zdroj a co dělat.
  */
 import { tr } from "../i18n";
@@ -19,5 +19,5 @@ export function importOnlySources(doc: CadDoc | null | undefined): string[] | nu
 
 /** text ✗ solid.invalid pro těleso z importu */
 export function importInvalidText(name: string, check: string, files: readonly string[]): string {
-  return tr("konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – těleso pochází z importovaného souboru ({2}), ne z prvku MNCADu: vadu má vstupní soubor; vyžádej opravený soubor od zdroje nebo díl postav nativně v MNCADu, výsledek nepředávej", name, check, files.join(", "));
+  return tr("konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – těleso pochází z importovaného souboru ({2}), ne z prvku MCADu: vadu má vstupní soubor; vyžádej opravený soubor od zdroje nebo díl postav nativně v MCADu, výsledek nepředávej", name, check, files.join(", "));
 }

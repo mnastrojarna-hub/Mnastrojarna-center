@@ -3,8 +3,8 @@
  * (EN compare, DE vergleichen) – CAD-HEADLESS-NAVRH.md kap. 6.2, balík B5.
  *
  * Porovnání s referenčním modelem textem: soubor reference ze vstupů hostitele (`FileSource` – CLI `--files` / složka skriptu,
- * HTTP `files`, v prohlížeči přiložený soubor `window.mncad.attach`; chybí-li, ✗ `file.missing` se seznamem dostupných),
- * výpočet `kernel.compare` jako okno Porovnat s referencí a `window.mncad.compare` (sestava = složené těleso viditelných
+ * HTTP `files`, v prohlížeči přiložený soubor `window.mcad.attach`; chybí-li, ✗ `file.missing` se seznamem dostupných),
+ * výpočet `kernel.compare` jako okno Porovnat s referencí a `window.mcad.compare` (sestava = složené těleso viditelných
  * komponent). Stručně jeden řádek `= compare … ok=1 tol= dV= extra= missing= dev= within= align=`; mimo toleranci
  * ⚠ `compare.mismatch` se 3 největšími oblastmi (s `přísně` ✗). Plný report (text okna) je v plném protokolu.
  */

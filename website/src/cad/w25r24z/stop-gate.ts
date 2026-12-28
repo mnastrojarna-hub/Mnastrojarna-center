@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 10 (stopa r24z): část kontroly háku Stop (`mncad odpoved --stop`) nad CELÝM tahem agenta.
+ * Vlna 25 kolo 10 (stopa r24z): část kontroly háku Stop (`mcad odpoved --stop`) nad CELÝM tahem agenta.
  *
  *  - V9-2: hák předá texty asistenta dřív v tahu (od poslední skutečné zprávy uživatele, ne výsledků nástrojů) v `--before F`;
  *    projdou detektorem žádostí (w25r24z/agent-text.ts) – nález = hlášení `kit.answer-request` a `requests` v JSON (hák

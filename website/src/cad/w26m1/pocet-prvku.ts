@@ -1,6 +1,6 @@
 /**
  * Vlna 26, stopa M1 (M26-08, A15 / A21): POČET OPAKOVANÝCH PRVKŮ ZE ZADÁNÍ, které nejsou díry. Zadání „kolo Ø200 × 20, 16 lopatek“
- * s modelem bez jediné lopatky prošlo jako HOTOVO – počet lopatek, žeber a drážek nikdo s modelem neporovnal. Tvar lopatky MNCAD
+ * s modelem bez jediné lopatky prošlo jako HOTOVO – počet lopatek, žeber a drážek nikdo s modelem neporovnal. Tvar lopatky MCAD
  * neposoudí (dál platí mez A15), počet ale ano: pole, zrcadlení nebo stejně mnoho samostatných prvků. Není-li → K POTVRZENÍ.
  * Čistá funkce bez jádra; model s importem se neposuzuje (počet v historii není).
  */

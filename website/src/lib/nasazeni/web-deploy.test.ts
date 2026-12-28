@@ -112,7 +112,7 @@ describe.skipIf(!hasPhp)("aktualizace webu z vydání", () => {
   });
 
   it("zbytky staré ručně nahrané verze se uklidí jen ve složkách ze sestavení, čerstvé a cizí soubory zůstanou", async () => {
-    const old = ["_next/static/stare.js", "_next/static/hloub/dalsi.css", "cad/cli/0.1.0-0123abcd/mncad.mjs", "vendor/occt-0.0.1/occt.wasm"];
+    const old = ["_next/static/stare.js", "_next/static/hloub/dalsi.css", "cad/cli/0.1.0-0123abcd/mcad.mjs", "vendor/occt-0.0.1/occt.wasm"];
     const cizi = ["moje/stare.js", "google123.html", "cad/cli/poznamka.txt", "vendor/moje-1/x.js", "cad/share/data/a.bin"];
     put(web, Object.fromEntries([...old, ...cizi, "_next/static/cerstve.js"].map((p) => [p, "x"])));
     const kdy = new Date(Date.now() - 10 * 86400_000);

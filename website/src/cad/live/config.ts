@@ -1,7 +1,7 @@
 /**
  * Konfigurace živého sdíleného odkazu (vlna 24, kolo 5 – balík K13) na JEDNOM místě.
  *
- * Přenos jde přes Supabase Realtime (Broadcast + Presence) samostatného projektu jen pro MN CAD. Používá se jen Realtime,
+ * Přenos jde přes Supabase Realtime (Broadcast + Presence) samostatného projektu jen pro MCAD. Používá se jen Realtime,
  * žádné tabulky; veřejný klíč (publishable) smí být ve stránce – obsah zpráv šifruje prohlížeč a klíč je jen v odkazu.
  * Tajný klíč ani heslo databáze se nikde nepoužívají.
  *

@@ -134,7 +134,7 @@ describe("vlna 24, kolo 4 (s): Kardan, kusovník, skutečné jádro", async () =
     const r = await run(doc, ["sestava komponenty", "sestava vazby", "soukolí cyklodisk n 12 dp 80 čep 8 e 2 b 12", "sestava komponenty", "kontrola sestava přesně"]);
     expect(r.out).not.toMatch(/drawing\.note-title-data/); // dřív ✗ L1 … kusovník – komponenta „Kotouč N12“ (name) … drsnost
     expect(r.out).not.toMatch(/^✗/m);
-    expect(r.out).toMatch(/^MNCAD\/1 OK/);
+    expect(r.out).toMatch(/^MCAD\/1 OK/);
   }, 300_000);
 });
 

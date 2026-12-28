@@ -1,9 +1,9 @@
-# Vlna 14 A2 – CLI mncad a mncad serve (src/cad/cli/*)
+# Vlna 14 A2 – CLI mcad a mcad serve (src/cad/cli/*)
 --allow-remote vyžaduje výslovný --token-file (token se negeneruje automaticky)	--allow-remote requires an explicit --token-file (no token is generated automatically)
 2D výkres nemá 3D model pro {0}	a 2D drawing has no 3D model for {0}
 adresa „{0}“ není místní (loopback) – naslouchat na síti jde jen s --allow-remote a --token-file	address “{0}” is not local (loopback) – listening on the network requires --allow-remote and --token-file
 chybí nebo neplatný token (Authorization: Bearer …)	missing or invalid token (Authorization: Bearer …)
-chybí skript – mncad run <skript.txt|-> (mncad help)	script missing – mncad run <script.txt|-> (mncad help)
+chybí skript – mcad run <skript.txt|-> (mcad help)	script missing – mcad run <script.txt|-> (mcad help)
 dokument „{0}“ (--doc) není otevřený – otevřené: {1}	document “{0}” (--doc) is not open – open: {1}
 export 2D výkresu do {0}	export of a 2D drawing to {0}
 export {0}	export {0}
@@ -14,22 +14,22 @@ jádro připraveno za {0} ms	kernel ready in {0} ms
 jádro připraveno za {0} ms (WASM {1} MB, RSS {2} MB)	kernel ready in {0} ms (WASM {1} MB, RSS {2} MB)
 Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno	Exit codes: 0 no errors · 1 errors ✗ · 2 strict mode stopped · 3 usage or file error · 4 computation crashed · 5 time limit · 6 memory limit · 130 interrupted
 metoda {0} není povolená	method {0} is not allowed
-MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven.	MN CAD without a browser – a text script in; errors with line numbers, measurements, files and a link out.
-mncad help guide = celý návod pro AI agenty · mncad help commands = seznam textových příkazů	mncad help guide = the full guide for AI agents · mncad help commands = list of text commands
-mncad serve: naslouchá na {0} (token: {1}; Ctrl+C ukončí)	mncad serve: listening on {0} (token: {1}; Ctrl+C stops)
-mncad serve: server nelze spustit: {0}	mncad serve: cannot start the server: {0}
-mncad serve: vygenerován token do „{0}“ (práva 0600)	mncad serve: token generated in “{0}” (mode 0600)
-mncad: neočekávaná chyba: {0}	mncad: unexpected error: {0}
-mncad: relaci „{0}“ nelze přečíst: {1}	mncad: cannot read session “{0}”: {1}
-mncad: selftest selhal: {0}	mncad: selftest failed: {0}
-mncad: skript „{0}“ nelze přečíst: {1}	mncad: cannot read script “{0}”: {1}
-mncad: složka vstupů „{0}“ neexistuje	mncad: input folder “{0}” does not exist
-mncad: výstupní složku „{0}“ nelze použít: {1}	mncad: cannot use output folder “{0}”: {1}
-mncad: {0} se nepodařilo zapsat: {1}	mncad: could not write {0}: {1}
+MCAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven.	MCAD without a browser – a text script in; errors with line numbers, measurements, files and a link out.
+mcad help guide = celý návod pro AI agenty · mcad help commands = seznam textových příkazů	mcad help guide = the full guide for AI agents · mcad help commands = list of text commands
+mcad serve: naslouchá na {0} (token: {1}; Ctrl+C ukončí)	mcad serve: listening on {0} (token: {1}; Ctrl+C stops)
+mcad serve: server nelze spustit: {0}	mcad serve: cannot start the server: {0}
+mcad serve: vygenerován token do „{0}“ (práva 0600)	mcad serve: token generated in “{0}” (mode 0600)
+mcad: neočekávaná chyba: {0}	mcad: unexpected error: {0}
+mcad: relaci „{0}“ nelze přečíst: {1}	mcad: cannot read session “{0}”: {1}
+mcad: selftest selhal: {0}	mcad: selftest failed: {0}
+mcad: skript „{0}“ nelze přečíst: {1}	mcad: cannot read script “{0}”: {1}
+mcad: složka vstupů „{0}“ neexistuje	mcad: input folder “{0}” does not exist
+mcad: výstupní složku „{0}“ nelze použít: {1}	mcad: cannot use output folder “{0}”: {1}
+mcad: {0} se nepodařilo zapsat: {1}	mcad: could not write {0}: {1}
 model nemá těleso	the model has no solid
 nadbytečný argument „{0}“	unexpected argument “{0}”
 neznámá adresa {0}	unknown address {0}
-neznámá volba „{0}“ příkazu {1} – mncad help	unknown option “{0}” of command {1} – mncad help
+neznámá volba „{0}“ příkazu {1} – mcad help	unknown option “{0}” of command {1} – mcad help
 neznámé pole „{0}“	unknown field “{0}”
 neznámý formát „{0}“ – {1}	unknown format “{0}” – {1}
 neznámý jazyk „{0}“ – cs, en, de	unknown language “{0}” – cs, en, de
@@ -63,11 +63,11 @@ volba „{0}“: neznámý pohled „{1}“ – model, drawing	option “{0}”:
 volba „{0}“: {1} je mimo rozsah {2}–{3}	option “{0}”: {1} is outside the range {2}–{3}
 volbě „{0}“ chybí hodnota	option “{0}” is missing a value
 výstupní složku „{0}“ nelze použít: {1}	cannot use output folder “{0}”: {1}
-Výstupy: --out (výchozí ./mncad-out); --formats auto = STEP + .mncad hlavního dokumentu a PDF listů výkresu.	Outputs: --out (default ./mncad-out); --formats auto = STEP + .mncad of the main document and PDF of the drawing sheets.
+Výstupy: --out (výchozí ./mcad-out); --formats auto = STEP + .mcad hlavního dokumentu a PDF listů výkresu.	Outputs: --out (default ./mcad-out); --formats auto = STEP + .mcad of the main document and PDF of the drawing sheets.
 základ sdílení musí být http(s):// – „{0}“	the share base must be http(s):// – “{0}”
 {0} výkres	{0} drawing
 {0} výkres {1}	{0} drawing {1}
-„{0}“ není dokument MN CAD (chybí název nebo prvky)	“{0}” is not an MN CAD document (name or features missing)
+„{0}“ není dokument MCAD (chybí název nebo prvky)	“{0}” is not an MCAD document (name or features missing)
 „{0}“ není kód hlášky (např. select.ambiguous)	“{0}” is not a message code (e.g. select.ambiguous)
 „{0}“ není platný JSON dokumentu: {1}	“{0}” is not valid document JSON: {1}
 „{0}“ není složka	“{0}” is not a folder

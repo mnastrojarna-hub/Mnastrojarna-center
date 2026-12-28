@@ -115,23 +115,23 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   ok((await p.locator('[data-title-field="roughness"]').inputValue().catch(() => '')) === 'Ra 3,2', 'R1 GUI: pole Obecná drsnost = Ra 3,2');
   // R6: co člověk zapsal v GUI, nese v dokumentu razítko původu „user“ (pravidla pro agenty ho neomezují)
   await p.waitForTimeout(1500);
-  const by = await p.evaluate((t) => { const d = window.mncad.getDocument(); return (d.drawings || []).flatMap((s) => s.annotations).filter((a) => a.type === 'text' && a.text === t).map((a) => a.by); }, LONG);
+  const by = await p.evaluate((t) => { const d = window.mcad.getDocument(); return (d.drawings || []).flatMap((s) => s.annotations).filter((a) => a.type === 'text' && a.text === t).map((a) => a.by); }, LONG);
   ok(by.length === 1 && by[0] === 'user', `R6 GUI: ruční text má v dokumentu by="user" (${JSON.stringify(by)})`);
   await p.screenshot({ path: S + 'shots/human-note.png' });
-  // R6 (oponent, bod 7/16): agent nesmí přerazítkovat text na „user“ – JSON přes window.mncad.run je dokument agenta → ✗
+  // R6 (oponent, bod 7/16): agent nesmí přerazítkovat text na „user“ – JSON přes window.mcad.run je dokument agenta → ✗
   const forged = await p.evaluate(async (t) => {
-    const d = JSON.parse(JSON.stringify(window.mncad.getDocument()));
+    const d = JSON.parse(JSON.stringify(window.mcad.getDocument()));
     d.name = 'Deska JSON';
     for (const s of d.drawings || []) s.annotations = s.annotations.map((a) => (a.type === 'text' ? { ...a, by: 'user' } : a));
     d.drawings[0].annotations.push(...[1, 2, 3, 4, 5, 6].map((i) => ({ id: 'z' + i, view: 'sheet', type: 'text', at: [30, 30 + i * 5], text: i + '. ' + t, size: 3.5, by: 'user' })));
-    return window.mncad.run(JSON.stringify(d) + '\nvýkres export pdf');
+    return window.mcad.run(JSON.stringify(d) + '\nvýkres export pdf');
   }, 'Kalit a popouštět na 58-60 HRC, pokud není uvedeno jinak.');
   fs.writeFileSync(S + 'forged.txt', String(forged));
   ok(/✗/.test(forged) && /drawing\.notes-limit|poznámky nad razítkem/.test(forged) && /export odmítnut/.test(forged) && !/vyhodnocen bez nálezů/.test(forged), 'R6/R7: JSON s "by":"user" od agenta = ✗, export odmítnut, žádné ✓ – ' + line(String(forged), /export odmítnut|✗/));
-  // D1 (kolo 3): archivní výkres člověka ze souboru (otevřít připojeného .mncad) se 7 poznámkami – agent ho jen exportuje:
+  // D1 (kolo 3): archivní výkres člověka ze souboru (otevřít připojeného .mcad) se 7 poznámkami – agent ho jen exportuje:
   // ⚠ drawing.notes-loaded, export PDF proběhne, žádné ✓ „bez nálezů“ ani „postaven … bez ⚠ a ✗“; úprava agentem = ✗
   const legacy = await p.evaluate(async () => {
-    const d = JSON.parse(JSON.stringify(window.mncad.getDocument()));
+    const d = JSON.parse(JSON.stringify(window.mcad.getDocument()));
     d.name = 'Deska archiv';
     // archiv člověka = soubor bez razítka původu (kolo 4: text, který soubor nese jako agentův – i poznámka u razítka
     // meta.noteBy – zůstane agentův, proto se z „archivu“ smaže všude, nejen u značek)
@@ -143,9 +143,9 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
     delete d.nameBy; delete d.materialBy;
     for (const f of d.functional || []) delete f.by;
     d.drawings[0].annotations.push(...[1, 2, 3, 4, 5, 6, 7].map((i) => ({ id: 'h' + i, view: 'sheet', type: 'text', at: [30, 30 + i * 5], text: 'Bod ' + i, size: 3.5 })));
-    window.mncad.attach({ name: 'archiv.mncad', text: JSON.stringify(d) });
-    const r1 = await window.mncad.run('otevřít "archiv.mncad"\nvýkres export pdf');
-    const r2 = await window.mncad.run('výkres značka text "Leštit" v 30 20');
+    window.mcad.attach({ name: 'archiv.mcad', text: JSON.stringify(d) });
+    const r1 = await window.mcad.run('otevřít "archiv.mcad"\nvýkres export pdf');
+    const r2 = await window.mcad.run('výkres značka text "Leštit" v 30 20');
     return { r1: String(r1), r2: String(r2) };
   });
   fs.writeFileSync(S + 'legacy.txt', legacy.r1 + '\n----\n' + legacy.r2);

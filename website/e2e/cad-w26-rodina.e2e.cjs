@@ -103,7 +103,7 @@ async function suite(b, name, opts) {
   if (!tap) {
     if (!(await p.locator('[data-drawing-workspace]').count())) await hit('[data-member="drawing"]');
     await settle(p);
-    const vol = () => p.evaluate(() => JSON.stringify(window.mncad.getDocument().features.map((f) => f.size || null)));
+    const vol = () => p.evaluate(() => JSON.stringify(window.mcad.getDocument().features.map((f) => f.size || null)));
     const v0 = await vol();
     const open80 = async () => {
       const ids = await p.evaluate(() => [...document.querySelectorAll('[data-dim-value-open]')].map((e) => [e.dataset.dimValueOpen, e.closest('li,div')?.innerText || '']));
@@ -125,7 +125,7 @@ async function suite(b, name, opts) {
       ok(await open80(), N('06 po Zpět má kóta zase hodnotu modelu'));
       await p.locator('[data-dim-value-input]').fill('82,5');
       await p.locator('[data-dim-value-model]').click();
-      ok(await until(p, () => window.mncad.getDocument().features.some((f) => JSON.stringify(f.size || '').includes('82.5'))), N('06 „Změnit i model“ změnil rozměr v modelu, čárka platí'), await vol());
+      ok(await until(p, () => window.mcad.getDocument().features.some((f) => JSON.stringify(f.size || '').includes('82.5'))), N('06 „Změnit i model“ změnil rozměr v modelu, čárka platí'), await vol());
       await settle(p);
       ok(await until(p, () => [...document.querySelectorAll('[data-sheet] svg text')].some((t) => /^82[,.]5$/.test(t.textContent.trim()))), N('06 výkres ukazuje nový rozměr'));
     }
@@ -161,7 +161,7 @@ async function suite(b, name, opts) {
   await run(p, 'výkres dokótovat\nvýkres vydat A');
   await run(p, 'rodina aktualizovat');
   await member(p, 'pdf', 'current', 90000);
-  const issued = await p.evaluate(() => window.mncad.getDocument().drawings[0].issued?.rev);
+  const issued = await p.evaluate(() => window.mcad.getDocument().drawings[0].issued?.rev);
   ok(issued === 'A', N('09 výkres vydaný jako rev. A'), issued);
   await clear(p);
   await run(p, 'válec 8 60 v 10 10 0');
@@ -173,7 +173,7 @@ async function suite(b, name, opts) {
   if (!tap) {
     await hit('[data-family-update]');
     await answer(/^Storno$|^Zpět$|^Zrušit$/);
-    ok((await p.evaluate(() => window.mncad.getDocument().drawings[0].issued.rev)) === 'A' && !(await writes(p)).includes('Deska_vykres.pdf'), N('09 bez souhlasu zůstala vydaná revize i soubor'));
+    ok((await p.evaluate(() => window.mcad.getDocument().drawings[0].issued.rev)) === 'A' && !(await writes(p)).includes('Deska_vykres.pdf'), N('09 bez souhlasu zůstala vydaná revize i soubor'));
   }
 
   // 10
@@ -194,7 +194,7 @@ async function suite(b, name, opts) {
     if (await offer.count()) await hit(offer.first());
   }
   await p.waitForTimeout(3500);
-  ok(await p.evaluate(() => window.mncad.getDocument().components.some((c) => c.source.doc && c.source.doc.features.length > 4)), N('11 sestava převzala změněný díl'));
+  ok(await p.evaluate(() => window.mcad.getDocument().components.some((c) => c.source.doc && c.source.doc.features.length > 4)), N('11 sestava převzala změněný díl'));
   ok(!(await p.locator('[data-family-take]').count()), N('11 po převzetí nabídka zmizela'));
 
   // 13 – STEP změněný jiným programem = nový tvar dílu (tady tvar jiného dílu zapsaný přes jeho soubor)
@@ -213,7 +213,7 @@ async function suite(b, name, opts) {
     await run(p, 'záložka "Kolík"');
     await p.evaluate(async ([a, c]) => { window.__touch(a, await window.__files[c].data.text()); window.dispatchEvent(new Event('focus')); }, [own, other]);
     await answer(/^Načíst nový tvar$/);
-    ok(await until(p, () => { const d = window.mncad.getDocument(); return d.name === 'Kolík' && d.features.length === 1 && d.features[0].type === 'import' && d.drawings?.length === 1; }), N('13 nový tvar načtený, název a výkres dílu zůstaly'), await p.evaluate(() => { const d = window.mncad.getDocument(); return [d.name, d.features.map((x) => x.type), d.drawings?.length]; }));
+    ok(await until(p, () => { const d = window.mcad.getDocument(); return d.name === 'Kolík' && d.features.length === 1 && d.features[0].type === 'import' && d.drawings?.length === 1; }), N('13 nový tvar načtený, název a výkres dílu zůstaly'), await p.evaluate(() => { const d = window.mcad.getDocument(); return [d.name, d.features.map((x) => x.type), d.drawings?.length]; }));
     ok(await member(p, 'step', 'current', 30000), N('13 soubor po načtení odpovídá modelu'), await state(p));
     ok(/25/.test((await run(p, 'stav')).match(/Rozměry:.*/)?.[0] || ''), N('13 rozměry jsou z načteného souboru'));
   }

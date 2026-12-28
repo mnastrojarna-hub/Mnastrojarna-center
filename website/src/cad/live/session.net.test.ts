@@ -105,8 +105,8 @@ describe.skipIf(!run)("živá relace přes Supabase Realtime (skutečná síť)"
     for (const t of ts) t.close();
   });
 
-  // L5: agent z CLI jako pojmenovaný účastník – jen s MNCAD_CLI=<cesta k mncad.mjs> (node scripts/cad-cli-build.mjs --out …)
-  it.skipIf(!process.env.MNCAD_CLI)("CLI mncad run --live: agent „Robot“ se připojí, změní model, ostatní to vidí živě", { timeout: 180_000 }, async () => {
+  // L5: agent z CLI jako pojmenovaný účastník – jen s MCAD_CLI=<cesta k mcad.mjs> (node scripts/cad-cli-build.mjs --out …)
+  it.skipIf(!process.env.MCAD_CLI)("CLI mcad run --live: agent „Robot“ se připojí, změní model, ostatní to vidí živě", { timeout: 180_000 }, async () => {
     const { spawn } = await import("node:child_process");
     const fs = await import("node:fs");
     const os = await import("node:os");
@@ -115,7 +115,7 @@ describe.skipIf(!run)("živá relace přes Supabase Realtime (skutečná síť)"
     const A = await LiveSession.host({ transport: tA, name: "Jana", ver: "net" });
     A.setLocal(ws([box("b1")]));
     const inv = await A.createInvite("edit");
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-live-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-live-"));
     fs.writeFileSync(path.join(dir, "s.txt"), "válec 10 30 v 0 0 10\nválec 6 40 v 10 0 10\n");
     let sawRobot = false;
     const off = A.on("peers", (ps) => {
@@ -123,7 +123,7 @@ describe.skipIf(!run)("živá relace přes Supabase Realtime (skutečná síť)"
     });
     const t0 = Date.now();
     const out = await new Promise<{ code: number | null; text: string }>((resolve) => {
-      const ch = spawn(process.execPath, [process.env.MNCAD_CLI!, "run", path.join(dir, "s.txt"), "--live", inv.code, "--live-name", "Robot", "--formats", "none", "--full"], { cwd: dir });
+      const ch = spawn(process.execPath, [process.env.MCAD_CLI!, "run", path.join(dir, "s.txt"), "--live", inv.code, "--live-name", "Robot", "--formats", "none", "--full"], { cwd: dir });
       let text = "";
       ch.stdout.on("data", (b) => (text += b));
       ch.stderr.on("data", (b) => (text += b));

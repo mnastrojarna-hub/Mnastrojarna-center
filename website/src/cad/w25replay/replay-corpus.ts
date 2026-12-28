@@ -2,7 +2,7 @@
  * Vlna 25 kolo 6 (stopa replay, P0 ver5): korpus determinismu přehrání deníku pro KAŽDÝ příkaz tabulky AGENT_COMMANDS.
  *
  * Pro každý řádek tabulky se vezme první parsovatelná ukázka z návodu (command-examples.ts) a provedou se dva „procesy“
- * (fresh-session.ts – čerstvý graf modulů, přenáší se jen relace jako `mncad run --resume`):
+ * (fresh-session.ts – čerstvý graf modulů, přenáší se jen relace jako `mcad run --resume`):
  *   běh A: hotová syntetická deska se zakázkou, zadáním a výkresem + `sdílet výkres` (místní úložiště) + PŘÍKAZ + `předat step`;
  *   běh B: jen `předat step` (o tři dny později – čas nesmí změnit výsledek).
  * Stav předání, původ, hlavička J (verified, open, origin) a štítek STEP se mezi A a B nesmí změnit. Seznam příkazů se bere

@@ -1,18 +1,18 @@
 /**
- * Vlna 25 kolo 12 (A21, stopa a21i – cizí agent kola 11, T04 „Hirth“): POJMENOVANÝ PRVEK, KTERÝ MNCAD NATIVNĚ NEMÁ.
+ * Vlna 25 kolo 12 (A21, stopa a21i – cizí agent kola 11, T04 „Hirth“): POJMENOVANÝ PRVEK, KTERÝ MCAD NATIVNĚ NEMÁ.
  *
  * Zadání „Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje“ agent vymodeloval zjednodušenou
  * náhradou (radiální trojúhelníková drážka + kruhové pole). Skutečné Hirthovo ozubení má zuby zužující se ke středu; zadaná
  * konstantní šířka 6 se navíc u vnitřního průměru překrývá (36 × 6 > obvod). Zadání je tedy nejednoznačné a model je jen
- * náhrada – MNCAD to dřív nezachytil a předání mohlo skončit HOTOVO.
+ * náhrada – MCAD to dřív nezachytil a předání mohlo skončit HOTOVO.
  *
  * Obecně: prvek, který zadání JMENUJE (Hirthovo / čelní ozubení, drážkování – evolventní, rovnoboké, Kerbverzahnung,
- * DIN 5480, rýhování / vroubkování – Rändel, knurl, polygonový profil P3G / P4C, úsečové pero Woodruff) a který MNCAD
+ * DIN 5480, rýhování / vroubkování – Rändel, knurl, polygonový profil P3G / P4C, úsečové pero Woodruff) a který MCAD
  * nemá jako nativní prvek, nikdy nedá tiché HOTOVO: v protokolu předání je otevřený bod K POTVRZENÍ (A21) – tvar
  * a rozměry náhrady potvrdí zákazník (R23), nebo agent předá blokováno. Zápor („bez rýhování“, „no knurl“, „ohne Hirth“)
  * se nepočítá; věta, ve které uživatel zjednodušenou náhradu výslovně připustil („Hirth 36 zubů – zjednodušená náhrada drážkami
  * stačí“, „simplified“, „vereinfacht“), otevřený bod nedává.
- * Evolventní drážkování DIN 5480 MNCAD od vlny 27 nativně má (`kolo drážkování …`, prvek `gear.spline`): když je v modelu,
+ * Evolventní drážkování DIN 5480 MCAD od vlny 27 nativně má (`kolo drážkování …`, prvek `gear.spline`): když je v modelu,
  * otevřený bod se nedá; když v něm chybí, bod poradí příkaz.
  * Čisté funkce bez jádra; napojení jedním řádkem v w25gui/brief-op.ts (`namedVerdict` po pojistkách kola 11).
  */
@@ -57,11 +57,11 @@ export function namedFeatures(briefs: readonly string[]): string[] {
   return out;
 }
 
-/** pojmenování evolventního drážkování, které MNCAD umí (rovnoboké drážkování, Kerbverzahnung a DIN 5482 ne) */
+/** pojmenování evolventního drážkování, které MCAD umí (rovnoboké drážkování, Kerbverzahnung a DIN 5482 ne) */
 const SPLINE = /^(?:drazkovan\w*|evolventn\w*\s+drazk\w*|(?:involute\s+)?splines?|splined|zahnwell\w*|din\s*5480)$/u;
 const OTHER_SPLINE = /(?<![\p{L}])(?:rovnobok\w*|keilwell\w*|vielkeil\w*|straight[- ]sided|din\s*5482|iso\s*14\b)/u;
 
-/** otevřený bod K POTVRZENÍ za každý pojmenovaný prvek, který MNCAD nativně nemá (nebo ho má a v modelu chybí) */
+/** otevřený bod K POTVRZENÍ za každý pojmenovaný prvek, který MCAD nativně nemá (nebo ho má a v modelu chybí) */
 export function namedVerdict(v: BriefVerdict, briefs: readonly string[], doc?: Pick<CadDoc, "features"> | null): void {
   const hasSpline = !!doc?.features.some((f) => f.type === "ext" && f.ext === "gear.spline" && !f.suppressed);
   const other = briefs.some((t) => OTHER_SPLINE.test(fold(t)));
@@ -72,7 +72,7 @@ export function namedVerdict(v: BriefVerdict, briefs: readonly string[], doc?: P
       v.pending += 1;
       continue;
     }
-    v.open.push(tr("K POTVRZENÍ (A21): zadání jmenuje prvek „{0}“, který MNCAD nativně nemá – model je nanejvýš zjednodušená náhrada z obecných prvků (drážka, pole…), ne tvar podle normy; tvar a rozměry náhrady potvrdí zákazník (R23), nebo předat blokováno \"…\"", w));
+    v.open.push(tr("K POTVRZENÍ (A21): zadání jmenuje prvek „{0}“, který MCAD nativně nemá – model je nanejvýš zjednodušená náhrada z obecných prvků (drážka, pole…), ne tvar podle normy; tvar a rozměry náhrady potvrdí zákazník (R23), nebo předat blokováno \"…\"", w));
     v.pending += 1;
   }
 }

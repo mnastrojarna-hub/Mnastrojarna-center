@@ -4,7 +4,7 @@
  * model = stejná revize v prohlížeči i v CLI), výkresy a celý obsah dokumentu (bez evidence exportů a vložených dat importů,
  * která odkaz nese jinak). Rozdíl = „odkaz ukazuje starší stav – vytvořte nový“.
  *
- * Používají ho: `sdílet` / `odkaz` / `odkaz ověřit` (engine/ops/out.ts), konec běhu (engine/run.ts), window.mncad.share
+ * Používají ho: `sdílet` / `odkaz` / `odkaz ověřit` (engine/ops/out.ts), konec běhu (engine/run.ts), window.mcad.share
  * (agent-api-host.ts) a dialog Sdílet v GUI (components/cad/share-dialog.tsx – dřív odeslaný odkaz téhož dokumentu).
  */
 import { docSig } from "./engine/doc-sig";

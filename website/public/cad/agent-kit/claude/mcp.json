@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "mncad": {
+    "mcad": {
       "command": "npx",
-      "args": ["-y", "mncad", "mcp", "--out", "mncad-out"]
+      "args": ["-y", "mncad", "mcp", "--out", "mcad-out"]
     }
   }
 }

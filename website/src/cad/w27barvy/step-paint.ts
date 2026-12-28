@@ -203,7 +203,7 @@ function lastEndsec(b: Uint8Array): number {
 /** kolik různých barev soubor nese (0 = žádné) – bez čtení struktury, jen textem */
 export function stepColorCount(bytes: Uint8Array): number {
   const seen = new Set<string>();
-  // prezentační vrstva je v souborech MNCADu za geometrií každého dílu; hledá se po blocích s přesahem
+  // prezentační vrstva je v souborech MCADu za geometrií každého dílu; hledá se po blocích s přesahem
   for (let i = 0; i < bytes.length; i += 0x100000) for (const m of latin1(bytes.subarray(i, i + 0x100000 + 200)).matchAll(/COLOUR_RGB\s*\(\s*'[^']*'\s*,([^)]*)\)/g)) seen.add(m[1].replace(/\s/g, ""));
   return seen.size;
 }

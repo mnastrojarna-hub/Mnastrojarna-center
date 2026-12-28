@@ -10,7 +10,7 @@
  *   osa:     osa X|Y|Z|-Z | osa x y z | osa hrana E3 | osa plocha F2 | osa "Osa 1" | osa body V1 V2 [obráceně]   (směr … = totéž)
  *   operace: přidat | odebrat | průnik | nové [těleso "Název"] · těleso "Název" · název "…"
  *
- * Čísla F/E/V jsou popisky pro výběr (F1 = první plocha; window.mncad.hints(), měřit) – odkaz se řeší při stavbě na tělese
+ * Čísla F/E/V jsou popisky pro výběr (F1 = první plocha; window.mcad.hints(), měřit) – odkaz se řeší při stavbě na tělese
  * před prvkem, takže zůstává asociativní. Pomocná osa / bod názvem se v aplikaci převede na id (`resolveDatumNames`).
  */
 import { tr } from "./i18n";

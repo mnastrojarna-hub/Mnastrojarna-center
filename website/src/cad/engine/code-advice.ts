@@ -1,7 +1,7 @@
 /**
  * Rada ke každému kódu hlášky (vlna 25, kap. 4c.4 a 4a.1 plánu): hláška protokolu říká CO a KDE (kód, řádek, dokument,
- * prvek / plocha v textu); tato tabulka doplní PROČ a OPRAVU (příkaz uvnitř MNCADu nebo náhradní nativní postup) a KAPITOLU
- * návodu pro AI, kde je postup popsán. Jeden společný mechanismus pro konzoli, CLI, HTTP i `window.mncad` – hlavička stavu
+ * prvek / plocha v textu); tato tabulka doplní PROČ a OPRAVU (příkaz uvnitř MCADu nebo náhradní nativní postup) a KAPITOLU
+ * návodu pro AI, kde je postup popsán. Jeden společný mechanismus pro konzoli, CLI, HTTP i `window.mcad` – hlavička stavu
  * (engine/agent-state.ts) vypíše radu ke každému kódu ✗ / ⚠ běhu (řádek `?`), JSON ji nese v `agent.advice`.
  *
  * Úplnost hlídá překladač (`{ [K in Code]: … }`) i test `code-advice.test.ts` (žádná prázdná rada, každá kapitola v návodu
@@ -34,7 +34,7 @@ export const CH = {
   drawSteps: "Postup (vždy v tomto pořadí)",
   ref: "Překreslení výkresu zákazníka 1 : 1",
   refCheck: "Předloha v dokumentu: DWG / DXF / PDF zákazníka",
-  json: "JSON (formát .mncad)",
+  json: "JSON (formát .mcad)",
   limits: "Omezení",
   feedback: "Zpětná vazba a doporučený postup pro agenta",
   job: "Zakázka a hlavička stavu",
@@ -49,8 +49,8 @@ const A = (fix: string, ch: ChapterKey): CodeAdvice => ({ fix, ch });
 
 /* sdílené rady (stejný text pro víc kódů) */
 const INFO = "informace – nic neopravuj; jen ji uveď v předání, pokud mění výsledek";
-const REPORT = "neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu";
-const DRAW_FIX = "oprav list v MNCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje";
+const REPORT = "neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mcad report) a pokračuj v MCADu";
+const DRAW_FIX = "oprav list v MCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje";
 const NOTE_FIX = "poznámku zkrať na heslo, údaje razítka zapiš do razítka (výkres razítko …), popis veď k ploše modelu; výkres stav ukáže pravidlo R1–R7";
 const MOTION_FIX = "uprav motor nebo vazbu studie (pohyb motor … / sestava vazba …) a spusť pohyb spustit znovu; mezní stav nehlas jako hotový";
 const CLASH_FIX = "rozhodni podle třídy kolize: oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu";
@@ -58,26 +58,26 @@ const PROCESS_FIX = "uprav okno nebo hloubku procesní operace (pohyb proces …
 const PARSE_FIX = "oprav zápis řádku podle nápovědy (nápověda hledat <příkaz>, prvek nápověda <typ>); nic se tiše nedoplňuje";
 
 /**
- * Rada ke každému kódu (cs – zdroj pro `tr`). Text: proč to vadí / co se stalo a oprava jako příkaz MNCADu nebo nativní postup.
+ * Rada ke každému kódu (cs – zdroj pro `tr`). Text: proč to vadí / co se stalo a oprava jako příkaz MCADu nebo nativní postup.
  */
 export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "run.timeout": A("výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout (stejný příkaz a --out: hotové kolize pohybu a kontroly dílů se převezmou); běžící příkaz neopakuj, jinak nahlas", "run"),
-  "run.memory": A("nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mncad report) s nejmenší reprodukcí", "run"),
+  "run.memory": A("nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mcad report) s nejmenší reprodukcí", "run"),
   "run.crash": A(REPORT, "run"),
   "run.interrupted": A("běh byl přerušen zvenku: dokument zůstal v posledním zapsaném stavu – spusť skript znovu od posledního ✓", "run"),
   "run.cancelled": A("výpočet zrušen, dokument beze změny: příkaz zadej znovu, případně po menších krocích", "run"),
   "run.cancelled-partial": A("část změn se před zrušením zapsala: zkontroluj vyjmenovaný dokument (stav) a pokračuj od něj, nebo zpět", "run"),
   "host.app-only": A("příkaz potřebuje okno aplikace: v CLI použij textový výstup (export, výkres export, sdílet) nebo spusť v prohlížeči", "engine"),
-  "host.fonts": A("chybí písma: v CLI nastav MNCAD_FONTS na složku s Roboto-Regular.ttf; text nevytvářej jinou cestou", "engine"),
+  "host.fonts": A("chybí písma: v CLI nastav MCAD_FONTS na složku s Roboto-Regular.ttf; text nevytvářej jinou cestou", "engine"),
   "ui.no-view": A(INFO, "engine"),
   "session.history": A(INFO, "engine"),
   "history.empty": A("zpět vrací krok historie: v běhu je krokem vše, co běh v dokumentu zatím změnil; dokument z katalogu ani relace --resume historii nemají – jeden prvek oprav přímo: smazat poslední, smazat \"Díra 1\", upravit \"Díra 1\" diameter=11 nebo potlačit \"Díra 1\"", "edit"),
   "file.missing": A("soubor není mezi vstupy: zadej přesný název ze seznamu dostupných, v CLI --files DIR nebo --open soubor", "out"),
-  "out.path": A("název souboru míří mimo výstupní složku: použij jen název bez cesty (uložit \"díl.mncad\")", "out"),
+  "out.path": A("název souboru míří mimo výstupní složku: použij jen název bez cesty (uložit \"díl.mcad\")", "out"),
   "out.renamed": A(INFO, "out"),
   "out.replaced": A(INFO, "out"),
   "out.superseded": A(INFO, "out"),
-  "out.stale-doc": A("starý výstup nepředávej: po opravě exportuj znovu ze zakázky (export step, výkres export pdf, předat) a ověř mncad overit", "out"),
+  "out.stale-doc": A("starý výstup nepředávej: po opravě exportuj znovu ze zakázky (export step, výkres export pdf, předat) a ověř mcad overit", "out"),
   "out.job-interim": A(INFO, "out"),
   "out.handover-blocked": A(INFO, "out"),
   "session.kept": A("STOP nezměnil relaci: oprav řádek se ✗/⚠ a spusť běh znovu s --resume téže relace – nic se nedělá dvakrát", "run"),
@@ -103,19 +103,19 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "out.free-surfaces": A("export obsahuje volné plochy: sešij je do tělesa (plochy sešít) nebo je odstraň, pak exportuj znovu", "outText"),
   "out.unsupported": A("výstup v tomto prostředí není: použij nabízený formát z hlášky nebo spusť v aplikaci", "outText"),
   "out.too-big": A("soubor je pro base64 v protokolu velký: zapiš ho bez volby base64 (do --out / stažení)", "outText"),
-  "out.lost-imports": A("importovaný soubor chybí: otevři projekt i s daty importu (.mncad uložený z MNCADu) nebo import zopakuj", "outText"),
+  "out.lost-imports": A("importovaný soubor chybí: otevři projekt i s daty importu (.mcad uložený z MCADu) nebo import zopakuj", "outText"),
   "drawing.default-sheet": A("dokument nemá vlastní výkres: založ list (výkres A3 …) a dokótuj ho (výkres dokótovat), pak export", "drawCmd"),
   "parse.error": A(PARSE_FIX, "cmd"),
-  "parse.unknown": A("příkaz neexistuje: najdi správný (nápověda hledat <slova>, mncad help commands); nepiš místo něj vlastní skript", "cmd"),
+  "parse.unknown": A("příkaz neexistuje: najdi správný (nápověda hledat <slova>, mcad help commands); nepiš místo něj vlastní skript", "cmd"),
   "parse.unused": A("slova se nepoužila: oprav zápis (nápověda hledat <příkaz>) – jinak výsledek není to, co jsi zadal", "cmd"),
   "parse.coord-missing": A("chybějící souřadnice byla doplněna nulou: zapiš všechny souřadnice výslovně", "cmd"),
   "parse.axis": A("neznámá osa: použij X, Y, Z (nebo hranu / osu odkazem podle návodu)", "select"),
   "parse.conflict": A("volby si odporují: nech jen jednu (hláška říká, která se použila)", "cmd"),
-  "op.failed": A("příkaz selhal: oprav vstup podle textu hlášky; když MNCAD neumí, " + REPORT, "feedback"),
+  "op.failed": A("příkaz selhal: oprav vstup podle textu hlášky; když MCAD neumí, " + REPORT, "feedback"),
   "op.accepted": A(INFO, "feat"),
   "op.superseded": A(INFO, "feat"),
   "build.failed": A("model se nepostavil: najdi první ✗ prvku (stav), oprav jeho parametr (upravit prvek …) nebo ho potlač; jinak nahlas", "feat"),
-  "feature.failed": A("prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MNCAD neumí, " + REPORT, "feat"),
+  "feature.failed": A("prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MCAD neumí, " + REPORT, "feat"),
   "feature.warning": A("prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …); ⚠ je otevřený bod, ne hotovo", "feat"),
   "weld.unsupported": A("pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
   "weld.overhang": A("rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
@@ -139,7 +139,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "name.renamed": A("název byl obsazený a změnil se: odkazuj dál na nový název z hlášky, nebo zvol jiný jedinečný", "asm"),
   "name.renamed-auto": A(INFO, "asm"),
   "tab.empty-replaced": A(INFO, "asm"),
-  "tab.settle-timeout": A("záložka se nepřepnula: zopakuj příkaz; při opakování nahlas (mncad report)", "asm"),
+  "tab.settle-timeout": A("záložka se nepřepnula: zopakuj příkaz; při opakování nahlas (mcad report)", "asm"),
   "doc.reused": A(INFO, "asm"),
   "doc.name-taken": A(INFO, "asm"),
   "hole.depth-default": A("díra bez hloubky se vrtá skrz: zadej hloubku (díra … hloubka H) nebo výslovně skrz", "cmd"),
@@ -230,12 +230,13 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "material.class-conflict": A("označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky", "material"),
   "drawing.warning": A(DRAW_FIX, "drawCmd"),
   "drawing.section-miss": A("rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)", "drawCmd"),
-  "draft.manual-drawing": A("výkres dílu nebo sestavy dělá MNCAD z modelu: otevři model (otevřít \"soubor.mncad\" nebo záložka \"název\"), výkres auto – u sestavy výkres auto přehled – a výkres export pdf; nekresli ho po souřadnicích ani jiným nástrojem. Skicu, schéma nebo předlohu označ: 2d účel skica|schéma|předloha|jiné \"důvod\"", "draw"),
+  "draft.manual-drawing": A("výkres dílu nebo sestavy dělá MCAD z modelu: otevři model (otevřít \"soubor.mcad\" nebo záložka \"název\"), výkres auto – u sestavy výkres auto přehled – a výkres export pdf; nekresli ho po souřadnicích ani jiným nástrojem. Půdorys nebo jiný stavební výkres označ: 2d účel stavba \"co list ukazuje\"; skicu, schéma nebo předlohu označ: 2d účel skica|schéma|předloha|jiné \"důvod\"", "draw"),
   "draft.manual-purpose": A("ručně kreslený list nemá vazbu na model: účel je na listu i v hlášení, uživateli to řekni; jde-li o výkres modelu, udělej ho z modelu (výkres auto)", "outText"),
   "draft.outdated": A("samostatný 2D list je nakreslený podle starší revize modelu: porovnej ho s modelem, uprav, co se změnilo, a potvrď 2d zdroj potvrdit; list se sám nemění", "outText"),
+  "draft.text-too-small": A("písmo výkresu je na papíře nečitelné: nastav měřítko poznámek podle měřítka tisku (2d kótovací-styl měřítko-poznámek 1:100), texty nakresli s výškou papír × měřítko (2,5 mm při 1:100 = 250 mm) a vytiskni znovu", "outText"),
   "draft.plot-space-mismatch": A("tisk 2D z prostoru modelu, dokument má uložené rozvržení: vytiskni rozvržení (2d tisk rozvržení <název>) nebo všechna (2d export-pdf); prostor modelu vědomě: 2d tisk model", "outText"),
   "drawing.section-legacy": A("starší zápis odsazení řezu: opiš z hlášky dnešní tvar (výkres řez XZ odsazení N), nebo zadej rovinu souřadnicí (výkres řez XZ Y=-7), případně nech rovinu vybrat (výkres řez ano)", "drawCmd"),
-  "drawing.overlap": A("prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun=\"dx dy\"); formát a měřítko listu měň jen příkazem z „oprava ověřená MNCADem“ v textu hlášení", "drawSteps"),
+  "drawing.overlap": A("prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun=\"dx dy\"); formát a měřítko listu měň jen příkazem z „oprava ověřená MCADem“ v textu hlášení", "drawSteps"),
   "drawing.bom-overflow": A("kusovník se na list nevejde: větší formát (výkres A2) nebo kusovník na samostatném listu (výkres kusovník list)", "drawCmd"),
   "drawing.tolerance-missing": A("kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)", "draw"),
   "functional.refound": A(INFO, "check"),
@@ -290,40 +291,40 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.dim-chain-conflict": A("řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)", "draw"),
   "drawing.dim-duplicate": A("týž rozměr je kótovaný dvakrát: jednu kótu smaž", "draw"),
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),
-  "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav) a řádek zakázka začít nepřidávej; jedna zakázka na jednu pracovní a výstupní složku (--out) – další zakládej z jiné složky s vlastní --out (mncad start … --out JINÁ_SLOŽKA); ukončení: zakázka konec, zakázku agenta v CLI ukončí jen člověk (mncad end)", "job"),
-  "job.end-agent": A("zakázku ukončí člověk (mncad end): smaž řádek zakázka konec ze skriptu, předej výsledek (předat) a čekej", "job"),
+  "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav) a řádek zakázka začít nepřidávej; jedna zakázka na jednu pracovní a výstupní složku (--out) – další zakládej z jiné složky s vlastní --out (mcad start … --out JINÁ_SLOŽKA); ukončení: zakázka konec, zakázku agenta v CLI ukončí jen člověk (mcad end)", "job"),
+  "job.end-agent": A("zakázku ukončí člověk (mcad end): smaž řádek zakázka konec ze skriptu, předej výsledek (předat) a čekej", "job"),
   "job.script-repeated": A("opakovaný skript na otevřeném dokumentu by zdvojil prvky: navaž --resume a pošli jen nové řádky, nebo celý skript spusť bez --open do nového dokumentu", "job"),
   "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "job"),
-  "origin.imported": A("import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MNCADu v zakázce; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas", "origin"),
-  "origin.unverified": A("bez přehrání deníku je výstup NEOVĚŘENO: pracuj v zakázce (zakázka začít), model jen textem MNCADu a před exportem zakázka ověřit", "origin"),
-  "origin.mismatch": A("výstup nevznikl z tohoto deníku (jiná geometrie / kóty, změněný soubor nebo historie): exportuj znovu ze zakázky a ověř zakázka ověřit; nic neupravuj mimo MNCAD", "origin"),
-  "origin.not-latest": A("předávej jen poslední revizi: soubor se základním názvem ve výstupní složce (stará kopie má v názvu „stará revize“), nebo exportuj znovu ze zakázky a ověř mncad overit", "origin"),
+  "origin.imported": A("import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MCADu v zakázce; neumí-li to MCAD, označ BLOKOVÁNO a nahlas", "origin"),
+  "origin.unverified": A("bez přehrání deníku je výstup NEOVĚŘENO: pracuj v zakázce (zakázka začít), model jen textem MCADu a před exportem zakázka ověřit", "origin"),
+  "origin.mismatch": A("výstup nevznikl z tohoto deníku (jiná geometrie / kóty, změněný soubor nebo historie): exportuj znovu ze zakázky a ověř zakázka ověřit; nic neupravuj mimo MCAD", "origin"),
+  "origin.not-latest": A("předávej jen poslední revizi: soubor se základním názvem ve výstupní složce (stará kopie má v názvu „stará revize“), nebo exportuj znovu ze zakázky a ověř mcad overit", "origin"),
   "dim.estimate-consent": A("zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu zadá; zapiš kóta aN odhad \"souhlas: kdo, kdy\" nebo kóta aN doplní zákazník", "handover"),
   "dim.change-mismatch": A("záměrná změna platí až po úpravě modelu: upravit \"prvek\" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna \"stará→nová, důvod, kdo\"", "handover"),
   "dim.unjustified": A("kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"); přepsaný text kóty smaž (výkres upravit aN text=\"\")", "handover"),
   "drawing.link-detached": A("list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu", "handover"),
-  "handover.agent-text": A("název dílu, důvod BLOKOVÁNO, poznámka předání, poznámka výkresu ani materiál nesmí žádat o kontrolu, čekat na potvrzení („to be confirmed“, „nutno ověřit“) ani přenášet odpovědnost – ověřuje MNCAD: název krátce (název Deska), materiál jen označením (materiál S235), poznámka výkresu jen výrobní pokyn (Odjehlit), důvod jen věcně (co chybí / co MNCAD neumí), pak předat znovu", "handover"),
+  "handover.agent-text": A("název dílu, důvod BLOKOVÁNO, poznámka předání, poznámka výkresu ani materiál nesmí žádat o kontrolu, čekat na potvrzení („to be confirmed“, „nutno ověřit“) ani přenášet odpovědnost – ověřuje MCAD: název krátce (název Deska), materiál jen označením (materiál S235), poznámka výkresu jen výrobní pokyn (Odjehlit), důvod jen věcně (co chybí / co MCAD neumí), pak předat znovu", "handover"),
   "handover.forbidden-phrase": A("zpráva předání smí jen: výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav – vynech pokyny, prosby, otázky, „pokud…“, „je na vás“ a „dejte vědět“; nejlépe předat bez zprávy", "handover"),
   "handover.false-claim": A("netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů", "handover"),
   "handover.pending": A("kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo", "handover"),
   "handover.unsourced": A("rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání \"…\"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem", "handover"),
   "handover.brief-mismatch": A("rozměr, který zadání uvádí výslovně, musí model mít přesně: oprav prvek ve stromu (upravit \"Kvádr 1\" size=…), díru ze zadání přidej / posuň; jen na pokyn uživatele zapiš záměrnou změnu (kóta aN změna \"10→12, důvod, kdo\")", "handover"),
   "kit.brief-changed": A("zadání nepřizpůsobuj modelu: pokyn zákazníka ke změně zapiš jako doplněk doslova – zadání doplnit „…“ (jen přidává; splněný doplněk = HOTOVO), druhé zadání „…“ (přepis) je K POTVRZENÍ; jinak oprav model podle původního zadání; změnu uveď uživateli – je v předávací zprávě", "handover"),
-  "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
+  "handover.blocked": A("oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MCAD neumí, nahlas (mcad report)", "handover"),
   "handover.qr-mismatch": A("QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří", "handover"),
   "handover.ready": A(INFO, "handover"),
-  "out.edited": A("soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MNCADu (export step – nese i barvy dílů a ploch, výkres export pdf) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mncad report)", "handover"),
-  "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),
+  "out.edited": A("soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MCADu (export step – nese i barvy dílů a ploch, výkres export pdf) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mcad report)", "handover"),
+  "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MCAD: soubory bez záznamu MCADu smaž, vytvoř je příkazy MCADu (export, výkres export, předat pdf step) a předat znovu; co MCAD neumí, je BLOKOVÁNO a nahlas (mcad report)", "handover"),
   "cloud.saved": A(INFO, "feedback"),
   "cloud.asked": A("počkej na odpověď člověka v okně; sám ukládání do cloudu nezapínej", "feedback"),
   "cloud.local": A(INFO, "feedback"),
   "cloud.deleted": A(INFO, "feedback"),
   "cloud.failed": A("do cloudu se nic neuložilo, model je beze změny: pokračuj v práci s původním souborem; při plném nebo vypnutém cloudu stačí --cache SLOŽKA", "feedback"),
-  "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se po běhu bez tajemství a kontaktů", "report"),
-  "report.off": A("řádek vynech – hlášení chyb je součást MNCADu, vypnout nejde a jde dál", "report"),
+  "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MCADu, odešle se po běhu bez tajemství a kontaktů", "report"),
+  "report.off": A("řádek vynech – hlášení chyb je součást MCADu, vypnout nejde a jde dál", "report"),
   "report.on": A(INFO, "report"),
   "report.status": A(INFO, "report"),
-  "msg.error": A("chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, " + REPORT, "feedback"),
+  "msg.error": A("chyba bez vlastního kódu: řiď se textem hlášky; když MCAD neumí, " + REPORT, "feedback"),
   "msg.warn": A("varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo", "feedback"),
   "msg.note": A(INFO, "feedback"),
 };

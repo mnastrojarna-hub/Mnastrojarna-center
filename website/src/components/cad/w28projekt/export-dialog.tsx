@@ -21,7 +21,7 @@ export type RunText = (text: string, signal?: AbortSignal) => Promise<string>;
 const FORMATS = (): { f: string; label: string; of: Group["id"] }[] => [
   { f: "step", label: "STEP", of: "part" },
   { f: "stl", label: "STL", of: "part" },
-  { f: "mncad", label: tr("Projekt .mncad"), of: "part" },
+  { f: "mcad", label: tr("Projekt .mcad"), of: "part" },
   { f: "pdf", label: "PDF", of: "drawing" },
   { f: "dxf", label: "DXF", of: "drawing" },
   { f: "dwg", label: "DWG", of: "drawing" },

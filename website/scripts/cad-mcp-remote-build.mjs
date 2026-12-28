@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * Svazek vzdáleného MCP serveru MNCADu pro Supabase Edge Functions (vlna 27, PL26-01).
+ * Svazek vzdáleného MCP serveru MCADu pro Supabase Edge Functions (vlna 27, PL26-01).
  *
  *   node scripts/cad-mcp-remote-build.mjs [--out public/cad/mcp] [--fn <složka funkce>] [--quiet]
  *
- * Vstup je src/cad/w27mcp/server.ts, tedy tentýž parser, lint, jádro 2D výkresu a nápověda jako v MNCADu. Aby se svazek vešel do limitu
+ * Vstup je src/cad/w27mcp/server.ts, tedy tentýž parser, lint, jádro 2D výkresu a nápověda jako v MCADu. Aby se svazek vešel do limitu
  * nástěnky Supabase (5 MB) a rychle startoval:
- *  – knihovny jádra a formátů (replicad, jspdf, pdf.js, acad-ts…) nahradí prázdná náhrada, která vyhodí MNCAD_NO_KERNEL;
+ *  – knihovny jádra a formátů (replicad, jspdf, pdf.js, acad-ts…) nahradí prázdná náhrada, která vyhodí MCAD_NO_KERNEL;
  *  – dynamické importy (soubory DWG / DXF / PDF) nahradí odmítnutý Promise s týmž textem – kontrola zápisu takový příkaz
- *    označí „provede až MNCAD“, nikdy chybou ani úspěchem;
+ *    označí „provede až MCAD“, nikdy chybou ani úspěchem;
  *  – ze slovníků en / de zůstanou jen klíče, které se v kódu svazku vyskytují, a jsou stlačené.
  *
  * Výstup (generuje se v prebuild, není v gitu):
  *   server.mjs    svazek s exportem makeServer
  *   vlozit.txt    celá funkce k vložení do nástěnky Supabase (krátký soubor, server.mjs načte z webu)
  *   version.json  { version, bytes, sha256 }
- * S `--fn` navíc doplní do kopie složky funkce (supabase-cad/functions/mncad-mcp) svazek a verzi pro nasazení přes CLI.
+ * S `--fn` navíc doplní do kopie složky funkce (supabase-cad/functions/mcad-mcp) svazek a verzi pro nasazení přes CLI.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -31,7 +31,7 @@ const ENTRY = path.join(SRC, "cad/w27mcp/server.ts");
 export const MAX_BYTES = 4_800_000;
 export const PUBLIC_URL = "https://www.mnastrojarna.cz/cad/mcp/server.mjs";
 const STUB = /^(replicad|replicad-opencascadejs|jspdf|html2canvas|canvg|dompurify|pako|pdfjs-dist|@node-projects\/acad-ts|three|occt-import-js|gsap)(\/|$)/;
-const DYN = "mncad-no-kernel";
+const DYN = "mcad-no-kernel";
 
 /** všechny řetězce kódu (literály a šablony) – klíče slovníku, které svazek může použít */
 function stringsOf(ast, out) {
@@ -71,11 +71,11 @@ export async function bundleRemote(o = {}) {
       external: (id) => id === DYN || id.startsWith("node:"),
       plugins: [
         {
-          name: "mncad-remote",
+          name: "mcad-remote",
           resolveId: (id) => (STUB.test(id) ? `\0stub:${id}` : null),
           resolveDynamicImport: () => ({ id: DYN, external: true }),
           load(id) {
-            if (id.startsWith("\0stub:")) return { code: `const f=function(){throw new Error("MNCAD_NO_KERNEL")};export default f;${[...(names.get(id.slice(6)) ?? [])].filter((n) => n !== "default").map((n) => `export const ${n}=function(){throw new Error("MNCAD_NO_KERNEL")};`).join("")}`, moduleType: "js" };
+            if (id.startsWith("\0stub:")) return { code: `const f=function(){throw new Error("MCAD_NO_KERNEL")};export default f;${[...(names.get(id.slice(6)) ?? [])].filter((n) => n !== "default").map((n) => `export const ${n}=function(){throw new Error("MCAD_NO_KERNEL")};`).join("")}`, moduleType: "js" };
             const d = dicts && dictFile(id) ? dicts.get(path.basename(id, ".ts")) : null;
             return d ? { code: d, moduleType: "ts" } : null;
           },
@@ -99,11 +99,11 @@ export async function bundleRemote(o = {}) {
     const src = fs.readFileSync(path.join(SRC, `cad/i18n/${lang}.ts`), "utf8");
     const obj = await dictOf(src);
     const keep = Object.fromEntries(Object.entries(obj.value).filter(([k]) => used.has(k)));
-    pruned.set(lang, `${obj.head}(globalThis as any).__mncadDict.${lang};`);
+    pruned.set(lang, `${obj.head}(globalThis as any).__mcadDict.${lang};`);
     packed[lang] = keep;
   }
   const res = await run(pruned);
-  let code = res.code.replace(new RegExp(`import\\((["'\`])${DYN}\\1\\)`, "g"), 'Promise.reject(new Error("MNCAD_NO_KERNEL"))');
+  let code = res.code.replace(new RegExp(`import\\((["'\`])${DYN}\\1\\)`, "g"), 'Promise.reject(new Error("MCAD_NO_KERNEL"))');
   const bad = [...code.matchAll(/(?:^|[;}\s])import\s*(?:[\w{*][^;"']*from\s*)?["'`]([^"'`\n]+)["'`]/g)].map((m) => m[1]);
   if (res.imports.filter((x) => x !== DYN).length || code.includes(DYN)) throw new Error(`svazek nesmí nic importovat: ${[...res.imports, ...bad].slice(0, 5).join(", ")}`);
   // hostitel bez `process` (Edge runtime): kód čte jen nepovinné proměnné prostředí
@@ -111,7 +111,7 @@ export async function bundleRemote(o = {}) {
   const z = zlib.deflateRawSync(Buffer.from(JSON.stringify(packed)), { level: 9 }).toString("base64");
   code = [
     "globalThis.process??={env:{}};globalThis.process.env??={};",
-    `globalThis.__mncadDict=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());`,
+    `globalThis.__mcadDict=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());`,
     code,
   ].join("\n");
   const sha = crypto.createHash("sha256").update(code).digest("hex");
@@ -142,7 +142,7 @@ const stubDict = (lang) => {
 };
 
 /** krátký soubor funkce k vložení do nástěnky Supabase */
-export const pasteFile = (version) => `// MNCAD – vzdálený MCP server (verze ${version}). Celý tento soubor vložte do funkce „mncad-mcp“ v Supabase projektu MNCAD.
+export const pasteFile = (version) => `// MCAD – vzdálený MCP server (verze ${version}). Celý tento soubor vložte do funkce „mcad-mcp“ v Supabase projektu MCAD.
 // Nastavení funkce: vypnout „Verify JWT“ (server je veřejný a žádné tajné údaje nemá). Postup: supabase-cad/MCP-NASAZENI.md
 import { makeServer } from "${PUBLIC_URL}?v=${version}";
 

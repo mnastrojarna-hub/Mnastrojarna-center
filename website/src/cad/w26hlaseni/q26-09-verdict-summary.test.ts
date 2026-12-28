@@ -1,6 +1,6 @@
 /**
  * Vlna 26 (Q26-09): stavy verdiktu (handover.unsourced, handover.blocked, job.active, drawing.asm-incomplete) nejsou
- * závady MNCADu – ve frontě dělaly přes 350 hlášení z 825 (jedno za každou zakázku). Teď nejdou jako samostatné
+ * závady MCADu – ve frontě dělaly přes 350 hlášení z 825 (jedno za každou zakázku). Teď nejdou jako samostatné
  * friction / blocker, ale jako jeden souhrn `report.verdict-summary` (friction) za relaci a den, jen s počty.
  * Obejití, skutečné ✗, STOP, pády a zádrhel agenta se hlásí dál beze změny. Bez sítě (podvržený transport).
  */

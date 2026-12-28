@@ -38,5 +38,5 @@ export const machineStarved = (freeMB: number, usedMB: number): boolean => freeM
 export function lowMemoryNote(maxMemMB: number, freeMB: number = freeMemoryMB()): string | null {
   const need = Math.min(LOW_FREE_MB, maxMemMB > 0 ? maxMemMB : LOW_FREE_MB);
   if (freeMB >= need) return null;
-  return tr("⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mncad davka), nebo snižte --max-mem na {2}", freeMB, maxMemMB || "∞", Math.max(256, Math.floor((freeMB * 0.8) / 64) * 64));
+  return tr("⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mcad davka), nebo snižte --max-mem na {2}", freeMB, maxMemMB || "∞", Math.max(256, Math.floor((freeMB * 0.8) / 64) * 64));
 }

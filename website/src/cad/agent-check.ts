@@ -28,7 +28,7 @@ export type CompareAlignMode = "auto" | "center" | "none";
 export type CompareCmd = { file: string; tolerance: number; align: CompareAlignMode; target: Exclude<CheckTarget, "all">; map: boolean; strict: boolean };
 export type CheckOp = { k: "check"; cmd: CheckCmd; line: number } | { k: "compare"; cmd: CompareCmd; line: number };
 
-/** výchozí tolerance porovnání (mm) – stejně jako okno Porovnat s referencí a `window.mncad.compare` */
+/** výchozí tolerance porovnání (mm) – stejně jako okno Porovnat s referencí a `window.mcad.compare` */
 export const COMPARE_TOLERANCE = 0.1;
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -117,7 +117,7 @@ function parseCheck(w: { w: string; quoted: boolean }[]): CheckCmd {
 function parseCompare(w: { w: string; quoted: boolean }[]): CompareCmd {
   const file = w[0]?.w?.trim();
   if (!file) throw new Error(tr("porovnat: chybí soubor reference – {0}", compareUsage()));
-  // výchozí zarovnání „ne“ (reference jak je) jako okno Porovnat a window.mncad.compare: „auto“ hodnotí polohu vrcholy sítě
+  // výchozí zarovnání „ne“ (reference jak je) jako okno Porovnat a window.mcad.compare: „auto“ hodnotí polohu vrcholy sítě
   // reference a u souměrného dílu s posunutou dírou umí vybrat otočení o 180° (vrcholy okraje díry leží na rovině)
   const c: CompareCmd = { file, tolerance: COMPARE_TOLERANCE, align: "none", target: "active", map: true, strict: false };
   let target = false;
@@ -185,7 +185,7 @@ export const CHECK_COMMANDS: { cmd: string; en: string; de: string; desc: string
     en: "compare \"ref.step\" [tolerance 0.05] [align auto|center|none] [part \"A\" | assembly] [map no] [strict]",
     de: "vergleichen \"ref.step\" [toleranz 0,05] [ausrichten auto|mitte|nein] [teil \"A\" | baugruppe] [karte nein] [streng]",
     desc: tr(
-      "porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mncad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗",
+      "porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mcad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗",
     ),
   },
 ];

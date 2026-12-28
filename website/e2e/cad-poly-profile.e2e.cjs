@@ -1,4 +1,4 @@
-// E2E: profily ze skici textem (hlášení agenta, 11. vlna) – konzole „Textové příkazy“ a window.mncad.run:
+// E2E: profily ze skici textem (hlášení agenta, 11. vlna) – konzole „Textové příkazy“ a window.mcad.run:
 //  1. profil z lomených čar + oblouku po řádcích (přesně jak ho zadal agent) → čáry se neuzavřou, jedno těleso 13,21 cm³
 //     (dřív se každá čára uzavřela sama: 2 tělesa, 12 cm³); protokol ohlásí uzavření i znovuotevření čáry
 //  2. osamocená čára se uzavře automaticky (ℹ + „↺ uzavřená automaticky“ ve stavu); „otevřená“ / open / offen ji nechá otevřenou
@@ -40,12 +40,12 @@ stav`;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 });
-  const lastSketch = async () => (await p.evaluate(() => window.mncad.getDocument())).features.filter((f) => f.type === 'sketch').pop();
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 });
+  const lastSketch = async () => (await p.evaluate(() => window.mcad.getDocument())).features.filter((f) => f.type === 'sketch').pop();
 
   // ── 1. hlášení agenta: profil z čar a oblouku, zadaný v konzoli (UI) ──
-  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(500);
+  await p.evaluate(() => window.mcad.openConsole()); await p.waitForTimeout(500);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill(L_PROFILE);
   await p.getByRole('button', { name: 'Provést', exact: true }).click();
@@ -147,7 +147,7 @@ stav`;
     for (let i = 0; i < 30; i++) pts.push((cx + Math.cos((i / 30) * 2 * Math.PI) * 8).toFixed(3), (cy + Math.sin((i / 30) * 2 * Math.PI) * (10 + (i % 2))).toFixed(3));
     spl.push('spline ' + pts.join(' ').replace(/\./g, ',') + ' uzavřít');
   }
-  const big = await p.evaluate((t) => window.mncad.run(t).then((r) => r, (e) => 'REJECT ' + String(e)), 'nový díl Štítek\nskica XY: obdélník 1300 360 v 600 150\n' + spl.join('\n') + '\nstav');
+  const big = await p.evaluate((t) => window.mcad.run(t).then((r) => r, (e) => 'REJECT ' + String(e)), 'nový díl Štítek\nskica XY: obdélník 1300 360 v 600 150\n' + spl.join('\n') + '\nstav');
   const pl = line(big, /profil:/);
   ok(!/^REJECT/.test(big) && /profil: 301 uzavřených obrysů \(e\d+; .*; … \+289\)/.test(pl) && pl.length < 220, `velká skica: stav doběhne, řádek profil: ${pl.length} znaků – ${pl.slice(0, 120)}`);
 

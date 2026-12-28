@@ -1,5 +1,5 @@
 // E2E: dotykové ovládání 2D skicáře (jeden prst = levé tlačítko, dlouhý stisk = pravé tlačítko, dva prsty = posun + zoom),
-// štítky skici pro automatizaci (window.mncad.hints() / clickHint() při otevřené skice) a nastavitelné zkratky nástrojů skici
+// štítky skici pro automatizaci (window.mcad.hints() / clickHint() při otevřené skice) a nastavitelné zkratky nástrojů skici
 // (Nastavení → Klávesové zkratky → Skica). Dotyk se posílá přes CDP (Input.dispatchTouchEvent) – skutečné vícedotykové události.
 // Spuštění: E2E_BASE=http://localhost:3201 node e2e/cad-sketch-touch.e2e.cjs <složka>   (výchozí server :3100)
 const { chromium } = require('./lib/ribbon.cjs');
@@ -28,8 +28,8 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   // ── pomocníci ──
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
   const tool = () => p.getAttribute('[data-sketch-canvas]', 'data-tool');
-  const hints = () => p.evaluate(() => window.mncad.hints());
-  const sketch = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); return d.features.filter((f) => f.type === 'sketch').pop(); };
+  const hints = () => p.evaluate(() => window.mcad.hints());
+  const sketch = async () => { const d = await p.evaluate(() => window.mcad.getDocument()); return d.features.filter((f) => f.type === 'sketch').pop(); };
   const entity = async (type, nth = 0) => (await sketch()).entities.filter((e) => e.type === type)[nth];
   const count = async () => (await sketch()).entities.length;
   /**
@@ -79,7 +79,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   const esc2 = async () => { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); };
 
   // ═══ 1. stejná klávesa ve 3D a ve skice: S = Nová skica (3D) / Drážka (skica) ═══
-  await p.evaluate(() => window.mncad.run('nový díl Dotyk'));
+  await p.evaluate(() => window.mcad.run('nový díl Dotyk'));
   await p.waitForTimeout(500);
   await p.keyboard.press('s');
   // bez vybrané plochy nabídne klávesa S roviny skici (nabídka u kurzoru) – vybere se rovina XY
@@ -91,7 +91,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await p.waitForTimeout(500);
   ok((await tool()) === 'line', `nová skica začíná nástrojem Úsečka (${await tool()})`);
   await p.keyboard.press('s'); await p.waitForTimeout(150);
-  const doc = await p.evaluate(() => window.mncad.getDocument());
+  const doc = await p.evaluate(() => window.mcad.getDocument());
   ok((await tool()) === 'slot' && doc.features.filter((f) => f.type === 'sketch').length === 1, `skica: stejná klávesa S vybrala Drážku (nástroj ${await tool()}) a nezaložila další skicu (prvků ${doc.features.length})`);
 
   // ═══ 2. plátno: stránku neposouvá ani nezvětšuje prohlížeč, bez výběru textu ═══
@@ -104,7 +104,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   ok((await p.locator('[data-sketch-hint]').count()) === 0, 'hints() vrací štítky i při vypnutém zobrazení (na plátně žádný není)');
   // obdélník 60 × 40 z počátku: nástroj R, první roh klikem na štítek O přes API, rozměry číselně
   await p.keyboard.press('r'); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => window.mncad.clickHint('O')), 'clickHint("O") v nástroji Obdélník vrátil true');
+  ok(await p.evaluate(() => window.mcad.clickHint('O')), 'clickHint("O") v nástroji Obdélník vrátil true');
   await p.waitForTimeout(150);
   await p.keyboard.type('60'); await p.keyboard.press('Tab'); await p.keyboard.type('40'); await p.keyboard.press('Enter');
   await p.waitForTimeout(400);
@@ -117,7 +117,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   ok(list.every((h) => h.x >= 0 && h.y >= 0 && h.x <= bx0.width && h.y <= bx0.height), 'souřadnice štítků jsou vůči plátnu skici (leží uvnitř něj)');
   ok(list.some((h) => /obdélník 1 – pravý horní roh \[60; 40\]/.test(h.title)) && list.some((h) => /obdélník 1 – střed \[30; 20\]/.test(h.title)), 'popis štítku říká, co bod je a kde leží (pravý horní roh [60; 40], střed [30; 20])');
   // zapnutí zobrazení: štítky na plátně leží přesně na souřadnicích z API
-  const afterOn = await p.evaluate(() => window.mncad.hints(true));
+  const afterOn = await p.evaluate(() => window.mcad.hints(true));
   await p.waitForFunction(() => document.querySelectorAll('[data-sketch-hint]').length >= 5, null, { timeout: 5000 }).catch(() => {});
   const dom = await p.evaluate(() => { const c = document.querySelector('[data-sketch-canvas]').getBoundingClientRect(); return [...document.querySelectorAll('[data-sketch-hint]')].map((el) => { const r = el.getBoundingClientRect(); return { id: el.dataset.sketchHint, kind: el.dataset.kind, index: Number(el.dataset.index), x: r.left + r.width / 2 - c.left, y: r.top + r.height / 2 - c.top }; }); });
   ok(afterOn.length === list.length && dom.length === list.length && dom.every((d) => { const h = list.find((x) => x.id === d.id); return h && h.kind === d.kind && h.index === d.index && near(h.x, d.x, 1) && near(h.y, d.y, 1); }), `hints(true) zobrazilo ${dom.length} štítků přesně na souřadnicích z API (±1 px)`);
@@ -125,22 +125,22 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   // clickHint kreslí stejnou cestou jako myš: úsečka z pravého horního rohu do počátku (uchopení → vazba totožnosti)
   await p.keyboard.press('l'); await p.waitForTimeout(100);
   const pTop = list.find((h) => /pravý horní roh/.test(h.title)).id;
-  const c1 = await p.evaluate((id) => window.mncad.clickHint(id), pTop);
-  const c2 = await p.evaluate(() => window.mncad.clickHint('o')); // na velikosti písmen nezáleží
+  const c1 = await p.evaluate((id) => window.mcad.clickHint(id), pTop);
+  const c2 = await p.evaluate(() => window.mcad.clickHint('o')); // na velikosti písmen nezáleží
   await p.waitForTimeout(300);
   await esc2();
   let sk = await sketch();
   let line = sk.entities.find((e) => e.type === 'line');
   ok(c1 && c2 && !!line && line.a[0] === 60 && line.a[1] === 40 && line.b[0] === 0 && line.b[1] === 0, `clickHint("${pTop}") + clickHint("o") nakreslily úsečku [60; 40] → [0; 0] (${line && JSON.stringify([line.a, line.b])})`);
   ok((sk.constraints || []).some((c) => c.type === 'coincident' && c.refs.some((r) => r.e === (line && line.id))), `klik přes štítek uchopil roh obdélníku jako myš (vazby: ${(sk.constraints || []).map((c) => c.type).join(', ') || 'žádné'})`);
-  ok((await p.evaluate(() => window.mncad.clickHint('P99'))) === false, 'clickHint na neexistující štítek vrací false');
+  ok((await p.evaluate(() => window.mcad.clickHint('P99'))) === false, 'clickHint na neexistující štítek vrací false');
   // výběr přes štítek: střed obdélníku leží na úhlopříčce → klik vybere úsečku, Delete ji smaže
   const pMid = (await hints()).find((h) => /obdélník 1 – střed/.test(h.title)).id;
-  await p.evaluate((id) => window.mncad.clickHint(id), pMid); await p.waitForTimeout(200);
+  await p.evaluate((id) => window.mcad.clickHint(id), pMid); await p.waitForTimeout(200);
   await p.keyboard.press('Delete'); await p.waitForTimeout(300);
   sk = await sketch();
   ok(sk.entities.length === 1 && sk.entities[0].type === 'rect', `clickHint ve Výběru vybral entitu pod bodem – úsečka smazána (zbylo: ${sk.entities.map((e) => e.type).join(', ')})`);
-  await p.evaluate(() => window.mncad.hints(false)); await p.waitForTimeout(200);
+  await p.evaluate(() => window.mcad.hints(false)); await p.waitForTimeout(200);
 
   // ═══ 4. jeden prst = levé tlačítko: výběr, kreslení, tažení ═══
   const v0 = await viewOf();
@@ -349,7 +349,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await p.evaluate((k) => localStorage.setItem(k, JSON.stringify({ rev: 3, startScreen: false, shortcuts: { 'view.fit': 'F', 'sketch.new': 'S' } })), SETTINGS_KEY);
   p.on('dialog', (d) => d.accept().catch(() => {})); // „neuložené změny“ při opuštění stránky
   await p.reload({ waitUntil: 'networkidle', timeout: 240000 }); await start(p);
-  await p.evaluate(() => window.mncad.run('nový díl Staré nastavení')); await p.waitForTimeout(500);
+  await p.evaluate(() => window.mcad.run('nový díl Staré nastavení')); await p.waitForTimeout(500);
   await p.keyboard.press('s');
   const menuXY2 = p.getByRole('button', { name: /Rovina XY/ }).first();
   if (await menuXY2.isVisible({ timeout: 3000 }).catch(() => false)) await menuXY2.click();
@@ -372,7 +372,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
     return { titles: [...document.querySelectorAll('[data-shortcut-group] h3')].map((h) => h.textContent), line: label('sketch.line'), horizontal: label('sketch.horizontal'), dim: label('sketch.dimension'), hint: hint ? hint.textContent : '' };
   });
   ok(en.titles.join(' | ') === '3D model | Sketch' && en.line === 'Line' && en.dim === 'Dimension' && en.horizontal === 'Horizontal constraint (selected entities)' && /sketch is open/.test(en.hint), `EN: skupiny „${en.titles.join('“ + „')}“, popisky ${en.line} / ${en.dim} / ${en.horizontal}`);
-  const miss = await p.evaluate(() => window.mncad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
+  const miss = await p.evaluate(() => window.mcad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
   ok(miss.length === 0, `EN: žádný chybějící překlad v Nastavení → Klávesové zkratky${miss.length ? ': ' + miss.slice(0, 5).join(' | ') : ''}`);
   await p.screenshot({ path: S + 'touch-shortcuts-en.png' });
 

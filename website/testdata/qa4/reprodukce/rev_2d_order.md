@@ -6,8 +6,8 @@
 
 1. Vznikl testovací výkres `TX4_AuditPoradi` a v něm dvě vodorovné dvoubodové křivky na hladině `0`, obě široké 4 mm. Červená e1 vede od (0,0) do (100,0), modrá e2 od (20,0) do (120,0). Přesné příkazy zachovává `rev_2d_order_vstup.txt`, nativní protokol přípravy `rev_2d_order_pred.json`.
 2. Ve výchozím stavu přes červenou jde modrá. Viz `GUI_2D_ORDER_01.jpg`.
-3. Příkazový řádek 2D přijal `pořadí e1 dopředu`. Plátno dál ukazuje červený jen první nepřekrytý úsek a modrý zbytek. Viz `GUI_2D_ORDER_02.jpg`, `GUI_2D_ORDER_text.mncad` a `GUI_2D_ORDER_text.svg`.
-4. Po návratu do výchozího pořadí příkazem `pořadí e1 dozadu` byl použit pás **Úpravy → Pořadí → Dopředu**. Klik do samostatné červené části e1 a Enter. Rozhraní zaznamenalo výběr jednoho objektu a změnu pořadí jedné entity. Tato větev dopadla stejně. Viz `rev_2d_order_mys.txt`, `GUI_2D_ORDER_03.jpg`, `GUI_2D_ORDER_mys.mncad` a `GUI_2D_ORDER_mys.svg`.
+3. Příkazový řádek 2D přijal `pořadí e1 dopředu`. Plátno dál ukazuje červený jen první nepřekrytý úsek a modrý zbytek. Viz `GUI_2D_ORDER_02.jpg`, `GUI_2D_ORDER_text.mcad` a `GUI_2D_ORDER_text.svg`.
+4. Po návratu do výchozího pořadí příkazem `pořadí e1 dozadu` byl použit pás **Úpravy → Pořadí → Dopředu**. Klik do samostatné červené části e1 a Enter. Rozhraní zaznamenalo výběr jednoho objektu a změnu pořadí jedné entity. Tato větev dopadla stejně. Viz `rev_2d_order_mys.txt`, `GUI_2D_ORDER_03.jpg`, `GUI_2D_ORDER_mys.mcad` a `GUI_2D_ORDER_mys.svg`.
 
 ## Výrobní výsledek
 

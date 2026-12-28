@@ -56,7 +56,7 @@ export function watched<W extends Pick<EventTarget, "addEventListener">>(w: W, n
   return w;
 }
 
-const CHANNEL = "mncad.w28.chyby";
+const CHANNEL = "mcad.w28.chyby";
 type Note = { op: string; text: string };
 const saneNote = (v: unknown): v is Note => typeof (v as Note | null)?.op === "string" && typeof (v as Note).text === "string";
 /** ostatní pracovní vlákna stránky (import výkresu, cloud, kreslení bez karty, ukázky): zapsané chyby pošlou stránce */

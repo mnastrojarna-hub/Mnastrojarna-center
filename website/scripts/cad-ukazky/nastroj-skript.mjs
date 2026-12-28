@@ -1,4 +1,4 @@
-// Vlna 27 (UK27-01): sestaví skript MNCADu pro postupový nástroj. node nastroj-skript.mjs <dily|sestava> <výstup.txt> [regulární výraz dílů]
+// Vlna 27 (UK27-01): sestaví skript MCADu pro postupový nástroj. node nastroj-skript.mjs <dily|sestava> <výstup.txt> [regulární výraz dílů]
 import fs from "node:fs";
 import { kniha, umisteni, BARVY, vylisekNaSkluzu, Z, ZDVIH } from "./nastroj.mjs";
 import { pas, vylisek } from "./vylisek.mjs";
@@ -132,7 +132,7 @@ export function vykres() {
     "výkres kusovník ano",
     "výkres kusovník podsestavy", // 102 různých dílů v jednom řezu by pozice zahltily; díly podsestav vypíše kusovník sestavy
     "výkres balónky ano",
-    `výkres razítko číslo="950-00-00" kreslil="MNCAD" datum="26. 12. 2026"`,
+    `výkres razítko číslo="950-00-00" kreslil="MCAD" datum="26. 12. 2026"`,
   ];
 }
 if (process.argv[2] === "pohyb") fs.writeFileSync(process.argv[3], [...sestava(), ...pohyb(), "sestava vazby", "sestava volnosti"].join("\n") + "\n");

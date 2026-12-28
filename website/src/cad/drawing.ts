@@ -5324,11 +5324,11 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
   add(0, "TABLE", 2, "STYLE", 70, 1);
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
   add(0, "ENDTAB");
-  // firemní styl kót: hodnoty i jako styl MNCAD, ať kóta po přegenerování v CADu vypadá stejně (velikost písma = výška číslic)
+  // firemní styl kót: hodnoty i jako styl MCAD, ať kóta po přegenerování v CADu vypadá stejně (velikost písma = výška číslic)
   const look = dimLook();
   const styled = Object.keys(look).some((k) => k !== "name" && k !== "sep");
   if (styled) {
-    add(0, "TABLE", 2, "DIMSTYLE", 70, 1, 0, "DIMSTYLE", 2, "MNCAD", 70, 0, 3, "", 4, "", 5, look.arrow === "dot" ? "DOT" : "", 6, "", 7, "");
+    add(0, "TABLE", 2, "DIMSTYLE", 70, 1, 0, "DIMSTYLE", 2, "MCAD", 70, 0, 3, "", 4, "", 5, look.arrow === "dot" ? "DOT" : "", 6, "", 7, "");
     add(40, 1, 41, f(dimArrowSize()), 42, f(look.gap ?? 1), 43, f(7), 44, f(look.over ?? 1.5), 45, 0, 46, 0, 47, 0, 48, 0, 140, f(dimTextSize() * 0.72), 141, f(2.5), 142, f(look.arrow === "slash" ? dimArrowSize() / 2 : 0), 143, 25.4, 144, 1, 145, 0, 146, 1, 147, f(0.9), 71, 0, 72, 0, 73, 0, 74, 0, 75, 0, 76, 0, 77, 1, 78, look.zeros ? 0 : 8, 170, 0, 171, 2, 172, 0, 173, 0, 174, 0, 0, "ENDTAB");
   }
   if (texts.some((t) => t.dd && Math.abs(t.dd.lfac - 1) > 1e-6)) {
@@ -5422,7 +5422,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
     add(0, "DIMENSION", 8, "KOTY", 2, `*D${i + 1}`);
     P(d.kind === "rad" ? d.p1 : d.kind === "dia" ? d.p1 : d.line, 10);
     P(d.at, 11);
-    add(70, { lin: 0, aligned: 1, dia: 3, rad: 4 }[d.kind], 1, dxfText(d.text), ...(styled ? [3, "MNCAD"] : []));
+    add(70, { lin: 0, aligned: 1, dia: 3, rad: 4 }[d.kind], 1, dxfText(d.text), ...(styled ? [3, "MCAD"] : []));
     if (d.kind === "lin" || d.kind === "aligned") {
       P(d.p1, 13);
       P(d.p2, 14);

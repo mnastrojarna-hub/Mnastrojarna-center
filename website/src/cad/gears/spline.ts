@@ -227,7 +227,7 @@ export const SPLINE: KindDef<SplineIn, SplineC> = {
 
 /**
  * Označení z výkresu za slovem druhu („W 30 × 1,25 × 30 × 22“, „DIN 5480 – N30x2x30x13“) → slova tabulky.
- * null = text označením nezačíná; chyba = označení, které MNCAD nepřečte přesně (jiný úhel, toleranční třída).
+ * null = text označením nezačíná; chyba = označení, které MCAD nepřečte přesně (jiný úhel, toleranční třída).
  */
 export function splineWords(text: string): { words: string[]; rest: string } | null {
   const N = String.raw`(\d+(?:[.,]\d+)?)`;
@@ -238,6 +238,6 @@ export function splineWords(text: string): { words: string[]; rest: string } | n
   const [all, part, dB, mod, angle, z, tol] = m;
   if (angle === undefined || z === undefined) throw new Error(tr("Označení drážkování DIN 5480 má čtyři čísla: vztažný průměr × modul × 30 × počet zubů, např. W 30 × 1,25 × 30 × 22."));
   if (parseFloat(angle.replace(",", ".")) !== SPLINE_ALPHA) throw new Error(tr("Drážkování DIN 5480 má úhel záběru 30°, v označení je {0}°.", angle));
-  if (tol) throw new Error(tr("Toleranční třídu „{0}“ MNCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).", tol));
+  if (tol) throw new Error(tr("Toleranční třídu „{0}“ MCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).", tol));
   return { words: [...(part ? [part.toLowerCase() === "n" ? "hub" : "shaft"] : []), "dB", dB, "m", mod, "z", z], rest: text.slice(all.length).trim() };
 }

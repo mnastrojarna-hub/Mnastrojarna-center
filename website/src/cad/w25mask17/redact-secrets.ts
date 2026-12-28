@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 17b (mask) – ROZHODNUTÍ MAJITELE 19. 12. 2026: text hlášení zůstává tak, jak ho uživatel nebo agent
  * napsal. Jména, firmy, adresy, označení dílů a výkresů ani žádný technický text (materiály, normy, povrchové a tepelné
- * úpravy, tolerance, závity, GD&T, značení …) se NEMASKUJÍ – výkres sám osobní údaje neporušuje a MNCAD vždy vytváří
+ * úpravy, tolerance, závity, GD&T, značení …) se NEMASKUJÍ – výkres sám osobní údaje neporušuje a MCAD vždy vytváří
  * nový STEP a nový výkres s hlavičkou podle zadavatele.
  *
  * Maskují se JEN tajemství a přímé kontakty:
@@ -13,8 +13,8 @@
  *  * telefony v jednoznačném tvaru: `+420 603 123 456` (předvolba `+`) nebo číslo za slovem tel. / phone / Handy … → `<phone>`,
  *  * domovská složka uživatele: `/home/<user>`, `/Users/<user>`, `C:\Users\<user>` (zbytek cesty zůstane).
  *
- * Jedno místo pro všechny cesty hlášení (redactSentence → zádrhel `nahlásit "…"`, `mncad report`, MCP `nahlasit`,
- * `mncad report --input`, věta R24 / A21 / gate / pád; ruční formulář /cad/report).
+ * Jedno místo pro všechny cesty hlášení (redactSentence → zádrhel `nahlásit "…"`, `mcad report`, MCP `nahlasit`,
+ * `mcad report --input`, věta R24 / A21 / gate / pád; ruční formulář /cad/report).
  */
 
 export type RedactSecretsOptions = {

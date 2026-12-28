@@ -140,7 +140,7 @@ normála	normal
 Ø{0}/Ø{1} × {2} mm, {3}, podstava {4}, osa {5}	Ø{0}/Ø{1} × {2} mm, {3}, base {4}, axis {5}
 Ø{0}→Ø{1} × {2} mm, {3}, podstava {4}, osa {5}	Ø{0}→Ø{1} × {2} mm, {3}, base {4}, axis {5}
 obousměrně	both
-obsah souboru (base64) – raději window.mncad.importFile()	file content (base64) – better use window.mncad.importFile()
+obsah souboru (base64) – raději window.mcad.importFile()	file content (base64) – better use window.mcad.importFile()
 odebrat|průnik	cut|intersect
 odkaz na bod (JSON Ref)	point reference (JSON Ref)
 odkazy místo čísel: osa rotace a kruhového pole hranou, osou válcové plochy, pomocnou osou nebo dvěma body; směr řady pole hranou / dvěma body; rovina zrcadlení plochou nebo pomocnou rovinou; sražení vzdálenost + úhel nebo dvě vzdálenosti od referenční plochy; hrany a plochy čísly (E, F jako popisky pro výběr) místo pravidla	references instead of numbers: revolve and circular pattern axis by an edge, the axis of a cylindrical face, a datum axis or two points; linear pattern direction by an edge / two points; mirror plane by a face or a datum plane; chamfer distance + angle or two distances from a reference face; edges and faces by number (E, F as the pick labels) instead of a rule

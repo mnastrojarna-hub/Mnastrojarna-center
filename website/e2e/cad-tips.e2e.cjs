@@ -22,8 +22,8 @@ async function open(p, path) {
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape').catch(() => {});
 }
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
-const run = async (p, text) => { await p.evaluate((t) => window.mncad.run(t), text); await idle(p); await p.waitForTimeout(500); };
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
+const run = async (p, text) => { await p.evaluate((t) => window.mcad.run(t), text); await idle(p); await p.waitForTimeout(500); };
 
 /** Bublina (nebo null): druh, klíč, text, obdélník, okno, důvod, řádek „co“, název. */
 const tipInfo = (p) => p.evaluate(() => {
@@ -238,7 +238,7 @@ async function hoverKey(p, sel) {
 
     // ── rychlá lišta u výběru (klik na plochu modelu) ──
     await clickTab(p, names[0]); await p.waitForTimeout(300);
-    await p.evaluate(() => window.mncad.run('zobraz iso')).catch(() => {}); await p.waitForTimeout(800);
+    await p.evaluate(() => window.mcad.run('zobraz iso')).catch(() => {}); await p.waitForTimeout(800);
     const vp = await p.evaluate(() => { const c = document.querySelector('main canvas'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     let quick = false;
     if (vp) for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.45], [0.55, 0.5], [0.45, 0.55], [0.5, 0.6]]) {
@@ -315,7 +315,7 @@ async function hoverKey(p, sel) {
     const tp = await page(tctx);
     await open(tp, '/cad');
     await run(tp, 'nový díl Dotyk\nkvádr 60 40 20');
-    const before = await tp.evaluate(() => window.mncad.getDocument().features.length);
+    const before = await tp.evaluate(() => window.mcad.getDocument().features.length);
     // skupina variant (Kvádr ▼) od vlny 26 na podržení varianty rozbalí; návod na podržení má tlačítko mimo skupinu (Skica) a každá varianta v nabídce
     const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="sketch"]', 0]); await tp.waitForTimeout(400);
     const cdp = await tctx.newCDPSession(tp);
@@ -325,7 +325,7 @@ async function hoverKey(p, sel) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await tp.waitForTimeout(900);
     const formOpen = await tp.getByRole('button', { name: 'OK', exact: true }).count();
-    const after = await tp.evaluate(() => window.mncad.getDocument().features.length);
+    const after = await tp.evaluate(() => window.mcad.getDocument().features.length);
     ok(lt && lt.kind === 'full' && lt.title === 'Skica', 'dlouhý stisk na dotyku ukáže návod');
     ok(after === before && formOpen === 0, `dlouhý stisk příkaz nespustí (prvků ${before} → ${after}, formulář ${formOpen})`);
     ok(!!(await tipInfo(tp)), 'po zvednutí prstu návod zůstane, dokud se neklepne jinam');
@@ -333,7 +333,7 @@ async function hoverKey(p, sel) {
     await tp.touchscreen.tap(140, 590); await tp.waitForTimeout(400); // prázdné místo v historii; na (6, 700) je teď pole Materiál a to má vlastní nápovědu
     ok(!(await tipInfo(tp)), 'klepnutí jinam návod skryje');
     await tp.touchscreen.tap(rb.x, rb.y); await tp.waitForTimeout(1200);
-    const after2 = await tp.evaluate(() => window.mncad.getDocument().features.length);
+    const after2 = await tp.evaluate(() => window.mcad.getDocument().features.length);
     const form2 = (await tp.getByRole('button', { name: 'OK', exact: true }).count()) + (await tp.locator('[data-cad-menu] [data-tip-id="xy"]').count());
     ok(after2 === before + 1 || form2 > 0, `běžné klepnutí příkaz spustí (prvků ${before} → ${after2}, formulář ${form2})`);
     ok(!(await tipInfo(tp)), 'po klepnutí žádná bublina');

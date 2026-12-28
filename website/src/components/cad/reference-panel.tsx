@@ -99,7 +99,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
     setBusy(true);
     try {
       const t = await run(text);
-      setOut(t.split("\n").filter((l) => l.trim() && !/^MNCAD\//.test(l)).slice(0, 12));
+      setOut(t.split("\n").filter((l) => l.trim() && !/^MCAD\//.test(l)).slice(0, 12));
       after?.(t);
     } catch (e) {
       setOut([`✗ ${e instanceof Error ? e.message : String(e)}`]);

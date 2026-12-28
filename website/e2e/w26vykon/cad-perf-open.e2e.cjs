@@ -28,7 +28,7 @@ async function open(p) {
   const fc = await wait;
   const t = Date.now();
   await fc.setFiles(file);
-  const img = p.waitForFunction(() => { const s = window.__mncadRender?.stats(); return s && s.objects > 0; }, null, { timeout: 1200000, polling: 100 }).then(() => Date.now() - t, () => null);
+  const img = p.waitForFunction(() => { const s = window.__mcadRender?.stats(); return s && s.objects > 0; }, null, { timeout: 1200000, polling: 100 }).then(() => Date.now() - t, () => null);
   // hláška po pár sekundách zmizí – text se bere hned, jak se objeví
   const text = await (await p.waitForFunction(() => (document.body.innerText.match(/[^\n]*(zobrazena za|se nepodařilo)[^\n]*/) || [''])[0], null, { timeout: 1500000, polling: 100 })).jsonValue();
   return { all: Date.now() - t, first: await img, text };
@@ -40,7 +40,7 @@ async function orbit(p) {
   const y = box.y + box.height / 2;
   const over = await canvasOnTop(p, x, y);
   if (over) return ok(false, `střed 3D okna překrývá „${over}“`), null;
-  const f0 = await p.evaluate(() => window.__mncadRender.stats().frames);
+  const f0 = await p.evaluate(() => window.__mcadRender.stats().frames);
   await p.evaluate(() => { window.__raf = []; window.__on = true; const f = (t) => { window.__raf.push(t); if (window.__on) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await p.mouse.move(x, y);
   await p.mouse.down({ button: 'right' }); // schéma ZW3D: pravé tlačítko otáčí
@@ -48,7 +48,7 @@ async function orbit(p) {
   for (let i = 0; Date.now() - t0 < 4000; i++) await p.mouse.move(x + 200 * Math.sin(i / 25), y + 60 * Math.cos(i / 31));
   const raf = await p.evaluate(() => { window.__on = false; return window.__raf; });
   await p.mouse.up({ button: 'right' });
-  const drew = (await p.evaluate(() => window.__mncadRender.stats().frames)) - f0;
+  const drew = (await p.evaluate(() => window.__mcadRender.stats().frames)) - f0;
   ok(drew > raf.length * 0.5, `otáčení opravdu kreslí (${drew} snímků modelu z ${raf.length} snímků obrazovky)`);
   // první sekunda = dorovnání podrobnosti (MotionTuner)
   const l = raf.filter((t) => t > raf[0] + 1000);
@@ -102,7 +102,7 @@ async function orbit(p) {
     const b = await open(p);
     ok(/zobrazena za/.test(b.text), `podruhé: ${b.text.slice(0, 140)}`);
     Object.assign(out, { secondFirstMs: b.first, secondMs: b.all, secondPeakMB: peak });
-    out.secondPerf = (await p.evaluate(() => window.mncad.perf().filter((e) => /^ui\./.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`)).catch(() => [])).slice(0, 12);
+    out.secondPerf = (await p.evaluate(() => window.mcad.perf().filter((e) => /^ui\./.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`)).catch(() => [])).slice(0, 12);
     await ctx.close();
   } finally {
     clearInterval(mem);

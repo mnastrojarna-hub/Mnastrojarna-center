@@ -1,4 +1,4 @@
-# Zveřejnění CLI MNCADu na npm (balíček mncad) přes npm Trusted Publishing – bez tokenu.
+# Zveřejnění CLI MCADu na npm (balíček mcad) přes npm Trusted Publishing – bez tokenu.
 # Jen ručně (npm ke každé verzi posílá majiteli e-mail). CLI se postaví stejně jako při
 # `npm run build:ftp` (scripts/cad-cli-build.mjs); verze = 0.1.0-<obsahový hash>, takže je shodná
 # s verzí na webu. Verzi, která už na npm je, přeskočí.

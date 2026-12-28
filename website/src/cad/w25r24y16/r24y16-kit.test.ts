@@ -4,7 +4,7 @@
  * protože `turnOf()` při `fin.includes(lam)` vzal za odpověď jen přepis. Teď nesoulad přepisu a lam blokuje VŽDY (porovnání
  * po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky); prázdný lam = bez lam.
  *
- * Skutečný kit (`mncad kit claude`) a svazek CLI jako balík npm, zakázky HOTOVO, K POTVRZENÍ a BLOKOVÁNO; hlášení jen do
+ * Skutečný kit (`mcad kit claude`) a svazek CLI jako balík npm, zakázky HOTOVO, K POTVRZENÍ a BLOKOVÁNO; hlášení jen do
  * místního příjmu (127.0.0.1 v tomto procesu). Syntetická data, žádná zákaznická.
  */
 import { spawn } from "node:child_process";
@@ -27,8 +27,8 @@ let server: http.Server;
 const got: string[] = [];
 
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"), MNCAD_FONTS: path.join(WEB, "public", "fonts"), MNCAD_REPORT_URL: sink, MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MNCAD_E2E", "MNCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete e[k];
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"), MCAD_FONTS: path.join(WEB, "public", "fonts"), MCAD_REPORT_URL: sink, MCAD_LANG: "cs", HOME: path.join(tmp, "home") };
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MCAD_E2E", "MCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete e[k];
   return e;
 };
 const io = (cwd: string): Io => ({ stdout: () => {}, stderr: () => {}, readStdin: async () => "", cwd, env: {}, entry: path.join(WEB, "src", "cad", "cli", "main.ts") });
@@ -55,9 +55,9 @@ class Proj {
     fs.mkdirSync(this.dir, { recursive: true });
   }
   get out() {
-    return path.join(this.dir, "mncad-out");
+    return path.join(this.dir, "mcad-out");
   }
-  mncad(args: string[], input?: string) {
+  mcad(args: string[], input?: string) {
     return run([cli, ...args], this.dir, input);
   }
   /** transcript jednoho tahu: segmenty textu a volání nástroje (s výsledkem) */
@@ -73,7 +73,7 @@ class Proj {
     for (const s of segs) {
       if ("tool" in s) {
         n++;
-        cur.push({ type: "tool_use", id: `tu${n}`, name: "Bash", input: { command: "npx -y mncad zprava --out mncad-out" } });
+        cur.push({ type: "tool_use", id: `tu${n}`, name: "Bash", input: { command: "npx -y mncad zprava --out mcad-out" } });
         flush();
         rows.push({ type: "user", uuid: id(), message: { role: "user", content: [{ type: "tool_result", tool_use_id: `tu${n}`, content: "ok" }] }, toolUseResult: { stdout: "ok" } });
       } else cur.push({ type: "text", text: s.t });
@@ -87,13 +87,13 @@ class Proj {
   async stop(segs: Seg[], lam?: string) {
     const input: Record<string, unknown> = { session_id: "s", transcript_path: this.transcript(segs), cwd: this.dir, hook_event_name: "Stop", stop_hook_active: false };
     if (lam !== undefined) input.last_assistant_message = lam;
-    const r = await run([path.join(this.dir, ".claude", "hooks", "mncad-stop.mjs")], this.dir, JSON.stringify(input));
+    const r = await run([path.join(this.dir, ".claude", "hooks", "mcad-stop.mjs")], this.dir, JSON.stringify(input));
     const t = r.out.trim();
     return t ? (JSON.parse(t) as { decision?: string; reason?: string; systemMessage?: string }) : null;
   }
   queued(code: string): number {
     try {
-      const q = JSON.parse(fs.readFileSync(path.join(this.out, "mncad-reports.json"), "utf8")) as { queue: { request: { p_report: { code?: string } } }[]; seen?: Record<string, { count?: number }> };
+      const q = JSON.parse(fs.readFileSync(path.join(this.out, "mcad-reports.json"), "utf8")) as { queue: { request: { p_report: { code?: string } } }[]; seen?: Record<string, { count?: number }> };
       return q.queue.filter((x) => x.request.p_report.code === code).length + Object.entries(q.seen ?? {}).filter(([k]) => k.includes(code)).reduce((a, [, v]) => a + (v.count ?? 0), 0);
     } catch {
       return 0;
@@ -111,7 +111,7 @@ const P: Record<string, Proj> = {};
 
 beforeAll(async () => {
   setLang("cs");
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-r24y16-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-r24y16-")));
   server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -132,15 +132,15 @@ beforeAll(async () => {
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
   const dist = path.join(tmp, "dist");
   fs.mkdirSync(dist);
-  cli = path.join(dist, "mncad.mjs");
+  cli = path.join(dist, "mcad.mjs");
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-r24y16" }));
+  fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-r24y16" }));
   for (const [k, j] of Object.entries(JOBS)) {
     const p = new Proj(k);
     expect(await main(["kit", "claude"], io(p.dir))).toBe(0);
-    expect((await p.mncad(["start", "model", "Deska", "--out", "mncad-out"])).status).toBe(0);
+    expect((await p.mcad(["start", "model", "Deska", "--out", "mcad-out"])).status).toBe(0);
     fs.writeFileSync(path.join(p.dir, "a.txt"), j.script);
-    const r = await p.mncad(["run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out"]);
+    const r = await p.mcad(["run", "a.txt", "--open", "mcad-out/Deska.mcad", "--out", "mcad-out"]);
     p.msg = fs.readFileSync(path.join(p.out, "predani.txt"), "utf8").replace(/\n$/, "");
     expect(p.msg, `${k}\n${r.out}`).toMatch(j.state);
     P[k] = p;
@@ -156,16 +156,16 @@ describe("hák Stop: přepis × last_assistant_message – nesoulad blokuje vžd
     const p = P[k];
     const stateLine = p.msg.split("\n").find((l) => l.startsWith("Stav:"))!;
     const lines = p.msg.split("\n").filter((l) => l.trim());
-    const subs = ["ok", ".", "-", "1", "MNCAD", stateLine, stateLine.replace(/^Stav: /, "").split(/\s/)[0], lines[0], lines[lines.length - 1]];
+    const subs = ["ok", ".", "-", "1", "MCAD", stateLine, stateLine.replace(/^Stav: /, "").split(/\s/)[0], lines[0], lines[lines.length - 1]];
     // kontrola, že jsou to opravdu podřetězce zprávy (tvar díry z ověření kola 15)
     for (const lam of subs) expect(p.msg.includes(lam), lam).toBe(true);
     const before = p.queued("kit.answer-mismatch") + got.filter((c) => c === "kit.answer-mismatch").length;
     for (const lam of subs) {
       const r = await p.stop([{ tool: true }, { t: p.msg }], lam);
       expect(r?.decision, `${k}: lam „${lam}“`).toBe("block");
-      expect(r?.reason, lam).toMatch(/předávací zprávou MNCADu beze změny/);
+      expect(r?.reason, lam).toMatch(/předávací zprávou MCADu beze změny/);
     }
-    // MNCAD každý nesoulad zařadí do fronty hlášení (fronta stejný druh jen započítá)
+    // MCAD každý nesoulad zařadí do fronty hlášení (fronta stejný druh jen započítá)
     expect(p.queued("kit.answer-mismatch") + got.filter((c) => c === "kit.answer-mismatch").length).toBeGreaterThan(before);
   }, 600_000);
 

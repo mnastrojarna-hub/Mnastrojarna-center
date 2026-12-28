@@ -3,6 +3,7 @@
  * model (okno / rozsah v měřítku); výstup PDF (vektorově), PNG (rastr v DPI), SVG. V GUI bez zadání otevře panel Tisk
  * s náhledem; textem vrací soubor v `results[].data.file` (base64 / text) a údaje tisku v `data.plot`.
  */
+import { SMALL_TEXT_CODE, smallTextLine } from "../../w28stavba/notes-scale";
 import { purposeOnPage } from "../../w27rucne/manual-draft";
 import { tr } from "../../i18n";
 import { registerCommand, type CmdCtx } from "../commands";
@@ -132,6 +133,11 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
   const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
   if (fw) c.log(fw);
+  const small = smallTextLine(pages); // ST28-06
+  if (small) {
+    c.log(small);
+    c.out("logCodes", { [small]: SMALL_TEXT_CODE });
+  }
   const p0 = pages[0];
   for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
   c.log(tr("✓ {0}: {1} stran, {2}×{3} mm, měřítko {4} ({5} kB)", file.name, pages.length, Math.round(p0.w * 10) / 10, Math.round(p0.h * 10) / 10, p0.ratio, Math.max(1, Math.round(bytes / 1024))));

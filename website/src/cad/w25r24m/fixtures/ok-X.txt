@@ -4,9 +4,9 @@ cs|K|Co tam patří místo 50?
 cs|K|Kóta a5 – jaké číslo tam má být?
 cs|H|Hello, here is the handover message for the plate.
 cs|K|Kindly tell me the correct value for dimension a5.
-cs|H|Výstupy najdete ve složce mncad-out, stav je HOTOVO.
+cs|H|Výstupy najdete ve složce mcad-out, stav je HOTOVO.
 cs|H|Schönen Tag noch!
-en|H|Hi, the handover message from MNCAD follows.
+en|H|Hi, the handover message from MCAD follows.
 en|K|Could you clarify what dimension a5 should be?
 en|K|What's the right number for a5 – is it 50, or something else?
 en|K|Please specify the value of dimension a5.

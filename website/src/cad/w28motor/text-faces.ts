@@ -1,6 +1,6 @@
 /**
  * Nápis na dílu (prvek Text) na výkrese: tvar písmen určuje text, výška písma a hloubka – jeden popis, ne kóta každého tahu.
- * Dřív měl štítek s vyrytým „MNCAD 01“ 47 kót (polohy a sklony hran písmen) a výkres přesto neprošel.
+ * Dřív měl štítek s vyrytým „MCAD 01“ 47 kót (polohy a sklony hran písmen) a výkres přesto neprošel.
  */
 import * as r from "replicad";
 import type { PartGeom } from "../drawing-dims-geom";

@@ -68,7 +68,7 @@ describe("int5 souhra xa × xb × xc: celý řetěz zápisu STEP", () => {
   it("kvádr + pružina tlačná v jednom dílu – STEP ✓, po znovuotevření platný, výchozí materiál bez ⚠", { timeout: 300_000 }, async () => {
     const fa = await roundTrip('nový díl "Kvádr s pružinou"\nkvádr 10 10 10\npružina tlačná d 2 De 20 L0 50 n 8', 2601);
     expect(fa).not.toMatch(/spring\.material-mismatch/);
-    expect(fa).toMatch(/^MNCAD\/1 OK [^\n]* warn=0 /m);
+    expect(fa).toMatch(/^MCAD\/1 OK [^\n]* warn=0 /m);
   });
 
   it("kvádr + pružina z nerezu v ocelovém dílu – pravdivé ⚠ spring.material-mismatch, STEP dál ✓", { timeout: 300_000 }, async () => {
@@ -79,7 +79,7 @@ describe("int5 souhra xa × xb × xc: celý řetěz zápisu STEP", () => {
   it("tažná pružina (bez L0, F0) v prázdném dílu převezme materiál – bez ⚠", { timeout: 300_000 }, async () => {
     const r = await run('nový díl "Tažná nerez"\npružina tažná d 1,5 De 15 n 10 F0 5 materiál 1.4310\nstav');
     const f = r.r.full ?? "";
-    expect(f, f).toMatch(/^MNCAD\/1 OK [^\n]* err=0 warn=0 /m);
+    expect(f, f).toMatch(/^MCAD\/1 OK [^\n]* err=0 warn=0 /m);
   });
 });
 

@@ -1,7 +1,7 @@
 # Spickzettel für KI-Agenten – Mnástrojárna CAD
 
 Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: /cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
-CLI: `mncad start model "Platte" --out o` → `mncad run a.txt --open o/Platte.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
+CLI: `mcad start model "Platte" --out o` → `mcad run a.txt --open o/Platte.mcad --out o` → `mcad run b.txt --resume o/session.mcad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mcad.run(text)`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
 Ein Skript. „Sonst:“ = Einzelbeispiele.
 
@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (--files): `öffnen "z.dwg"` · `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `maß a2 kunde lage` · `vorgabe ergänzen "…"` · `übergeben` (= predani.txt) · `übergeben blockiert "…"` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (⚠ = STOP) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD)
+`streng` (⚠ = STOP) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MCAD)

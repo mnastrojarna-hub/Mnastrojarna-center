@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 9 (stopa msg, dluh jobfix): test, který spouští svazek CLI jako agent (smaže VITEST z prostředí), musí přepsat
- * HOME – jinak `start` / MCP `start` založí klíč pečeti zakázky `~/.mncad/job-key` ve SKUTEČNÉM domově stroje
+ * HOME – jinak `start` / MCP `start` založí klíč pečeti zakázky `~/.mcad/job-key` ve SKUTEČNÉM domově stroje
  * (w25jobfix/job-seal.ts: dočasná složka jen při VITEST).
  */
 import fs from "node:fs";

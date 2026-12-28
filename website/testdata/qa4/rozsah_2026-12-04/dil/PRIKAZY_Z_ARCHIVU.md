@@ -26,7 +26,7 @@ B19 přetrvává pro samotné odkazované umístění textu. Jeho zaznamenané c
 
 Očekávaný účinek: Plocha okna a typ vybírané entity zůstanou stejné. Zapnutí musí rozšířit množinu o zakryté vrcholy.
 
-Zdroj: DENIK.md, checkpoint 51, model QA3_MERENI_FILTRY_SJEDNOCENI.mncad, ř. 875–879.
+Zdroj: DENIK.md, checkpoint 51, model QA3_MERENI_FILTRY_SJEDNOCENI.mcad, ř. 875–879.
 
 Původní ř. 879:
 
@@ -40,7 +40,7 @@ Po zkoušce obnoven filtr Vše a skryté OFF.
 
 Očekávaný účinek: Uzavřením právě této křivky má vzniknout jeden dodatečný profil. Opětovné otevření má profil odstranit.
 
-Zdroj: DENIK.md, checkpoint 29, QA35, skica XY, ř. 398–403, QA3_SKICI_KRUZNICE_OBDELNIK_OBLOUK_SPLINE.mncad.
+Zdroj: DENIK.md, checkpoint 29, QA35, skica XY, ř. 398–403, QA3_SKICI_KRUZNICE_OBDELNIK_OBLOUK_SPLINE.mcad.
 
 Původní ř. 402:
 
@@ -58,7 +58,7 @@ Počítá se jeden přepínač. Důkaz se týká počtu uzavřených profilů, b
 
 Očekávaný účinek: Sekce se připojí k seznamu v určené poloze a přepočte se existující prvek bez ztráty původních řezů.
 
-Zdroj: DENIK.md, checkpoint 28, QA-FULL-34, ř. 392–394, QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mncad.
+Zdroj: DENIK.md, checkpoint 28, QA-FULL-34, ř. 392–394, QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mcad.
 
 Původní ř. 393:
 
@@ -76,7 +76,7 @@ Samotné přidání není potvrzením jiných způsobů šablonování.
 
 Očekávaný účinek: Změní se pořadí spojovaných průřezů existující plochy, počet řezů zůstane tři a model použije novou posloupnost.
 
-Zdroj: DENIK.md, checkpoint 28, QA-FULL-34, ř. 394, QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mncad.
+Zdroj: DENIK.md, checkpoint 28, QA-FULL-34, ř. 394, QA3_PLOSNE_SABLONOVANI_TRI_PRUREZY.mcad.
 
 Původní ř. 394:
 

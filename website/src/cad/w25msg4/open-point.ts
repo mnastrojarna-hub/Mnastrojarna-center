@@ -7,8 +7,8 @@
  * rozhodovalo pořadí řádků: `výkres tolerance a4 H7` a pak `kóta a4 doplní zákazník poloha` zastavilo na R9c dřív, než
  * „?“ začal platit; opačné pořadí prošlo.
  *
- * Pravidlo (platí pro CLI, MCP, HTTP/window.mncad i konzoli – všechny se ptají `StrictState.hit` / `stopEntry`):
- *  1. **Chyba** = ⚠/✗, kterou má opravit agent v MNCADu → přísný režim zastaví (STOP).
+ * Pravidlo (platí pro CLI, MCP, HTTP/window.mcad i konzoli – všechny se ptají `StrictState.hit` / `stopEntry`):
+ *  1. **Chyba** = ⚠/✗, kterou má opravit agent v MCADu → přísný režim zastaví (STOP).
  *  2. **Otevřený bod k potvrzení** = ⚠, jejímž jediným správným vyřešením je rozhodnutí člověka (zákazník / uživatel),
  *     ne další práce agenta: K POTVRZENÍ předání (R23 `handover.pending`, A21 `handover.unsourced`), změna zadání
  *     (`kit.brief-changed` → předání vždy K POTVRZENÍ, w25a21h/brief-guard.ts) a výslovné BLOKOVÁNO agentem

@@ -1,5 +1,5 @@
 /**
- * Export 3D modelu v aplikaci jako úloha RunTrackeru (vlna 22, bod 22h): menu Soubor › Export i `window.mncad.exportFile`.
+ * Export 3D modelu v aplikaci jako úloha RunTrackeru (vlna 22, bod 22h): menu Soubor › Export i `window.mcad.exportFile`.
  *
  *  * úloha se řadí do téže fronty jako textové běhy (run-host.ts `appRuns`) – nikdy neexportuje rozpracovaný stav běhu;
  *  * fáze (engine/export-job.ts): přestavba modelu → převod → kontrola zpětným načtením (STEP / BREP – stejná kontrola jako
@@ -35,7 +35,7 @@ export type ExportRunDeps = {
 
 /**
  * Úloha exportu ve frontě. `target` = cíl z dialogu (vybraný PŘED zařazením – uživatelské gesto), null = data jen volajícímu
- * (`window.mncad.exportFile`). Výsledek: data, kontrola, revize modelu, časy fází; zrušeno → `RunCancelled`.
+ * (`window.mcad.exportFile`). Výsledek: data, kontrola, revize modelu, časy fází; zrušeno → `RunCancelled`.
  */
 export function exportRun(tracker: RunTracker, o: { format: ExportFormat3d; label: string; source: RunSource; target: ExportTarget | null }, deps: ExportRunDeps): RunHandle<ExportJobResult<number>> {
   const h = tracker.enqueue({ kind: "export", source: o.source, label: o.label, onCancel: () => deps.cancelKernel() }, async (ctl) => {

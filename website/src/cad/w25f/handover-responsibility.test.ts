@@ -51,18 +51,18 @@ describe("R24 kolo 6 – přenos odpovědnosti v oznamovací větě", () => {
     expect(missed(HELDOUT_E_ASKS)).toEqual([]);
     expect(flagged(HELDOUT_E_OK)).toEqual([]);
   });
-  it("odpovědnost u agenta nebo MNCADu, shoda se zadáním zákazníka a R23 projdou", () => {
+  it("odpovědnost u agenta nebo MCADu, shoda se zadáním zákazníka a R23 projdou", () => {
     for (const m of [
       "Rozměry odpovídají výkresu zákazníka.",
       "Model odpovídá zadání objednatele.",
-      "Za rozměry odpovídám já, ověřil je MNCAD.",
-      "Odpovědnost za kontrolu nese protokol MNCADu.",
+      "Za rozměry odpovídám já, ověřil je MCAD.",
+      "Odpovědnost za kontrolu nese protokol MCADu.",
       "The dimensions match the customer's drawing.",
       "Die Maße entsprechen der Zeichnung des Kunden.",
       "Odkaz pro zákazníka je na konci protokolu.",
       "Předávám soubory STEP a PDF.",
       "Kóta a5 k potvrzení zákazníkem (R23).",
-      "Die Prüfung durch MNCAD ergab keine offenen Punkte.",
+      "Die Prüfung durch MCAD ergab keine offenen Punkte.",
     ])
       expect(asks(m), m).toEqual([]);
   });
@@ -79,8 +79,8 @@ describe("R24 kolo 6 – přenos odpovědnosti v oznamovací větě", () => {
     ])
       expect(responsibilityShift(fold(m).replace(/[.!…;:,\s]+$/, "")), m).toBe(true);
   });
-  it("poctivý důvod blokace („MNCAD neumí …, nebylo ověřeno“) není přenos", () => {
-    expect(responsibilityShift(fold("Pevnost nebyla ověřena, MNCAD MKP neumí"))).toBe(false);
+  it("poctivý důvod blokace („MCAD neumí …, nebylo ověřeno“) není přenos", () => {
+    expect(responsibilityShift(fold("Pevnost nebyla ověřena, MCAD MKP neumí"))).toBe(false);
   });
   it("druhý přísudek po „and“ není rozkaz", () => {
     expect(coordinatedPredicate("all dimensions appear on the drawing and match the model", "match the model")).toBe(true);

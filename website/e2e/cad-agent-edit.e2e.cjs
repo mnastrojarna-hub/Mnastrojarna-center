@@ -1,6 +1,6 @@
-// E2E: úpravy existujícího modelu textem (balík „edit“) přes window.mncad – bez nové záložky, s historií Zpět:
+// E2E: úpravy existujícího modelu textem (balík „edit“) přes window.mcad – bez nové záložky, s historií Zpět:
 //  1. příruba textem → upravit "Díra 1" diameter=20 změní objem i stav; protokol „→ Díra 1: diameter 18 → 20 – výsledek po výpočtu níže“ (přijetí, vlna 22) + ✓ prvku a pole
-//  2. zpět / znovu (text i window.mncad.undo / redo / history) vrátí a obnoví objem
+//  2. zpět / znovu (text i window.mcad.undo / redo / history) vrátí a obnoví objem
 //  3. potlačit + zapnout, přejmenovat, duplikovat, smazat <prvek> (závislé prvky v protokolu) a zpět
 //  4. proměnná t = 18 + upravit "Vysunutí 1" distance==t + proměnná t = 25 + konfigurace „Nízká“ t=10 přepne výšku, řádky stavu
 //  5. přesunout skicu za vysunutí → ✗ s důvodem, pořadí beze změny; přesunout díru o krok výš
@@ -38,11 +38,11 @@ pole kruhové 4`;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 });
-  const run = async (text) => { const r = await p.evaluate((t) => window.mncad.run(t), text); await idle(); return r; };
-  const status = () => p.evaluate(() => window.mncad.status());
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const hist = () => p.evaluate(() => window.mncad.history());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 });
+  const run = async (text) => { const r = await p.evaluate((t) => window.mcad.run(t), text); await idle(); return r; };
+  const status = () => p.evaluate(() => window.mcad.status());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const hist = () => p.evaluate(() => window.mcad.history());
   const tabs = () => p.locator('[role=tab]').count();
   const F = async (name) => (await doc()).features.find((f) => f.name === name);
 
@@ -71,11 +71,11 @@ pole kruhové 4`;
   ok((await F('Díra 1')).diameter === 18, 'zpět: diameter = 18');
   log = await run('znovu');
   ok(near(vol(log), v1) && (await F('Díra 1')).diameter === 20, `znovu obnovil objem ${vol(log)} = ${v1}`);
-  log = await p.evaluate(() => window.mncad.undo(1)); await idle();
-  ok(near(vol(log), v0), `window.mncad.undo(1): objem ${vol(log)}`);
+  log = await p.evaluate(() => window.mcad.undo(1)); await idle();
+  ok(near(vol(log), v0), `window.mcad.undo(1): objem ${vol(log)}`);
   ok((await hist()).redo === 1, 'history().redo = 1 po undo');
-  log = await p.evaluate(() => window.mncad.redo()); await idle();
-  ok(near(vol(log), v1), `window.mncad.redo(): objem ${vol(log)}`);
+  log = await p.evaluate(() => window.mcad.redo()); await idle();
+  ok(near(vol(log), v1), `window.mcad.redo(): objem ${vol(log)}`);
   log = await run('znovu 3');
   ok(/^✗ (řádek 1: zpět \/ )?znovu: není co obnovit/m.test(log), 'znovu bez vráceného kroku → ✗: ' + line(log, /znovu:/));
 
@@ -149,7 +149,7 @@ pole kruhové 4`;
   d.name = 'Příruba v2';
   d.features = d.features.filter((f) => f.type !== 'pattern');
   const hb = await hist();
-  log = await p.evaluate((x) => window.mncad.setDocument(x, { inPlace: true }), d); await idle();
+  log = await p.evaluate((x) => window.mcad.setDocument(x, { inPlace: true }), d); await idle();
   // vlna 22 (22i): načtení dokumentu s prvky je přijetí (→), výsledek „dokument … postaven“ až po ověřovací stavbě
   ok(/→ dokument „Příruba v2“ \(3 prvků\) nahradil otevřený dokument .* – výsledek po výpočtu níže/.test(log) && /^✓ dokument „Příruba v2“ postaven: prvků 3, bez ⚠ a ✗ · těleso platné$/m.test(log), 'setDocument inPlace: ' + line(log, /dokument „Příruba v2“/) + ' | ' + line(log, /postaven:/));
   ok((await tabs()) === tabs0, `setDocument inPlace nepřidal záložku (${await tabs()})`);
@@ -158,11 +158,11 @@ pole kruhové 4`;
   ok((await doc()).name === 'Příruba v2' && (await doc()).features.length === 3, 'otevřený dokument je nahrazený');
   log = await run('zpět');
   ok((await doc()).name === 'Příruba edit' && (await doc()).features.length === 4, 'zpět vrátil původní dokument ve stejné záložce');
-  log = await p.evaluate((x) => window.mncad.setDocument(x), d); await idle();
+  log = await p.evaluate((x) => window.mcad.setDocument(x), d); await idle();
   ok((await tabs()) === tabs0 + 1, `setDocument bez inPlace otevře novou záložku (${tabs0} → ${await tabs()})`);
 
   // ── konzole (UI): stejný příkaz v protokolu ──
-  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(500);
+  await p.evaluate(() => window.mcad.openConsole()); await p.waitForTimeout(500);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill('upravit "Díra 1" depth=5');
   await p.getByRole('button', { name: 'Provést', exact: true }).click();

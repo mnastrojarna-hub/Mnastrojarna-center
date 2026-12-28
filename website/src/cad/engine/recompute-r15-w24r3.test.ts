@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 3, stopa r – R15 (balík K14): přepočet výkresu po změně modelu v enginu se skutečným jádrem in-process
- * (stejná cesta jako CLI / `mncad serve` / konzole). Neutrální deska s dírou:
+ * (stejná cesta jako CLI / `mcad serve` / konzole). Neutrální deska s dírou:
  *  * změna modelu zneplatní list (razítko přepočtu ≠ nynější model): ⚠ drawing.outdated ve `výkres stav` i na konci běhu,
  *    export listu agenta ✗ odmítnut (R15a / R15-agent);
  *  * `výkres přepočítat`: kóta má novou hodnotu, tolerance H7 a odsazení zůstanou; znovu kontrola úplnosti kót (R15b / R15e);

@@ -2,13 +2,13 @@
  (nahlíží)	 (viewing)
 , odesílatel {0}	, sender {0}
 , platí do {0}	, valid until {0}
-„{0}“ je odkaz do ŽIVÉ relace, ne na uložený dokument – připojte se k ní: mncad live join <odkaz> (MCP nástroj live), v aplikaci Soubor › Připojit se k živé relaci.	“{0}” is a link to a LIVE session, not to a saved document – join it: mncad live join <link> (MCP tool live), in the app File › Join a live session.
+„{0}“ je odkaz do ŽIVÉ relace, ne na uložený dokument – připojte se k ní: mcad live join <odkaz> (MCP nástroj live), v aplikaci Soubor › Připojit se k živé relaci.	“{0}” is a link to a LIVE session, not to a saved document – join it: mcad live join <link> (MCP tool live), in the app File › Join a live session.
 „{0}“ je odkaz na soubor (např. PDF), ne na model – otevřete ho v prohlížeči; k modelu si vyžádejte odkaz z menu Sdílet.	“{0}” is a link to a file (e.g. a PDF), not to a model – open it in a browser; for the model ask for a link from the Share menu.
-„{0}“ je statický odkaz (snímek), ne živá relace – otevřete ho: mncad run skript.txt --open "{0}"	“{0}” is a static link (snapshot), not a live session – open it: mncad run script.txt --open "{0}"
+„{0}“ je statický odkaz (snímek), ne živá relace – otevřete ho: mcad run skript.txt --open "{0}"	“{0}” is a static link (snapshot), not a live session – open it: mcad run script.txt --open "{0}"
 „{0}“ není sdílený odkaz Mnástrojárna CAD ani kód odkazu.	“{0}” is not a Mnástrojárna CAD shared link or link code.
 ✓ odchod z živé relace (relace člověka běží dál)	✓ left the live session (the person's session keeps running)
 ✓ připojeno do živé relace jako „{0}“ ({1}); v relaci: {2}	✓ joined the live session as “{0}” ({1}); in the session: {2}
-✓ stav živé relace uložen: {0} – pokračuj s ním: mncad run skript.txt --open {0}	✓ live session state saved: {0} – continue with it: mncad run script.txt --open {0}
+✓ stav živé relace uložen: {0} – pokračuj s ním: mcad run skript.txt --open {0}	✓ live session state saved: {0} – continue with it: mcad run script.txt --open {0}
 ✓ živá relace ukončena – odkazy přestaly platit, sledujícím zůstal poslední stav	✓ live session ended – the links no longer work, viewers keep the last state
 ✓ živá relace už běží – stejný odkaz platí dál	✓ the live session is already running – the same link stays valid
 ✓ živá relace založena – drží na pozadí i mezi běhy	✓ live session created – it stays up in the background between runs too
@@ -19,14 +19,14 @@ Barva jako #rrggbb	Colour as #rrggbb
 Barvy se převedou na šedou.	Colours are converted to grey.
 bez odpovědi – podrobnosti v {0}	no response – details in {0}
 Čtu QR kód…	Reading the QR code…
-Dál pracuj normálně ze stejné složky (mncad run …, MCP nástroj run) – každá operace se člověku ukáže sama, i v dalších bězích. Konec: mncad live end.	Keep working from the same folder as usual (mncad run …, MCP tool run) – the person sees every operation by itself, in later runs too. End: mncad live end.
+Dál pracuj normálně ze stejné složky (mcad run …, MCP nástroj run) – každá operace se člověku ukáže sama, i v dalších bězích. Konec: mcad live end.	Keep working from the same folder as usual (mcad run …, MCP tool run) – the person sees every operation by itself, in later runs too. End: mcad live end.
 Další varianty: {0}	More variants: {0}
 Dělení a slučování těles	Split and combine bodies
 Díly ze sestavy, svary, forma	Parts from assembly, welds, mould
 Díra a závit	Hole and thread
 Dotazy na výkres	Drawing queries
 Druhy svarů	Weld types
-držitel relace neběží – další mncad run (nebo mncad live start) ji obnoví pod stejným odkazem	the session holder is not running – the next mncad run (or mncad live start) restores it under the same link
+držitel relace neběží – další mcad run (nebo mcad live start) ji obnoví pod stejným odkazem	the session holder is not running – the next mcad run (or mcad live start) restores it under the same link
 Hladina podle objektu	Layer by object
 ℹ v této složce žádná živá relace neběží	ℹ no live session is running in this folder
 ℹ v živé relaci zatím není žádný dokument	ℹ there is no document in the live session yet
@@ -46,8 +46,8 @@ Kružnice a elipsa	Circle and ellipse
 Kusovník a rozložení	BOM and explode
 List bude otočený na šířku.	The sheet will be landscape.
 List bude otočený na výšku.	The sheet will be portrait.
-mncad live join: „{0}“ není odkaz ani kód živé relace (…/l#KÓD)	mncad live join: “{0}” is not a live session link or code (…/l#CODE)
-mncad live start: soubor „{0}“ neexistuje	mncad live start: file “{0}” does not exist
+mcad live join: „{0}“ není odkaz ani kód živé relace (…/l#KÓD)	mcad live join: “{0}” is not a live session link or code (…/l#CODE)
+mcad live start: soubor „{0}“ neexistuje	mcad live start: file “{0}” does not exist
 Načte aktuální tvar a údaje z otevřeného dílu.	Loads the current shape and data from the open part.
 Nahradí kopie v sestavě aktuálními díly ze záložek.	Replaces the copies in the assembly with the current parts from the tabs.
 Najde díly, které do sebe zasahují.	Finds parts that interfere with each other.
@@ -77,7 +77,7 @@ odebere materiál podle skici	removes material by the sketch
 odebere materiál rotací skici kolem osy	removes material by revolving the sketch around an axis
 Odkaz a obláček	Leader and cloud
 Odkaz je chráněný heslem – otevřete ho s heslem: otevřít "<odkaz>" heslo <heslo>	The link is password protected – open it with the password: otevřít "<link>" heslo <password>
-Odkaz je jen k nahlížení: model přečteš (mncad run skript.txt --live), změny se nepošlou – vyžádej si odkaz „K úpravám“.	The link is view-only: you can read the model (mncad run script.txt --live), changes are not sent – ask for an “Edit” link.
+Odkaz je jen k nahlížení: model přečteš (mcad run skript.txt --live), změny se nepošlou – vyžádej si odkaz „K úpravám“.	The link is view-only: you can read the model (mcad run script.txt --live), changes are not sent – ask for an “Edit” link.
 Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě	Link, code or QR code image from a colleague or agent – you see their work live
 Odsadit a promítnout	Offset and project
 Odstraní položku; vrátíte ji krokem Zpět (Ctrl+Z).	Removes the item; Undo (Ctrl+Z) brings it back.
@@ -88,7 +88,7 @@ Oříznout, prodloužit, přerušit, spojit	Trim, extend, break, join
 Oříznout, prodloužit, rozdělit	Trim, extend, split
 Otevře položku k úpravě hodnot.	Opens the item so you can edit its values.
 ověř příkazem /mcp	check with the /mcp command
-ověř příkazem /mcp, začni /mncad-start	check with the /mcp command, begin with /mncad-start
+ověř příkazem /mcp, začni /mcad-start	check with the /mcp command, begin with /mcad-start
 pás karet a nabídky; co se do šířky nevejde, posune se kolečkem, tažením nebo šipkami na krajích	ribbon and menus; what does not fit the width scrolls with the wheel, by dragging or with the arrows at the edges
 Písmo textového stylu	Text style font
 Po každé změně modelu se výstup přepočítá sám.	After every model change the output is recalculated by itself.
@@ -99,10 +99,10 @@ Pole a zrcadlení	Patterns and mirror
 Popis hladiny – uloží se po opuštění pole	Layer description – saved when you leave the field
 Posun, kopie, otočení, měřítko	Move, copy, rotate, scale
 Pošli člověku tento odkaz i QR kód (obrázek). Otevře ho v telefonu i na počítači a vidí konstrukci živě, nic nemůže změnit. Platí do {0}.	Send the person this link and the QR code (image). They open it on a phone or computer and watch the design live, without being able to change anything. Valid until {0}.
-Pošli člověku tento odkaz i QR kód. Smí model i UPRAVOVAT; jeho změny stáhneš příkazem mncad live get. Platí do {0}.	Send the person this link and the QR code. They may also EDIT the model; you get their changes with mncad live get. Valid until {0}.
+Pošli člověku tento odkaz i QR kód. Smí model i UPRAVOVAT; jeho změny stáhneš příkazem mcad live get. Platí do {0}.	Send the person this link and the QR code. They may also EDIT the model; you get their changes with mcad live get. Valid until {0}.
 Potvrdí hodnoty a zavře okno (Enter).	Confirms the values and closes the window (Enter).
 Potvrdí výběr a vrátí se zpět.	Confirms the selection and goes back.
-Pracuj ze stejné složky s přepínačem --live (mncad run skript.txt --live [--live-tab "název"]); v MCP stačí nástroj run. Připojení drží i mezi běhy. Odchod: mncad live end.	Work from the same folder with the --live switch (mncad run script.txt --live [--live-tab "name"]); in MCP the tool run is enough. The connection stays up between runs. Leave: mncad live end.
+Pracuj ze stejné složky s přepínačem --live (mcad run skript.txt --live [--live-tab "název"]); v MCP stačí nástroj run. Připojení drží i mezi běhy. Odchod: mcad live end.	Work from the same folder with the --live switch (mcad run script.txt --live [--live-tab "name"]); in MCP the tool run is enough. The connection stays up between runs. Leave: mcad live end.
 Právě zvolená možnost{0}.	The option chosen now{0}.
 Profily a rám	Profiles and frame
 Prohlížeč obrázek do schránky nepustil – použijte Stáhnout PNG.	The browser did not allow the image into the clipboard – use Download PNG.
@@ -121,15 +121,15 @@ Připojit se k živé relaci…	Join a live session…
 QR kód odkazu (obrázek)	Link QR code (image)
 QR kód odkazu se nepodařilo zapsat: {0}	the link QR code could not be written: {0}
 QR kód odkazu: {0} – pošli člověku odkaz i tento obrázek; telefon po naskenování otevře model i výkresy	link QR code: {0} – send the person the link and this image; a phone opens the model and drawings after scanning
-QR kód: dlouhý odkaz ({0} znaků) se do QR nevejde – krátký odkaz s QR dá úložiště: sdílet úložiště (dokument nad limitem úložiště pošli jako soubor .mncad)	QR code: the long link ({0} characters) does not fit a QR – the storage gives a short link with a QR: sdílet úložiště (send a document over the storage limit as a .mncad file)
+QR kód: dlouhý odkaz ({0} znaků) se do QR nevejde – krátký odkaz s QR dá úložiště: sdílet úložiště (dokument nad limitem úložiště pošli jako soubor .mcad)	QR code: the long link ({0} characters) does not fit a QR – the storage gives a short link with a QR: sdílet úložiště (send a document over the storage limit as a .mcad file)
 Rotací vyříznout	Revolved cut
 Rotovat / Rotací vyříznout	Revolve / Revolved cut
 Roviny, osy, body	Planes, axes, points
 Rozbalte seznam a vyberte hodnotu; vybírat jde i šipkami na klávesnici.	Open the list and pick a value; the arrow keys work too.
 Rozdělaná práce se v prohlížeči uloží zašifrovaná vaším heslem.	Your work is stored in the browser encrypted with your password.
 Rozdělit a rozměřit	Divide and measure
-Sdílený odkaz jako vstup: --open "https://…/s#KÓD", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít "…" a mncad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka.	A shared link as input: --open "https://…/s#CODE", the code or a QR code image (PNG / JPG) – also the command otevřít "…" and mncad start --open. For every short link of a run an image qr-<name>.png for the person is created in --out.
-server mncad v {0}	server mncad in {0}
+Sdílený odkaz jako vstup: --open "https://…/s#KÓD", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít "…" a mcad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka.	A shared link as input: --open "https://…/s#CODE", the code or a QR code image (PNG / JPG) – also the command otevřít "…" and mcad start --open. For every short link of a run an image qr-<name>.png for the person is created in --out.
+server mcad v {0}	server mcad in {0}
 Skořepina, úkos, žebro	Shell, draft, rib
 složku označ jako důvěryhodnou a ověř příkazem codex mcp list	mark the folder as trusted and check with codex mcp list
 Smaže uloženou práci a nastavení z tohoto počítače. Nejde vrátit.	Deletes the saved work and settings from this computer. This cannot be undone.
@@ -140,7 +140,7 @@ Spoje profilů	Profile joints
 spojení se nepodařilo navázat: {0}	the connection could not be established: {0}
 spojení se obnovuje	reconnecting
 spojení: {0} · v relaci: {1} · odesláno změn: {2}	connection: {0} · in the session: {1} · changes sent: {2}
-spusť claude v této složce, potvrď server a zadej /mncad-start	run claude in this folder, approve the server and type /mncad-start
+spusť claude v této složce, potvrď server a zadej /mcad-start	run claude in this folder, approve the server and type /mcad-start
 Stáhne jedno PDF se všemi listy.	Downloads one PDF with all sheets.
 Stáhne jednotlivé snímky pohybu jako obrázky.	Downloads the individual motion frames as images.
 Stáhne naměřené hodnoty jako tabulku.	Downloads the measured values as a table.
@@ -165,7 +165,7 @@ Uzavře zadávání bodů a příkaz provede.	Finishes entering points and runs 
 Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole).	You are already in a live session – end it first (live session panel at the bottom).
 V obrázku „{0}“ není čitelný QR kód – pošlete ostřejší nebo větší snímek (celý kód i s bílým okrajem), nebo přímo odkaz.	There is no readable QR code in the image “{0}” – send a sharper or larger picture (the whole code with its white border) or the link itself.
 V obrázku není čitelný QR kód – vyfoťte ho zblízka, rovně a celý i s bílým okrajem, nebo vložte odkaz.	There is no readable QR code in the image – take a close, straight picture of the whole code with its white border, or paste the link.
-v této složce agent žádnou živou relaci nezaložil – mncad live start	the agent has not created any live session in this folder – mncad live start
+v této složce agent žádnou živou relaci nezaložil – mcad live start	the agent has not created any live session in this folder – mcad live start
 Vazby dotyku	Contact constraints
 Vazby sestavy	Assembly mates
 Vazby směru	Direction constraints
@@ -227,15 +227,15 @@ Zvolí měřítko tak, aby se výkres vešel na list.	Picks a scale so that the 
 Živá relace – založit (odkaz a QR kód)	Live session – create (link and QR code)
 Živá relace – založit…	Live session – create…
 živá relace agenta „{0}“: {1}	agent's live session “{0}”: {1}
-živá relace není založená nebo skončila – založte ji: mncad live start (nebo se připojte: mncad live join <odkaz>)	the live session does not exist or has ended – create it: mncad live start (or join: mncad live join <link>)
-Živě s člověkem: mncad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mncad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce.	Live with a person: mncad live start = the agent creates a session and gets a link + QR for viewing, the person watches the design on a phone or computer; mncad live join <link> = the agent joins a session the person created in the menu and works with --live. The session stays up in the background across all runs in this folder.
+živá relace není založená nebo skončila – založte ji: mcad live start (nebo se připojte: mcad live join <odkaz>)	the live session does not exist or has ended – create it: mcad live start (or join: mcad live join <link>)
+Živě s člověkem: mcad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mcad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce.	Live with a person: mcad live start = the agent creates a session and gets a link + QR for viewing, the person watches the design on a phone or computer; mcad live join <link> = the agent joins a session the person created in the menu and works with --live. The session stays up in the background across all runs in this folder.
 živě: jen nahlížel(a), nic se neposlalo	live: view only, nothing was sent
 živě: odesláno změn {0} (relace běží dál, sleduje {1})	live: changes sent {0} (the session keeps running, watched by {1})
 živě: odloženo změn {0} – spojení se obnovuje, odejdou samy hned po něm (relace běží dál)	live: changes queued {0} – reconnecting, they go out by themselves right after (the session keeps running)
 živě: práci sleduje: {0} ({1})	live: watching the work: {0} ({1})
 živě: záložka „{0}“ relace člověka ({1}, {2}); v relaci: {3}	live: tab “{0}” of the person's session ({1}, {2}); in the session: {3}
-Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).	Look at my live MNCAD session (read only): {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join).
-Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.	Join my live MNCAD session and work directly in it: {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join, and then the tool run). I see every change at once.
+Podívej se do mé živé relace MCADu (jen čtení): {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).	Look at my live MCAD session (read only): {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join).
+Připoj se do mé živé relace MCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.	Join my live MCAD session and work directly in it: {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join, and then the tool run). I see every change at once.
 Na npm je novější verze {0} (vydaná {1}) – web se aktualizuje při dalším nasazení.	npm has a newer version {0} (published {1}) – the web updates with the next deployment.
 Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává zvlášť.	npm has an older version {0} (published {1}) – the web is ahead, npm is published separately.
 Na npm je stejná verze {0}.	npm has the same version {0}.

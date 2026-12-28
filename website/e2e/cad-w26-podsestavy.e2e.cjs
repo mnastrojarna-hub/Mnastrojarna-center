@@ -18,8 +18,8 @@ const ASM = ['nový díl "Deska"', 'kvádr 80 60 15', 'díra 20 skrz v 40 30', '
 
 async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(15000);
@@ -29,12 +29,12 @@ async function openCad(b, opts = {}) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mncad.run(x), t)); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
+const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mcad.run(x), t)); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
 const settle = async (p) => {
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
   await p.waitForFunction(() => !!document.querySelector('[data-sheet] svg text') && !/Promítám pohledy/.test(document.querySelector('[data-drawing-workspace]').innerText), null, { timeout: 120000 });
@@ -50,7 +50,7 @@ async function press(p, sel, tap) {
 }
 
 const balloons = (p) => p.locator('[data-balloon-view-select]').count();
-const level = (p) => p.evaluate(() => window.mncad.getDocument().drawings?.[0]?.options.bomLevel ?? '');
+const level = (p) => p.evaluate(() => window.mcad.getDocument().drawings?.[0]?.options.bomLevel ?? '');
 
 (async () => {
   const b = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });

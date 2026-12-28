@@ -87,7 +87,7 @@ describe("S17-09: sheet.flange bez hran / edges=all", () => {
       expect(full).not.toMatch(/^✗/m);
       expect(full).toMatch(/hrany nezadány – výchozí rovné hrany obrysu horní plochy plechu: E\d+, E\d+, E\d+, E\d+/);
       expect(full).toMatch(/bbox=128x88x29/);
-      expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK /);
+      expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK /);
     }
   });
   it("hrana tloušťky plechu = ✗ s vysvětlením (dřív nesmyslný tvar „platný“); horní + spodní strana téže hrany = ✗", { timeout: 600_000 }, async () => {

@@ -4,7 +4,7 @@
  * dokumentu). Čísla jsou s tečkou a bez seskupení (`toFixed`, nezávislé na `Intl` a jazyku), data ISO, názvy v uvozovkách.
  *
  * ```
- * MNCAD/1 <OK|FAIL|STOP> lines=<n> ops=<n> err=<n> warn=<n> note=<n> t=<s>
+ * MCAD/1 <OK|FAIL|STOP> lines=<n> ops=<n> err=<n> warn=<n> note=<n> t=<s>
  * ✗ <loc>[ ×<k>] <kód>[ <text>]                         (bez dokumentu; ⚠, ℹ stejně; ℹ jen s volbou notes)
  * ✗ <loc>[ ×<k>] <kód> "<dokument>"[: <text>]           (s dokumentem – přesný název je i v JSON `doc`)
  * = <loc> <druh> ["<dokument>" ]<klíč=hodnota …>          (víceřádkový výpis: další řádky odsazené 2 mezerami)
@@ -47,7 +47,7 @@ import { groupAssumed } from "../w25hlaseni19/group-assumed";
 import { shortWithHeader } from "../w25cli16/header-budget";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const PROTOCOL_HEAD = "MNCAD/1";
+export const PROTOCOL_HEAD = "MCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
 /** výchozí tvrdý rozpočet stručného protokolu (bajty UTF-8 včetně konců řádků) */
 export const DEFAULT_BUDGET = 2048;
@@ -58,7 +58,7 @@ export const LOC_LIST_MAX = 6;
 
 /** Regulární výrazy gramatiky (kap. 4.2) – každý řádek stručného protokolu projde právě jedním z nich. */
 export const GRAMMAR = {
-  header: /^MNCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
+  header: /^MCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
   msg: /^(✗|⚠|ℹ) (L-|L\d+-L\d+|L\d+(?:,L\d+)*)(?: ×(\d+))? ([a-z0-9]+(?:[.-][a-z0-9]+)*)(?: (.*))?$/,
   measure: /^= (L-|L\d+) ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/,
   cont: /^ {2}\S/,
@@ -498,7 +498,7 @@ const nat = (v: number) => (Number.isFinite(v) && v > 0 ? Math.trunc(v) : 0);
 /** sekundy pro `t=` (NaN / nekonečno / záporné → 0, aby hlavička vždy prošla gramatikou) */
 const secs = (ms: number) => fmtNum(Number.isFinite(ms) && ms > 0 ? ms / 1000 : 0, 1);
 
-/** hlavička `MNCAD/1 …` */
+/** hlavička `MCAD/1 …` */
 export function headerLine(r: RunReport): string {
   const c = r.counts;
   return `${PROTOCOL_HEAD} ${runStatus(r)} lines=${nat(c.lines)} ops=${nat(c.ops)} err=${nat(c.errors)} warn=${nat(c.warnings)} note=${nat(c.notes)} t=${secs(r.ms)}`;
@@ -744,7 +744,7 @@ export function formatFull(r: RunReport): string {
 
 /**
  * Protokol konzole prohlížeče (kap. 4.1 „v konzoli prohlížeče plný – dnešní text“): text, který vrací `runAgentText` /
- * `window.mncad.run` – řádky operací podle řádků skriptu, výsledky prvků po stavbě a stav dokumentu (`report.console`
+ * `window.mcad.run` – řádky operací podle řádků skriptu, výsledky prvků po stavbě a stav dokumentu (`report.console`
  * z `runScript`). Report bez textu konzole (CLI, HTTP) → plný protokol `formatFull`.
  */
 export const formatConsole = (r: RunReport): string => r.console ?? formatFull(r);
@@ -758,7 +758,7 @@ export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport
   void _fails;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
   // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
-  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
+  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mcad, konzole – jedno místo)
   // kolo 16 (CLI16-07): řádků rady jen tolik, aby stručný protokol nesl všechna ✗ (a ⚠) – w25cli16/header-budget.ts
   const hs = r.agent ? shortWithHeader(merged, r.agent, askedBudget(o.budget), (b) => shortProtocol(merged, { ...o, budget: b })) : null;
   const s = hs ? (hs.s as ShortProtocol) : shortProtocol(merged, o);

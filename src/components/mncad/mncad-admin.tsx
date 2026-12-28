@@ -110,11 +110,11 @@ function MainSwitch({ data, ask }: Ctx) {
     <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center" data-mncad-switch={on ? "on" : "off"}>
       <div className="flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">Placená verze MNCADu</h2>
+          <h2 className="font-semibold">Placená verze MCADu</h2>
           <Badge variant={on ? "success" : "muted"}>{on ? "Zapnuto" : "Vypnuto"}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          {on ? "Firmy se přihlašují a licence platí. Program zdarma běží dál bez přihlášení." : "MNCAD funguje jako dosud: nikdo se nepřihlašuje a o licencích nikde není zmínka. Firmy, klíče a ceny si tu můžeš v klidu připravit."}
+          {on ? "Firmy se přihlašují a licence platí. Program zdarma běží dál bez přihlášení." : "MCAD funguje jako dosud: nikdo se nepřihlašuje a o licencích nikde není zmínka. Firmy, klíče a ceny si tu můžeš v klidu připravit."}
         </p>
       </div>
       <Button
@@ -128,7 +128,7 @@ function MainSwitch({ data, ask }: Ctx) {
                 }
               : {
                   title: "Zapnout placenou verzi?", ok: "Zapnout", run: () => mncadEnable(true),
-                  body: <>Do minuty se v MNCADu objeví přihlášení. Rozdělanou práci to nikomu nepřeruší a co je zdarma, zůstává zdarma.{missing && <strong className="mt-2 block text-foreground">Ještě chybí: {missing}.</strong>}</>,
+                  body: <>Do minuty se v MCADu objeví přihlášení. Rozdělanou práci to nikomu nepřeruší a co je zdarma, zůstává zdarma.{missing && <strong className="mt-2 block text-foreground">Ještě chybí: {missing}.</strong>}</>,
                 },
           )
         }
@@ -142,7 +142,7 @@ function MainSwitch({ data, ask }: Ctx) {
 /** Klíč databáze podruhé neukáže, proto zůstane na obrazovce, dokud ho člověk nezavře. */
 export function NewKey({ firm, k, onClose }: { firm: string; k: string; onClose: () => void }) {
   const text = [
-    `Přístup do programu MNCAD pro firmu ${firm}`,
+    `Přístup do programu MCAD pro firmu ${firm}`,
     "1. Otevřete https://www.mnastrojarna.cz/cad?ucet=1",
     `2. Založte si účet a zadejte firemní klíč: ${k}`,
     "Klíč zadáte jen jednou, potom se přihlašujete e-mailem a heslem. Neposílejte ho nikomu mimo firmu.",

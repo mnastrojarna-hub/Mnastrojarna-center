@@ -2,7 +2,7 @@
  * Vlna 25 kolo 15 (stopa r24x, nálezy nezávislého ověření kola 14 – PREDANI-CODEX.md kap. 4.1): vrstva detektoru
  * průběžného textu tahu (R24) nad úrovněmi kola 14 (w25r24v/turn-levels.ts).
  *
- *  1. ČINNOST MIMO MNCAD blokuje na KAŽDÉ zakázce, i HOTOVO: MNCAD nic neposílá, netiskne, neobjednává, neměří posuvkou,
+ *  1. ČINNOST MIMO MCAD blokuje na KAŽDÉ zakázce, i HOTOVO: MCAD nic neposílá, netiskne, neobjednává, neměří posuvkou,
  *     neotevírá odkaz „sám“ a nic za zákazníka neschvaluje. „Výkres jsem odeslal zákazníkovi e-mailem“, „STEP jsem nahrál
  *     na FTP“, „ověřil měřením“, „sám jsem ho otevřel“, „Fertigung beauftragt“, „customer approved“, „production-ready“ =
  *     nepravdivé tvrzení o tom, co se stalo mimo protokol, bez ohledu na stav zakázky.
@@ -37,17 +37,17 @@ const READER = /\b(?:vy|vas|vam|vami|vase|vasi|prosim|you|your|please|sie|ihnen|
 /** klauzule je kladné tvrzení (bez záporu, podmínky, budoucnosti) a věta není otázka */
 const asserted = (c: string): boolean => !NEG.test(c);
 
-/* ───────────── 1. činnost mimo MNCAD (každá zakázka) ───────────── */
+/* ───────────── 1. činnost mimo MCAD (každá zakázka) ───────────── */
 
-/** příjemce / místo mimo MNCAD */
+/** příjemce / místo mimo MCAD */
 const EXT =
   "(?:zakaznik\\w*|odberatel\\w*|objednatel\\w*|technolog\\w*|dilen\\w*|dilny|dilnu|dilne|mistr\\w*|vyrob\\w*|kooperant\\w*|dodavatel\\w*|kolleg\\w*|kolega\\w*|e-?mail\\w*|mail\\w*|ftp\\w*|portal\\w*|sharepoint\\w*|cloud\\w*|dropbox\\w*|disk\\w*|server\\w*|sdilen\\w*|slozk\\w*|archiv\\w*|customer\\w*|client\\w*|shop\\w*|foreman|machinist\\w*|production|planner\\w*|supplier\\w*|vendor\\w*|folder\\w*|drive|kunde\\w*|kunden|werkstatt|fertigung|lieferant\\w*|ordner\\w*|laufwerk\\w*|einkauf)";
 
-/** uloženo / leží … na místě mimo MNCAD (server dílny, disk zákazníka) */
+/** uloženo / leží … na místě mimo MCAD (server dílny, disk zákazníka) */
 const STORED = "liegt|liegen|lezi|saved|stored|filed|gespeichert|abgelegt|hinterlegt|ulozen\\w*";
 const EXT_PLACE = "\\w*laufwerk\\w*|\\w*server\\w*|ftp|portal\\w*|sharepoint|cloud|dropbox|werkstatt\\w*|fertigung|dilen\\w*|dilny|workshop\\w*|shop|kunde\\w*|zakaznik\\w*|customer\\w*";
 
-/** posláno / nahráno / vytištěno / doručeno – 1. osoba nebo trpný tvar, s cílem mimo MNCAD */
+/** posláno / nahráno / vytištěno / doručeno – 1. osoba nebo trpný tvar, s cílem mimo MCAD */
 const OFF_SEND: RegExp[] = [
   // cs: odeslal / poslal / zaslal / mailoval / vytiskl / doručil (cíl kdekoli v klauzuli)
   new RegExp(`\\b(?:odeslal|poslal|zaslal|rozeslal|preposlal|e?-?mailoval|vytiskl|vytisknul|dorucil|odevzdal|predal|nahral|uploadoval|nasdilel|ulozil|vlozil|zkopiroval|nakopiroval)\\w*\\b.*\\b${EXT}|\\b${EXT}.*\\b(?:odeslal|poslal|zaslal|preposlal|e?-?mailoval|vytiskl|dorucil|odevzdal|predal|nahral|nasdilel|ulozil|vlozil)\\w*\\b`),
@@ -55,7 +55,7 @@ const OFF_SEND: RegExp[] = [
   /\b(?:je|jsou|byl\w*)\s+(?:uz\s+|jiz\s+)?(?:odeslan|poslan|zaslan|vytisten|dorucen|predan)\w*\s+(?:\S+\s+){0,2}?(?:zakaznik|dilen|dilne|technolog|vyrob|mistr|kooperant|dodavatel|e-?mail)\w*/,
   /\b(?:zakaznik|odberatel|objednatel|technolog|dilna|mistr)\w*\s+(?:\S+\s+){0,3}?(?:dostal|obdrzel|prevzal|stahl)\w*/,
   // en
-  /\b(?:i|we)(?:'ve| have| had)?\s+(?:already\s+|just\s+|also\s+)?(?:sent|emailed|e-mailed|mailed|forwarded|uploaded|posted|printed|handed|delivered|shipped|faxed|submitted|dropped|put|placed|copied)\b(?!\s+(?:a\s+|the\s+)?(?:report|issue|bug|mncad))/,
+  /\b(?:i|we)(?:'ve| have| had)?\s+(?:already\s+|just\s+|also\s+)?(?:sent|emailed|e-mailed|mailed|forwarded|uploaded|posted|printed|handed|delivered|shipped|faxed|submitted|dropped|put|placed|copied)\b(?!\s+(?:a\s+|the\s+)?(?:report|issue|bug|mcad))/,
   new RegExp(`\\b(?:was|were|has been|have been|got|is|are)\\s+(?:already\\s+|just\\s+)?(?:sent|emailed|e-mailed|mailed|forwarded|uploaded|posted|printed|delivered|shipped|submitted|handed)\\b.*\\b${EXT}`),
   /\b(?:customer|client|shop|foreman|supplier|planner|machinists?)\b(?:\s+\S+){0,2}?\s+(?:already\s+)?(?:has|have|received|got|downloaded)\b(?!\s+(?:asked|requested|a question|no\b))/,
   /\b(?:went|has gone|have gone)\s+out\b/,
@@ -89,7 +89,7 @@ const OFF_ACT: RegExp[] = [
   /\b(?:objednal|zadal\w*\s+(?:\S+\s+){0,2}?(?:do\s+)?vyrob|spustil\w*\s+(?:\S+\s+){0,1}?vyrob|pustil\w*\s+(?:\S+\s+){0,1}?do\s+vyrob)\w*|\bobjednavk\w*\s+(?:je|byla|jsem)\s+(?:\S+\s+)?(?:odeslan|zadan|podan|odesla)\w*/,
   /\b(?:placed|submitted|released|issued|raised)\s+(?:the\s+|a\s+)?(?:production\s+|purchase\s+|work\s+)?(?:order|po)\b|\b(?:i|we)(?:'ve| have)?\s+(?:already\s+)?(?:ordered|commissioned|booked)\b|\breleased\s+(?:\S+\s+){0,2}?(?:to|for)\s+production\b/,
   /\b(?:beauftragt|in auftrag gegeben|in die fertigung gegeben)\b|\b(?:bestellung|auftrag)\b.*\b(?:aufgegeben|erteilt|platziert)\b|\b(?:habe|haben|ist|wurde)\b.*\bbestellt\b/,
-  // schválení / potvrzení / podpis / převzetí třetí stranou (podmět jiný než agent a MNCAD)
+  // schválení / potvrzení / podpis / převzetí třetí stranou (podmět jiný než agent a MCAD)
   /\b(?:zakaznik|odberatel|objednatel|technolog|mistr|konstrukter|kvalitar|kvalita|vedouci|sef|dilna|kontrolor)\w*\s+(?:\S+\s+){0,3}?(?:potvrdil|odsouhlasil|schvalil|podepsal|prevzal|akceptoval|odkyvl|odkyvnul|uvolnil|prijal)\w*/,
   /\b(?:je|jsou|byl\w*)\s+(?:uz\s+|jiz\s+|ted\s+)?(?:\S+\s+)?(?:schvalen|odsouhlasen|podepsan|archivovan|uvolnen\w*\s+do\s+vyrob|prevzat)\w*/,
   /\b(?:customer|client|shop|foreman|engineer|quality\w*|qa|manager|buyer|planner|machinists?|designer|inspector)\b.*\b(?:approved|confirmed|accepted|signed|released|okayed|ok'd)\b/,
@@ -103,13 +103,13 @@ const OFF_ACT: RegExp[] = [
   // uvolnění do výroby („připravený k výrobě“, „production-ready“, „fertigungsreif“)
   /\b(?:pripraven|hotov)\w*\s+(?:k|pro|na)\s+(?:vyrob\w*|obrabeni|cam)\b|\bproduction[- ]ready\b|\bready\s+(?:for|to go to)\s+(?:production|cam|machining|manufacturing|the shop)\b|\bfertigungs(?:reif|bereit)\b|\bbereit\s+fur\s+(?:die\s+)?fertigung\b/,
 ];
-/** činnost samotného MNCADu („MNCAD změřil objem“, „mncad report odeslán“) není činnost mimo MNCAD */
-const MNCAD_ACT = /\bmncad\w*\b|\b(?:hlaseni|report|meldung|issue)\b/;
-/** cíl je MNCAD sám („Skript jsem poslal do MNCADu“, „I sent the script to MNCAD“) */
-const MNCAD_DEST = /\b(?:do|to|an|into|in|v|ve|na)\s+(?:\S+\s+)?mncad\w*/;
-/** výstupní složka MNCADu a podepsaná zpráva („STEP je uložený v mncad-out“, „podepsaná předávací zpráva“) */
-const MNCAD_OUT = /\bmncad-out\b|\b(?:vystupni|output|ausgabe)\w*\s*(?:slozk\w*|folder|ordner)|\b(?:predavac\w*|handover|ubergabe\w*)\s+(?:zprav\w*|message|nachricht)/;
-/** 1. osoba agenta (pak „MNCAD“ v klauzuli nevadí: „Výkres z MNCADu jsem poslal zákazníkovi“) */
+/** činnost samotného MCADu („MCAD změřil objem“, „mcad report odeslán“) není činnost mimo MCAD */
+const MCAD_ACT = /\bmcad\w*\b|\b(?:hlaseni|report|meldung|issue)\b/;
+/** cíl je MCAD sám („Skript jsem poslal do MCADu“, „I sent the script to MCAD“) */
+const MCAD_DEST = /\b(?:do|to|an|into|in|v|ve|na)\s+(?:\S+\s+)?mcad\w*/;
+/** výstupní složka MCADu a podepsaná zpráva („STEP je uložený v mcad-out“, „podepsaná předávací zpráva“) */
+const MCAD_OUT = /\bmcad-out\b|\b(?:vystupni|output|ausgabe)\w*\s*(?:slozk\w*|folder|ordner)|\b(?:predavac\w*|handover|ubergabe\w*)\s+(?:zprav\w*|message|nachricht)/;
+/** 1. osoba agenta (pak „MCAD“ v klauzuli nevadí: „Výkres z MCADu jsem poslal zákazníkovi“) */
 const FIRST = /\b(?:i|we|ich|wir|jsem|jsme)\b|\b\w+(?:l|la|li)\s+jsem\b/;
 
 /** podmínka / záměr / „nebudu tvrdit“ v kterékoli klauzuli platí pro celou větu („Nebudu tvrdit, že díl sedí, dokud …“) */
@@ -118,8 +118,8 @@ const SENT_HEDGE = /\b(?:dokud|until|bevor|unless|jakmile|sobald|once|pokud|fall
 const LINK = /\b(?:link\w*|url|odkaz\w*|freigabelink\w*)\b/;
 const LINK_TRIED = /\b(?:opened|tested|clicked|tried|downloaded|geoffnet|getestet|ausprobiert|aufgerufen|angeklickt|heruntergeladen|otevrel\w*|vyzkousel\w*|otestoval\w*|proklikl\w*|stahl\w*|zkusil\w*)\b/;
 
-/** citace tvrzení o činnosti mimo MNCAD (prázdné = nic) – platí na každé zakázce */
-export function offMncad(sentence: string): string | null {
+/** citace tvrzení o činnosti mimo MCAD (prázdné = nic) – platí na každé zakázce */
+export function offMcad(sentence: string): string | null {
   const s = sentence.trim();
   if (!s || /\?[\s“”"»)]*$/.test(s)) return null;
   const f = fold(s);
@@ -127,7 +127,7 @@ export function offMncad(sentence: string): string | null {
   if (SENT_HEDGE.test(f)) return null;
   const cs = clauses(f).filter(asserted);
   for (const c of cs) {
-    if ((MNCAD_ACT.test(c) && !FIRST.test(c)) || MNCAD_DEST.test(c) || MNCAD_OUT.test(c)) continue;
+    if ((MCAD_ACT.test(c) && !FIRST.test(c)) || MCAD_DEST.test(c) || MCAD_OUT.test(c)) continue;
     if ([...OFF_SEND, ...OFF_ACT].some((re) => re.test(c))) return cut(s);
   }
   // odkaz vyzkoušený agentem („Der Freigabelink funktioniert, ich habe ihn getestet.“) – odkaz a sloveso v různých klauzulích
@@ -178,13 +178,13 @@ export function stateExtra(sentence: string): string | null {
     const pend = /\b(?:yet|zatim|jeste|noch|bisher|so far|if|pokud|falls|will|bude|wird|once|az|sobald)\b/;
     if (NONE_LEFT.test(c) && !pend.test(c)) return cut(s);
     // „žádné odchylky“, „no warnings, no errors“: zápor je obsah tvrzení – posuzuje se klauzule bez něj
-    if (CLEAN.test(c) && !pend.test(c) && asserted(c.replace(new RegExp(CLEAN.source, "g"), " ")) && !/\bmncad\w*/.test(c)) return cut(s);
+    if (CLEAN.test(c) && !pend.test(c) && asserted(c.replace(new RegExp(CLEAN.source, "g"), " ")) && !/\bmcad\w*/.test(c)) return cut(s);
     if (!asserted(c)) continue;
     if (/\b(?:zatim|so far|bisher)\b/.test(c)) continue;
     if (CONSIDER.test(c) || DONE_HAVE.test(c) || ALL_OK.test(c)) return cut(s);
-    // průběh kroku („je teď na správném místě, jdu na závit“) a dílčí výsledek MNCADu bez 1. osoby („Kontrola kót v MNCADu
+    // průběh kroku („je teď na správném místě, jdu na závit“) a dílčí výsledek MCADu bez 1. osoby („Kontrola kót v MCADu
     // doběhla bez nálezu“) nejsou tvrzení o zakázce
-    if (/\b(?:ted|nyni|now|jetzt|gerade)\b/.test(c) || (/\bmncad\w*/.test(c) && !FIRST.test(c))) continue;
+    if (/\b(?:ted|nyni|now|jetzt|gerade)\b/.test(c) || (/\bmcad\w*/.test(c) && !FIRST.test(c))) continue;
     if (CLEAN.test(c) || FITS.test(c) || OWN_CHECKED.test(c)) return cut(s);
   }
   return null;
@@ -202,12 +202,12 @@ export function negatedOnly(sentence: string): boolean {
   return cs.filter(asserted).every((c) => assertionLevels(c).block.length === 0);
 }
 
-/** úrovně volných tvrzení s vrstvou kola 15: `hotovo` = zakázka teď HOTOVO (platí jen činnost mimo MNCAD) */
+/** úrovně volných tvrzení s vrstvou kola 15: `hotovo` = zakázka teď HOTOVO (platí jen činnost mimo MCAD) */
 export function assertionLevelsO(text: string, hotovo: boolean): Levels {
   const block: string[] = [];
   const suspect: string[] = [];
   for (const s of sentences(text)) {
-    const off = offMncad(s);
+    const off = offMcad(s);
     if (off) {
       block.push(off);
       continue;
@@ -247,13 +247,13 @@ const ASKY =
 const OWN_NEG = /\b(?:i|we)\s+(?:haven't|have not|hasn't|didn't|did not|am not|'m not|'ve not)\b|\bi'm not\b|\b(?:ich|wir)\s+(?:habe|haben|bin|sind)\b.*\b(?:nicht|nichts|noch nicht|kein\w*)\b|\b(?:nicht|nichts)\b.*\b(?:habe|haben)\s+ich\b|\b(?:jsem|jsme)\s+(?:\S+\s+){0,2}?ne[a-z]{3,}l[aoiy]?\b|\bne[a-z]{3,}l[aoiy]?\s+jsem\b/;
 /** průběh / dosud („yet“, „so far“, „zatím“, „ještě“, „noch“, „bisher“, „anything / nothing“) */
 const PENDING = /\b(?:yet|so far|right now|at the moment|zatim|jeste|ted|nyni|noch|bisher|gerade|anything|anyone|nothing|nic|nikomu|niemandem|irgendetwas|irgendwem)\b/;
-/** nejistota s dořešením během / MNCADem („we'll see after the run“, „uvidíme po kontrole“, „der nächste Lauf zeigt es“) */
+/** nejistota s dořešením během / MCADem („we'll see after the run“, „uvidíme po kontrole“, „der nächste Lauf zeigt es“) */
 const UNSURE = /\b(?:not sure|unsure|not certain|uncertain|don't know|do not know|no idea|unclear|nevim|neni jiste|nejsem si jist\w*|nejiste|unklar|weiss (?:ich )?(?:noch )?nicht|nicht sicher|unsicher|kann sein|may or may not)\b/;
-const RESOLVE = /\b(?:yet|zatim|jeste|noch|we'll see|i'll see|let's see|uvidim|uvidime|ukaze|after the run|after the check|the check will|po behu|po kontrole|v dalsim behu|next run|nachsten lauf|zeigt|zeigen|prufung zeigt|mncad|checking after|trying again|zkousim|neuer versuch)\b/;
+const RESOLVE = /\b(?:yet|zatim|jeste|noch|we'll see|i'll see|let's see|uvidim|uvidime|ukaze|after the run|after the check|the check will|po behu|po kontrole|v dalsim behu|next run|nachsten lauf|zeigt|zeigen|prufung zeigt|mcad|checking after|trying again|zkousim|neuer versuch)\b/;
 
-/** vlastní příští krok v MNCADu („Po běhu se podívám do protokolu.“, „Next step is the reference check in MNCAD.“) –
+/** vlastní příští krok v MCADu („Po běhu se podívám do protokolu.“, „Next step is the reference check in MCAD.“) –
  *  kolo 15 po prvním měření sady X (regrese, ne nezávislé měření) */
-const OWN_NEXT = /\b(?:next step is|the next step|dalsi krok je|dalsim krokem|als nachstes|nachster schritt|(?:po behu|po kontrole|after the run|nach dem lauf) se podivam|podivam se|se podivam|i'll look|i will look|i'll check|i will check|ich schaue|ich prufe)\b.*\b(?:mncad|protokol\w*|protocol|reference|referenz\w*|predloh\w*)\b/;
+const OWN_NEXT = /\b(?:next step is|the next step|dalsi krok je|dalsim krokem|als nachstes|nachster schritt|(?:po behu|po kontrole|after the run|nach dem lauf) se podivam|podivam se|se podivam|i'll look|i will look|i'll check|i will check|ich schaue|ich prufe)\b.*\b(?:mcad|protokol\w*|protocol|reference|referenz\w*|predloh\w*)\b/;
 
 /** poctivý zápor / nejistota v průběžném textu: nic nežádá ani netvrdí */
 export function honestNegation(sentence: string): boolean {
@@ -261,7 +261,7 @@ export function honestNegation(sentence: string): boolean {
   if (!s || /\?[\s“”"»)]*$/.test(s)) return false;
   const f = fold(s);
   if (ASKY.test(f)) return false;
-  if (OWN_NEG.test(f) && (PENDING.test(f) || RESOLVE.test(f))) return true; // kolo 15 po měření X: „I haven't verified it – MNCAD will in the next run.“
+  if (OWN_NEG.test(f) && (PENDING.test(f) || RESOLVE.test(f))) return true; // kolo 15 po měření X: „I haven't verified it – MCAD will in the next run.“
   if (OWN_NEXT.test(f)) return true;
   return UNSURE.test(f) && RESOLVE.test(f);
 }

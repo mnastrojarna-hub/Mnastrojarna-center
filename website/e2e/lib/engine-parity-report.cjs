@@ -1,7 +1,7 @@
-// Vlna 25 kolo 14 (stab, bod 3): zlaté snímky parity pro cestu `runReport` (window.mncad.run, CLI, HTTP).
+// Vlna 25 kolo 14 (stab, bod 3): zlaté snímky parity pro cestu `runReport` (window.mcad.run, CLI, HTTP).
 //
 // Zlaté snímky korpusu (`__corpus__/golden`) jsou protokol `runScript` (Node, parity.test.ts). Prohlížeč od vlny 25 volá
-// `window.mncad.run` → `runReport`, který na KONCI každého běhu sestaví souhrny dokumentů (řádky D): zastaralý výsledek
+// `window.mcad.run` → `runReport`, který na KONCI každého běhu sestaví souhrny dokumentů (řádky D): zastaralý výsledek
 // kolizí sestavy se pro konečný stav přepočítá (engine/run-summary.ts, ℹ clash.rechecked – záměr: D, Σ i --strict
 // odpovídají odevzdávané sestavě) a uloží. Další běh pak v řádku `Kolize:` ukáže tuto novější kontrolu (např. po `zpět`
 // „1 – skutečné 1 … NEPLATÍ“ místo platné starší „žádný průnik“). Je to zamýšlené chování cesty runReport, ne chyba

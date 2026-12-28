@@ -23,7 +23,7 @@ export const setCloudConfig = (c: CloudConfig | null | undefined) => void (overr
 export function cloudConfig(): CloudConfig | null {
   if (override !== undefined) return override;
   // zkouška v prohlížeči: jen adresa na tomto počítači
-  const test = (globalThis as { __mncadCloud?: unknown }).__mncadCloud;
+  const test = (globalThis as { __mcadCloud?: unknown }).__mcadCloud;
   if (test === "off") return null;
   if (typeof test === "string" && LOOP.test(test)) return { url: test, key: "test" };
   const env = (process.env.NEXT_PUBLIC_CAD_CLOUD ?? "").trim();

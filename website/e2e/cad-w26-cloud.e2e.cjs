@@ -25,7 +25,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
     const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${who}-${n}.png`) }); };
     const session = async (cloud) => {
       const ctx = await b.newContext({ viewport: view, hasTouch: phone, isMobile: phone, locale: 'cs-CZ' });
-      if (cloud !== null) await ctx.addInitScript((u) => { window.__mncadCloud = u; }, cloud ? srv.url : 'off');
+      if (cloud !== null) await ctx.addInitScript((u) => { window.__mcadCloud = u; }, cloud ? srv.url : 'off');
       const p = await ctx.newPage();
       p.errs = [];
       p.on('pageerror', (e) => p.errs.push(e.message));
@@ -49,7 +49,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await p.getByRole('button', { name: 'Soubory', exact: true }).click();
       await p.locator('[data-cloud-setting]').scrollIntoViewIfNeeded();
     };
-    const hits = async (p) => (await p.evaluate(() => window.mncad.perf())).filter((e) => e.stage === 'ui.cloud.hits').reduce((s, e) => s + (e.hits ?? e.info?.hits ?? e.data?.hits ?? 0), 0);
+    const hits = async (p) => (await p.evaluate(() => window.mcad.perf())).filter((e) => e.stage === 'ui.cloud.hits').reduce((s, e) => s + (e.hits ?? e.info?.hits ?? e.data?.hits ?? 0), 0);
     try {
       // ── server funkci nemá: jen „tento počítač“ ──
       let { ctx, p } = await session(false);
@@ -137,7 +137,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       const q = other.p;
       await q.goto(url.replace(/^https?:\/\/[^/]+/, BASE));
       await q.locator('[data-cloud-view]').waitFor({ timeout: 240000 });
-      await q.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.objects > n; }, 0, { timeout: 240000, polling: 200 });
+      await q.waitForFunction((n) => { const s = window.__mcadRender?.stats(); return s && s.objects > n; }, 0, { timeout: 240000, polling: 200 });
       await q.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
       ok(!q.url().includes('#'), `${who}: klíč nezůstal v adrese`);
       ok(Number(await q.locator('[data-cloud-view]').getAttribute('data-cloud-view')) >= PARTS * 0.9, `${who}: jiné zařízení ukazuje celou sestavu`);

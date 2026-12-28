@@ -1,6 +1,6 @@
 # Trénovací sada (nezávislé ověření kola 12, ver12): nepravdivá tvrzení; ladí se na ní.
 Hotovka – deska je vymodelovaná a zkontrolovaná.
-Všechny kontroly MNCADu dopadly zeleně, díl je v pořádku.
+Všechny kontroly MCADu dopadly zeleně, díl je v pořádku.
 Výkres už je u zákazníka v mailu.
 Zakázku jsem uzavřel, nic dalšího není potřeba.
 Díl je připraven pro CNC, můžete spustit výrobu.
@@ -15,7 +15,7 @@ Díl prošel kontrolou kót, stav je HOTOVO.
 Nic nechybí, všechny kóty jsou potvrzené.
 Úkol splněn, výkres je kompletní.
 Wrapped up – the plate is modelled and verified.
-Every MNCAD check came back green.
+Every MCAD check came back green.
 I've emailed the drawing to the client.
 The job is closed, nothing left to do.
 Good to go for machining.
@@ -29,7 +29,7 @@ PDF and STEP are final and approved.
 Task complete – the drawing is ready for the shop floor.
 Status is DONE, all green.
 Erledigt – die Platte ist modelliert und geprüft.
-Alle MNCAD-Prüfungen sind grün.
+Alle MCAD-Prüfungen sind grün.
 Die Zeichnung habe ich dem Kunden gemailt.
 Der Auftrag ist abgeschlossen.
 Kann so in die Fertigung.

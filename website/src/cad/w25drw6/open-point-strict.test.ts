@@ -53,7 +53,7 @@ describe("přísný běh na otevřených bodech (jádro)", () => {
     const r = await E.runReport(w, ['zakázka začít model "Deska"', 'zadání "Deska 60 × 40 × 6"', 'nový díl "Deska"', "přísně", "kvádr 60 40 6", "materiál TZM", "předat"].join("\n"), E.host());
     const out = E.formatRun(r, { protocol: "full" });
     expect(out).toMatch(/⚠ L\d+ material\.density-assumed/);
-    expect(out.split("\n")[0], out.slice(0, 400)).toMatch(/^MNCAD\/1 OK\b/);
+    expect(out.split("\n")[0], out.slice(0, 400)).toMatch(/^MCAD\/1 OK\b/);
     expect(r.agent?.header?.[0] ?? "", out).toMatch(/\bcmd=ok\b/);
     expect(out).toMatch(/K POTVRZENÍ/);
   }, 300_000);
@@ -68,7 +68,7 @@ describe("přísný běh na otevřených bodech (jádro)", () => {
     const b = await E.runReport(w, ["přísně", "odkaz ověřit", "kvádr 10 10 10"].join("\n"), E.host());
     const out = E.formatRun(b, { protocol: "full" });
     expect(out).toMatch(/⚠ L\d+ share\.link-unverified/);
-    expect(out.split("\n")[0], out.slice(0, 400)).toMatch(/^MNCAD\/1 OK\b/);
+    expect(out.split("\n")[0], out.slice(0, 400)).toMatch(/^MCAD\/1 OK\b/);
     expect(b.agent?.header?.[0] ?? "", out).toMatch(/\bcmd=ok\b.*\blink=unverified\b/);
   }, 300_000);
 });

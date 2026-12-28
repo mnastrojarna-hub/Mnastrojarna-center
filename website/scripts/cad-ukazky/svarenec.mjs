@@ -54,12 +54,12 @@ export function obrabeni() {
     ...[1, -1].flatMap((s) => [`těleso "Návarek ${s > 0 ? "P" : "L"}"`, `díra závit M16 hloubka 32 v ${XN * s} 0 46`]),
   ];
 }
-/** výkres svařence: řez, zadní pohled, tabulka děr; značky svarů kreslí MNCAD ze svarů modelu */
+/** výkres svařence: řez, zadní pohled, tabulka děr; značky svarů kreslí MCAD ze svarů modelu */
 export const vykres = () => [
   "výkres auto A2", "výkres pohledy levý,přední,horní,zadní,iso", "výkres dokótovat",
   "výkres smazat a48", // 2× Ø40 v nárysu patří do půdorysu, kde jsou návarky vidět jako kružnice
   `výkres kóta průměr pohled horní střed ${-XN} 0 r 20 úhel 225`, `výkres kóta průměr pohled horní střed ${XN} 0 r 20 úhel -45`,
   "výkres upravit a28 pomocná=ano", "výkres upravit a18 odsazení=6",
   "výkres upravit a28 odsazení=32", "výkres upravit a22 odsazení=40", "výkres upravit a35 odsazení=82", "výkres upravit a34 odsazení=34", // pod značky svarů
-  'výkres razítko číslo="970-01-00" kreslil="MNCAD" datum="26. 12. 2026"',
+  'výkres razítko číslo="970-01-00" kreslil="MCAD" datum="26. 12. 2026"',
 ];

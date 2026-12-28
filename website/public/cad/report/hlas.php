@@ -7,7 +7,7 @@
  * Tentýž kód nejvýš jednou za 6 hodin. Co nešlo odeslat, čeká ve frontě a jde ven s dalším hlášením.
  * Mimo ostrý web se posílá jen na zkušební adresu MN_REPORT_TARGET – zkoušky ani cizí kopie ostrý příjem nezatíží.
  */
-function mncad_hlas_target()
+function mcad_hlas_target()
 {
     $t = function_exists('getenv') ? getenv('MN_REPORT_TARGET') : false;
     if ($t) return $t;
@@ -15,10 +15,10 @@ function mncad_hlas_target()
     return preg_match('/^(?:www\.)?mnastrojarna\.cz$/D', $h) ? 'https://qoquknfrhhahlmwznvff.supabase.co/rest/v1/rpc/cad_agent_submit_report' : '';
 }
 /** zařadí hlášení a po odeslání odpovědi zkusí frontu odeslat; nikdy nevyhodí výjimku a nezmění odpověď */
-function mncad_hlas($service, $code, $detail = '')
+function mcad_hlas($service, $code, $detail = '')
 {
     static $armed = false;
-    if (mncad_hlas_target() === '' || !function_exists('openssl_random_pseudo_bytes')) return;
+    if (mcad_hlas_target() === '' || !function_exists('openssl_random_pseudo_bytes')) return;
     $b = bin2hex(openssl_random_pseudo_bytes(16));
     $id = substr($b, 0, 8) . '-' . substr($b, 8, 4) . '-4' . substr($b, 13, 3) . '-a' . substr($b, 17, 3) . '-' . substr($b, 20, 12);
     $code = substr(preg_replace('/[^a-z0-9_.-]/i', '', (string)$code), 0, 50);
@@ -28,7 +28,7 @@ function mncad_hlas($service, $code, $detail = '')
         'expected' => 'the server script answers', 'actual' => $code . ($detail === '' ? '' : ' - ' . $detail) . ' - PHP ' . PHP_VERSION, 'code' => 'server.' . $service . '.' . $code,
     ));
     $key = $service . '.' . $code;
-    mncad_hlas_store(function ($j) use ($key, $item) {
+    mcad_hlas_store(function ($j) use ($key, $item) {
         if (isset($j['seen'][$key]) && time() - $j['seen'][$key] < 21600) return null;
         $j['seen'][$key] = time();
         $j['wait'][] = $item;
@@ -36,12 +36,12 @@ function mncad_hlas($service, $code, $detail = '')
     });
     if ($armed) return;
     $armed = true;
-    register_shutdown_function('mncad_hlas_flush');
+    register_shutdown_function('mcad_hlas_flush');
 }
 /** změní frontu pod zámkem (dočasná složka serveru, mimo web) */
-function mncad_hlas_store($f)
+function mcad_hlas_store($f)
 {
-    $h = @fopen(rtrim(sys_get_temp_dir(), '/\\') . '/mncad-hlas-' . substr(hash('sha256', __FILE__ . mncad_hlas_target()), 0, 20) . '.json', 'c+');
+    $h = @fopen(rtrim(sys_get_temp_dir(), '/\\') . '/mcad-hlas-' . substr(hash('sha256', __FILE__ . mcad_hlas_target()), 0, 20) . '.json', 'c+');
     if (!$h) return;
     if (@flock($h, LOCK_EX)) {
         $j = json_decode((string)stream_get_contents($h, 1048576), true);
@@ -61,14 +61,14 @@ function mncad_hlas_store($f)
     fclose($h);
 }
 /** odešle nejvýš 3 čekající hlášení; po nezdaru další pokus nejdřív za 5 minut */
-function mncad_hlas_flush()
+function mcad_hlas_flush()
 {
-    $url = mncad_hlas_target();
+    $url = mcad_hlas_target();
     if ($url === '' || !function_exists('curl_init')) return;
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); // volající na hlášení nečeká
     for ($i = 0; $i < 3; $i++) {
         $item = null;
-        mncad_hlas_store(function ($j) use (&$item) {
+        mcad_hlas_store(function ($j) use (&$item) {
             if (!$j['wait'] || $j['next'] > time()) return null;
             $item = $j['wait'][0];
             $j['next'] = time() + 300;
@@ -79,7 +79,7 @@ function mncad_hlas_flush()
         $c = curl_init($url);
         $opt = array(
             CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($item), CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 4, CURLOPT_USERAGENT => 'mncad-web-php/1',
+            CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 4, CURLOPT_USERAGENT => 'mcad-web-php/1',
             CURLOPT_PROTOCOLS => getenv('MN_REPORT_TARGET') ? ($https | 1) : $https, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Accept: application/json', 'apikey: sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B', 'Expect:'),
         );
@@ -91,7 +91,7 @@ function mncad_hlas_flush()
         curl_close($c);
         if ($s < 200 || $s >= 500 || $s === 429) return;
         $id = $item['p_request_id'];
-        mncad_hlas_store(function ($j) use ($id) {
+        mcad_hlas_store(function ($j) use ($id) {
             $j['wait'] = array_values(array_filter($j['wait'], function ($x) use ($id) { return $x['p_request_id'] !== $id; }));
             $j['next'] = 0;
             return $j;

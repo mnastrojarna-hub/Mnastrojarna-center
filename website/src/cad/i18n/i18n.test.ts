@@ -11,7 +11,7 @@ const SKIP = (k: string) =>
   !/\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, " ")) || /^(DIN|ISO|ČSN|EN|ANSI|JIS) [\d/ A-Z-]+$/.test(k) || /^[A-Z]{1,4}\d[\w ×x./-]*$/.test(k);
 
 function usedKeys(): string[] {
-  const out = path.join(os.tmpdir(), `mncad-i18n-keys-${process.pid}.json`);
+  const out = path.join(os.tmpdir(), `mcad-i18n-keys-${process.pid}.json`);
   execFileSync(process.execPath, [path.join(ROOT, "scripts/cad-i18n-codemod.mjs"), "--extract", "--keys", out], { cwd: ROOT, stdio: "ignore" });
   const keys = Object.keys(JSON.parse(fs.readFileSync(out, "utf8")));
   fs.unlinkSync(out);

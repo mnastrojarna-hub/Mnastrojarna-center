@@ -366,7 +366,7 @@ const WORDS = {
   cMates: ["vazeb", "mates", "Verknüpfungen"],
   cUsed: ["použit", "used", "verwendet"],
   cScript: ["textový skript dokumentu", "text script of document", "Textskript des Dokuments"],
-  cRun: ["spuštění: vložte do konzole Textové příkazy nebo window.mncad.run(text) – vznikne nový dokument", "run: paste into the Text commands console or window.mncad.run(text) – a new document is created", "Ausführen: in die Konsole Textbefehle einfügen oder window.mncad.run(text) – ein neues Dokument entsteht"],
+  cRun: ["spuštění: vložte do konzole Textové příkazy nebo window.mcad.run(text) – vznikne nový dokument", "run: paste into the Text commands console or window.mcad.run(text) – a new document is created", "Ausführen: in die Konsole Textbefehle einfügen oder window.mcad.run(text) – ein neues Dokument entsteht"],
   cDrawing: ["výkres", "drawing", "Zeichnung"],
   cMotion: ["pohybová studie", "motion study", "Bewegungsstudie"],
   cPlacement: ["komponenty a polohy", "components and placement", "Komponenten und Lage"],
@@ -2439,7 +2439,7 @@ export function docToScript(doc: CadDoc, opts: DocScriptOptions = {}): DocScript
     fin = finalCheck(text, c);
   }
   const S = c.sums;
-  if (S.sigsKept) c.note(tr("prvky s otisky výběru hran / ploch ({0}) jsou zapsané obecným příkazem i s otisky – uložená čísla mohou být po úpravě historie zastaralá a bez jádra je nejde ověřit (v aplikaci je ověřuje export skript a window.mncad.script())", S.sigsKept));
+  if (S.sigsKept) c.note(tr("prvky s otisky výběru hran / ploch ({0}) jsou zapsané obecným příkazem i s otisky – uložená čísla mohou být po úpravě historie zastaralá a bez jádra je nejde ověřit (v aplikaci je ověřuje export skript a window.mcad.script())", S.sigsKept));
   if (S.sigsDropped) c.note(tr("otisky výběru hran / ploch ({0} prvků) jsou vynechané (sigs: \"drop\") – skript nese čísla hran a ploch tak, jak jsou uložená; po úpravě historie dílu mohou být zastaralá", S.sigsDropped));
   if (S.autoDims) c.note(tr("vygenerované kóty výkresů (Chytré kóty, {0}) se nezapisují jednotlivě – „kótovat chytře“ je při přečtení vygeneruje znovu (nová id, poloha podle generátoru)", S.autoDims));
   if (S.smartOff) c.note(tr("smazané vygenerované kóty výkresů ({0} na {1} listech) se po „kótovat chytře“ vrátí – jejich id umí určit jen jádro (export v aplikaci je smaže příkazem výkres smazat a…)", S.smartOff, S.smartOffSheets));

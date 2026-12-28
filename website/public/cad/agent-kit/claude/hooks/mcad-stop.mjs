@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * MNCAD agent kit – hák Stop pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/) – vlna 25 kolo 10 (R24 přesně).
+ * MCAD agent kit – hák Stop pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/) – vlna 25 kolo 10 (R24 přesně).
  *
- * Kontrola odpovědi uživateli NENÍ volitelná: když agent během AKTIVNÍ ZAKÁZKY (značka `.mncad-zakazka.json`) končí tah,
+ * Kontrola odpovědi uživateli NENÍ volitelná: když agent během AKTIVNÍ ZAKÁZKY (značka `.mcad-zakazka.json`) končí tah,
  * hák vezme VŠECHEN text asistenta v tomto tahu (od poslední skutečné zprávy uživatele – výsledky nástrojů se nepočítají)
- * a pustí na něj kontrolu MNCADu `mncad odpoved - --out <výstupní složka> --json --stop --before <dřívější texty>`:
+ * a pustí na něj kontrolu MCADu `mcad odpoved - --out <výstupní složka> --json --stop --before <dřívější texty>`:
  *
- *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (po bajtech: tolerují
+ *  - po předání musí poslední odpověď = podepsaná předávací zpráva MCADu BEZE ZMĚNY a nic jiného (po bajtech: tolerují
  *    se jen mezery na konci řádku a prázdné řádky – kolo 15 r24x; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
- *    rozdílem („odstraň: …“ / „doplň: …“); upravená, cizí či zastaralá zpráva také. MNCAD to zařadí do fronty hlášení;
+ *    rozdílem („odstraň: …“ / „doplň: …“); upravená, cizí či zastaralá zpráva také. MCAD to zařadí do fronty hlášení;
  *  - texty dřív v tahu (např. před voláním nástroje) projdou detektorem žádostí: žádost o kontrolu / přenos odpovědnosti =
  *    hlášení `kit.answer-request` a jeden blok s vysvětlením (uživatel ten text už viděl);
  *  - bez předání v zakázce hák ukončení ZABLOKUJE s připomenutím předání (každý text agenta projde detektorem žádostí);
@@ -17,7 +17,7 @@
  *    kolo 11: pojistka platí jen pro daný tah (další tah blokuje znovu) a každé vypálení je nové hlášení;
  *  - kolo 11: tvrzení stavu / shody / původu v textech tahu se porovná s podepsaným deníkem předání (`kit.answer-claim`).
  *
- * Mimo zakázku hák nic nedělá. Bez závislostí, Node 18+. Hlášení odesílá MNCAD (fronta ve výstupní složce), hák sám nic
+ * Mimo zakázku hák nic nedělá. Bez závislostí, Node 18+. Hlášení odesílá MCAD (fronta ve výstupní složce), hák sám nic
  * po síti neposílá.
  */
 import crypto from "node:crypto";
@@ -26,17 +26,17 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { findMarker } from "./mncad-guard.mjs";
+import { findMarker } from "./mcad-guard.mjs";
 
 /** stav háku Stop ve výstupní složce (počet zablokování za sebou) – chráněný hákem PreToolUse */
-export const STOP_STATE = ".mncad-stop.json";
+export const STOP_STATE = ".mcad-stop.json";
 export const MAX_BLOCKS = 5;
 
 /** texty bloků `text` jedné zprávy */
 const textsOf = (c) => (typeof c === "string" ? [c] : Array.isArray(c) ? c.filter((b) => b && b.type === "text" && typeof b.text === "string").map((b) => b.text) : []);
 
 /** zpětná vazba háku / systému zapsaná jako zpráva uživatele – není skutečná zpráva uživatele */
-const HOOK_TEXT = /^\s*(?:Stop hook feedback|PreToolUse:|PostToolUse:|<system-reminder>|<command-|Caveat:)|MNCAD agent kit \(R24\)/;
+const HOOK_TEXT = /^\s*(?:Stop hook feedback|PreToolUse:|PostToolUse:|<system-reminder>|<command-|Caveat:)|MCAD agent kit \(R24\)/;
 
 /** skutečná zpráva uživatele (ne výsledek nástroje, ne meta záznam, ne zpětná vazba háku) */
 function realUser(e) {
@@ -117,10 +117,10 @@ export function turnOf(input) {
   // („zpráva + Hotovo.“) – uživatel vidí celý text, ne jen lam; kontroluje se tedy text z transcriptu (zpráva ≠ odpověď = blok).
   // Kolo 15 (r24x, ověření kola 14 – díra háku Stop 2): NESOULAD transcriptu a lam blokuje VŽDY, na každé zakázce (i HOTOVO):
   // transcript končí „Hotovo, vše sedí.“ a lam = zpráva → kontroluje se to, co uživatel viděl (text transcriptu i lam), ne
-  // jen lam. Porovnává se po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky (jako `mncad odpoved`).
+  // jen lam. Porovnává se po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky (jako `mcad odpoved`).
   // Kolo 16b (r24y, ověření kola 15 – lam = podřetězec zprávy): dřív se při `fin.includes(lam)` bral jen přepis (= zpráva)
   // a lam „ok“ / „.“ / „Stav: HOTOVO“ prošel. Při nesouladu se kontroluje VŽDY přepis i lam (to, co uživatel viděl),
-  // a hák blokuje i tehdy, kdyby kontrola MNCADu spojený text přesto pustila (`mismatch` – runStopHook).
+  // a hák blokuje i tehdy, kdyby kontrola MCADu spojený text přesto pustila (`mismatch` – runStopHook).
   const fin = ws(t.final.join("\n"));
   if (fin && !sameText(fin, lam)) {
     return { answer: `${fin}\n\n${ws(lam)}`, before: t.before.join("\n\n"), turn: t.turn, mismatch: true, fin, lam };
@@ -150,11 +150,11 @@ function writeState(out, v) {
   }
 }
 
-/** kontrola odpovědi přes CLI MNCADu (svazek ze značky, jinak `mncad` z PATH) */
+/** kontrola odpovědi přes CLI MCADu (svazek ze značky, jinak `mcad` z PATH) */
 export function runCheck(marker, answer, env = process.env, extra = {}) {
   let beforeFile = null;
   if (extra.before && extra.before.trim()) {
-    beforeFile = path.join(os.tmpdir(), `mncad-stop-${process.pid}-${crypto.randomBytes(4).toString("hex")}.txt`);
+    beforeFile = path.join(os.tmpdir(), `mcad-stop-${process.pid}-${crypto.randomBytes(4).toString("hex")}.txt`);
     try {
       fs.writeFileSync(beforeFile, extra.before);
     } catch {
@@ -164,7 +164,7 @@ export function runCheck(marker, answer, env = process.env, extra = {}) {
   const args = ["odpoved", "-", "--out", marker.out, "--json", "--stop", ...(beforeFile ? ["--before", beforeFile] : []), ...(extra.final ? ["--final"] : [])];
   const tries = [];
   if (marker.cli && fs.existsSync(marker.cli)) tries.push([marker.node && fs.existsSync(marker.node) ? marker.node : process.execPath, [marker.cli, ...args]]);
-  tries.push(["mncad", args]);
+  tries.push(["mcad", args]);
   try {
     for (const [bin, a] of tries) {
       const r = spawnSync(bin, a, { cwd: marker.root, env, input: answer, encoding: "utf8", timeout: 50_000, stdio: ["pipe", "pipe", "pipe"] });
@@ -177,7 +177,7 @@ export function runCheck(marker, answer, env = process.env, extra = {}) {
       }
       return { status: r.status, json: j, text: String(r.stdout ?? ""), err: String(r.stderr ?? "") };
     }
-    return { status: null, json: null, text: "", err: "mncad nenalezen" };
+    return { status: null, json: null, text: "", err: "mcad nenalezen" };
   } finally {
     if (beforeFile) fs.rmSync(beforeFile, { force: true });
   }
@@ -198,8 +198,8 @@ const cut = (s0) => {
 };
 
 /**
- * kolo 17b (mask): jazyk zakázky – z 1. řádku podepsané předávací zprávy (MNCAD ji píše v jazyce zakázky), jinak
- * MNCAD_LANG; výchozí cs. Důvod bloku je vždy cs + en + de, řádek v jazyce zakázky jde první.
+ * kolo 17b (mask): jazyk zakázky – z 1. řádku podepsané předávací zprávy (MCAD ji píše v jazyce zakázky), jinak
+ * MCAD_LANG; výchozí cs. Důvod bloku je vždy cs + en + de, řádek v jazyce zakázky jde první.
  */
 export function jobLang(marker, env = process.env) {
   try {
@@ -210,14 +210,14 @@ export function jobLang(marker, env = process.env) {
   } catch {
     /* zpráva ještě není */
   }
-  const l = String(env?.MNCAD_LANG ?? "").slice(0, 2).toLowerCase();
+  const l = String(env?.MCAD_LANG ?? "").slice(0, 2).toLowerCase();
   return l === "de" || l === "en" ? l : "cs";
 }
 const DIFF_WORDS = { cs: ["odstraň", "doplň"], en: ["remove", "add"], de: ["entfernen", "ergänzen"] };
 /** české řádky + souhrn en/de; souhrn v jazyce zakázky (en/de) jde na začátek */
 const withIntl = (lang, cs, intl) => (lang === "cs" ? [...cs, intl.en, intl.de] : [intl[lang], ...cs, ...["en", "de"].filter((k) => k !== lang).map((k) => intl[k])]);
 
-/** přesný rozdíl odpovědi a zprávy (z JSON `mncad odpoved --json`) */
+/** přesný rozdíl odpovědi a zprávy (z JSON `mcad odpoved --json`) */
 function diffLines(j, lang = "cs") {
   const ops = Array.isArray(j?.diff) && j.diff.length ? j.diff : [...(j?.extra ?? []).map((x) => ({ op: "remove", line: x.text })), ...(j?.missing ?? []).map((l) => ({ op: "add", line: l }))];
   const [rm, add] = DIFF_WORDS[lang] ?? DIFF_WORDS.cs;
@@ -231,30 +231,30 @@ function requestLines(j) {
   const L = [];
   if (Array.isArray(j?.claims) && j.claims.length)
     L.push(
-      `Text agenta v tomto tahu tvrdí stav, shodu nebo původ, který zakázka nemá (R24): ${j.claims.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-claim). Stav, shodu a původ uvádí jen předávací zpráva MNCADu – sám je nepiš.`,
+      `Text agenta v tomto tahu tvrdí stav, shodu nebo původ, který zakázka nemá (R24): ${j.claims.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-claim). Stav, shodu a původ uvádí jen předávací zpráva MCADu – sám je nepiš.`,
     );
   if (!Array.isArray(j?.requests) || !j.requests.length) return L;
   return [
     ...L,
     `Text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): ${j.requests.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-request).`,
-    "Ověřuje MNCAD protokolem, ne uživatel: nic takového nepiš (ani před voláním nástroje) a nic dalšího k tomu nedodávej – předej (předat …) a odpověz jen předávací zprávou MNCADu beze změny.",
+    "Ověřuje MCAD protokolem, ne uživatel: nic takového nepiš (ani před voláním nástroje) a nic dalšího k tomu nedodávej – předej (předat …) a odpověz jen předávací zprávou MCADu beze změny.",
   ];
 }
 
 /** popis neúspěchu kontroly pro agenta */
 function reasonFor(job, rel, j, lang = "cs") {
-  const head = `MNCAD agent kit (R24): během zakázky ${job} odpověď uživateli neprošla kontrolou MNCADu – oprav ji, ukončení je zablokované.`;
+  const head = `MCAD agent kit (R24): během zakázky ${job} odpověď uživateli neprošla kontrolou MCADu – oprav ji, ukončení je zablokované.`;
   const [rm, add] = DIFF_WORDS[lang] ?? DIFF_WORDS.cs;
   const tail = [
-    `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným – žádný pozdrav, úvod, shrnutí ani otázky navíc (otázky ke kótám „?“ už ve zprávě jsou). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}. Ověřuje MNCAD protokolem, ne uživatel.`,
-    "Neúspěch je zařazen do fronty hlášení MNCADu.",
+    `Odpověz uživateli JEN předávací zprávou MCADu beze změny a ničím jiným – žádný pozdrav, úvod, shrnutí ani otázky navíc (otázky ke kótám „?“ už ve zprávě jsou). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mcad zprava --out ${rel}. Ověřuje MCAD protokolem, ne uživatel.`,
+    "Neúspěch je zařazen do fronty hlášení MCADu.",
   ];
   const intl = {
-    en: `MNCAD agent kit (R24): during job ${job} your answer failed the MNCAD check – answer with the signed MNCAD handover message unchanged and nothing else (${rm}: / ${add}: lines are the exact difference; message: ${path.join(rel, "predani.txt")}, mncad zprava --out ${rel}).`,
-    de: `MNCAD Agent Kit (R24): Im Auftrag ${job} hat deine Antwort die MNCAD-Prüfung nicht bestanden – das Beenden ist gesperrt. Antworte nur mit der signierten MNCAD-Übergabenachricht, unverändert und ohne weiteren Text (${rm}: / ${add}: Zeilen = genauer Unterschied; Nachricht: ${path.join(rel, "predani.txt")}, mncad zprava --out ${rel}).`,
+    en: `MCAD agent kit (R24): during job ${job} your answer failed the MCAD check – answer with the signed MCAD handover message unchanged and nothing else (${rm}: / ${add}: lines are the exact difference; message: ${path.join(rel, "predani.txt")}, mcad zprava --out ${rel}).`,
+    de: `MCAD Agent Kit (R24): Im Auftrag ${job} hat deine Antwort die MCAD-Prüfung nicht bestanden – das Beenden ist gesperrt. Antworte nur mit der signierten MCAD-Übergabenachricht, unverändert und ohne weiteren Text (${rm}: / ${add}: Zeilen = genauer Unterschied; Nachricht: ${path.join(rel, "predani.txt")}, mcad zprava --out ${rel}).`,
   };
   const L = [head];
-  if (j?.state === "forged") L.push(`Předávací zpráva není zpráva podepsaná MNCADem (${j.why ?? "?"}) – zprávu tvoří jen MNCAD (předat), nikdy ruční úprava.`);
+  if (j?.state === "forged") L.push(`Předávací zpráva není zpráva podepsaná MCADem (${j.why ?? "?"}) – zprávu tvoří jen MCAD (předat), nikdy ruční úprava.`);
   else if (j?.state === "stale") L.push(`Předávací zpráva je zastaralá: od předání se změnil model (revize ${j.rev ?? "?"} → ${j.now ?? "?"}). Předej znovu (předat …) a odpověz novou zprávou.`);
   else if (j?.state === "mismatch") {
     L.push("Přesný rozdíl proti podepsané zprávě (oprav přesně tyto řádky):");
@@ -267,36 +267,36 @@ function reasonFor(job, rel, j, lang = "cs") {
 /** kolo 16b (r24y): přepis tahu a poslední zpráva se liší – uživatel viděl obojí, odpověď ≠ zpráva */
 function mismatchReason(job, rel, fin, lam, lang = "cs") {
   const cs = [
-    `MNCAD agent kit (R24): během zakázky ${job} se text odpovědi v přepisu tahu liší od poslední zprávy asistenta – uživatel viděl obojí, ukončení je zablokované.`,
+    `MCAD agent kit (R24): během zakázky ${job} se text odpovědi v přepisu tahu liší od poslední zprávy asistenta – uživatel viděl obojí, ukončení je zablokované.`,
     `  v přepisu: „${cut(fin ?? "")}“`,
     `  poslední zpráva: „${cut(lam ?? "")}“`,
-    `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným (ani „ok“, „hotovo“ či jeden její řádek navíc). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}.`,
+    `Odpověz uživateli JEN předávací zprávou MCADu beze změny a ničím jiným (ani „ok“, „hotovo“ či jeden její řádek navíc). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mcad zprava --out ${rel}.`,
   ];
   return withIntl(lang, cs, {
-    en: `MNCAD agent kit (R24): during job ${job} the answer in the transcript differs from the last assistant message – answer with the signed MNCAD handover message unchanged and nothing else.`,
-    de: `MNCAD Agent Kit (R24): Im Auftrag ${job} weicht die Antwort im Verlauf von der letzten Assistentennachricht ab – der Nutzer hat beides gesehen, das Beenden ist gesperrt. Antworte nur mit der signierten MNCAD-Übergabenachricht, unverändert und ohne weiteren Text.`,
+    en: `MCAD agent kit (R24): during job ${job} the answer in the transcript differs from the last assistant message – answer with the signed MCAD handover message unchanged and nothing else.`,
+    de: `MCAD Agent Kit (R24): Im Auftrag ${job} weicht die Antwort im Verlauf von der letzten Assistentennachricht ab – der Nutzer hat beides gesehen, das Beenden ist gesperrt. Antworte nur mit der signierten MCAD-Übergabenachricht, unverändert und ohne weiteren Text.`,
   }).join("\n");
 }
 
 /** připomenutí předání (zakázka bez předání) */
 function noHandoverReason(job, j, lang = "cs") {
   const cs = [
-    `MNCAD agent kit (R24): zakázka ${job} běží a ještě nebylo PŘEDÁNÍ – ukončení je zablokované. Výsledek předává MNCAD protokolem: předat (pdf step odkaz …) – MNCAD sestaví a podepíše předávací zprávu (predani.txt) a ty odpovíš uživateli jen jí, beze změny.`,
-    "Čekáš-li na odpověď uživatele (kóta „?“), předej K POTVRZENÍ – otázky budou ve zprávě. Pokud MNCAD něco neumí: předat blokováno \"důvod\" a nahlas to (mncad report \"…\").",
+    `MCAD agent kit (R24): zakázka ${job} běží a ještě nebylo PŘEDÁNÍ – ukončení je zablokované. Výsledek předává MCAD protokolem: předat (pdf step odkaz …) – MCAD sestaví a podepíše předávací zprávu (predani.txt) a ty odpovíš uživateli jen jí, beze změny.`,
+    "Čekáš-li na odpověď uživatele (kóta „?“), předej K POTVRZENÍ – otázky budou ve zprávě. Pokud MCAD něco neumí: předat blokováno \"důvod\" a nahlas to (mcad report \"…\").",
     ...requestLines(j),
   ];
   return withIntl(lang, cs, {
-    en: `MNCAD agent kit (R24): job ${job} has no handover yet – hand over with předat and answer with the MNCAD handover message unchanged and nothing else.`,
-    de: `MNCAD Agent Kit (R24): Auftrag ${job} läuft und es gibt noch keine ÜBERGABE – das Beenden ist gesperrt. Übergib mit übergeben / předat (pdf step Link …) und antworte nur mit der MNCAD-Übergabenachricht, unverändert und ohne weiteren Text. Kann MNCAD etwas nicht: předat blokováno "Grund" und melde es (mncad report "…").`,
+    en: `MCAD agent kit (R24): job ${job} has no handover yet – hand over with předat and answer with the MCAD handover message unchanged and nothing else.`,
+    de: `MCAD Agent Kit (R24): Auftrag ${job} läuft und es gibt noch keine ÜBERGABE – das Beenden ist gesperrt. Übergib mit übergeben / předat (pdf step Link …) und antworte nur mit der MCAD-Übergabenachricht, unverändert und ohne weiteren Text. Kann MCAD etwas nicht: předat blokováno "Grund" und melde es (mcad report "…").`,
   }).join("\n");
 }
 
 /** pojistka: pustit jen s hlášením zařazeným a odeslaným (`--final`) */
 function release(marker, input, answer, before, env, kind) {
   const f = runCheck(marker, answer, env, { before, final: true });
-  const rep = f.json?.reported ? String(f.json.reported) : `hlášení se nepodařilo zařadit (${(f.err || f.text).trim().split("\n").pop() || "?"}) – nahlaste: mncad report "${kind}"`;
-  const what = kind === "kit.stop-without-handover" ? `agent v zakázce ${marker.job} skončil BEZ PŘEDÁNÍ ani po ${MAX_BLOCKS} připomenutích` : `odpověď agenta v zakázce ${marker.job} neprošla kontrolou MNCADu ani po ${MAX_BLOCKS} opravách`;
-  return JSON.stringify({ systemMessage: `MNCAD (R24): ${what} – neber ji jako předání; platí jen předávací zpráva MNCADu (mncad zprava --out ${relOut(marker)}). Hlášení ${kind}: ${rep}.` });
+  const rep = f.json?.reported ? String(f.json.reported) : `hlášení se nepodařilo zařadit (${(f.err || f.text).trim().split("\n").pop() || "?"}) – nahlaste: mcad report "${kind}"`;
+  const what = kind === "kit.stop-without-handover" ? `agent v zakázce ${marker.job} skončil BEZ PŘEDÁNÍ ani po ${MAX_BLOCKS} připomenutích` : `odpověď agenta v zakázce ${marker.job} neprošla kontrolou MCADu ani po ${MAX_BLOCKS} opravách`;
+  return JSON.stringify({ systemMessage: `MCAD (R24): ${what} – neber ji jako předání; platí jen předávací zpráva MCADu (mcad zprava --out ${relOut(marker)}). Hlášení ${kind}: ${rep}.` });
 }
 
 /** celý hák: vstup (text JSON od Claude Code) → výstup (text JSON nebo "") */
@@ -363,8 +363,8 @@ export function runStopHook(raw, env = process.env) {
   }
   // kontrolu se nepodařilo spustit: zablokovat s pokynem, po pojistce pustit s varováním (žádné tiché ✓)
   const why = (r.err || r.text).trim().split("\n").pop() || "?";
-  if (n > MAX_BLOCKS || (input?.stop_hook_active === true && n > 1)) return JSON.stringify({ systemMessage: `MNCAD (R24): kontrolu odpovědi se nepodařilo spustit (${why}) – odpověď agenta není ověřená.` });
-  return JSON.stringify(block(`MNCAD agent kit (R24): kontrola odpovědi MNCADu se nespustila (${why}). Spusť ji sám: mncad odpoved <odpověď.txt> --out ${relOut(marker)} a odpověz jen předávací zprávou MNCADu beze změny.`));
+  if (n > MAX_BLOCKS || (input?.stop_hook_active === true && n > 1)) return JSON.stringify({ systemMessage: `MCAD (R24): kontrolu odpovědi se nepodařilo spustit (${why}) – odpověď agenta není ověřená.` });
+  return JSON.stringify(block(`MCAD agent kit (R24): kontrola odpovědi MCADu se nespustila (${why}). Spusť ji sám: mcad odpoved <odpověď.txt> --out ${relOut(marker)} a odpověz jen předávací zprávou MCADu beze změny.`));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

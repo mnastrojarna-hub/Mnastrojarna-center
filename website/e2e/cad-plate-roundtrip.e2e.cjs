@@ -38,7 +38,7 @@ stav`;
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 }); await start(p);
 
   // ── 1. vytvořit textem ──
-  const log = await p.evaluate((t) => window.mncad.run(t), PART);
+  const log = await p.evaluate((t) => window.mcad.run(t), PART);
   const bad = log.split('\n').filter((l) => l.startsWith('✗'));
   ok(bad.length === 0, 'díl vytvořen bez chyb' + (bad.length ? '\n' + bad.join('\n') : ''));
   // ČSN 11 423 je ocel třídy 11: označení se pozná (materialClass, ℹ material.class) a hustota se nastaví podle třídy
@@ -64,12 +64,12 @@ stav`;
     await inp.fill('ČSN 11 423');
     await inp.press('Enter');
     await p.waitForTimeout(400);
-    let st = await p.evaluate(() => window.mncad.status());
+    let st = await p.evaluate(() => window.mcad.status());
     ok((await sel.inputValue()) === 'ocel' && /materiál ČSN 11 423 \(hustota podle: Ocel\)/.test(st) && (await note()) === 'material.class', `GUI: ČSN 11 423 po třídě Hliník → třída Ocel z označení, ℹ pod polem (třída ${await sel.inputValue()}, ${await note()})`);
     await inp.fill('Hardox 400');
     await inp.press('Enter');
     await p.waitForTimeout(400);
-    st = await p.evaluate(() => window.mncad.status());
+    st = await p.evaluate(() => window.mcad.status());
     const warnText = await p.locator('[data-material-note]').first().textContent().catch(() => '');
     ok((await note()) === 'material.density-assumed' && /^⚠/.test(warnText || '') && /materiál Hardox 400 \(hustota podle: Ocel\)/.test(st), `GUI: Hardox 400 → ⚠ hustota předpokládaná (${warnText})`);
     await inp.fill('ČSN 11 423');
@@ -155,17 +155,17 @@ stav`;
   ok(/ČSN 11 423/.test(rt), 'příjemce: razítko materiál ČSN 11 423 (zachováno)');
   ok(/^Hrany\nsrazit 0,5×45°$/m.test(rt) && !/2768/.test(rt), 'příjemce: opracování hran zachováno, tolerance (smazaná) nepřibyla' + (/^Hrany\nsrazit 0,5×45°$/m.test(rt) ? '' : ' ← ' + rt.split('\n').filter((l) => /Rozměry v mm|Hrany|ČSN/.test(l)).join(' | ')));
   ok(/Kalit 58/.test(rt) && threadOk(rt), 'příjemce: text a závitová anotace zachovány' + (/Kalit 58/.test(rt) ? '' : ' (text chybí)') + (threadOk(rt) ? '' : ' (M6 chybí)'));
-  const st2 = await r.evaluate(() => window.mncad.status());
+  const st2 = await r.evaluate(() => window.mcad.status());
   ok(Math.abs(volumeOf(st2) - vol0) < 0.01 && /materiál ČSN 11 423/.test(st2), `příjemce: shodný objem ${volumeOf(st2)} cm³ a materiál`);
   await r.screenshot({ path: S + 'plate-recipient.png' });
 
   // ── 4. export STEP bez dialogu (API) → znovu import → objem ──
-  const exp = await p.evaluate(() => window.mncad.exportFile('step'));
+  const exp = await p.evaluate(() => window.mcad.exportFile('step'));
   ok(exp.name === 'Plate_waist_CZ_10.step' && exp.bytes > 5000 && exp.base64.length > 1000, `API exportFile: ${exp.name}, ${exp.bytes} B, bez dialogu`);
   await p.locator('[data-drawing-workspace] header').getByRole('button', { name: 'Zavřít', exact: true }).click(); await p.waitForTimeout(500);
   await p.locator('input[type=file]').first().setInputFiles({ name: 'Plate_waist_CZ_10.step', mimeType: 'application/step', buffer: Buffer.from(exp.base64, 'base64') });
   await p.waitForFunction(() => /Plate_waist_CZ_10/.test(document.body.innerText), null, { timeout: 120000 }); await p.waitForTimeout(4000);
-  const st3 = await p.evaluate(() => window.mncad.status());
+  const st3 = await p.evaluate(() => window.mcad.status());
   ok(/\[import/.test(st3) && Math.abs(volumeOf(st3) - vol0) / vol0 < 0.005, `znovu načtený STEP má shodný objem (${volumeOf(st3)} vs ${vol0} cm³)`);
   await p.addInitScript(() => { window.showSaveFilePicker = undefined; });
 

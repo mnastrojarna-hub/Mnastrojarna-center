@@ -1,5 +1,5 @@
 // Vlna 26, stopa KLIK (AU26-13, N20-05): výstupy a pohyb SKUTEČNÝM KLIKÁNÍM na PC (1440×900) i na telefonu (390×844).
-//   export   Data › Export: STL, 3MF, OBJ, GLB, WRL – objem a rozměry souboru spočte nezávislé čtení, ne MNCAD
+//   export   Data › Export: STL, 3MF, OBJ, GLB, WRL – objem a rozměry souboru spočte nezávislé čtení, ne MCAD
 //   vydani   Výkres › Vydat list jako rev. A → změna modelu → pruh s „Vydat novou revizi B“ → Zrušit vydání
 //   pohyb    Pohybová studie: nový lineární motor na vazbě, rozsah, Vypočítat, časová osa, tabulka CSV
 //   davka    N20-05: celý model (24 prvků s poli, šroubovicemi a ozubením) vložený najednou bez WebGL; karta nesmí spadnout
@@ -118,14 +118,14 @@ async function davka(p, k) {
   const mem = async () => { try { return Math.round((await p.evaluate(() => performance.memory.usedJSHeapSize)) / 1048576); } catch { return -1; } };
   const m0 = await mem();
   const p0 = peakMB();
-  await p.evaluate(() => window.mncad.openConsole());
+  await p.evaluate(() => window.mcad.openConsole());
   await p.getByLabel('Textové příkazy nebo JSON', { exact: true }).fill(DAVKA.join('\n'));
   const t0 = Date.now();
   await L.press(p, p.getByRole('button', { name: 'Provést', exact: true }));
   let ticks = 0; let seen = 0; let worst = 0;
   while (Date.now() - t0 < 600000) { // stránka musí po celou dobu odpovídat
     const t = Date.now();
-    const pr = await p.evaluate(() => window.mncad.progress());
+    const pr = await p.evaluate(() => window.mcad.progress());
     worst = Math.max(worst, Date.now() - t); ticks++;
     if (pr) seen++; else if (seen || Date.now() - t0 > 15000) break;
     await p.waitForTimeout(250);

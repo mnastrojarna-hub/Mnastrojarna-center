@@ -35,7 +35,7 @@ neznámé označení závitu „{0}“ (jmenovitý průměr jen z označení M�
 odchylka povrchu až {0} mm (tolerance {1} mm)	surface deviation up to {0} mm (tolerance {1} mm)
 platné	valid
 polohy {0}	positions {0}
-porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mncad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗	comparison of the model with a reference file (STEP, BREP, STL) from the input files: CLI --files / script folder, HTTP files, in the browser an attached file (Attach file… button in the console or window.mncad.attach); assembly = compound solid; result one line (ok, volume difference, extra / missing, deviations, share within tolerance), out of tolerance ⚠ compare.mismatch with the 3 largest regions, with “strict” ✗
+porovnání modelu se souborem reference (STEP, BREP, STL) ze vstupních souborů: CLI --files / složka skriptu, HTTP files, v prohlížeči přiložený soubor (tlačítko Připojit soubor… v konzoli nebo window.mcad.attach); sestava = složené těleso; výsledek jeden řádek (ok, rozdíl objemu, navíc / chybí, odchylky, podíl v toleranci), mimo toleranci ⚠ compare.mismatch se 3 největšími oblastmi, s „přísně“ ✗	comparison of the model with a reference file (STEP, BREP, STL) from the input files: CLI --files / script folder, HTTP files, in the browser an attached file (Attach file… button in the console or window.mcad.attach); assembly = compound solid; result one line (ok, volume difference, extra / missing, deviations, share within tolerance), out of tolerance ⚠ compare.mismatch with the 3 largest regions, with “strict” ✗
 porovnat "ref.step" [tolerance 0,05] [zarovnat auto|střed|ne] [díl "A" | sestava] [mapa ne] [přísně]	compare "ref.step" [tolerance 0.05] [align auto|center|none] [part "A" | assembly] [map no] [strict]
 porovnat díl: komponenta „{0}“ není díl s historií – porovnat … sestava	compare part: component “{0}” is not a part with history – compare … assembly
 porovnat sestava: otevřený dokument není sestava	compare assembly: the open document is not an assembly
@@ -48,7 +48,7 @@ porovnat: zadejte jen jeden cíl (díl nebo sestava) – {0}	compare: give only 
 porovnat: zarovnat auto, střed nebo ne (ne „{0}“)	compare: align auto, center or none (not “{0}”)
 prvek díry „{0}“: {1} z {2} poloh nemá v geometrii díru	hole feature “{0}”: {1} of {2} positions have no hole in the geometry
 přiložené soubory by měly víc než {0} MB	the attached files would exceed {0} MB
-přiložit lze nejvýš {0} souborů – odeberte některý (window.mncad.detach)	at most {0} files can be attached – remove one (window.mncad.detach)
+přiložit lze nejvýš {0} souborů – odeberte některý (window.mcad.detach)	at most {0} files can be attached – remove one (window.mcad.detach)
 zahloubení Ø{0} ↧{1}	counterbore Ø{0} ↧{1}
 NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu	OUTDATED: the assembly changed after the check, run “collisions” again
 rozdíl objemů {0} mm³	volume difference {0} mm³

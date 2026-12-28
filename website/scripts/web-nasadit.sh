@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pobídne web, aby si nainstaloval vydání z GitHubu, a ověří, že opravdu běží. Volá .github/workflows/web-deploy.yml.
-# Proměnné: WEB, SHA (commit vydání), VERZE (verze MNCADu ve vydání), POKUSU (kolikrát zkusit spojení, výchozí 12), PAUZA (s, výchozí 15).
+# Proměnné: WEB, SHA (commit vydání), VERZE (verze MCADu ve vydání), POKUSU (kolikrát zkusit spojení, výchozí 12), PAUZA (s, výchozí 15).
 # Kódy: 0 = na webu běží nová verze · 75 = na web se nedá dovolat (zkusit z jiného stroje) · 1 = skutečná chyba nasazení
 set -uo pipefail
 : "${WEB:?}" "${SHA:?}" "${VERZE:?}"
@@ -46,4 +46,4 @@ echo "Na webu: $L, vydáno: $VERZE"
 [ "$L" = "$VERZE" ] || { echo "::error::Na webu běží $L, čekala se $VERZE"; exit 1; }
 curl -fsS -m 30 -o /dev/null "$WEB/cad/" || { echo "::error::Stránka /cad/ neodpovídá"; exit 1; }
 curl -fsS -m 30 "$WEB/cad/share/?ping" | grep -q '"ok":true' || { echo "::error::Sdílení odkazem neodpovídá"; exit 1; }
-[ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "### Web nasazen: MNCAD $VERZE" >> "$GITHUB_STEP_SUMMARY"
+[ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "### Web nasazen: MCAD $VERZE" >> "$GITHUB_STEP_SUMMARY"

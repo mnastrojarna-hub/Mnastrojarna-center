@@ -1,6 +1,6 @@
 /**
- * Kolo 18 (gui, VERZE): verze MNCADu v GUI = verze CLI (`0.1.0-<hash>` z public/cad/cli/latest.json, kterou při sestavení
- * stránky předá next.config.mjs jako NEXT_PUBLIC_MNCAD_VERSION). Formát verze se tu NEMĚNÍ (stabilní číslování je samostatné
+ * Kolo 18 (gui, VERZE): verze MCADu v GUI = verze CLI (`0.1.0-<hash>` z public/cad/cli/latest.json, kterou při sestavení
+ * stránky předá next.config.mjs jako NEXT_PUBLIC_MCAD_VERSION). Formát verze se tu NEMĚNÍ (stabilní číslování je samostatné
  * rozhodnutí). GUI ji ukáže v patičce, v Nápověda → O aplikaci a nese ji každé hlášení (diagnostics.CAD_VERSION).
  *
  * „Nasazeno X / tato stránka Y“: stránka načte /cad/cli/latest.json (bez mezipaměti) a porovná – rozdíl = upozornění, že
@@ -8,7 +8,7 @@
  */
 import { tr } from "@/cad/i18n";
 
-export const MNCAD_VERSION: string = process.env.NEXT_PUBLIC_MNCAD_VERSION || "0.1.0-dev";
+export const MCAD_VERSION: string = process.env.NEXT_PUBLIC_MCAD_VERSION || "0.1.0-dev";
 
 const VERSION_RE = /^\d+\.\d+\.\d+-(?:[0-9a-f]{8}|dev)$/;
 
@@ -51,7 +51,7 @@ export function npmLine(npm: NpmVersion | null, deployed: string | null, built: 
 /** řádky pro O aplikaci / patičku */
 export function versionLines(page: string, deployed: string | null, error?: string | null): string[] {
   const st = versionState(page, deployed);
-  const lines = [tr("MNCAD {0} (tato stránka)", page)];
+  const lines = [tr("MCAD {0} (tato stránka)", page)];
   if (deployed) lines.push(tr("Nasazeno na webu: {0}", deployed));
   else lines.push(error ? tr("Nasazenou verzi se nepodařilo zjistit: {0}", error) : tr("Nasazená verze se zjišťuje…"));
   if (st === "same") lines.push(tr("Stránka běží nasazenou verzí – stejnou jako CLI (npx -y mncad version)."));

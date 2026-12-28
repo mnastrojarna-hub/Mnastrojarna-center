@@ -356,7 +356,7 @@ export function makeKernelClient(t: KernelTransport) {
     },
     /**
      * Sestava STEP → díly (každý svůj STEP). `null` = soubor není sestava. Data dílů zůstávají v jádře a ukládají se i
-     * u klienta (pro uložení .mncad a nové jádro po pádu).
+     * u klienta (pro uložení .mcad a nové jádro po pádu).
      */
     stepSplit: async (bytes: Uint8Array, fileName: string): Promise<StepSplitResult> => {
       w();
@@ -428,7 +428,7 @@ export function makeKernelClient(t: KernelTransport) {
     /** filtr výběru Prvek: prvek historie, který vytvořil plochu `index` dílu, a všechny jeho plochy */
     faceOwner: (doc: CadDoc, index: number, point?: Vec3) => call({ op: "faceOwner", doc, index, point }),
     measureEnt: (a: { src: ShapeSrc; ref: EntRef }, b: { src: ShapeSrc; ref: EntRef } | null) => call({ op: "measureEnt", a, b }),
-    /** měření pro příkaz „měřit“ / window.mncad.measure (measure.ts): `doc` = díl, který se postaví a změří; `sources` = díly komponent sestavy */
+    /** měření pro příkaz „měřit“ / window.mcad.measure (measure.ts): `doc` = díl, který se postaví a změří; `sources` = díly komponent sestavy */
     measure: (q: MeasureQuery, o: { doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] } = {}) => call({ op: "measure", q, ...o }),
     drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta, opts }),
     /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body plochy (surf-query.ts); `doc` = postavit nejdřív tento díl */

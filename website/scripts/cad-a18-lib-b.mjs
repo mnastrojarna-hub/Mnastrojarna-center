@@ -7,7 +7,7 @@
  * Formát je týž jako SCENARIOS v cad-a18-lib.mjs (ten je připojí na konec): kanonický řádek cs / en / de, lidské
  * varianty a překlepy (✗ s radou, model beze změny). Navíc:
  *   - `noGui`: scénář nemá tlačítko karty Tvorba (nástroj skicáře, nápověda) – důvod; GUI sloupec matice je „–“
- *     s tímto důvodem, ostatní cesty (text, window.mncad, CLI, MCP) se měří normálně;
+ *     s tímto důvodem, ostatní cesty (text, window.mcad, CLI, MCP) se měří normálně;
  *   - `newTab`: příkaz otevře novou záložku (normálie) – metriky jsou z aktivní záložky po příkazu.
  * Jen syntetická geometrie, žádná zákaznická data.
  */

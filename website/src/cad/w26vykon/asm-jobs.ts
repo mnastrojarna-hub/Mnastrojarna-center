@@ -251,9 +251,9 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     if (!got.size) throw new Error(tr("Model je prázdný."));
     // pořadí dílů podle sestavy, ne podle toho, které jádro skončilo dřív – stejný model = stejné bajty
     const parts = new Map([...leaves.values()].flatMap((l) => [...l.looks.keys()].map((look) => `${l.key}|${look}`)).filter((k) => got.has(k)).map((k) => [k, got.get(k)!] as const));
-    header = header.replace(/(FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*')\d{4}-[^']*'/, "$12000-01-01T00:00:00'").replace(/,'MN CAD pcurve-refine[^']*'/, "");
+    header = header.replace(/(FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*')\d{4}-[^']*'/, "$12000-01-01T00:00:00'").replace(/,'MCAD pcurve-refine[^']*'/, "");
     // tentýž zápis jako markStepRefine (formats/step-pcurves.ts) – největší odchylka a součet hran přes díly
-    if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MN CAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
+    if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MCAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
     const m = await mergeStep(treeOf(doc, (_k, vk) => parts.has(vk)), parts, {
       header: new TextEncoder().encode(`${header}DATA;\n`),
       tooBig: (mb) => new Error(tr("Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.", mb, 1900)),

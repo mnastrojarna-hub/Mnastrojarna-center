@@ -17,6 +17,7 @@ import { reportGuiAction } from "../gui-action-report-browser";
 import type { RGroup, RItem, RMenuEntry } from "../ribbon";
 import type { SelItem } from "../selection";
 import type { OpenTab } from "../w25shdx17/insert-open-part";
+import { ownExt } from "@/cad/w28jmeno/old-name";
 import { bodyBox, bodyOfPick } from "./body-mesh";
 import { setBodyActs } from "./store";
 import { toggleBody, useHiddenBodies } from "./view";
@@ -82,9 +83,9 @@ export function useBodies(h: Host) {
   };
   const insertFile = async (file: File) => {
     const { flash } = live.current;
-    const ext = file.name.split(".").pop()?.toLowerCase();
+    const ext = ownExt(file.name.split(".").pop()?.toLowerCase() ?? "");
     try {
-      if (ext === "mncad" || ext === "json") {
+      if (ext === "mcad" || ext === "json") {
         let d: CadDoc;
         try {
           const raw = JSON.parse(await file.text()) as CadDoc;
@@ -111,7 +112,7 @@ export function useBodies(h: Host) {
   const fromFile = () => {
     const i = document.createElement("input");
     i.type = "file";
-    i.accept = `.mncad,.json,${IMPORT_ACCEPT}`;
+    i.accept = `.mcad,.mncad,.json,${IMPORT_ACCEPT}`;
     i.className = "hidden";
     i.setAttribute("data-insert-body-input", "");
     i.onchange = () => {
@@ -140,7 +141,7 @@ export function useBodies(h: Host) {
         ? parts.map((t): RItem => ({ id: `body-open-${t.id}`, label: t.hist.present.name || t.title, icon: "insertOpen", tone: "file", hint: tr("vloží díl jako těleso; když ho pak změníte, nabídne se aktualizace"), onClick: () => insertDoc(t.hist.present, "tab") }))
         : [{ id: "body-open-none", label: tr("Žádný jiný díl není otevřený"), icon: "insertOpen", disabled: true } as RItem]),
       { divider: true },
-      { id: "body-file", label: tr("Ze souboru (.mncad, STEP, IGES, STL)…"), icon: "import", tone: "file", onClick: fromFile },
+      { id: "body-file", label: tr("Ze souboru (.mcad, STEP, IGES, STL)…"), icon: "import", tone: "file", onClick: fromFile },
       { id: "body-library", label: tr("Šroub, čep a další normálie…"), icon: "library", tone: "pattern", onClick: h.library },
     ];
   };

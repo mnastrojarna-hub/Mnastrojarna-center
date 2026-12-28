@@ -26,7 +26,7 @@ const m0Src = () => path.resolve(__dirname, "../..");
 let tmp: string;
 beforeAll(async () => {
   m = (await import(/* @vite-ignore */ pathToFileURL(SCRIPT).href)) as BuildModule;
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-build-"));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-build-"));
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -43,7 +43,7 @@ describe("graf modulů svazku CLI", () => {
     expect(fs.existsSync(out)).toBe(false);
   });
   it("skutečný svazek: vstup cli/main.ts + jádro in-process (kernel-client, kernel-ops), bez client.ts, cad.worker.ts a components; jen node: externí", async () => {
-    const out = path.join(tmp, "mncad.mjs");
+    const out = path.join(tmp, "mcad.mjs");
     const r = await m.bundle({ outFile: out });
     const rel = r.moduleIds.map((id) => path.relative(m.ROOT, id).replace(/\\/g, "/"));
     expect(rel).toContain("src/cad/cli/main.ts");
@@ -106,20 +106,20 @@ describe("distribuce", () => {
     const tgz = path.join(tmp, "p.tgz");
     const big = Buffer.alloc(1300, 7);
     fs.writeFileSync(tgz, zlib.gzipSync(m.makeTar([
-      { name: "package/mncad.mjs", data: Buffer.from("#!/usr/bin/env node\n"), mode: 0o755 },
+      { name: "package/mcad.mjs", data: Buffer.from("#!/usr/bin/env node\n"), mode: 0o755 },
       { name: "package/fonts/Roboto-Bold.ttf", data: big },
-      { name: "package/package.json", data: Buffer.from('{"name":"mncad"}') },
+      { name: "package/package.json", data: Buffer.from('{"name":"mcad"}') },
     ])));
     const list = execFileSync("tar", ["-tvzf", tgz], { encoding: "utf8" });
-    expect(list).toMatch(/-rwxr-xr-x .* package\/mncad\.mjs/);
+    expect(list).toMatch(/-rwxr-xr-x .* package\/mcad\.mjs/);
     expect(list).toMatch(/1300 .* package\/fonts\/Roboto-Bold\.ttf/);
     const x = path.join(tmp, "x");
     fs.mkdirSync(x);
     execFileSync("tar", ["-xzf", tgz, "-C", x]);
     expect(fs.readFileSync(path.join(x, "package/fonts/Roboto-Bold.ttf")).equals(big)).toBe(true);
-    expect(fs.readFileSync(path.join(x, "package/package.json"), "utf8")).toBe('{"name":"mncad"}');
+    expect(fs.readFileSync(path.join(x, "package/package.json"), "utf8")).toBe('{"name":"mcad"}');
   });
-  it("parseBuildArgs: volby sestavení jen před --run (npm run mncad -- run k.txt --out DIR nesestaví distribuci do DIR)", () => {
+  it("parseBuildArgs: volby sestavení jen před --run (npm run mcad -- run k.txt --out DIR nesestaví distribuci do DIR)", () => {
     const dflt = path.join(m.ROOT, "public", "cad", "cli");
     expect(m.parseBuildArgs(["--if-stale", "--run", "run", "k.txt", "--out", "/tmp/o-npm3", "--formats", "none", "--keep", "9"])).toEqual({ outRoot: dflt, keep: 2, ifStale: true, tgz: true, quiet: false, run: ["run", "k.txt", "--out", "/tmp/o-npm3", "--formats", "none", "--keep", "9"] });
     expect(m.parseBuildArgs(["--out", "/tmp/dist", "--keep", "3", "--no-tgz", "--quiet"])).toEqual({ outRoot: "/tmp/dist", keep: 3, ifStale: false, tgz: false, quiet: true, run: null });

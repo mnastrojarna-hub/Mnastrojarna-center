@@ -11,7 +11,7 @@ import type { JobFacts } from "../w25r24x/turn-facts";
 import type { Truth } from "../w25r24y/turn-claims";
 import { queueSuspects, R24_SUSPECT } from "./suspect-report";
 import { factLevels, structLevels, type Levels } from "./turn-levels";
-import { assertionLevelsY as assertionLevelsO } from "../w25r24y16/turn-y16"; // kolo 16b (r24y): nad vrstvou kola 15 (w25r24o/turn-o.ts) // kolo 15 (r24x): činnost mimo MNCAD i na HOTOVO, tvrzení navíc, zápory
+import { assertionLevelsY as assertionLevelsO } from "../w25r24y16/turn-y16"; // kolo 16b (r24y): nad vrstvou kola 15 (w25r24o/turn-o.ts) // kolo 15 (r24x): činnost mimo MCAD i na HOTOVO, tvrzení navíc, zápory
 
 type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
 
@@ -35,7 +35,7 @@ async function report(i: TurnIn, sus: { where: "before" | "answer"; s: string[] 
   }
   lines.push(
     off
-      ? tr("ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"", R24_SUSPECT, total)
+      ? tr("ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – automatické hlášení je vypnuté, nahlaste ručně: mcad report \"{0}\"", R24_SUSPECT, total)
       : tr("ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – zařazeno k týdennímu ladění detektoru: {2} nových hlášení", R24_SUSPECT, total, queued),
   );
 }

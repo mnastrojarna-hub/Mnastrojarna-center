@@ -1,11 +1,11 @@
 /**
- * Značka aktivní zakázky v pracovní složce agenta (vlna 25, kit – plán kap. 4a.4): `mncad start` a nástroj MCP `start`
- * zapíší do složky, ze které se spouští (projekt agenta), soubor `.mncad-zakazka.json`. Čte ho hák `PreToolUse`
- * z MNCAD agent kitu (`public/cad/agent-kit/claude/.claude/hooks/mncad-guard.mjs`): dokud značka existuje, hák odmítá
+ * Značka aktivní zakázky v pracovní složce agenta (vlna 25, kit – plán kap. 4a.4): `mcad start` a nástroj MCP `start`
+ * zapíší do složky, ze které se spouští (projekt agenta), soubor `.mcad-zakazka.json`. Čte ho hák `PreToolUse`
+ * z MCAD agent kitu (`public/cad/agent-kit/claude/.claude/hooks/mcad-guard.mjs`): dokud značka existuje, hák odmítá
  * Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh a zápis CAD souborů mimo výstupní složku a každé odmítnutí zařadí
- * do fronty hlášení příkazem `mncad report --bypass <pravidlo> --out <výstupní složka>` (cesta CLI je ve značce).
+ * do fronty hlášení příkazem `mcad report --bypass <pravidlo> --out <výstupní složka>` (cesta CLI je ve značce).
  *
- * Zakázku ukončí člověk příkazem `mncad end` (agentovi to hák nedovolí). Značka nenese nic citlivého: ID zakázky,
+ * Zakázku ukončí člověk příkazem `mcad end` (agentovi to hák nedovolí). Značka nenese nic citlivého: ID zakázky,
  * druh úlohy, absolutní cesty výstupní složky a CLI, čas začátku.
  */
 import crypto from "node:crypto";
@@ -18,25 +18,25 @@ import { markerPaths } from "../w25msg4/marker-home";
 import { startVault } from "../w25obejit18/start-vault";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const JOB_MARKER = ".mncad-zakazka.json";
+export const JOB_MARKER = ".mcad-zakazka.json";
 
 export type JobMarker = {
   v: 1;
   job: string;
   kind: string;
-  /** výstupní složka MNCADu (absolutní) – jediné místo, kam smí vznikat .mncad / STEP / STL / DXF */
+  /** výstupní složka MCADu (absolutní) – jediné místo, kam smí vznikat .mcad / STEP / STL / DXF */
   out: string;
   /** dokument se zakázkou (absolutní) */
   file: string;
-  /** spustitelný svazek `mncad.mjs` a Node, kterým běží (hák jím zařadí hlášení) */
+  /** spustitelný svazek `mcad.mjs` a Node, kterým běží (hák jím zařadí hlášení) */
   cli: string;
   node: string;
   started: string;
-  /** otisk SHA-256 svazku `cli` (vlna 25 kolo 4, hook2): hák pustí `npx mncad` / `mncad` jen na tento nebo ověřený balík */
+  /** otisk SHA-256 svazku `cli` (vlna 25 kolo 4, hook2): hák pustí `npx mncad` / `mcad` jen na tento nebo ověřený balík */
   cliSha?: string;
   /** vlna 25 kolo 6 (guard): snímek nastavení hlášení při startu – během zakázky se vypnout nedá (w25f/job-report-lock.ts) */
   report?: { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
-  /** vlna 25 kolo 7 (guard2): verze balíku mncad, se kterou zakázka startovala – hák pustí `npx mncad@<verze>` jen na ni */
+  /** vlna 25 kolo 7 (guard2): verze balíku mcad, se kterou zakázka startovala – hák pustí `npx mncad@<verze>` jen na ni */
   version?: string;
   /** vlna 25 kolo 8 (jobfix): podpis snímku `report` (w25jobfix/job-seal.ts) – přepsaný snímek se neuplatní */
   seal?: string;
@@ -72,11 +72,11 @@ export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
   return file;
 }
 
-/** verze balíku `mncad` z package.json vedle svazku CLI (undefined = mimo distribuci) */
+/** verze balíku `mcad` z package.json vedle svazku CLI (undefined = mimo distribuci) */
 function cliPkgVersion(cli: string): string | undefined {
   try {
     const pj = JSON.parse(fs.readFileSync(path.join(path.dirname(cli), "package.json"), "utf8")) as { name?: string; version?: string };
-    return pj.name === "mncad" && typeof pj.version === "string" ? pj.version : undefined;
+    return /^mn?cad$/.test(pj.name ?? "") && typeof pj.version === "string" ? pj.version : undefined;
   } catch (bug0) {
     noteBug(bug0, "job-marker.cliPkgVersion");
     return undefined;
@@ -94,7 +94,7 @@ export function readJobMarker(cwd: string): JobMarker | null {
   }
 }
 
-/** `mncad end`: odstraní značku; vrací ukončenou značku (null = žádná zakázka) */
+/** `mcad end`: odstraní značku; vrací ukončenou značku (null = žádná zakázka) */
 export function removeJobMarker(cwd: string): JobMarker | null {
   const m = readJobMarker(cwd);
   const file = path.join(cwd, JOB_MARKER);

@@ -314,26 +314,26 @@ export default {
 
   // ── Data › File ──
   open: {
-    what: "Opens a .mncad project or a STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY or DXF model in a new tab.",
+    what: "Opens a .mcad project or a STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY or DXF model in a new tab.",
     when: "A model from a customer, a project in progress, a DXF drawing as a sketch underlay.",
     steps: ["Click Open / Import (Open in an assembly) and choose a file.", "The model opens in its own tab; a DXF is loaded as a sketch."],
     note: "Import into assembly or Insert part / model puts a file into the assembly; dropping it on an assembly window does too.",
   },
   importAsm: {
-    what: "Inserts a .mncad part or a STEP, IGES, STL… model from a file into the open assembly as a component.",
+    what: "Inserts a .mcad part or a STEP, IGES, STL… model from a file into the open assembly as a component.",
     when: "Building an assembly from finished parts and purchased models without switching to the Assembly tab.",
     steps: ["Click Import into assembly and choose a file.", "Place the component with the gizmo (Move / rotate) or with mates."],
     cmd: 'insert "Plate" at 100 0 0',
-    note: "Same as Insert part / model on the Assembly tab; a .mncad assembly file opens in a new tab.",
+    note: "Same as Insert part / model on the Assembly tab; a .mcad assembly file opens in a new tab.",
   },
   save: {
-    what: "Saves the whole project (.mncad) including the feature history, sketches and import data.",
+    what: "Saves the whole project (.mcad) including the feature history, sketches and import data.",
     when: "Saving work regularly; later open the file via Open / Import.",
     steps: ["The first time choose the location and file name.", "Further saves write to the same file without asking."],
     note: "Without a dialog (straight to Downloads): Settings › Files, switch off asking for location and name.",
   },
   saveAs: {
-    what: "Saves the project under a new name or in another location (.mncad).",
+    what: "Saves the project under a new name or in another location (.mcad).",
     when: "A part variant, a backup before a big change, a copy for the customer.",
     steps: ["Choose the location and file name and confirm.", "From then on Save project writes to this new file."],
   },
@@ -535,17 +535,17 @@ export default {
     note: "After changing the part in its tab, refresh the copy with Update.",
   },
   "menu:ins/ins-file": {
-    what: "Inserts a part or model from a file: .mncad, STEP, IGES or STL.",
+    what: "Inserts a part or model from a file: .mcad, STEP, IGES or STL.",
     when: "A purchased part, a customer's model or a part saved earlier.",
     steps: ["Click From file… and choose the file.", "Move the component into place or add mates."],
     note: "STL is only a triangle mesh – faces for mates are limited, prefer STEP.",
   },
   ins: {
-    what: "Inserts a .mncad part or a STEP, IGES, STL… model from a file into the assembly as a component.",
+    what: "Inserts a .mcad part or a STEP, IGES, STL… model from a file into the assembly as a component.",
     when: "Assembling from finished parts, bought-in parts from a supplier in STEP.",
     steps: ["Click Insert part / model and choose a file.", "Place the component with Move / rotate or with mates."],
     cmd: 'insert "Plate" at 100 0 0',
-    note: "An assembly file (.mncad) is not inserted but opened in a new tab.",
+    note: "An assembly file (.mcad) is not inserted but opened in a new tab.",
   },
   asmWeld: {
     what: "Adds an ISO 2553 weld symbol to a joint between two components for the assembly drawing.",
@@ -667,7 +667,7 @@ export default {
   },
   "menu:sub/open": {
     what: "Opens a copy of the selected sub-assembly as a stand-alone assembly in a new tab.",
-    when: "Drawing or BOM of the sub-assembly, saving the sub-assembly as its own .mncad file.",
+    when: "Drawing or BOM of the sub-assembly, saving the sub-assembly as its own .mcad file.",
     select: "A sub-assembly (filter Sub-assembly or in the tree).",
     steps: ["Select the sub-assembly.", "Choose Open in a new tab (copy)."],
     cmd: 'assembly open "Guide"',

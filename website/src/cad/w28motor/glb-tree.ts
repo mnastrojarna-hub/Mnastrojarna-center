@@ -93,7 +93,7 @@ export function writeGLBTree(root: GlbNode, parts: Map<string, GlbPart>): Uint8A
   };
   // (x, y, z) mm → (x, z, −y) m
   const top = add({ ...root, matrix: [0.001, 0, 0, 0, 0, 0, -0.001, 0, 0, 0.001, 0, 0, 0, 0, 0, 1] });
-  const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0", generator: "MNCAD" }, scene: 0, scenes: [{ nodes: [top] }], nodes, meshes, materials, accessors, bufferViews, buffers: [{ byteLength: len }] }));
+  const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0", generator: "MCAD" }, scene: 0, scenes: [{ nodes: [top] }], nodes, meshes, materials, accessors, bufferViews, buffers: [{ byteLength: len }] }));
   const jl = Math.ceil(json.length / 4) * 4;
   const out = new Uint8Array(20 + jl + 8 + len);
   const dv = new DataView(out.buffer);

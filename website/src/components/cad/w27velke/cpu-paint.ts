@@ -13,7 +13,7 @@ import { noteBug, watched } from "@/cad/w28hlaseni/quiet";
 
 export type CpuPart = { mesh: THREE.Mesh; edges: THREE.LineSegments };
 /** vypínač pro porovnání a hledání chyb (konzole / zkoušky) */
-const OFF_KEY = "mncad.cpu3d";
+const OFF_KEY = "mcad.cpu3d";
 /** posuny čtyř vzorků uvnitř bodu */
 const JIT = [[-0.125, -0.375], [0.375, -0.125], [-0.375, 0.125], [0.125, 0.375]];
 /** kolik vláken: jedno jádro zůstane stránce */

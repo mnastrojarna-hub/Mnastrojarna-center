@@ -841,7 +841,7 @@ export function loadedText(doc: CadDoc, loaded: readonly AuditFinding[]): string
 }
 
 /**
- * Export výkresu textovou cestou (výkres export, window.mncad.exportDrawing, CLI --formats): list, na kterém agent porušil
+ * Export výkresu textovou cestou (výkres export, window.mcad.exportDrawing, CLI --formats): list, na kterém agent porušil
  * pravidla textu, se neexportuje – výkres s 10 větami nad razítkem ani „list poznámek“ nevznikne ani jako soubor (R4, R5).
  */
 export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
@@ -1614,7 +1614,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const fr = (await import("./w25pravda18/fill-repeat")).fillRepeat((sheet().options as { fillTried?: string }).fillTried, f.failed.map((x) => x.item.label), (f.after?.items ?? []).filter((q) => isMissing(q)).map((q) => q.label), added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade);
         if (fr.silent.length) issue("other", tr("! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)", fr.silent.join("; ")));
         if (fr.repeat) {
-          const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mncad report)", fr.key);
+          const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mcad report)", fr.key);
           log.push(`! ${t}`);
           issues.push({ level: "warn", code: "drawing.fill-repeat", kind: "other", text: t, sheetId: sheet().id });
         }
@@ -2001,7 +2001,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       break;
     }
     case "export": {
-      // soubor výkresu jako window.mncad.exportDrawing – aplikace ho uloží (stáhne); bez listu = list se nezakládá
+      // soubor výkresu jako window.mcad.exportDrawing – aplikace ho uloží (stáhne); bez listu = list se nezakládá
       const { exportDrawing } = await import("./drawing-export");
       const r = await exportDrawing(doc0, cmd.format, { sheet: cmd.sheet, ...(cmd.dwgVersion ? { dwgVersion: cmd.dwgVersion as never } : {}) }, compute, extras);
       log.push(tr("✓ výkres export {0}: {1} ({2} kB{3})", cmd.format.toUpperCase(), r.name, Math.max(1, Math.round(r.bytes / 1024)), r.sheets && r.sheets > 1 ? tr(", listů {0}", r.sheets) : ""));

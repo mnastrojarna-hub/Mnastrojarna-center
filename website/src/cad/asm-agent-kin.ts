@@ -3,7 +3,7 @@
  * Entity komponent (plochy včetně koulí a obecných ploch vaček, hrany, vrcholy) se vyberou podle F/E/V čísla nebo pravidla,
  * vazba se vytvoří stejně jako v panelu sestavy (cad/mate-spec.ts) a sestava se přepočítá. Pohybová studie se počítá řešičem
  * (cad/motion.ts) nad geometrií z jádra; výsledek se drží podle dokumentu a otisku jeho stavu (cad/motion-cache.ts – panel
- * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mncad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
+ * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mcad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
  * studie neplatí a nikdy se nevydává za platný).
  */
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
@@ -358,7 +358,7 @@ export const motionCached = (d: CadDoc, env: Pick<AsmEnv, "motion" | "geo">): Mo
 };
 
 /**
- * Řádky tabulky pro window.mncad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
+ * Řádky tabulky pro window.mcad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
  * název, u stejných názvů „název #k“ / „název [přezdívka]“ (instanceKey) – 70 komponent 959 = 70 záznamů, ne 27 podle názvů.
  */
 export function motionTable(d: CadDoc, res: MotionResult) {

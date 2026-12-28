@@ -5,7 +5,7 @@
  * kopíruje do historie Zpět, převádí na JSON (klíče geometrie, automatické ukládání, posílání do jádra) – každá taková operace
  * pak trvala desítky až stovky milisekund a držela další kopie v paměti. Teď prvek / komponenta drží jen odkaz
  * `mnblob:<otisk>` a bajty jsou tady (jednou). Do jádra (worker) se bajty posílají jen poprvé (`client.ts`), do souboru
- * `.mncad` se při uložení vloží zpět jako base64 (`embedBlobs`) – uložené soubory zůstávají samostatné a staré soubory se
+ * `.mcad` se při uložení vloží zpět jako base64 (`embedBlobs`) – uložené soubory zůstávají samostatné a staré soubory se
  * při otevření převedou na odkazy (`internBlobs`).
  */
 import { tr } from "./i18n";
@@ -17,7 +17,7 @@ export const BLOB_PREFIX = "mnblob:";
 const INTERN_MIN = 4 * 1024;
 
 /**
- * Uložený dokument (.mncad, sdílení): data importů jsou v mapě `blobs` (otisk → base64) jednou, prvky a komponenty drží
+ * Uložený dokument (.mcad, sdílení): data importů jsou v mapě `blobs` (otisk → base64) jednou, prvky a komponenty drží
  * odkazy. Opakované výskyty téhož dílu (sestava STEP: 341 výskytů, 151 dílů) tak soubor nezvětšují. Starší soubory
  * s base64 přímo v prvcích se čtou dál (`internBlobs`).
  */
@@ -68,7 +68,7 @@ export const blobStats = () => ({ count: store.size, bytes: [...store.values()].
 // ---------------- data dotažená později (vlna 26, A1) ----------------
 /**
  * Sestava otevřená z mezipaměti (w26vykon/lite-cache.ts) se zobrazí bez dělení souboru STEP – data dílů pro přesné operace
- * se dopočítají na pozadí. Kdo je potřebuje dřív (jádro, uložení .mncad, sdílení), počká na `ensureBlobs()`.
+ * se dopočítají na pozadí. Kdo je potřebuje dřív (jádro, uložení .mcad, sdílení), počká na `ensureBlobs()`.
  */
 let restoring: { ids: Set<string>; run: () => Promise<void>; job: Promise<void> | null }[] = [];
 export function onBlobsLater(ids: Iterable<string>, run: () => Promise<void>): void {
@@ -156,14 +156,14 @@ export async function ensureBlobs(refs?: Iterable<string>): Promise<void> {
   }
 }
 
-/** Nejvíc dat v jednom souboru .mncad / odkazu: base64 celého dokumentu se musí vejít do jednoho textu (mez V8 ≈ 512 MB). */
+/** Nejvíc dat v jednom souboru .mcad / odkazu: base64 celého dokumentu se musí vejít do jednoho textu (mez V8 ≈ 512 MB). */
 export const DOC_DATA_MAX = 360 * 1048576;
-/** Data všech dílů dokumentu do paměti (uložení .mncad, sdílení). Nad mez skončí srozumitelnou chybou dřív, než se začnou číst. */
+/** Data všech dílů dokumentu do paměti (uložení .mcad, sdílení). Nad mez skončí srozumitelnou chybou dřív, než se začnou číst. */
 export async function ensureDocBlobs(doc: CadDoc): Promise<void> {
   await ensureBlobs(); // sestava z mezipaměti: nejdřív poznat velikost dat
   const mb = Math.round(docDataBytes(doc) / 1048576);
   if (mb > DOC_DATA_MAX / 1048576)
-    throw new Error(tr("Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.", mb, DOC_DATA_MAX / 1048576));
+    throw new Error(tr("Sestava nese {0} MB dat dílů – do jednoho souboru .mcad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.", mb, DOC_DATA_MAX / 1048576));
   await ensureBlobs(docBlobRefs(doc));
 }
 /** čeká některý z odkazů na data dotažená na pozadí nebo ze souboru? */
@@ -211,7 +211,7 @@ export function dataBytes(data: string, fileName = ""): Uint8Array {
 
 type DataHolder = { data: string; fileName?: string };
 type ModelLike = { source?: { kind?: string; doc?: CadDoc } };
-/** dokumenty vložené do výkresů (Další modely na listu → ze souboru .mncad) – i jejich importy patří k dokumentu */
+/** dokumenty vložené do výkresů (Další modely na listu → ze souboru .mcad) – i jejich importy patří k dokumentu */
 function drawingModelDocs(doc: CadDoc): CadDoc[] {
   const out: CadDoc[] = [];
   for (const dr of doc.drawings ?? []) {
@@ -324,7 +324,7 @@ const mapDoc = (doc: CadDoc, fn: (data: string) => string, depth = 0): CadDoc =>
 };
 
 /**
- * Velká data importů v dokumentu (base64) převede na odkazy do úložiště (otevření souboru .mncad, sdíleného odkazu, obnova).
+ * Velká data importů v dokumentu (base64) převede na odkazy do úložiště (otevření souboru .mcad, sdíleného odkazu, obnova).
  * Stejná data (opakované instance téhož dílu) se uloží jen jednou. Vrací tentýž objekt, když není co převádět.
  */
 export function internBlobs(saved: CadDoc): CadDoc {
@@ -352,7 +352,7 @@ export function internBlobs(saved: CadDoc): CadDoc {
 }
 
 /**
- * Dokument k uložení (.mncad, export pro AI, sdílení): data importů se přidají do mapy `blobs` (každá jen jednou), takže soubor
+ * Dokument k uložení (.mcad, export pro AI, sdílení): data importů se přidají do mapy `blobs` (každá jen jednou), takže soubor
  * je samostatný. `inline: true` = base64 přímo v prvcích / komponentách (starší formát). Podklady skic, které v dokumentu
  * už nejsou, se vypustí (`pruneUnderlays`).
  */

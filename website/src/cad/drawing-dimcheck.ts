@@ -235,7 +235,7 @@ export function missingData(r: DimCompleteResult): { id: string; kind: "size" | 
 export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s || s.by === "agent" || s.by === "loaded";
 
 /**
- * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`; GUI ne):
+ * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`; GUI ne):
  * list agenta s neúplnými kótami se neexportuje – ✗ drawing.dims-incomplete s výpisem chybějících položek (plocha, pohled).
  * List člověka / ze souboru z disku projde (⚠ ohlásí export sám).
  */

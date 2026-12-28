@@ -13,7 +13,7 @@ async function fakeBilling() {
   const ver = fs.existsSync(root) ? fs.readdirSync(root).sort((a, b) => b - a)[0] : null;
   if (!ver) throw new Error('chybí PostgreSQL (/usr/lib/postgresql) – zkouška tarifů potřebuje databázi');
   const bin = `${root}/${ver}/bin`;
-  const dir = fs.mkdtempSync('/var/tmp/mncad-tarify-');
+  const dir = fs.mkdtempSync('/var/tmp/mcad-tarify-');
   const su = process.getuid() === 0; // server PostgreSQL odmítá běžet pod rootem
   if (su) spawnSync('chown', ['postgres', dir]);
   const sh = (cmd, args, input) => spawnSync(su ? 'runuser' : cmd, su ? ['-u', 'postgres', '--', cmd, ...args] : args, { input, encoding: 'utf8', cwd: '/' });

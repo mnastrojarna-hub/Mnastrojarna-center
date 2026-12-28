@@ -18,7 +18,7 @@ const S = (process.argv[2] || '/tmp/e2e-w25-fix').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3914').replace(/\/$/, '');
-const SINK = `${BASE}/__mncad_report`;
+const SINK = `${BASE}/__mcad_report`;
 const SHARE = path.join(__dirname, '..', 'public', 'cad', 'share');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -56,10 +56,10 @@ const forward = async (route) => {
   ok((await (await fetch(php.origin + '/cad/share/?ping')).json()).ok === true, `místní PHP úložiště běží (${php.origin})`);
   const b = await chromium.launch({ args: ARGS });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
-  await ctx.addInitScript((sink) => { try { localStorage.setItem('mncad.report.url', sink); } catch {} }, SINK);
+  await ctx.addInitScript((sink) => { try { localStorage.setItem('mcad.report.url', sink); } catch {} }, SINK);
   const reqs = [];
   const real = [];
-  await ctx.route('**/__mncad_report', async (route) => {
+  await ctx.route('**/__mcad_report', async (route) => {
     const body = route.request().postData() || '';
     reqs.push(body);
     let id = null; try { id = JSON.parse(body).p_request_id; } catch {}
@@ -74,13 +74,13 @@ const forward = async (route) => {
   await p.goto(BASE + '/cad?agent=0', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const vol = async () => { await idle(); const m = await p.evaluate(() => window.mncad.measure('těleso')); return m && m.volume; };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const vol = async () => { await idle(); const m = await p.evaluate(() => window.mcad.measure('těleso')); return m && m.volume; };
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const typeNum = async (label, text, key) => {
     const inp = p.getByRole('textbox', { name: label, exact: true }).first();
@@ -150,7 +150,7 @@ const forward = async (route) => {
       await p.locator('[data-compute-cancel]').first().click().catch(() => {});
       await idle();
       const after = await getDoc();
-      ok(await p.evaluate(() => !window.mncad.progress()), `A06: Zrušit výpočet ukončil (prvků před ${before}, po ${after.features.length})`);
+      ok(await p.evaluate(() => !window.mcad.progress()), `A06: Zrušit výpočet ukončil (prvků před ${before}, po ${after.features.length})`);
     }
   });
 
@@ -166,8 +166,8 @@ const forward = async (route) => {
     await ctx2.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
     const q = await ctx2.newPage();
     await q.goto(plain, { waitUntil: 'load' });
-    await q.waitForFunction(() => !!window.mncadFile, null, { timeout: 30000 }).catch(() => {});
-    const mf = await q.evaluate(() => window.mncadFile || null);
+    await q.waitForFunction(() => !!window.mcadFile, null, { timeout: 30000 }).catch(() => {});
+    const mf = await q.evaluate(() => window.mcadFile || null);
     ok(mf && mf.pdf === true && /\.pdf$/.test(mf.name || ''), `A09: stránka souboru anonymně dešifrovala PDF (${JSON.stringify(mf && { name: mf.name, pdf: mf.pdf, bytes: mf.bytes })})`);
     ok(await q.locator('#open').isVisible().catch(() => false), 'A09: tlačítko „Otevřít PDF v prohlížeči“');
     await q.screenshot({ path: S + 'a09-soubor.png' }).catch(() => {});

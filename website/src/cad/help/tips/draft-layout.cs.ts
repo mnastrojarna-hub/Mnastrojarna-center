@@ -53,7 +53,7 @@ export default {
     cmd: "2d zavřít-blok",
   },
   "draft/lo-wblock": {
-    what: "Uloží blok jako samostatný výkres DXF (nebo DWG, .mncad) s bodem vložení v počátku 0,0.",
+    what: "Uloží blok jako samostatný výkres DXF (nebo DWG, .mcad) s bodem vložení v počátku 0,0.",
     when: "Knihovna dílů a značek pro jiné výkresy nebo pro kolegu s AutoCADem.",
     select: "Vložení bloku, nebo zvolte blok v nabídce.",
     steps: ["Zvolte blok v nabídce.", "Soubor se uloží; protokol ukáže název a velikost."],

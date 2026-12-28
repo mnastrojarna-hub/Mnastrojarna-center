@@ -1,5 +1,5 @@
-ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet	ℹ the project carries {0} unsent error reports – they send themselves after it is opened in MNCAD on the web; tell the person how many
+ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet	ℹ the project carries {0} unsent error reports – they send themselves after it is opened in MCAD on the web; tell the person how many
 Z projektu se odesílá {0} neodeslaných hlášení chyb, {1} čeká na připojení a odejde samo.	Sending {0} unsent error reports from the project, {1} wait for a connection and will go by themselves.
 Z projektu se automaticky odeslala neodeslaná hlášení chyb: {0}. Děkujeme.	Unsent error reports from the project were sent automatically: {0}. Thank you.
-MNCAD se zastavil kvůli chybě programu.	MNCAD stopped because of a program error.
+MCAD se zastavil kvůli chybě programu.	MCAD stopped because of a program error.
 Chyba se nahlásila sama. Po novém načtení nabídneme poslední uloženou práci.	The error reported itself. After reloading we offer your last saved work.

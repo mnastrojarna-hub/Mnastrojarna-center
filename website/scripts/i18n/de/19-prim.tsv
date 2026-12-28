@@ -140,7 +140,7 @@ normála	Normale
 Ø{0}/Ø{1} × {2} mm, {3}, podstava {4}, osa {5}	Ø{0}/Ø{1} × {2} mm, {3}, Grundfläche {4}, Achse {5}
 Ø{0}→Ø{1} × {2} mm, {3}, podstava {4}, osa {5}	Ø{0}→Ø{1} × {2} mm, {3}, Grundfläche {4}, Achse {5}
 obousměrně	beidseits
-obsah souboru (base64) – raději window.mncad.importFile()	Dateiinhalt (base64) – besser window.mncad.importFile()
+obsah souboru (base64) – raději window.mcad.importFile()	Dateiinhalt (base64) – besser window.mcad.importFile()
 odebrat|průnik	abziehen|schnittmenge
 odkaz na bod (JSON Ref)	Punktreferenz (JSON Ref)
 odkazy místo čísel: osa rotace a kruhového pole hranou, osou válcové plochy, pomocnou osou nebo dvěma body; směr řady pole hranou / dvěma body; rovina zrcadlení plochou nebo pomocnou rovinou; sražení vzdálenost + úhel nebo dvě vzdálenosti od referenční plochy; hrany a plochy čísly (E, F jako popisky pro výběr) místo pravidla	Referenzen statt Zahlen: Achse von Rotation und Kreismuster per Kante, Achse einer Zylinderfläche, Hilfsachse oder zwei Punkte; Richtung des linearen Musters per Kante / zwei Punkte; Spiegelebene per Fläche oder Hilfsebene; Fase Abstand + Winkel oder zwei Abstände von einer Bezugsfläche; Kanten und Flächen per Nummer (E, F wie die Auswahlbeschriftungen) statt einer Regel

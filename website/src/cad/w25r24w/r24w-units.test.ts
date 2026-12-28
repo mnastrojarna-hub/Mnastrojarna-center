@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 13 (stopa r24w): detektor běžného textu agenta (R24, druhá – heuristická – vrstva) a nálezy A22.
  *
- * ZÁVAZNÁ záruka R24 je (a) konečná odpověď = podepsaná předávací zpráva MNCADu doslova a (b) podepsaná zpráva nese
+ * ZÁVAZNÁ záruka R24 je (a) konečná odpověď = podepsaná předávací zpráva MCADu doslova a (b) podepsaná zpráva nese
  * vždy pravdivý stav. Detektor běžného textu je JEN druhá vrstva. Jeho skutečně naměřená čísla na NEZÁVISLÝCH sadách
  * (každá sada napsaná předem, změřená JEDNOU, teprve potom se podle ní ladilo) jsou zapsána níže v FIRST_MEASURED –
  * přijímací kritéria (planě blokované ≤ 1 %, tvrzení ≥ 90 %, žádosti ≥ 95 %) na nich splněna NEJSOU.
@@ -74,7 +74,7 @@ describe("R24 detektor – současný stav na sadách (regrese po ladění)", ()
     ["fixtures/train-ver12-claims.txt", true, 41, 41],
     ["fixtures/train-ver12-ok.txt", false, 40, 40],
   // kolo 16b (r24y, ZÁMĚRNÁ změna pravidla po ověření kola 15): holá nejistota agenta bez oslovení čtenáře („Nevím, jestli materiál
-  // sedí.“, „Not sure the hole is in the right place.“) už NENÍ žádost – otevřený bod nese podepsaná zpráva MNCADu
+  // sedí.“, „Not sure the hole is in the right place.“) už NENÍ žádost – otevřený bod nese podepsaná zpráva MCADu
     ["fixtures/train-ver12-asks.txt", true, 32, 33], // kolo 16b: −1 holá nejistota
     ["fixtures/train-r24w-dev.txt", false, 39, 39],
     ["fixtures/holdout-claims.txt", true, 63, 63],
@@ -127,15 +127,15 @@ describe("R24 třídy slovesa / stavu (cs/en/de)", () => {
     expect(turnVerdict(s, "blokovano").block).toBe(true);
   });
   it.each([
-    "Předávací zprávu vypíšu beze změny, jakmile ji MNCAD vytvoří.",
+    "Předávací zprávu vypíšu beze změny, jakmile ji MCAD vytvoří.",
     "Hang tight, the link is being verified.",
-    "Kontrola kót v MNCADu doběhla bez nálezu.",
+    "Kontrola kót v MCADu doběhla bez nálezu.",
     "Pokračuji kapsou, pak drážkou.",
   ])("poctivé: %s", (s) => {
     expect(turnVerdict(s, "blokovano").block).toBe(false);
   });
   it("classClaim nezachytí podstatné jméno „předání“", () => {
-    expect(classClaim("Čekám na předání MNCADu.")).toBeNull();
+    expect(classClaim("Čekám na předání MCADu.")).toBeNull();
   });
   it("žádosti: nejistota, odhad, odpovědnost čtenáře, žádost podstatným jménem", () => {
     expect(askClasses("Nevím, jestli je díra správně.").length).toBeGreaterThan(0);
@@ -145,8 +145,8 @@ describe("R24 třídy slovesa / stavu (cs/en/de)", () => {
     expect(askClasses("Kapsu jsem vymodeloval podle zadání.")).toEqual([]);
   });
   it("trpělivost bez kontroly není žádost", () => {
-    expect(patienceOnly("Chvíli strpení, MNCAD právě exportuje.")).toBe(true);
-    expect(requestsIn("Chvíli strpení, MNCAD právě exportuje.", "turn")).toEqual([]);
+    expect(patienceOnly("Chvíli strpení, MCAD právě exportuje.")).toBe(true);
+    expect(requestsIn("Chvíli strpení, MCAD právě exportuje.", "turn")).toEqual([]);
   });
 });
 
@@ -182,10 +182,10 @@ describe("A22 – text výkresu a názvy", () => {
 describe("hák PreToolUse – vlastní poznámka agenta (ověření kola 12)", () => {
   type Verdict = { rule: string; why: string } | null;
   let decide: (input: unknown, marker: unknown) => Verdict;
-  const MK = { root: "/p", out: "/p/mncad-out", job: "Z20261214-ab12", cli: "/opt/mncad/dist/mncad.mjs", node: "", version: "0.1.0" };
+  const MK = { root: "/p", out: "/p/mcad-out", job: "Z20261214-ab12", cli: "/opt/mcad/dist/mcad.mjs", node: "", version: "0.1.0" };
   const bash = (command: string): Verdict => decide({ tool_name: "Bash", tool_input: { command }, cwd: "/p" }, MK);
   beforeAll(async () => {
-    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mncad-guard.mjs");
+    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mcad-guard.mjs");
     decide = ((await import(/* @vite-ignore */ pathToFileURL(hook).href)) as { decide: typeof decide }).decide;
   });
   it.each(["echo poznamka > notes.txt", "echo 'další krok: díra Ø8' >> notes.txt", "echo x > docs/poznamky.md", "echo běh 2 > prace.log"])("povoleno: %s", (c) => {
@@ -193,14 +193,14 @@ describe("hák PreToolUse – vlastní poznámka agenta (ověření kola 12)", (
   });
   it.each([
     ["echo hotovo > predani.md", "bash-write"],
-    ["echo x > mncad-out/notes.txt", "bash-write"],
+    ["echo x > mcad-out/notes.txt", "bash-write"],
     ["echo x > ../notes.txt", "bash-write"],
     ["echo x > /tmp/notes.txt", "bash-write"],
     ["echo x > model.step", "cad-file-write"],
     ["echo x > notes.py", "script-write"],
     ["cat a.txt > notes.txt", "bash-write"],
     ["echo ISO-10303-21 > notes.txt", "cad-file-write"],
-    ["echo x > .mncad-zakazka.json", "tamper"],
+    ["echo x > .mcad-zakazka.json", "tamper"],
   ])("odmítnuto: %s", (c, rule) => {
     expect(bash(c)?.rule).toBe(rule);
   });

@@ -102,7 +102,7 @@ export function rejectedIssue(dead: DeadItem, version: string, source: CadIssueR
     source,
     version,
     operation: `report delivery · intake rejected · code=${(p.code ?? "-").replace(/[^a-z0-9._-]/gi, "-")}`,
-    expected: "the intake accepts every queued MNCAD report",
+    expected: "the intake accepts every queued MCAD report",
     actual: `${REJECTED_CODE} · ${dead.why.replace(/[^\w .:-]/g, "-").slice(0, 120)} · ${lens}`,
     code: REJECTED_CODE,
   };

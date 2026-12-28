@@ -6,7 +6,7 @@
  * Teď:
  *  1. Každé interní id kóty v nálezu se přepíše na id listu `aN` – totéž, které přijme `výkres upravit` (id z poznámek listu,
  *     jak je ukládá dokument; Chytrá kóta bez uložené poznámky zůstane popsaná, ale bez příkazu).
- *  2. U překryvu „text kóty × čára / šipka jiné kóty“ MNCAD sám zkusí odsazení obou kót (nejdřív kóty, jejíž čára text
+ *  2. U překryvu „text kóty × čára / šipka jiné kóty“ MCAD sám zkusí odsazení obou kót (nejdřív kóty, jejíž čára text
  *     přetíná, pak kóty s přeťatým textem) a nabídne KONKRÉTNÍ příkaz `výkres upravit aN odsazení=X`, se kterým překryvů
  *     na listu ubude a tento zmizí – zkouší se stejnou úpravou (`patchAnn`) a stejnou kontrolou (`sheetOverlaps`) jako
  *     příkaz a závěr bloku, takže provedená rada překryv opravdu odstraní. Když žádné odsazení nepomůže, rada to řekne.
@@ -95,7 +95,7 @@ export async function overlapFixCommand(res: DrawingResult, anns: readonly Ann[]
 
 /** doplněk hlášení: konkrétní oprava, nebo poctivě „odsazení nepomůže“ (jen když překryv text × kóta je) */
 export function fixNote(fix: Awaited<ReturnType<typeof overlapFixCommand>>, hasTextDim: boolean): string {
-  if (fix) return tr("oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})", fix.cmd, fix.before, fix.after);
+  if (fix) return tr("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", fix.cmd, fix.before, fix.after);
   return hasTextDim ? tr("odsazení kót tento překryv neodstraní") : ""; // kolo 17a: formát / měřítko jen ověřené (w25k17z/overlap-layout-fix.ts)
 }
 

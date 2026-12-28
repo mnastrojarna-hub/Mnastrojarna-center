@@ -1,5 +1,5 @@
 /**
- * QR kód ke KAŽDÉMU sdílenému odkazu běhu (vlna 26, M26-01 doplněk – směr agent → člověk): `mncad run` / MCP zapíše vedle
+ * QR kód ke KAŽDÉMU sdílenému odkazu běhu (vlna 26, M26-01 doplněk – směr agent → člověk): `mcad run` / MCP zapíše vedle
  * výstupů `qr-<název>.png` a řekne agentovi, co má člověku poslat; MCP obrázek vrátí i přímo v odpovědi (klient ho ukáže).
  * Dlouhý odkaz (`#s=` s celým dokumentem) se do QR nevejde – řekne se to a poradí krátký odkaz.
  */
@@ -51,7 +51,7 @@ export async function shareQrs(report: RunReport, dir: string, cwd: string): Pro
     } catch (e) {
       lines.push(
         e instanceof QrTooLong
-          ? tr("QR kód: dlouhý odkaz ({0} znaků) se do QR nevejde – krátký odkaz s QR dá úložiště: sdílet úložiště (dokument nad limitem úložiště pošli jako soubor .mncad)", s.url.length)
+          ? tr("QR kód: dlouhý odkaz ({0} znaků) se do QR nevejde – krátký odkaz s QR dá úložiště: sdílet úložiště (dokument nad limitem úložiště pošli jako soubor .mcad)", s.url.length)
           : tr("QR kód odkazu se nepodařilo zapsat: {0}", (e as Error).message),
       );
     }

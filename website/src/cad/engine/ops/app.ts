@@ -22,7 +22,7 @@ import { noteBug } from "../../w28hlaseni/quiet";
 
 const DEFAULT_SITE = "https://www.mnastrojarna.cz";
 
-/** web CADu: v prohlížeči adresa stránky, v CLI stránka sdílení od hostitele (`MNCAD_ORIGIN`), jinak výchozí web */
+/** web CADu: v prohlížeči adresa stránky, v CLI stránka sdílení od hostitele (`MCAD_ORIGIN`), jinak výchozí web */
 export function siteOrigin(base?: string): string {
   if (typeof location !== "undefined" && /^https?:/.test(location.origin ?? "")) return location.origin;
   for (const u of [hostAssets().share?.linkPage, hostAssets().share?.page, base]) {
@@ -84,7 +84,7 @@ export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
       say(ctx, `${tr("Dokumentace")}: ${links.docs}`, `${tr("Text pro agenty (Markdown)")}: ${links.md}`);
       break;
     case "assistants":
-      say(ctx, `${tr("MNCAD pro AI asistenty")}: ${links.assistants}`);
+      say(ctx, `${tr("MCAD pro AI asistenty")}: ${links.assistants}`);
       break;
     case "manual":
       say(ctx, `${tr("Příručka PDF")}: ${links.manual}`);

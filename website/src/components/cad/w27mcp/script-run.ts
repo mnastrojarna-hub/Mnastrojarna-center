@@ -1,5 +1,5 @@
 /**
- * Odkaz asistenta „otevřít a přepočítat v MNCADu“ (vlna 27, PL26-01) – běh skriptu v prohlížeči.
+ * Odkaz asistenta „otevřít a přepočítat v MCADu“ (vlna 27, PL26-01) – běh skriptu v prohlížeči.
  *
  * Odkaz může vyrobit kdokoli, proto skript nevidí nic z práce člověka: počítá se ve vlastním paměťovém prostoru
  * (`MemoryWorkspace` jako v CLI), bez přiložených souborů, bez nastavení a bez schránky; soubory z `export` a `předat` se

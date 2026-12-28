@@ -1,5 +1,5 @@
 // E2E: CAD ovládaný výhradně textem jako AI agent – konzole Textové příkazy (Ctrl+Shift+K), příkazy česky/anglicky,
-// pravidla pro hrany/plochy, chyby s důvodem, stav dokumentu jako text, JSON dokument, window.mncad API, paleta.
+// pravidla pro hrany/plochy, chyby s důvodem, stav dokumentu jako text, JSON dokument, window.mcad API, paleta.
 // Lidské UI zůstává stejné (ověřují ostatní sady). Spuštění (server na :3100): node e2e/cad-agent.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -96,26 +96,26 @@ status`);
   ok(/✓ Válec 1 \(cylinder\)/.test(log) && /Z -?0…10/.test(log) && /objem 1[0-4],\d+ cm³/.test(log), 'anglický příkaz cut: válec odečten od desky (objem klesl pod 15 cm³)' + '\n' + (log.match(/Rozměry[^\n]*/) || [''])[0]);
   await dlg.getByRole('button', { name: 'Kopírovat návod pro AI' }).click(); await p.waitForTimeout(400);
   const guide = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-  ok(/# Mnástrojárna CAD – rozhraní pro AI agenty/.test(guide) && /window\.mncad/.test(guide), 'Kopírovat návod pro AI → návod ve schránce');
+  ok(/# Mnástrojárna CAD – rozhraní pro AI agenty/.test(guide) && /window\.mcad/.test(guide), 'Kopírovat návod pro AI → návod ve schránce');
   await dlg.getByRole('button', { name: 'Kopírovat dokument (JSON)' }).click(); await p.waitForTimeout(400);
   const json = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-  ok(/"app": "mnastrojarna-cad"/.test(json) && /"cylinder"/.test(json), 'Kopírovat dokument (JSON) → platný .mncad ve schránce');
+  ok(/"app": "mnastrojarna-cad"/.test(json) && /"cylinder"/.test(json), 'Kopírovat dokument (JSON) → platný .mcad ve schránce');
   await dlg.getByRole('button', { name: 'Zavřít', exact: true }).last().click(); await p.waitForTimeout(300);
 
-  // ── window.mncad API ──
+  // ── window.mcad API ──
   const api = await p.evaluate(async () => {
-    const m = window.mncad;
+    const m = window.mcad;
     if (!m) return { ok: false };
     const log = await m.run('new part API test\nbox 30 30 30 name Kostka\nfillet 5'); // čistý díl: zaoblení R5 na krychli je ověřitelně ✓ (dřív test „prošel“ jen díky ✓ před výpočtem)
     const doc = m.getDocument();
     const st = await m.status();
     return { ok: true, version: m.version, cmds: m.commands().length, guide: m.guide().length, log, docName: doc.name, n: doc.features.length, st };
   });
-  ok(api.ok && api.version === 1 && api.cmds > 15 && api.guide > 1000, 'window.mncad: version, commands, guide');
-  ok(/✓ Kostka \(box\)/.test(api.log) && /✓ Zaoblení \d+ \(fillet\)/.test(api.log), 'window.mncad.run provede příkazy a vrátí protokol');
-  ok(api.n >= 2 && /Prvky:/.test(api.st) && /Geometrie: platná/.test(api.st), 'window.mncad.getDocument / status (včetně řádku Geometrie)');
-  const setLog = await p.evaluate(() => window.mncad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'API díl', material: 'ocel', features: [{ type: 'sphere', radius: 10 }] }));
-  ok(/→ dokument „API díl“/.test(setLog) && /Rozměry: 20 × 20 × 20 mm/.test(setLog), 'window.mncad.setDocument otevře dokument z objektu');
+  ok(api.ok && api.version === 1 && api.cmds > 15 && api.guide > 1000, 'window.mcad: version, commands, guide');
+  ok(/✓ Kostka \(box\)/.test(api.log) && /✓ Zaoblení \d+ \(fillet\)/.test(api.log), 'window.mcad.run provede příkazy a vrátí protokol');
+  ok(api.n >= 2 && /Prvky:/.test(api.st) && /Geometrie: platná/.test(api.st), 'window.mcad.getDocument / status (včetně řádku Geometrie)');
+  const setLog = await p.evaluate(() => window.mcad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'API díl', material: 'ocel', features: [{ type: 'sphere', radius: 10 }] }));
+  ok(/→ dokument „API díl“/.test(setLog) && /Rozměry: 20 × 20 × 20 mm/.test(setLog), 'window.mcad.setDocument otevře dokument z objektu');
 
   // ── paleta: platný příkaz nabídne Provést ──
   await p.keyboard.press('Control+K'); await p.waitForTimeout(400);
@@ -129,7 +129,7 @@ status`);
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const start = m.locator('div.fixed.z-\\[65\\]');
-  if (await start.waitFor({ timeout: 20000 }).then(() => true, () => false)) { await start.getByRole('button', { name: /Textové příkazy \(AI\)/ }).click(); } else { await m.waitForFunction(() => !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 }); await m.evaluate(() => window.mncad && window.mncad.openConsole()); }
+  if (await start.waitFor({ timeout: 20000 }).then(() => true, () => false)) { await start.getByRole('button', { name: /Textové příkazy \(AI\)/ }).click(); } else { await m.waitForFunction(() => !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 }); await m.evaluate(() => window.mcad && window.mcad.openConsole()); }
   await m.waitForTimeout(600);
   ok(await m.getByLabel('Textové příkazy nebo JSON').isVisible(), 'mobil: konzole z úvodní obrazovky / API');
   await m.screenshot({ path: S + 'agent-mobile.png' });

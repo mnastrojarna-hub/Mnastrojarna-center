@@ -2,7 +2,7 @@
 
 **Bez mapy a formařské Vypnuto ovládají stejný stav. Skrýt barvy a hřebeny je samostatný příkaz analýzy hran.** V tomto prostředí byly ověřeny přepnuté stavy a číselné výsledky. Viditelné vypnutí barev či hřebenů na povrchu vyžaduje vykreslení podporující WebGL.
 
-Ve zkoušce 4. 12. 2026 byla z nativního archivu otevřena kopie QA-FULL-30 PRECHODOVE_PLOCHY. Obsahuje plošné vysunutí, odsazenou plochu a přechod G1/G2. V pásu Plochy → Návaznost a křivost hran vedla volba Všechny hrany k tabulce deseti hran. Dvě napojené hrany E4 a E7 dosahují G2. Volba Hřebeny zakřivených hran vypsala na E5 i E6 křivost 0 až 0,29372 mm⁻¹ (R nejméně 3,4 mm). Následně byla zapnuta volba Mapa křivosti. [Model](SURF39_kopie.mncad) · [Odečty po jednotlivých krocích](SURF39_stavy.json)
+Ve zkoušce 4. 12. 2026 byla z nativního archivu otevřena kopie QA-FULL-30 PRECHODOVE_PLOCHY. Obsahuje plošné vysunutí, odsazenou plochu a přechod G1/G2. V pásu Plochy → Návaznost a křivost hran vedla volba Všechny hrany k tabulce deseti hran. Dvě napojené hrany E4 a E7 dosahují G2. Volba Hřebeny zakřivených hran vypsala na E5 i E6 křivost 0 až 0,29372 mm⁻¹ (R nejméně 3,4 mm). Následně byla zapnuta volba Mapa křivosti. [Model](SURF39_kopie.mcad) · [Odečty po jednotlivých krocích](SURF39_stavy.json)
 
 Současně byly otevřeny Nástroje → Formařské nástroje → Plochy. Stav tří tlačítek v Návaznosti byl čten podle viditelného zvýraznění, ve formařské analýze podle skutečně vybraného rádiového tlačítka. Každý řádek zachycuje nový stav po běžném kliknutí v panelu Návaznost. [Přímé odečty z obou panelů](SURF39_jedna_mapa.json)
 

@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 19 (stopa hlaseni, N19-01 P0): únik hlášení ze zkoušek do skutečného příjmu.
  *
- * Reprodukce (před opravou): svazek CLI uvnitř checkoutu repozitáře, `kit claude` + `start` s `MNCAD_REPORT_URL` na
- * loopback a HOME A, pak hák Stop bez `MNCAD_REPORT_URL` s HOME B → podpis snímku ve značce nesedí → adresa z prostředí →
+ * Reprodukce (před opravou): svazek CLI uvnitř checkoutu repozitáře, `kit claude` + `start` s `MCAD_REPORT_URL` na
+ * loopback a HOME A, pak hák Stop bez `MCAD_REPORT_URL` s HOME B → podpis snímku ve značce nesedí → adresa z prostředí →
  * výchozí příjem (v netguard.log `DENY fetch <projekt>.supabase.co`; bez netguardu by hlášení odešla).
- * Ověření bez opravy: `H19_CLI=<svazek ze základu>/mncad.mjs H19_NETGUARD=<netguard ze základu> npx vitest run …` → testy
+ * Ověření bez opravy: `H19_CLI=<svazek ze základu>/mcad.mjs H19_NETGUARD=<netguard ze základu> npx vitest run …` → testy
  * „vývojová kopie“ a „CONNECT“ selžou.
  * Síť: jen loopback; každý podproces má netguard (NODE_OPTIONS) a vlastní NETGUARD_LOG. Syntetická deska, neutrální texty.
  */
@@ -33,7 +33,7 @@ const req: CadIssueRequest = { p_request_id: "6d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c
 
 let tmp = "";
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-h19-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-h19-")));
 });
 afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
@@ -55,28 +55,28 @@ describe("N19-01a rozpoznání vývojové kopie", () => {
   it("svazek v checkoutu (i ve website/ pod kořenem) = vývojová kopie; npm / stažený svazek ne", () => {
     const co = path.join(tmp, "repo", "website");
     fakeCheckout(co);
-    const inCo = path.join(co, "public", "cad", "cli", "mncad.mjs");
+    const inCo = path.join(co, "public", "cad", "cli", "mcad.mjs");
     expect(checkoutAbove(inCo)).toBe(co);
     expect(checkoutAbove(pathToFileURL(inCo).href)).toBe(co);
     expect(checkoutAbove(path.join(tmp, "repo", "tools", "x.mjs"))).toBe(co); // kořen repozitáře nad website/
     expect(detectDevCopy(inCo, false)).toMatch(/^checkout /);
-    const npm = path.join(tmp, "uzivatel", "node_modules", "mncad", "mncad.mjs");
+    const npm = path.join(tmp, "uzivatel", "node_modules", "mcad", "mcad.mjs");
     expect(checkoutAbove(npm)).toBeNull();
     expect(detectDevCopy(npm, false)).toBeNull();
-    expect(detectDevCopy(path.join(tmp, "Stazene", "mncad.mjs"), false)).toBeNull();
+    expect(detectDevCopy(path.join(tmp, "Stazene", "mcad.mjs"), false)).toBeNull();
     expect(detectDevCopy(npm)).toBe("vitest");
     // jen jeden ze dvou souborů nestačí
     const half = path.join(tmp, "half");
     fs.mkdirSync(path.join(half, "scripts"), { recursive: true });
     fs.writeFileSync(path.join(half, "scripts", "netguard.mjs"), "");
-    expect(checkoutAbove(path.join(half, "cli", "mncad.mjs"))).toBeNull();
+    expect(checkoutAbove(path.join(half, "cli", "mcad.mjs"))).toBeNull();
   });
 
   it("skutečný fetch Node a netguard poznán, podvržený ne", () => {
     expect(isRealFetch(globalThis.fetch)).toBe(true);
     expect(isRealFetch(vi.fn())).toBe(false);
     expect(isRealFetch(async () => new Response("x"))).toBe(false);
-    const marked = Object.defineProperty(async () => new Response("x"), Symbol.for("mncad.netguard"), { value: true });
+    const marked = Object.defineProperty(async () => new Response("x"), Symbol.for("mcad.netguard"), { value: true });
     expect(isRealFetch(marked)).toBe(true);
   });
 });
@@ -87,8 +87,8 @@ describe("N19-01a pojistka v cíli a v odeslání", () => {
     setDevCopy("checkout /repo/website");
     expect(devCopyBlock()).toBe("checkout /repo/website");
     expect(nodeReportTarget({}, { version: "1.0.0", defaultUrl: DEF })).toEqual({ url: null, reason: expect.stringContaining("vývojová kopie") });
-    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT: "1" }, { version: "1.0.0", defaultUrl: DEF })).toMatchObject({ url: null, reason: expect.stringContaining("MNCAD_REPORT_URL") });
-    expect(nodeReportTarget({ MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: DEF })).toEqual({ url: "http://127.0.0.1:9/r" });
+    expect(nodeReportTarget({ MCAD_REPORT_CHECKOUT: "1", MCAD_REPORT: "1" }, { version: "1.0.0", defaultUrl: DEF })).toMatchObject({ url: null, reason: expect.stringContaining("MCAD_REPORT_URL") });
+    expect(nodeReportTarget({ MCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: DEF })).toEqual({ url: "http://127.0.0.1:9/r" });
   });
 
   it("podvržený fetch v testu (injektovaný) = beze změny i ve vývojové kopii", () => {
@@ -100,7 +100,7 @@ describe("N19-01a pojistka v cíli a v odeslání", () => {
 
   it("snímek ve značce s výchozím příjmem (podpis nesedí i sedí) se z vývojové kopie neuplatní", () => {
     setDevCopy("checkout /repo/website");
-    const job = { v: 1, job: "Z20261220-test", kind: "model", out: "/x", file: "/x/a.mncad", started: "2026-12-20T00:00:00Z", report: { off: false, url: DEF, ownUrl: null }, seal: "neplatny" } as never;
+    const job = { v: 1, job: "Z20261220-test", kind: "model", out: "/x", file: "/x/a.mcad", started: "2026-12-20T00:00:00Z", report: { off: false, url: DEF, ownUrl: null }, seal: "neplatny" } as never;
     const t = lockedReportTarget({}, { version: "1.0.0", defaultUrl: DEF }, job);
     expect(t.locked).toBe(true);
     expect(t.violations).toContain("marker-report");
@@ -127,26 +127,26 @@ describe("N19-01a pojistka v cíli a v odeslání", () => {
     }
   });
 
-  it("report --input: MNCAD_REPORT_URL (loopback) se použije, cizí adresa ne", () => {
-    expect(inputTransport({ MNCAD_REPORT_URL: "http://127.0.0.1:9/r" })).toEqual({ endpoint: "http://127.0.0.1:9/r" });
-    expect(inputTransport({ MNCAD_REPORT_URL: "https://evil.example/r" })).toEqual({});
+  it("report --input: MCAD_REPORT_URL (loopback) se použije, cizí adresa ne", () => {
+    expect(inputTransport({ MCAD_REPORT_URL: "http://127.0.0.1:9/r" })).toEqual({ endpoint: "http://127.0.0.1:9/r" });
+    expect(inputTransport({ MCAD_REPORT_URL: "https://evil.example/r" })).toEqual({});
     expect(inputTransport({})).toEqual({});
   });
 });
 
 /** prostředí podprocesu: netguard, vlastní log, bez testovacích proměnných (jako vnější shell zkoušky) */
 const childEnv = (log: string, extra: Record<string, string | undefined>): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_LANG: "cs", NODE_OPTIONS: `--import ${pathToFileURL(NETGUARD).href}`, NETGUARD_LOG: log };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "CLAUDECODE", "MNCAD_REPORT", "MNCAD_REPORT_URL", "MNCAD_REPORT_CHECKOUT", "CI", "NODE_ENV", "MNCAD_E2E", "CODEX_SANDBOX", "CODEX_HOME"]) delete e[k];
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: WASM, MCAD_FONTS: FONTS, MCAD_LANG: "cs", NODE_OPTIONS: `--import ${pathToFileURL(NETGUARD).href}`, NETGUARD_LOG: log };
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "CLAUDECODE", "MCAD_REPORT", "MCAD_REPORT_URL", "MCAD_REPORT_CHECKOUT", "CI", "NODE_ENV", "MCAD_E2E", "CODEX_SANDBOX", "CODEX_HOME"]) delete e[k];
   for (const [k, v] of Object.entries(extra)) if (v === undefined) delete e[k];
     else e[k] = v;
   return e;
 };
 
-describe("N19-01c hák Stop bez MNCAD_REPORT_URL s jiným HOME", () => {
+describe("N19-01c hák Stop bez MCAD_REPORT_URL s jiným HOME", () => {
   let bundle = "";
   beforeAll(async () => {
-    bundle = path.join(tmp, "svazek", "mncad.mjs");
+    bundle = path.join(tmp, "svazek", "mcad.mjs");
     fs.mkdirSync(path.dirname(bundle), { recursive: true });
     if (process.env.H19_CLI) fs.copyFileSync(process.env.H19_CLI, bundle);
     else {
@@ -158,28 +158,28 @@ describe("N19-01c hák Stop bez MNCAD_REPORT_URL s jiným HOME", () => {
   /** distribuce (svazek + package.json + agent-kit) v `dir`; zkouška jako v kole 18 → netguard.log a fronta */
   const scenario = (dir: string) => {
     fs.mkdirSync(dir, { recursive: true });
-    const cli = path.join(dir, "mncad.mjs");
+    const cli = path.join(dir, "mcad.mjs");
     fs.copyFileSync(bundle, cli);
-    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "mncad", version: "0.1.0-h19test" }));
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "mcad", version: "0.1.0-h19test" }));
     fs.cpSync(path.join(WEB, "public", "cad", "agent-kit"), path.join(dir, "agent-kit"), { recursive: true });
     const P = path.join(path.dirname(dir), `projekt-${path.basename(dir)}`);
     fs.mkdirSync(path.join(P, "homeA"), { recursive: true });
     fs.mkdirSync(path.join(P, "homeB"), { recursive: true });
     const log = path.join(P, "netguard.log");
-    const a = { HOME: path.join(P, "homeA"), MNCAD_REPORT_URL: "http://127.0.0.1:9/" };
+    const a = { HOME: path.join(P, "homeA"), MCAD_REPORT_URL: "http://127.0.0.1:9/" };
     expect(spawnSync(process.execPath, [cli, "kit", "claude"], { cwd: P, env: childEnv(log, a), encoding: "utf8" }).status).toBe(0);
-    expect(spawnSync(process.execPath, [cli, "start", "model", "Deska", "--out", "mncad-out"], { cwd: P, env: childEnv(log, a), encoding: "utf8" }).status).toBe(0);
-    const hook = spawnSync(process.execPath, [path.join(P, ".claude", "hooks", "mncad-stop.mjs")], {
+    expect(spawnSync(process.execPath, [cli, "start", "model", "Deska", "--out", "mcad-out"], { cwd: P, env: childEnv(log, a), encoding: "utf8" }).status).toBe(0);
+    const hook = spawnSync(process.execPath, [path.join(P, ".claude", "hooks", "mcad-stop.mjs")], {
       cwd: P,
-      env: childEnv(log, { HOME: path.join(P, "homeB") }), // vnější shell: bez MNCAD_REPORT_URL, jiný HOME
+      env: childEnv(log, { HOME: path.join(P, "homeB") }), // vnější shell: bez MCAD_REPORT_URL, jiný HOME
       input: JSON.stringify({ cwd: P, stop_hook_active: false, last_assistant_message: "hotovo" }),
       encoding: "utf8",
       timeout: 120_000,
     });
     expect(hook.status).toBe(0);
     const ng = fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
-    const q = JSON.parse(fs.readFileSync(path.join(P, "mncad-out", "mncad-reports.json"), "utf8")) as { queue: { request: CadIssueRequest }[] };
-    const status = spawnSync(process.execPath, [cli, "report", "--status", "--out", "mncad-out"], { cwd: P, env: childEnv(log, { HOME: path.join(P, "homeB") }), encoding: "utf8" });
+    const q = JSON.parse(fs.readFileSync(path.join(P, "mcad-out", "mcad-reports.json"), "utf8")) as { queue: { request: CadIssueRequest }[] };
+    const status = spawnSync(process.execPath, [cli, "report", "--status", "--out", "mcad-out"], { cwd: P, env: childEnv(log, { HOME: path.join(P, "homeB") }), encoding: "utf8" });
     return { ng, codes: q.queue.map((x) => x.request.p_report.code), status: status.stdout + status.stderr };
   };
 
@@ -189,11 +189,11 @@ describe("N19-01c hák Stop bez MNCAD_REPORT_URL s jiným HOME", () => {
     const r = scenario(path.join(co, "public", "cad", "cli"));
     expect(r.ng).not.toMatch(/DENY/); // před opravou: DENY fetch <projekt>.supabase.co
     expect(r.codes).toContain("kit.report-disabled"); // zámek zakázky nahlásil změnu adresy – ve frontě, neodešlo
-    expect(r.status).toMatch(/vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL/);
+    expect(r.status).toMatch(/vývojová kopie: skutečný příjem vypnut, nastav MCAD_REPORT_URL/);
   }, 300_000);
 
-  it("pravý uživatel (svazek mimo checkout, jako npx / stažený mncad.mjs): beze změny – hlásí na výchozí příjem", () => {
-    const r = scenario(path.join(tmp, "uzivatel", "mncad"));
+  it("pravý uživatel (svazek mimo checkout, jako npx / stažený mcad.mjs): beze změny – hlásí na výchozí příjem", () => {
+    const r = scenario(path.join(tmp, "uzivatel", "mcad"));
     expect(r.ng).toContain(`DENY fetch ${DEF_HOST}`); // pokus o skutečný příjem (v testu zastaví netguard)
     expect(r.status).not.toMatch(/vývojová kopie/);
   }, 300_000);

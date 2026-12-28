@@ -23,7 +23,7 @@ import { clearDrawingMemo } from "./sheet-eval";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
-const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mncad");
+const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mcad");
 
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 const HEAD = ["výkres nepředepsané ISO 2768-mK"];
@@ -79,10 +79,10 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
   }, 240_000);
 
   it("K1-6a skříň z qa1: kontrola úplnosti vypíše chybějící s entitou, dokótovat → n/n (R10 jako R10, ne R9,5 – Q-X6) a export projde", async () => {
-    const host = hostOf({ "skrin.mncad": new Uint8Array(fs.readFileSync(QA1)) });
+    const host = hostOf({ "skrin.mcad": new Uint8Array(fs.readFileSync(QA1)) });
     // souhra se stopou t (R9): list nese značku drsnosti Ra 1,6, ale hlavička obecnou drsnost nemá – po změně agentem
     // (dokótování) platí brána R9 i pro tento list → agent doplní hlavičku (`výkres drsnost Ra 3,2`), pak export projde
-    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mncad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres drsnost Ra 3,2", "výkres export pdf"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mcad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres drsnost Ra 3,2", "výkres export pdf"].join("\n"), host);
     const txt = formatConsole(r);
     expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);
     expect(txt).toMatch(/· \d+\. 4× R10 \(F\d+/);

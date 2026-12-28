@@ -2,14 +2,14 @@
  * Vlna 25 kolo 15 (A21, stopa a21m – ověření kola 14, kap. 2 (8); VER13 c10): HLOUBKA KAPSY A JEJÍ ZMĚNA.
  *
  * „Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm.“ – věta změny se dřív nečetla (otevřený
- * bod „rozměr 2 MNCAD nepřiřadil“) a hloubku kapsy postavené vysunutím obdélníku skici v režimu odebrat MNCAD neporovnal
+ * bod „rozměr 2 MCAD nepřiřadil“) a hloubku kapsy postavené vysunutím obdélníku skici v režimu odebrat MCAD neporovnal
  * vůbec. Teď:
  *  - změna hloubky jediné kapsy zadání („Kapsu prohloubit o 2 mm“, „deepen the pocket by 2 mm“, „Tasche um 2 mm vertiefen“,
  *    „hloubka kapsy bude 6“, „pocket depth to 6“) přepíše hloubku kapsy v údajích zadání;
  *  - kapsa ze zadání s hloubkou se hledá v modelu jako vysunutí obdélníku a × b (pořadí nerozhoduje) v režimu odebrat ze
  *    skici na základní rovině v úrovni plochy tělesa (dno nebo vrch obálky), slepě do vzdálenosti: stejná hloubka = SHODA,
  *    jiná = NESHODA (BLOKOVÁNO);
- *  - kapsu jinak postavenou (kvádr – w25a21f/brief-part.ts, jiný profil, střední rovina, skrz) hloubku MNCAD neověří: změna
+ *  - kapsu jinak postavenou (kvádr – w25a21f/brief-part.ts, jiný profil, střední rovina, skrz) hloubku MCAD neověří: změna
  *    hloubky je pak poctivě K POTVRZENÍ s důvodem, nikdy tiché HOTOVO.
  * Čisté funkce bez jádra; napojení jedním řádkem v w25a21/brief-facts.ts, w25a21/brief-geom.ts a w25gui/brief-op.ts.
  */
@@ -90,7 +90,7 @@ export function pocketDepthFindings(ps: readonly BriefPocket[], fs: readonly Fea
       if (!eq(c.depth, p.depth)) out.push({ kind: "mismatch", text: tr("hloubka kapsy {0} × {1}: zadání {2}, model {3}", fmt(p.a), fmt(p.b), fmt(p.depth), fmt(c.depth)) });
       continue;
     }
-    if (p.changed) out.push({ kind: "added", text: tr("hloubka kapsy {0} × {1} po změně „{2}“ = {3}: kapsu MNCAD v modelu nenašel jako vysunutí obdélníku od plochy tělesa, hloubku tedy neověří – potvrď ji u uživatele (R23), nebo kapsu postav vysunutím obdélníku", fmt(p.a), fmt(p.b), p.changed, fmt(p.depth)) });
+    if (p.changed) out.push({ kind: "added", text: tr("hloubka kapsy {0} × {1} po změně „{2}“ = {3}: kapsu MCAD v modelu nenašel jako vysunutí obdélníku od plochy tělesa, hloubku tedy neověří – potvrď ji u uživatele (R23), nebo kapsu postav vysunutím obdélníku", fmt(p.a), fmt(p.b), p.changed, fmt(p.depth)) });
   }
   return out;
 }
@@ -105,7 +105,7 @@ export function dropReadPocketSentences(v: BriefVerdict, briefs: readonly string
   }
   const read = [...new Set(pockets.flatMap((p) => (p.changed ? [p.changed] : [])))];
   if (!read.length) return;
-  const head = tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MNCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst").split("{0}")[0];
+  const head = tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst").split("{0}")[0];
   const before = v.open.length;
   v.open = v.open.filter((o) => !(o.startsWith(head) && read.some((s) => o.includes(`„${s}“`))));
   v.pending = Math.max(0, v.pending - (before - v.open.length));

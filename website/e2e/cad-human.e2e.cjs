@@ -7,7 +7,7 @@ const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const CAD = (process.env.E2E_BASE || 'http://localhost:3100') + '/cad';
-const status = (p) => p.evaluate(() => window.mncad.status());
+const status = (p) => p.evaluate(() => window.mcad.status());
 const volumeOf = (st) => parseFloat(((st.match(/objem ([\d,]+) cm³/) || [, '0'])[1]).replace(',', '.'));
 /** střed štítku podle predikátu nad jeho popisem (title) – klik tam = klik na entitu */
 const hintCenter = async (p, pred) => {
@@ -92,16 +92,16 @@ const hintCenter = async (p, pred) => {
 
   // ── výběr podle štítku přes API (pro skripty) a klik Ctrl ──
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  const list = await p.evaluate(() => window.mncad.hints());
-  ok(list.length > 5 && list.every((h) => h.id && h.title && h.x > 0), `window.mncad.hints() vrací ${list.length} štítků se souřadnicemi`);
+  const list = await p.evaluate(() => window.mcad.hints());
+  ok(list.length > 5 && list.every((h) => h.id && h.title && h.x > 0), `window.mcad.hints() vrací ${list.length} štítků se souřadnicemi`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   faces = await hintCenter(p, (h) => h.kind === 'face' && /normála \+Z/.test(h.title));
   await p.mouse.click(faces[0].x, faces[0].y); await p.waitForTimeout(500);
   const selText = await p.locator('body').innerText();
   ok(/Vybráno: 1× plocha/.test(selText), 'klik na štítek horní plochy ji vybere (stavový řádek: Vybráno: 1× plocha)');
-  const clicked = await p.evaluate(() => { const f = window.mncad.hints().find((h) => /normála \+Z/.test(h.title)); return f ? window.mncad.clickHint(f.id) : false; });
+  const clicked = await p.evaluate(() => { const f = window.mcad.hints().find((h) => /normála \+Z/.test(h.title)); return f ? window.mcad.clickHint(f.id) : false; });
   await p.waitForTimeout(500);
-  ok(clicked, 'window.mncad.clickHint našel štítek a odeslal klik stejnou cestou jako myš');
+  ok(clicked, 'window.mcad.clickHint našel štítek a odeslal klik stejnou cestou jako myš');
   // vypnutí popisků: člověk vidí totéž co dřív
   await p.keyboard.press('Control+Shift+L'); await p.waitForTimeout(300);
   ok((await p.locator('[data-hint]').count()) === 0, 'Ctrl+Shift+L popisky vypne – bez nich je obrazovka jako dřív');

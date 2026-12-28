@@ -27,9 +27,9 @@ export type ProjectItem = {
 };
 
 export type ProjectFormats = {
-  model: ("step" | "stl" | "mncad")[];
+  model: ("step" | "stl" | "mcad")[];
   drawing: ("pdf" | "dxf" | "dwg")[];
-  draft: ("dxf" | "dwg" | "mncad")[];
+  draft: ("dxf" | "dwg" | "mcad")[];
   /** kusovník každé vybrané sestavy */
   bom: boolean;
 };

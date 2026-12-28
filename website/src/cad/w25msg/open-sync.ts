@@ -7,7 +7,7 @@ import type { Entry, RunReport } from "../engine/protocol-types";
 import type { HandoverMsgData } from "../w25h/handover-message";
 import { extraOpenItems, protocolMismatchItem } from "./msg-truth";
 
-const isData = (d: unknown): d is HandoverMsgData => !!d && typeof d === "object" && (d as { mncadHandover?: unknown }).mncadHandover === 1;
+const isData = (d: unknown): d is HandoverMsgData => !!d && typeof d === "object" && (d as { mcadHandover?: unknown }).mcadHandover === 1;
 
 /** počet otevřených bodů zprávy (body předání + ✗ / ⚠ navíc); zapíše `extra` do dat posledního předání běhu */
 export function handoverOpenCount(r: Pick<RunReport, "entries">, resolvedStale: number, protocolMismatch: number): number | null {

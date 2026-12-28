@@ -1597,7 +1597,7 @@ export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHin
   return out;
 }
 
-/** Otevřená záložka dokumentu (výpis `záložky`, `window.mncad.tabs()`). */
+/** Otevřená záložka dokumentu (výpis `záložky`, `window.mcad.tabs()`). */
 export type TabInfo = { id: string; title: string; kind: "part" | "assembly" | "drawing" | "draft"; active: boolean };
 
 /** Záložka podle pořadí (1 = první), id nebo názvu (bez ohledu na velikost písmen a diakritiku); chyba vyjmenuje záložky. */

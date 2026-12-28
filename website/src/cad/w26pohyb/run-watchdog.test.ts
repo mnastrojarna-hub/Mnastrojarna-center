@@ -11,7 +11,7 @@ import { KILLED_CMD, startWatchdog } from "./run-watchdog";
 
 const dirs: string[] = [];
 const tmp = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-beh-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-beh-"));
   dirs.push(d);
   return d;
 };
@@ -54,7 +54,7 @@ describe("N20-07 dotaz na stav z jiné relace", () => {
 describe("N22-13 hlídač pádu", () => {
   /** náhrada CLI: zapíše argumenty, se kterými ji hlídač spustil */
   const fakeCli = (dir: string) => {
-    const f = path.join(dir, "mncad.mjs");
+    const f = path.join(dir, "mcad.mjs");
     fs.writeFileSync(f, `import fs from "node:fs"; fs.writeFileSync(${JSON.stringify(path.join(dir, "zavolano.json"))}, JSON.stringify(process.argv.slice(2)));`);
     return f;
   };

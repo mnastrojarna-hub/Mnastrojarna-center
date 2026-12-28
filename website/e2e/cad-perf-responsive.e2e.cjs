@@ -113,7 +113,7 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   const m2 = await cpu.mark();
   const k0 = await p.evaluate(() => performance.now());
   if (BLOK) void block(BLOK);
-  const log = String(await p.evaluate(() => window.mncad.run('kolize')).catch((e) => 'chyba: ' + e.message));
+  const log = String(await p.evaluate(() => window.mcad.run('kolize')).catch((e) => 'chyba: ' + e.message));
   const k1 = await p.evaluate(() => performance.now());
   await p.waitForTimeout(500);
   const m3 = await cpu.mark();

@@ -1,4 +1,4 @@
-/** Vlna 26 AU26-05: `mncad run` se na Linuxu nahradí sám sebou s MALLOC_ARENA_MAX=1 (scripts/cad-cli-banner.mjs). */
+/** Vlna 26 AU26-05: `mcad run` se na Linuxu nahradí sám sebou s MALLOC_ARENA_MAX=1 (scripts/cad-cli-banner.mjs). */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -7,8 +7,8 @@ import { afterAll, describe, expect, it } from "vitest";
 // @ts-expect-error – skript bez typů
 import { CLI_BANNER } from "../../../scripts/cad-cli-banner.mjs";
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-banner-"));
-const file = path.join(dir, "mncad.mjs");
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-banner-"));
+const file = path.join(dir, "mcad.mjs");
 fs.writeFileSync(file, `${CLI_BANNER}\nimport fs from "node:fs";\nconsole.log(JSON.stringify({ pid: process.pid, arena: process.env.MALLOC_ARENA_MAX ?? null, argv: process.argv.slice(2), stdin: fs.readFileSync(0, "utf8") }));\n`);
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 const run = (argv: string[], env: Record<string, string> = {}) => {

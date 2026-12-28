@@ -22,7 +22,7 @@ export async function briefOp(ctx: OpCtx, text: string, amend?: boolean): Promis
   if (amend) return (await import("../w25a21j/amend-op")).amendOp(ctx, job, text); // kolo 13 (a21j): doplněk zadání
   const nums = [...new Set(numbersOf(text).filter((v) => v > 0))];
   // bez zakázky (i přehrání deníku v čisté relaci – doklad původu) se zadání jen přečte: deník není, předat bez zakázky nikdy HOTOVO
-  if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"'));
+  if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mcad start), pak zadání "…"'));
   const disc = briefAllowsDiscretion([text]);
   const units = (await import("../w25a21d/brief-normalize")).briefNormalize(text).units; // kolo 7 (a21d): cm / palce → mm
   sayKv(ctx, kv([["brief", nums.length], ["discretion", disc ? 1 : 0], ["job", job.id]]),

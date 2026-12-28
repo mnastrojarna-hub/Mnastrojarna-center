@@ -249,7 +249,7 @@ export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, a
   const added: string[] = [];
   const noRoom: string[] = [];
   const out = [...anns];
-  // značky drsnosti uživatele zůstávají jediné – kde drsnost předepsal sám, MNCAD nic nenavrhuje
+  // značky drsnosti uživatele zůstávají jediné – kde drsnost předepsal sám, MCAD nic nenavrhuje
   if (anns.some((a) => a.type === "roughness")) return { anns: out, added, noRoom };
   for (const n of surfaceNeeds(res, anns)) {
     const flat = onCallout(res, out, n.ann, n.d, raText(n.ra)) ?? onSurface(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra)) ?? onDimLine(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra), true);

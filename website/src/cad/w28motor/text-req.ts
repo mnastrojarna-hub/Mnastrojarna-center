@@ -1,4 +1,4 @@
-/** Kontrola a popis nápisu na dílu (prvek Text): jeden popis „text „MNCAD 01“ výška 12 · hloubka 1“. */
+/** Kontrola a popis nápisu na dílu (prvek Text): jeden popis „text „MCAD 01“ výška 12 · hloubka 1“. */
 import type { CheckView, DimReq, DimSuggestion } from "../dim-complete";
 import type { GText } from "../drawing-dims-geom";
 import { tr } from "../i18n";

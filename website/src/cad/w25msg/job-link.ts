@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 9 (stopa msg, ver8 P3): poslední sdílený odkaz zakázky přežije proces.
  *
- * Odkaz `sdílet` si dřív pamatoval jen proces (`lastShareLink`, engine/share-out.ts). Další proces (`mncad run --resume`,
+ * Odkaz `sdílet` si dřív pamatoval jen proces (`lastShareLink`, engine/share-out.ts). Další proces (`mcad run --resume`,
  * nový MCP server) ho neznal: `odkaz ověřit` bez adresy hlásil „chybí odkaz“, i když zakázka odkaz měla, a `předat … odkaz`
  * vytvořil nový odkaz s výchozí platností místo platnosti zvolené dřív (`sdílet výkres dní 14`). Teď se odkaz zapíše do
- * zakázky dokumentu (`CadJob.share`, nese ho `.mncad` i relace) – adresa, zvolená platnost ve dnech a pohled.
+ * zakázky dokumentu (`CadJob.share`, nese ho `.mcad` i relace) – adresa, zvolená platnost ve dnech a pohled.
  *
  * Zakázka není obsah odkazu (share-stale.ts ji z otisku vynechává), takže zápis odkaz nezastará.
  */

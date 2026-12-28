@@ -2,8 +2,8 @@
  * Vlna 25, kolo 3 – integrace (souhra stop orig × hook): hák kitu během zakázky je BÍLÁ LISTINA, ale musí povolit
  * PŘESNĚ to, co dokumentace agentovi doporučuje. Test vezme ukázky přímo z veřejných souborů (llms.txt,
  * rezim-pro-agenty*, schema-pro-ai, report-api, tahák, agent-kit) a prožene je hákem:
- *  - bloky cesty (`mncad-cli`, `mncad-file <soubor>`, `mncad-mcp`) → povoleno (Bash, Write skriptu, nástroj MCP mncad);
- *  - každý příkaz `mncad …` / `npx -y mncad …` v kódu dokumentace → povoleno, KROMĚ `end`, který dokumentace
+ *  - bloky cesty (`mcad-cli`, `mcad-file <soubor>`, `mcad-mcp`) → povoleno (Bash, Write skriptu, nástroj MCP mcad);
+ *  - každý příkaz `mcad …` / `npx -y mncad …` v kódu dokumentace → povoleno, KROMĚ `end`, který dokumentace
  *    výslovně vyhrazuje člověku (a hák ho agentovi zakáže);
  *  - řádek CLI v taháku (cesta k NATIVNÍ) → povoleno;
  *  - kontrola, že listina není děravá: tytéž příkazy s obejitím (python, přesměrování do .step, zápis .py) → zakázáno.
@@ -17,7 +17,7 @@ import { agentPathBlocks, agentPathLine, type PathLang } from "../agent-path";
 
 const WEB = path.resolve(__dirname, "../../..");
 const PUB = path.join(WEB, "public");
-const HOOK = path.join(PUB, "cad", "agent-kit", "claude", "hooks", "mncad-guard.mjs");
+const HOOK = path.join(PUB, "cad", "agent-kit", "claude", "hooks", "mcad-guard.mjs");
 
 type Verdict = { rule: string; why: string } | null;
 type Guard = { decide(input: unknown, marker: unknown): Verdict };
@@ -26,11 +26,11 @@ let root = "";
 let MK: Record<string, string>;
 beforeAll(async () => {
   guard = (await import(/* @vite-ignore */ pathToFileURL(HOOK).href)) as Guard;
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-docs-hook-")));
-  fs.mkdirSync(path.join(root, "mncad-out"));
-  // vlna 25 kolo 4 (hook2): server MCP mncad hák pustí jen ověřený podle konfigurace projektu – jako po `mncad kit claude`
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-docs-hook-")));
+  fs.mkdirSync(path.join(root, "mcad-out"));
+  // vlna 25 kolo 4 (hook2): server MCP mcad hák pustí jen ověřený podle konfigurace projektu – jako po `mcad kit claude`
   fs.copyFileSync(path.join(PUB, "cad", "agent-kit", "claude", "mcp.json"), path.join(root, ".mcp.json"));
-  MK = { root, out: path.join(root, "mncad-out"), job: "Z20261211-ab12", cli: "/opt/mncad/dist/mncad.mjs", node: "" };
+  MK = { root, out: path.join(root, "mcad-out"), job: "Z20261211-ab12", cli: "/opt/mcad/dist/mcad.mjs", node: "" };
 });
 afterAll(() => {
   if (root) fs.rmSync(root, { recursive: true, force: true });
@@ -46,7 +46,7 @@ const bashJob = (command: string): Verdict => {
 };
 const write = (file: string, content: string): Verdict =>
   guard.decide({ tool_name: "Write", tool_input: { file_path: path.join(root, file), content }, cwd: root }, MK);
-const mcp = (name: string): Verdict => guard.decide({ tool_name: `mcp__mncad__${name}`, tool_input: {}, cwd: root }, MK);
+const mcp = (name: string): Verdict => guard.decide({ tool_name: `mcp__mcad__${name}`, tool_input: {}, cwd: root }, MK);
 
 function walk(d: string): string[] {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
@@ -64,50 +64,50 @@ const read = (f: string) => fs.readFileSync(f, "utf8");
 const fill = (c: string) =>
   c
     .replace(/<STEP>/g, "Deska.step")
-    .replace(/<\.mncad>/g, "mncad-out/Deska.mncad")
+    .replace(/<\.mcad>/g, "mcad-out/Deska.mcad")
     .replace(/<slova>/g, "díra")
     .replace(/<pravidlo>/g, "python")
     .replace(/<nástroj>/g, "Bash")
-    .replace(/<výstupní složka>/g, "mncad-out")
-    .replace(/<(?:složka|folder|ordner)>/g, "mncad-out") // kolo 8 (r24s): `mncad odpoved … --out <složka>` cs/en/de
-    .replace(/\bDIR\b/g, "mncad-out");
+    .replace(/<výstupní složka>/g, "mcad-out")
+    .replace(/<(?:složka|folder|ordner)>/g, "mcad-out") // kolo 8 (r24s): `mcad odpoved … --out <složka>` cs/en/de
+    .replace(/\bDIR\b/g, "mcad-out");
 
-/** příkazy MNCADu v kódu dokumentace (`…`) a v blocích shellu */
+/** příkazy MCADu v kódu dokumentace (`…`) a v blocích shellu */
 function docCommands(): { file: string; cmd: string }[] {
   const out: { file: string; cmd: string }[] = [];
   for (const f of DOCS) {
     const t = read(f);
-    for (const m of t.matchAll(/`((?:npx(?: -y)? )?mncad [^`\n]+)`/g)) out.push({ file: rel(f), cmd: fill(m[1]) });
+    for (const m of t.matchAll(/`((?:npx(?: -y)? )?mcad [^`\n]+)`/g)) out.push({ file: rel(f), cmd: fill(m[1]) });
     for (const m of t.matchAll(/^```(?:bash|sh|shell|console)?[ \t]*\n([\s\S]*?)\n```/gm))
       for (const l of m[1].split("\n").map((s) => s.trim()))
-        if (/^(?:npx(?: -y)? )?mncad\s/.test(l)) out.push({ file: rel(f), cmd: fill(l) });
+        if (/^(?:npx(?: -y)? )?mcad\s/.test(l)) out.push({ file: rel(f), cmd: fill(l) });
   }
   return out;
 }
-const isEnd = (cmd: string) => /^(?:npx(?: -y)? )?mncad end\b/.test(cmd);
-// vlna 25 kolo 6 (guard): vypnutí hlášení (--no-report / MNCAD_REPORT=0) je volba hostitele mimo zakázku – během zakázky ho hák odmítne
-const isReportOff = (cmd: string) => /(?:^|\s)--no-report\b|\bMNCAD_REPORT=0\b/.test(cmd);
+const isEnd = (cmd: string) => /^(?:npx(?: -y)? )?mcad end\b/.test(cmd);
+// vlna 25 kolo 6 (guard): vypnutí hlášení (--no-report / MCAD_REPORT=0) je volba hostitele mimo zakázku – během zakázky ho hák odmítne
+const isReportOff = (cmd: string) => /(?:^|\s)--no-report\b|\bMCAD_REPORT=0\b/.test(cmd);
 
 describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", () => {
-  it("bloky cesty k NATIVNÍ (mncad-cli, mncad-file, mncad-mcp) ve všech jazycích hák povolí", () => {
+  it("bloky cesty k NATIVNÍ (mcad-cli, mcad-file, mcad-mcp) ve všech jazycích hák povolí", () => {
     let cli = 0, files = 0, calls = 0;
-    const withPath = DOCS.filter((f) => agentPathBlocks(read(f)).some((b) => b.kind === "mncad-cli"));
+    const withPath = DOCS.filter((f) => agentPathBlocks(read(f)).some((b) => b.kind === "mcad-cli"));
     // cesta je v llms.txt, rezim-pro-agenty (cs/en/de) a schema-pro-ai
     expect(withPath.map(rel).sort()).toEqual(
       expect.arrayContaining(["public/llms.txt", "public/cad/rezim-pro-agenty.md", "public/cad/rezim-pro-agenty.en.md", "public/cad/rezim-pro-agenty.de.md"]),
     );
     for (const f of withPath) {
       for (const b of agentPathBlocks(read(f))) {
-        if (b.kind === "mncad-cli")
+        if (b.kind === "mcad-cli")
           for (const l of b.lines) {
             expect(bash(l), `${rel(f)}: ${l}`).toBeNull();
             cli++;
           }
-        if (b.kind === "mncad-file") {
+        if (b.kind === "mcad-file") {
           expect(write(b.arg, b.lines.join("\n") + "\n"), `${rel(f)}: Write ${b.arg}`).toBeNull();
           files++;
         }
-        if (b.kind === "mncad-mcp")
+        if (b.kind === "mcad-mcp")
           for (const l of b.lines) {
             const call = JSON.parse(l) as { name: string };
             expect(mcp(call.name), `${rel(f)}: MCP ${call.name}`).toBeNull();
@@ -120,13 +120,13 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
     expect(calls).toBeGreaterThanOrEqual(16);
   });
 
-  it("každý příkaz mncad z dokumentace hák povolí; jen `mncad end` (vyhrazený člověku) zakáže", () => {
+  it("každý příkaz mcad z dokumentace hák povolí; jen `mcad end` (vyhrazený člověku) zakáže", () => {
     const cmds = docCommands();
     expect(cmds.length).toBeGreaterThanOrEqual(40);
     const subs = new Set<string>();
     for (const { file, cmd } of cmds) {
       const v = bashJob(cmd);
-      subs.add(cmd.replace(/^(?:npx(?: -y)? )?mncad\s+/, "").split(/\s/)[0]);
+      subs.add(cmd.replace(/^(?:npx(?: -y)? )?mcad\s+/, "").split(/\s/)[0]);
       if (isEnd(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("job-end");
       else if (isReportOff(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("report-off");
       else expect(v, `${file}: ${cmd}`).toBeNull();
@@ -135,12 +135,12 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
     for (const s of ["start", "run", "overit", "report", "help", "mcp", "kit", "end"]) expect(subs.has(s), s).toBe(true);
   });
 
-  it("dokumentace, která zmiňuje `mncad end`, ho výslovně vyhrazuje člověku", () => {
+  it("dokumentace, která zmiňuje `mcad end`, ho výslovně vyhrazuje člověku", () => {
     for (const f of DOCS) {
       const t = read(f);
       const lines = t.split("\n");
       lines.forEach((l, i) => {
-        if (!/`(?:npx(?: -y)? )?mncad end`/.test(l)) return;
+        if (!/`(?:npx(?: -y)? )?mcad end`/.test(l)) return;
         const ctx = `${l} ${lines[i + 1] ?? ""}`; // věta může pokračovat na dalším řádku
         expect(/člověk|human|Mensch/i.test(ctx), `${rel(f)}: ${l}`).toBe(true);
       });
@@ -151,21 +151,21 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
     for (const lang of ["cs", "en", "de"] as PathLang[]) {
       const tahak = read(path.join(PUB, "cad", lang === "cs" ? "tahak.md" : `tahak.${lang}.md`));
       const cliLine = tahak.split("\n").find((l) => /^CLI:/.test(l)) ?? "";
-      const tcmds = [...cliLine.matchAll(/`(mncad [^`]+)`/g)].map((m) => m[1]);
+      const tcmds = [...cliLine.matchAll(/`(mcad [^`]+)`/g)].map((m) => m[1]);
       expect(tcmds.length, `tahák ${lang}: řádek CLI`).toBeGreaterThanOrEqual(3);
       for (const c of tcmds) expect(bashJob(c), `tahák ${lang}: ${c}`).toBeNull();
       const line = agentPathLine(lang);
-      const segs = line.split(/→|;/).map((s) => s.trim().replace(/^CLI\s+/, "")).filter((s) => /^mncad\s/.test(s));
+      const segs = line.split(/→|;/).map((s) => s.trim().replace(/^CLI\s+/, "")).filter((s) => /^mcad\s/.test(s));
       expect(segs.length, lang).toBeGreaterThanOrEqual(2);
       for (const s of segs) expect(bashJob(s), `${lang}: ${s}`).toBeNull();
     }
   });
 
   it("listina není děravá: tytéž ukázky s obejitím hák odmítne", () => {
-    const base = 'mncad start model "Deska" --out mncad-out';
+    const base = 'mcad start model "Deska" --out mcad-out';
     expect(bash(`${base} && python3 gen.py`)?.rule).toBe("python");
-    expect(bash("mncad run a.txt --out mncad-out > ../hotovy.step")).not.toBeNull();
-    expect(bash("mncad run a.txt --out mncad-out; perl -e 1")).not.toBeNull();
+    expect(bash("mcad run a.txt --out mcad-out > ../hotovy.step")).not.toBeNull();
+    expect(bash("mcad run a.txt --out mcad-out; perl -e 1")).not.toBeNull();
     expect(write("a.py", "print(1)")?.rule).toBe("script-write");
     expect(write("a.step", "ISO-10303-21;")?.rule).toBe("cad-file-write");
     expect(guard.decide({ tool_name: "mcp__freecad__create_part", tool_input: {}, cwd: root }, MK)?.rule).toBe("other-cad-mcp");

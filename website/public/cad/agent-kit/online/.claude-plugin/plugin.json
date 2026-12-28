@@ -1,13 +1,13 @@
 {
-  "name": "mncad-online",
-  "displayName": "MNCAD online – Mnástrojárna CAD",
+  "name": "mcad-online",
+  "displayName": "MCAD online – Mnástrojárna CAD",
   "version": "1.0.0",
-  "description": "MNCAD bez instalace: asistent napíše a zkontroluje skript, model přepočítá prohlížeč po otevření odkazu. CAD without installing anything: the assistant writes and checks the script, your browser computes the model from a link.",
+  "description": "MCAD bez instalace: asistent napíše a zkontroluje skript, model přepočítá prohlížeč po otevření odkazu. CAD without installing anything: the assistant writes and checks the script, your browser computes the model from a link.",
   "author": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
   "homepage": "https://www.mnastrojarna.cz/cad/asistenti",
   "privacyPolicyUrl": "https://www.mnastrojarna.cz/ochrana-osobnich-udaju",
-  "keywords": ["cad", "3d", "drawing", "výkres", "cnc", "mncad"],
+  "keywords": ["cad", "3d", "drawing", "výkres", "cnc", "mcad"],
   "mcpServers": {
-    "mncad-online": { "type": "http", "url": "https://www.mnastrojarna.cz/mcp" }
+    "mcad-online": { "type": "http", "url": "https://www.mnastrojarna.cz/mcp" }
   }
 }

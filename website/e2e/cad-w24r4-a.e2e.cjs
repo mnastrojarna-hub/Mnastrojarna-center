@@ -19,8 +19,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const run = async (t) => String(await p.evaluate((t) => window.mncad.run(t), t));
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = async (t) => String(await p.evaluate((t) => window.mcad.run(t), t));
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   // uchopení jsou od vlny 26 v nabídce Uchopení se zaškrtnutím
@@ -28,7 +28,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
   const ls = (k) => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, k);
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
-  const hints = () => p.evaluate(() => window.mncad.hints());
+  const hints = () => p.evaluate(() => window.mcad.hints());
   const sketch = async () => (await getDoc()).features.filter((f) => f.type === 'sketch').pop();
   const esc2 = async () => { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); };
   const viewOf = async () => {

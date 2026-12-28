@@ -1,7 +1,7 @@
 /**
- * Hlášení, která po konci běhu neodešla, doplní do projektů `.mncad` ve výstupní složce (HL28-04) – jen Node. Projekt se ukládá
+ * Hlášení, která po konci běhu neodešla, doplní do projektů `.mcad` ve výstupní složce (HL28-04) – jen Node. Projekt se ukládá
  * dřív, než běh skončí a jeho chyby se zapíší do fronty; bez tohohle by agent, který vše udělá jedním během bez sítě, předal
- * projekt bez nich. Totéž platí pro balík celého projektu (.zip). Mění se jen platné projekty, které sem zapsal MNCAD a od té doby je nikdo nezměnil (otisk v evidenci).
+ * projekt bez nich. Totéž platí pro balík celého projektu (.zip). Mění se jen platné projekty, které sem zapsal MCAD a od té doby je nikdo nezměnil (otisk v evidenci).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,7 +35,7 @@ export function stampProjects(dir: string, files: readonly OutFile[] = [], unsen
   let carried = 0;
   let changed = false;
   for (const [name, row] of Object.entries(man)) {
-    if ((row.format !== "mncad" && row.format !== "zip") || row.superseded || row.start || name !== path.basename(name)) continue;
+    if ((row.format !== "mcad" && row.format !== "zip") || row.superseded || row.start || name !== path.basename(name)) continue;
     const p = path.join(dir, name);
     try {
       if (!fs.existsSync(p) || !fs.lstatSync(p).isFile()) continue;

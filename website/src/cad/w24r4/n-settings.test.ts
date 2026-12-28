@@ -1,7 +1,7 @@
 /**
  * Vlna 24 r4, stopa n: textová cesta ke každé volbě okna Nastavení (SETG-*, SETV-010, SETM-*, SETS-*, SETD-*, SETF-001,
  * SETA-001…003, KSET-001/004). Jeden obecný příkaz `nastavení …` – rozbor (cs / en / de), kontrola hodnot společná
- * s window.mncad.setSettings (žádná tichá oprava), provedení enginem (falešné jádro – geometrie tu nerozhoduje) a účinek
+ * s window.mcad.setSettings (žádná tichá oprava), provedení enginem (falešné jádro – geometrie tu nerozhoduje) a účinek
  * na nový díl / nový list výkresu.
  */
 import { afterEach, describe, expect, it } from "vitest";
@@ -76,7 +76,7 @@ describe("rozbor: jeden příkaz pro všechny volby okna Nastavení", () => {
     expect(() => P("nastavení nedávné 31")).toThrow(/1–30/);
     expect(() => P("nastavení materiál zlato")).toThrow(/ocel/);
     expect(() => P("nastavení barva modrá")).toThrow(/neznámý klíč „barva“/);
-    // stejná kontrola platí pro window.mncad.setSettings (rozšířené klíče)
+    // stejná kontrola platí pro window.mcad.setSettings (rozšířené klíče)
     expect(() => applySettingsPatch(DEFAULT_SETTINGS, { recentLimit: 0 })).toThrow(/1–30/);
     expect(applySettingsPatch(DEFAULT_SETTINGS, { microTips: false, zoomToCursor: false, titleTemplate: "compact" })).toMatchObject({ microTips: false, zoomToCursor: false, titleTemplate: "compact" });
   });

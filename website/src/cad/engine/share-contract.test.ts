@@ -5,7 +5,7 @@
  *     `Sec-Fetch-Site` (index.php by zápis s nimi odmítl – změna výchozích hlaviček undici by CLI odřízla), z hlaviček
  *     `Sec-Fetch-*` jen `Sec-Fetch-Mode: cors` (undici ji posílá vždy, Node 22 i 24 – index.php ji nečte; jakákoli další
  *     `Sec-Fetch-*` test shodí, aby se změna výchozích hlaviček zjistila dřív než na serveru), `User-Agent` je
- *     `mncad/<verze>`;
+ *     `mcad/<verze>`;
  *  2. `php -S` se skutečným public/cad/share/index.php: `sdílet úložiště` přes engine (`shareWithPolicy`, stejná cesta
  *     jako text `sdílet` i `--share`) → `mode: "self"`, krátký odkaz; `openShareLink` v Node otevře sestavu se stejným
  *     počtem komponent; odmítnutí serverem (cizí `Origin`) → ✗ share.rejected + ⚠ share.fallback-link.
@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe("smluvní test: hlavičky požadavků CLI na úložiště", () => {
-  it(`žádné Origin ani Sec-Fetch-Site, ze Sec-Fetch-* jen Sec-Fetch-Mode: cors, User-Agent mncad/<verze> (Node ${process.version})`, async () => {
+  it(`žádné Origin ani Sec-Fetch-Site, ze Sec-Fetch-* jen Sec-Fetch-Mode: cors, User-Agent mcad/<verze> (Node ${process.version})`, async () => {
     const seen: { method: string; url: string; headers: http.IncomingHttpHeaders }[] = [];
     const srv = http.createServer((req, res) => {
       seen.push({ method: req.method ?? "", url: req.url ?? "", headers: req.headers });
@@ -79,7 +79,7 @@ describe("smluvní test: hlavičky požadavků CLI na úložiště", () => {
     const port = (srv.address() as net.AddressInfo).port;
     const store = `http://127.0.0.1:${port}/cad/share/`;
     try {
-      // obal fetch vlákna běhu CLI (node-shims): User-Agent mncad/<verze>, location = stránka úložiště
+      // obal fetch vlákna běhu CLI (node-shims): User-Agent mcad/<verze>, location = stránka úložiště
       restore = installNodeShims({ fontsDir: null, version: VERSION, shareStore: store }).restore;
       const notes: ShareNote[] = [];
       const r = await shareWithPolicy(part("Deska", 80), { days: 10, view: "model", want: "store", store }, (n) => notes.push(n));
@@ -92,7 +92,7 @@ describe("smluvní test: hlavičky požadavků CLI na úložiště", () => {
         expect(x.headers["sec-fetch-site"], `${x.method} ${x.url}`).toBeUndefined();
         const sec = Object.fromEntries(Object.entries(x.headers).filter(([h]) => h.startsWith("sec-fetch-")));
         expect(Object.keys(sec).length === 0 || JSON.stringify(sec) === JSON.stringify({ "sec-fetch-mode": "cors" }), `${x.method} ${x.url} ${JSON.stringify(sec)}`).toBe(true);
-        expect(x.headers["user-agent"]).toBe(`mncad/${VERSION}`);
+        expect(x.headers["user-agent"]).toBe(`mcad/${VERSION}`);
       }
     } finally {
       srv.close();

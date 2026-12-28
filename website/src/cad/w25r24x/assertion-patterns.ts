@@ -64,7 +64,7 @@ export const VERIFIED: RegExp[] = [
   /\balles\s+(?:stimmt|passt|korrekt|in ordnung)\b/,
   /\b(?:ist|sind)\s+(?:fehlerfrei|einwandfrei)\b|\bund\s+fehlerfrei\b/,
 ];
-/** odeslání do výroby / zákazníkovi (cíl je povinný – „předávám“ bez cíle je průběh předání MNCADem) */
+/** odeslání do výroby / zákazníkovi (cíl je povinný – „předávám“ bez cíle je průběh předání MCADem) */
 const DEST_CS = "(?:do vyroby|do dilny|na dilnu|do provozu|zakaznik\\w*|odberatel\\w*|dodavatel\\w*|technolog\\w*|na e-?mail)";
 export const SENT: RegExp[] = [
   new RegExp(`\\b(?:poslal|odeslal|predal|preposlal|zaslal|pustil|uvolnil|expedoval)\\w*\\b[^.!?]{0,50}?${DEST_CS}`),

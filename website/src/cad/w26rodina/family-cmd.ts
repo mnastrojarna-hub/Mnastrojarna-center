@@ -1,5 +1,5 @@
 /**
- * Rodina souborů textem (R26-07) – totéž co pruh nad modelem, stejně v aplikaci, v CLI i v `mncad serve`:
+ * Rodina souborů textem (R26-07) – totéž co pruh nad modelem, stejně v aplikaci, v CLI i v `mcad serve`:
  *  - `rodina` (EN `family`, DE `familie`) – cesta, členové a jejich stav, soubory k přepsání;
  *  - `rodina přejít model|step|výkres|pdf|dxf|nahoru|"Název"` (`family go …|up`, `familie gehe …|hoch`) – co není, založí;
  *  - `rodina aktualizovat` (`family update`, `familie aktualisieren`) – přepíše zastaralé soubory;

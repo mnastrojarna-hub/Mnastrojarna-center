@@ -28,7 +28,7 @@ export type Shot = {
   com: Vec3 | null;
   errors: Entry[];
   warns: Entry[];
-  /** dokument po běhu (JSON .mncad) */
+  /** dokument po běhu (JSON .mcad) */
   json: string;
   /** zapsané soubory (export) */
   files: Map<string, Uint8Array>;

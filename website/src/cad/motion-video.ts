@@ -103,7 +103,7 @@ export function planKv(p: VideoPlan): string {
   return `video seconds=${f(p.seconds, 3)} study=${f(p.study, 3)} fps=${f(p.fps, 2)} frames=${p.frames} speed=${f(p.speed, 3)} ratio=${f(p.ratio, 3)}`;
 }
 
-/** časový plán pro `window.mncad.motion()` (vlna 22): délka videa, poměr, snímky, pohledy a anotace z uložených voleb studie */
+/** časový plán pro `window.mcad.motion()` (vlna 22): délka videa, poměr, snímky, pohledy a anotace z uložených voleb studie */
 export type MotionVideoApi = { seconds: number; study: number; fps: number; frames: number; speed: number; ratio: number; tol: number; views: string[]; annot: boolean; text: string } | { error: string };
 export function videoApi(res: Pick<MotionResult, "steps"> | null, study: MotionStudy | undefined): MotionVideoApi {
   try {

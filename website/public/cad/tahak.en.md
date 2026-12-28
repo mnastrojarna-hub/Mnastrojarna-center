@@ -1,7 +1,7 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
 Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: /cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
-CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
+CLI: `mcad start model "Plate" --out o` → `mcad run a.txt --open o/Plate.mcad --out o` → `mcad run b.txt --resume o/session.mcad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mcad.run(text)`
 Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, `#` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
@@ -41,4 +41,4 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (--files): `open "z.dwg"` · `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
 
 ## Strict mode and help
-`strict` (⚠ = STOP) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)
+`strict` (⚠ = STOP) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MCAD reports ✗ ⚠ itself)

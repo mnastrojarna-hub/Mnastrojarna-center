@@ -1,5 +1,5 @@
 /**
- * Výstupní soubory enginu (CAD-HEADLESS-NAVRH.md kap. 2.5, 3.1, 3.5; balík B3 – jediný vlastník): projekt .mncad,
+ * Výstupní soubory enginu (CAD-HEADLESS-NAVRH.md kap. 2.5, 3.1, 3.5; balík B3 – jediný vlastník): projekt .mcad,
  * 3D model s kontrolou znovunačtením (`verifyExport` přes `kernel.exportStats`), výkresy – list, listy aktivního výkresu,
  * nebo všechny listy dokumentu včetně výkresů dílů uložených v komponentách sestavy (`documentSheets`) jako jedno
  * vícestránkové PDF (`drawingsToPdf`) –, skica DXF a výstupy `--formats` CLI / HTTP (`writeDocFormat`).
@@ -8,7 +8,7 @@
  * `--out`, serve paměť relace), písma PDF dává hostitel (`host.fonts`), jádro `host.kernel`. Textové příkazy (`uložit`,
  * `export`, `výkres export`, `skica export`) provádí engine/ops/out.ts, odkazy engine/share-out.ts.
  */
-import { handDrawn, handText, MANUAL_CODE, PURPOSE_CODE, purposeText } from "../w27rucne/manual-draft";
+import { handDrawn, handText, MANUAL_CODE, PURPOSE_CODE, purposeText, purposeWarns } from "../w27rucne/manual-draft";
 import { nearModel } from "../w27rucne/near-model";
 import { docHasPaint } from "../asm-color";
 import { stepColorCount } from "../w27barvy/step-paint";
@@ -56,7 +56,7 @@ export const OUT_MIME: Record<string, string> = {
   glb: "model/gltf-binary",
   "3mf": "model/3mf",
   wrl: "model/vrml",
-  mncad: "application/json",
+  mcad: "application/json",
   pdf: "application/pdf",
   dxf: "application/dxf",
   dwg: "application/acad",
@@ -118,9 +118,9 @@ export type Produced = {
   gate?: import("../drawing-outgate").OutGate;
 };
 
-/* ───────────────────────── projekt .mncad ───────────────────────── */
+/* ───────────────────────── projekt .mcad ───────────────────────── */
 
-/** projekt .mncad: data, kontrola zpětného čtení (počet prvků / komponent) a importy bez dat */
+/** projekt .mcad: data, kontrola zpětného čtení (počet prvků / komponent) a importy bez dat */
 export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRequest[] | import("../w28hlaseni/sealed").SealedBox = []): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
   const lost = missingBlobFiles(d);
   // revize modelu v souboru (vlna 22, bod 12 – engine/project-json.ts)
@@ -128,7 +128,7 @@ export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRe
   const data = new TextEncoder().encode(json);
   const back = JSON.parse(json) as CadDoc;
   const asm = back.kind === "assembly";
-  return { name, mime: OUT_MIME.mncad, data, format: "mncad", warnings: [], count: asm ? (back.components?.length ?? 0) : back.features.length, asm, docName: back.name, lost, modelRev };
+  return { name, mime: OUT_MIME.mcad, data, format: "mcad", warnings: [], count: asm ? (back.components?.length ?? 0) : back.features.length, asm, docName: back.name, lost, modelRev };
 }
 
 /* ───────────────────────── 3D model a kontrola ───────────────────────── */
@@ -207,9 +207,9 @@ export function stableStep(bytes: Uint8Array): Uint8Array {
 }
 
 /**
- * Revize modelu v hlavičce STEP (vlna 22, bod 12): `FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision r\X\B7a1b2c3'),'2;1')`
+ * Revize modelu v hlavičce STEP (vlna 22, bod 12): `FILE_DESCRIPTION(('Open CASCADE Model','MCAD model revision r\X\B7a1b2c3'),'2;1')`
  * – druhá položka popisu (ISO 10303-21: seznam řetězců; `\X\B7` = „·“ v kódování ISO 8859-1). Soubor tak sám říká, ze které
- * revize modelu vznikl (stejně jako .mncad `modelRev`, řádek F `rev=` a PDF Info). Stejná revize = stejné bajty v prohlížeči
+ * revize modelu vznikl (stejně jako .mcad `modelRev`, řádek F `rev=` a PDF Info). Stejná revize = stejné bajty v prohlížeči
  * i v CLI. Už označený soubor se neoznačí podruhé; soubor bez hlavičky FILE_DESCRIPTION se vrátí beze změny.
  */
 export function stampStepRev(bytes: Uint8Array, rev: string): Uint8Array {
@@ -217,8 +217,8 @@ export function stampStepRev(bytes: Uint8Array, rev: string): Uint8Array {
   const n = Math.min(bytes.length, 8192);
   for (let i = 0; i < n; i++) head += String.fromCharCode(bytes[i]);
   const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
-  if (!m || /MNCAD model revision/.test(m[1])) return bytes;
-  const tag = `'MNCAD model revision ${rev.replace(/·/g, "\\X\\B7").replace(/[^\x20-\x7e]/g, "?")}'`;
+  if (!m || /MCAD model revision/.test(m[1])) return bytes;
+  const tag = `'MCAD model revision ${rev.replace(/·/g, "\\X\\B7").replace(/[^\x20-\x7e]/g, "?")}'`;
   const at = m.index + m[0].length - 1; // před „)“ seznamu popisu
   const ins = (m[1].trim() ? "," : "") + tag;
   const out = new Uint8Array(bytes.length + ins.length);
@@ -232,12 +232,12 @@ export function stampStepRev(bytes: Uint8Array, rev: string): Uint8Array {
 export function stepRevOf(bytes: Uint8Array): string | null {
   let head = "";
   for (let i = 0; i < Math.min(bytes.length, 8192); i++) head += String.fromCharCode(bytes[i]);
-  const m = /'MNCAD model revision (r\\X\\B7[0-9a-f]{6})'/.exec(head);
+  const m = /'MCAD model revision (r\\X\\B7[0-9a-f]{6})'/.exec(head);
   return m ? m[1].replace("\\X\\B7", "·") : null;
 }
 
 /** 3D model v jádře (STEP, STL, BREP, OBJ, glTF, 3MF, VRML); STEP s pevným časem v hlavičce (`stableStep`) */
-export async function modelBytes(kernel: Pick<KernelApi, "exportFile">, d: CadDoc, format: Exclude<Export3dFormat, "mncad">): Promise<Uint8Array> {
+export async function modelBytes(kernel: Pick<KernelApi, "exportFile">, d: CadDoc, format: Exclude<Export3dFormat, "mcad">): Promise<Uint8Array> {
   if (d.kind === "draft") throw new Error(tr("2D výkres nemá 3D model pro {0}", format.toUpperCase()));
   if (isEmptyDoc(d)) throw new Error(tr("export: model je prázdný – nejdřív vymodelujte díl"));
   const data = new Uint8Array(await kernel.exportFile(d, format as ExportFormat));
@@ -583,7 +583,7 @@ export function sketchDxf(d: CadDoc, sketch: string | undefined, openId: string 
 /* ───────────────────────── výstupy `--formats` (CLI, HTTP) ───────────────────────── */
 
 /** formáty `--formats` (CLI args.ts) */
-export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg" | "csv";
+export type DocFormat = "step" | "stl" | "mcad" | "pdf" | "dxf" | "dwg" | "svg" | "csv";
 
 /** má dokument (nebo díl v jeho komponentách) výkres? – `--formats auto` pak přidá PDF všech listů */
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
@@ -608,7 +608,7 @@ export function asmDocNotes(d: CadDoc, partOf?: PartLookup): OutNote[] {
 }
 
 /**
- * Jeden výstup `--formats` dokumentu `d` (kap. 3.1, rozhodnutí 15.7): `.mncad`, STEP (znovu načtený a změřený –
+ * Jeden výstup `--formats` dokumentu `d` (kap. 3.1, rozhodnutí 15.7): `.mcad`, STEP (znovu načtený a změřený –
  * `check=ok|fail` v řádku F), STL, výkres = všechny listy dokumentu i výkresy dílů z komponent (PDF jedno vícestránkové,
  * DXF / DWG / SVG soubor na list), CSV = kusovník sestavy. Názvy podle dokumentu (`Deska 1.step`, `Deska 1 výkres.pdf`).
  * Vrací zapsané soubory; hlášky (varování listů, kontrola STEP, formát jen v aplikaci) předá `note`. `o.strict` = přísný běh
@@ -617,10 +617,10 @@ export function asmDocNotes(d: CadDoc, partOf?: PartLookup): OutNote[] {
 export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean } = {}): Promise<OutFile[]> {
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
-  if (fmt === "mncad") {
+  if (fmt === "mcad") {
     await ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
     const p = projectFile(d, "");
-    const f = await write(`${base}.mncad`, OUT_MIME.mncad, p.data, "mncad");
+    const f = await write(`${base}.mcad`, OUT_MIME.mcad, p.data, "mcad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
     return [f];
   }
@@ -681,7 +681,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
         note({ code: MANUAL_CODE, text: tr("výstup odmítnut – {0}", handText(hd)), level: "error" });
         return [];
       }
-      if (d.draft.ext?.purpose) note({ code: PURPOSE_CODE, text: purposeText(d.draft.ext.purpose), level: "warn" });
+      if (purposeWarns(d.draft.ext?.purpose, ws.listDocs().map((x) => x.doc))) note({ code: PURPOSE_CODE, text: purposeText(d.draft.ext.purpose), level: "warn" });
       // pravidla textu 2D výkresu (vlna 23): text agenta s porušením se nezapíše; text ze souboru z disku = ⚠ (D1)
       const g = (await import("../draft/agent-notes")).draftExportGuard(d.draft);
       if (g.bad.length) {

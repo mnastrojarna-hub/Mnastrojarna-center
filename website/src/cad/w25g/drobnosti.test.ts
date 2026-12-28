@@ -35,11 +35,11 @@ describe("drobnosti stopy qr (kolo 7)", () => {
   });
 
   it("projectFileName: název dokumentu (diakritika zůstane), zadaný název má přednost, neplatné znaky pryč", () => {
-    expect(projectFileName(undefined, "Příruba")).toBe("Příruba.mncad");
-    expect(projectFileName(undefined, "Deska A")).toBe("Deska A.mncad");
-    expect(projectFileName("jiny", "Příruba")).toBe("jiny.mncad");
-    expect(projectFileName(undefined, 'a/b:c')).toBe("a_b_c.mncad");
-    expect(projectFileName(undefined, "  ")).toBe("model.mncad");
+    expect(projectFileName(undefined, "Příruba")).toBe("Příruba.mcad");
+    expect(projectFileName(undefined, "Deska A")).toBe("Deska A.mcad");
+    expect(projectFileName("jiny", "Příruba")).toBe("jiny.mcad");
+    expect(projectFileName(undefined, 'a/b:c')).toBe("a_b_c.mcad");
+    expect(projectFileName(undefined, "  ")).toBe("model.mcad");
   });
 
   it("title-defaults: nepotvrzený výchozí údaj, potvrzení klíčem", () => {
@@ -90,9 +90,9 @@ describe("drobnosti stopy qr (kolo 7)", () => {
     expect(line).not.toMatch(/H7 H7/);
   }, 600_000);
 
-  it("uložit bez názvu: „Deska A.mncad“ (název dokumentu), ne „Deska_A.mncad“", async () => {
+  it("uložit bez názvu: „Deska A.mcad“ (název dokumentu), ne „Deska_A.mcad“", async () => {
     const a = await run(['nový díl "Příruba"', "kvádr 60 60 10", "uložit"]);
-    expect(a.files).toContain("Příruba.mncad");
-    expect(a.files).not.toContain("Priruba.mncad");
+    expect(a.files).toContain("Příruba.mcad");
+    expect(a.files).not.toContain("Priruba.mcad");
   }, 600_000);
 });

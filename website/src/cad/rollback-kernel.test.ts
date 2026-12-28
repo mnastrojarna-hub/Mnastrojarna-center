@@ -2,7 +2,7 @@
  * Kolo 18 – posuvník stromu prvků (rollback.ts) se skutečným jádrem celou cestou textu (engine `runScript`, stejně jako CLI,
  * HTTP, MCP i konzole GUI): stavba jen po posuvník, vkládání na místo posuvníku, úprava prvku při vráceném posuvníku a dopočet
  * po `strom na konec`, stav (D `roll=k/n`, J `roll=k/n`, řádek „Posuvník stromu“), ⚠ out.rolled-back u exportu, BLOKOVÁNO
- * u předání, uložení do .mncad a obnova, zpět / znovu. Syntetická deska s neutrálním názvem, žádná síť.
+ * u předání, uložení do .mcad a obnova, zpět / znovu. Syntetická deska s neutrálním názvem, žádná síť.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -44,7 +44,7 @@ describe("kolo 18: posuvník stromu se skutečným jádrem", async () => {
         setLang("cs");
         const r = await runScript(ws, lines.join("\n"), h);
         const agent = agentState(r, ws.present());
-        // text konzole + strojový protokol (řádek D) + hlavička J / P / ? (jako CLI a `window.mncad.run`)
+        // text konzole + strojový protokol (řádek D) + hlavička J / P / ? (jako CLI a `window.mcad.run`)
         return { r, agent, t: `${formatConsole(r)}\n${formatFull(r)}\n${headerLines(agent).join("\n")}`, doc: ws.present() as CadDoc };
       },
     };
@@ -124,12 +124,12 @@ describe("kolo 18: posuvník stromu se skutečným jádrem", async () => {
     expect(a.t).toMatch(/model je vrácen posuvníkem stromu za prvek „Kvádr 1“ \(1 z 2 prvků se staví\) – výstup by nebyl úplný/);
   });
 
-  it("uložení .mncad a obnova: poloha posuvníku zůstane; skript dokumentu ji přenese; zpět / znovu krokuje posuvník", async () => {
+  it("uložení .mcad a obnova: poloha posuvníku zůstane; skript dokumentu ji přenese; zpět / znovu krokuje posuvník", async () => {
     const s = session();
     await s.run(["nový díl Deska", "kvádr 100 60 20", "díra 10 skrz v 30 30", "díra 10 skrz v 70 30"]);
     const a = await s.run(['strom vrátit za "Díra 1"']);
     const json = JSON.stringify(a.doc);
-    // nová relace: dokument z JSON (jako otevření .mncad)
+    // nová relace: dokument z JSON (jako otevření .mcad)
     const s2 = session();
     const b = await s2.run([json, "stav"]);
     expect(rollIndex(b.doc.features)).toBe(2);

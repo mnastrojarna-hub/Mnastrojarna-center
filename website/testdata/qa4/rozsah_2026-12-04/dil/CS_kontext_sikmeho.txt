@@ -204,7 +204,7 @@
   - generic: Softwarový náhled · 12 trojúhelníků · 21 ms
   - status:
     - strong: Softwarové zobrazení – WebGL není dostupné.
-    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
+    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mcad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
     - button "Skrýt":
   - generic: 60,0 × 40,0 × 20,0 mm
   - generic: V 48,0 cm³

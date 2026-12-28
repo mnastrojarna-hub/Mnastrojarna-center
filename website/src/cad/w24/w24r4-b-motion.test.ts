@@ -213,7 +213,7 @@ describe("AS-531 – zrušení běhu uprostřed výpočtu kolizí", () => {
       build: async (d: CadDoc) => ({ status: d.features.map((f) => ({ id: f.id, ok: true })), mesh: null, metrics: null, ms: 1 }) as unknown as BuildResult,
       asmParts: async () => [],
       stepSplit: async () => null,
-      // výpočet průniků běží, dokud ho Zrušit (window.mncad.cancel / cancelRun / DELETE /run) neukončí – jádro pak hlásí zrušení
+      // výpočet průniků běží, dokud ho Zrušit (window.mcad.cancel / cancelRun / DELETE /run) neukončí – jádro pak hlásí zrušení
       interference: async () => {
         started = true;
         await new Promise<void>((res) => ac.signal.addEventListener("abort", () => res()));

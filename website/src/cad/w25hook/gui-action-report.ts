@@ -17,7 +17,7 @@ export type GuiAction = "export" | "import" | "drawing";
 export const GUI_ACTION_CODE: Record<GuiAction, string> = { export: "gui.export-failed", import: "gui.import-failed", drawing: "gui.drawing-error" };
 
 /** formáty, které smí do hlášení (jiná přípona → `?`) */
-const FORMATS = new Set(["step", "stp", "brep", "stl", "3mf", "obj", "iges", "igs", "glb", "gltf", "dxf", "dwg", "pdf", "svg", "csv", "mncad", "txt", "png", "jpg", "json", "zip", "x_t", "sat"]);
+const FORMATS = new Set(["step", "stp", "brep", "stl", "3mf", "obj", "iges", "igs", "glb", "gltf", "dxf", "dwg", "pdf", "svg", "csv", "mcad", "txt", "png", "jpg", "json", "zip", "x_t", "sat"]);
 /** fáze akce (slova slovníku příkazů, jinak `*` maskováním) */
 const PHASES = new Set(["export", "tisk", "vydat", "zprava", "kontrola", "nacteni", "zapis", "overeni", "vysledek"]);
 

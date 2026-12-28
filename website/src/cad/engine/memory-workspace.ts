@@ -1,5 +1,5 @@
 /**
- * Pracovní prostor v paměti (Node, `mncad run`, relace `mncad serve`) – implementace portu `Workspace` bez Reactu.
+ * Pracovní prostor v paměti (Node, `mcad run`, relace `mcad serve`) – implementace portu `Workspace` bez Reactu.
  *
  * Chování odpovídá záložkám aplikace (cad-app.tsx `commit`, `openDocInTab`, `activateTab`, `closeTab`):
  * * každý otevřený dokument projde `normalizeDraftDoc(internBlobs(d))` (data importů → úložiště blobů, 2D výkres doplněný);
@@ -34,7 +34,7 @@ type Tab = {
   wrote: number;
 };
 
-/** soubor relace (`session.mncad-ws`, paměť `mncad serve`) */
+/** soubor relace (`session.mcad-ws`, paměť `mcad serve`) */
 export type SessionFile = {
   v: 1;
   /** dokumenty záložek (data importů ve společné mapě `blobs`, starší tvar s `blobs` v dokumentu se čte také) */

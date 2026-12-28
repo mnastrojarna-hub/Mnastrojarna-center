@@ -1,5 +1,5 @@
 /**
- * Vykreslování velké sestavy po dávkách (vlna 25, kolo 17f – „otáčení velké sestavy se seká, celý MNCAD zamrzá“).
+ * Vykreslování velké sestavy po dávkách (vlna 25, kolo 17f – „otáčení velké sestavy se seká, celý MCAD zamrzá“).
  *
  * Dřív měla každá komponenta vlastní síť a vlastní čáry hran s vlastním materiálem: sestava 422 komponent = 844 draw callů
  * a při každé přestavbě (výběr dílu, další dávka dílů při načítání, krok pohybové studie) se všechny materiály zahodily

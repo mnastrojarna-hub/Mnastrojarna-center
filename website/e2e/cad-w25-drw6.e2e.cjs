@@ -1,4 +1,4 @@
-// Vlna 25, kolo 15, stopa drw6 – v prohlížeči (window.mncad.run = konzole Textové příkazy; žádná síť na skutečné úložiště
+// Vlna 25, kolo 15, stopa drw6 – v prohlížeči (window.mcad.run = konzole Textové příkazy; žádná síť na skutečné úložiště
 // ani produkci – požadavky na supabase.co / mnastrojarna.cz se ruší a počítají):
 //  1) bod 6+8: náboj (veřejné zadání T04, syntetický) – dokótovat dá polohu 2 děr pole roztečnou kružnicí Ø60, ne „70“;
 //     díra osou v drážce čela = ℹ (hloubka od čela)
@@ -21,7 +21,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -35,7 +35,7 @@ async function open(ctx) {
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const HUB = [
     'nový díl "Náboj"',

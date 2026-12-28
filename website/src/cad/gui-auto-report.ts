@@ -1,7 +1,7 @@
 /**
  * Automatické hlášení z klikání v GUI (vlna 25, kolo 2, zbytek HL-1): formuláře prvků, pás karet, úpravy ve stromu.
  *
- * Konzole, CLI, serve a window.mncad hlásí po běhu skriptu (auto-report.ts `candidatesFromRun`). Klikání v GUI skript nemá –
+ * Konzole, CLI, serve a window.mcad hlásí po běhu skriptu (auto-report.ts `candidatesFromRun`). Klikání v GUI skript nemá –
  * jeho výsledkem je stavba dokumentu (`cad.build`). Tento modul z výsledku stavby sestaví „běh“ ve tvaru RunReport, jen
  * s NOVÝMI ✗ / ⚠ prvků (selhání, které v dokumentu dřív nebylo), a předá ho témuž zpravodaji (`path=gui`). Stejné jádro
  * = stejné maskování, otisk, fronta, vypnutí a limit.
@@ -20,7 +20,7 @@ import { codeEntry, featureWarnCode } from "./engine/codes";
 import type { Entry, RunReport } from "./engine/protocol-types";
 import { getLang } from "./i18n";
 import { featureSigs, guiOperation } from "./w25a15/gui-report";
-import { featureMissingInput } from "./w25gui216/missing-input"; // kolo 16 GUI16-08: chybějící výběr uživatele není chyba MNCADu
+import { featureMissingInput } from "./w25gui216/missing-input"; // kolo 16 GUI16-08: chybějící výběr uživatele není chyba MCADu
 
 export type GuiBuildReport = { report: RunReport; script: string };
 

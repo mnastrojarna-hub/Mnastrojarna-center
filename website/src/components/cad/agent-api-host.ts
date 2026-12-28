@@ -1,10 +1,11 @@
 /**
  * Automatizační rozhraní pro AI agenty – provedení se stavem aplikace (prohlížeč):
  *  - textové příkazy z agent-api.ts (řez, styl zobrazení, barva ploch, akce rozšíření, analýzy, formařské nástroje),
- *  - metody `window.mncad`: importFile, screenshot, compare, share, settings / setSettings, selection / select /
- *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mncad bez dialogu, agent-out-host.ts).
+ *  - metody `window.mcad`: importFile, screenshot, compare, share, settings / setSettings, selection / select /
+ *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mcad bez dialogu, agent-out-host.ts).
  * Aplikace (cad-app.tsx) předá přístup ke svému stavu objektem `ApiHost` (obnovuje se při každém vykreslení).
  */
+import { ownExt } from "@/cad/w28jmeno/old-name";
 import { findComp } from "@/cad/agent-asm";
 import { isEmptyDoc } from "@/cad/engine/files";
 import { lightView, setLightView } from "@/cad/w26vykon/light-view";
@@ -14,7 +15,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { scriptOfDoc } from "./doc-script-host";
-import { selectFaces, type MncadApi } from "@/cad/agent";
+import { selectFaces, type McadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
 import type { AppWhat } from "@/cad/agent-app";
 import {
@@ -33,7 +34,7 @@ import {
   type CompareApiOptions,
   type CompareApiResult,
   type ImportFileInput,
-  type MncadApiExt,
+  type McadApiExt,
   type Screenshot,
   type ScreenshotOptions,
   type SelectionEntry,
@@ -73,7 +74,7 @@ import { compRef, leafByRef } from "./leaf-ref";
 import type { DraftSetup, SurfaceSetup } from "./mold-panel";
 import { setSurfOverlay } from "./surf-overlay";
 import { rememberLink, saveProjectFile } from "./agent-out-host";
-import type { MncadOutApi } from "@/cad/agent-out";
+import type { McadOutApi } from "@/cad/agent-out";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CompareView } from "./compare-dialog";
 import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
@@ -126,7 +127,7 @@ export type ApiHost = {
   asmParts: () => (BuildResult | undefined)[] | null;
   /** vlna 26 (B3): kolik dílů čeká, protože je plná paměť na zobrazení */
   asmHeld?: () => number;
-  /** textový stav dokumentu (jako window.mncad.status) */
+  /** textový stav dokumentu (jako window.mcad.status) */
   status: () => Promise<string>;
   exportModel: (format: string) => Promise<void>;
   /** hmotnost, kusovník a balónky pro razítko výkresu (výstupy z konzole – agent-out-host.ts) */
@@ -167,7 +168,7 @@ function base64ToBytes(s: string): Uint8Array {
   for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
   return u8;
 }
-const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+const extOf = (name: string) => ownExt((/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase());
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
 const BG_LABEL: Record<ViewBg, string> = { auto: "Podle motivu", blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
@@ -332,7 +333,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       return { log: [tr("✓ výběr zrušen")] };
     case "selectShow": {
       const list = selectionOf(host).map((x) => (x.title && x.kind === "vertex" ? `${x.id} ${x.title}` : x.id));
-      return { log: [list.length ? tr("Výběr: {0}", list.join(", ")) : tr("Výběr je prázdný – klik do modelu, vyber F3 E2 nebo window.mncad.select([…])")] };
+      return { log: [list.length ? tr("Výběr: {0}", list.join(", ")) : tr("Výběr je prázdný – klik do modelu, vyber F3 E2 nebo window.mcad.select([…])")] };
     }
     case "faceColor": {
       if (!isPartDoc(d)) throw new Error(tr("barva plochy: otevřený dokument je sestava – barvu ploch lze měnit v dílu"));
@@ -344,7 +345,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         if (!faces.length) throw new Error(tr("žádná plocha neodpovídá pravidlu „{0}“ (ploch celkem {1})", cmd.rule.join(" "), t.faces.length));
       }
       const bad = faces.filter((i) => i >= t.faces.length);
-      if (bad.length) throw new Error(tr("plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mncad.hints())", bad[0] + 1, t.faces.length));
+      if (bad.length) throw new Error(tr("plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mcad.hints())", bad[0] + 1, t.faces.length));
       const fc = { ...(d.faceColors ?? {}) };
       for (const i of faces) {
         if (cmd.color) fc[i] = cmd.color;
@@ -445,7 +446,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
       if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
       if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
-      const what = cmd.what === "docs" ? tr("dokumentace") : cmd.what === "assistants" ? tr("stránka MNCAD pro AI asistenty") : tr("příručka PDF");
+      const what = cmd.what === "docs" ? tr("dokumentace") : cmd.what === "assistants" ? tr("stránka MCAD pro AI asistenty") : tr("příručka PDF");
       return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
     }
     case "settings":
@@ -610,7 +611,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
   let pending: PendingImport | null = null;
   let announce = true;
 
-  if (ext === "mncad" || ext === "json") {
+  if (ext === "mcad" || ext === "json") {
     let d: CadDoc;
     try {
       d = internBlobs(JSON.parse(await file.text()) as CadDoc);
@@ -631,7 +632,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
       wait = isPartDoc(d) ? "part" : "asm";
     }
     pending = { docId: h().docId(), name: d.name, t0, kind: wait === "asm" ? "asm" : "part", bytes: file.size };
-    announce = file.size > 2 * 1048576; // jako Otevřít: projekt .mncad hlásí průběh jen u velkých souborů
+    announce = file.size > 2 * 1048576; // jako Otevřít: projekt .mcad hlásí průběh jen u velkých souborů
   } else {
     const res = await prepareImport(file);
     if (res.kind === "unsupported") throw new Error(res.title ? `${res.title}: ${res.message}` : res.message);
@@ -844,7 +845,7 @@ function select(host: ApiHost, ids: string[], o: { additive?: boolean } = {}, pa
   return next.length;
 }
 
-/** window.mncad.selectBox: výběr oknem / křížením jako tažení myší (obdélník v px 3D okna) – box-pick-3d.ts */
+/** window.mcad.selectBox: výběr oknem / křížením jako tažení myší (obdélník v px 3D okna) – box-pick-3d.ts */
 function selectBox(host: ApiHost, o: { x0: number; y0: number; x1: number; y1: number; crossing?: boolean; mode?: "replace" | "add" | "remove" }): SelectionEntry[] {
   if (!o || typeof o !== "object" || !["x0", "y0", "x1", "y1"].every((k) => Number.isFinite((o as Record<string, unknown>)[k])))
     throw new Error(tr("selectBox potřebuje obdélník v px 3D okna, např. {0}", "{ x0: 40, y0: 60, x1: 700, y1: 500 }"));
@@ -874,12 +875,12 @@ export function textSelectionNote(f: Feature, host: ApiHost | null): string | nu
   return tr("! {0}: zpracují se všechny hrany – vybrané hrany ({1}) textové příkazy nečtou; jen vybrané: {2}", f.name, edges.join(", "), how);
 }
 
-/* ───────────────────────── window.mncad ───────────────────────── */
+/* ───────────────────────── window.mcad ───────────────────────── */
 /**
- * Doplní `window.mncad` o metody tohoto modulu a export skici DXF (`exportFile("dxf", { sketch })`).
+ * Doplní `window.mcad` o metody tohoto modulu a export skici DXF (`exportFile("dxf", { sketch })`).
  * `getHost` vrací aktuální přístup ke stavu aplikace (obnovuje se při každém vykreslení).
  */
-export function extendMncad(core: Omit<MncadApi, keyof MncadApiExt | keyof MncadOutApi>, getHost: () => ApiHost | null): MncadApi {
+export function extendMcad(core: Omit<McadApi, keyof McadApiExt | keyof McadOutApi>, getHost: () => ApiHost | null): McadApi {
   const host = () => {
     const h = getHost();
     if (!h) throw new Error(tr("CAD ještě není připravený"));
@@ -907,7 +908,7 @@ export function extendMncad(core: Omit<MncadApi, keyof MncadApiExt | keyof Mncad
       const bytes = typeof data === "string" ? b64ToBytes(data.replace(/^data:[^,]*,/, "")) : (data ?? new Uint8Array(0));
       const m = mime || (typeof data === "string" ? /^data:([^;,]+)/.exec(data)?.[1] : undefined) || "application/octet-stream";
       return appAttachments.add(a, bytes, m);
-    }) as MncadApi["attach"],
+    }) as McadApi["attach"],
     attachments: () => appAttachments.entries(),
     detach: (name) => {
       if (name === undefined) appAttachments.clear();

@@ -58,7 +58,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -79,9 +79,9 @@ async function open(ctx) {
   const ctx = await mkCtx({ viewport: { width: 1500, height: 950 } });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 240000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 240000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const lastQr = async () => { const d = await getDoc(); const sh = (d.drawings || [])[(d.drawings || []).length - 1] || {}; return (sh.meta && sh.meta.qr) || null; };
   const clickAt = async (bb) => { await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
@@ -165,7 +165,7 @@ async function open(ctx) {
     const mctx = await mkCtx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const m = await open(mctx);
     m.on('pageerror', (e) => errs.push('telefon: ' + e.message));
-    await m.evaluate(() => window.mncad.run('nový díl "Deska T"\nkvádr 50 50 5\nvýkres z modelu A4\nvýkres'));
+    await m.evaluate(() => window.mcad.run('nový díl "Deska T"\nkvádr 50 50 5\nvýkres z modelu A4\nvýkres'));
     await m.waitForSelector('[data-drawing-workspace]', { timeout: 180000 });
     await m.waitForTimeout(2500);
     const sb = m.locator('[data-drawing-workspace] [data-tip-id="share"] button, [data-drawing-workspace] [data-tip-id="share"]').first();

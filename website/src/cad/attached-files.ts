@@ -1,7 +1,7 @@
 /**
  * Soubory připojené k textovým příkazům (tlačítko „Připojit soubor…“ v konzoli Textové příkazy, logo v razítku a další
  * příkazy, které berou soubor podle názvu – např. `výkres razítko logo="firma.png"`, `předloha "výkres.dwg"`,
- * `porovnat "ref.step"`, `otevřít "díl.mncad"`). Jen v paměti karty (nic se neukládá ani neodesílá); název se hledá bez
+ * `porovnat "ref.step"`, `otevřít "díl.mcad"`). Jen v paměti karty (nic se neukládá ani neodesílá); název se hledá bez
  * ohledu na velikost písmen, i bez cesty a přípony.
  *
  * Úložiště je jedno – přiložené soubory enginu (`appAttachments`, cad/engine/attachments.ts: vstupy příkazů v aplikaci);

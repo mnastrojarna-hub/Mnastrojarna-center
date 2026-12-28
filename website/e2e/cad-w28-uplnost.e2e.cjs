@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), { spaw
 const K = require('./lib/klik.cjs');
 const { S, ok } = K.suite('cad-w28-uplnost', process.argv[2]);
 const CLI = path.resolve(__dirname, '../public/cad/cli');
-const entry = path.join(CLI, JSON.parse(fs.readFileSync(path.join(CLI, 'latest.json'), 'utf8')).version, 'mncad.mjs');
+const entry = path.join(CLI, JSON.parse(fs.readFileSync(path.join(CLI, 'latest.json'), 'utf8')).version, 'mcad.mjs');
 const box = 'kvádr 40 30 10\n';
 /** druh místa, skript, proměnné, přepínače, očekávaný kód hlášení */
 const CASES = [
@@ -15,11 +15,11 @@ const CASES = [
   ['chyba geometrie', box + 'zaoblení R500 všechny hrany\n', {}, [], /./],
   ['přísný běh STOP', box + 'blafni 5\n', {}, ['--strict'], /stop|parse|syntax|unknown/],
   ['chybějící soubor', 'otevřít "neni.step"\n', {}, [], /missing/],
-  ['výjimka ve vlákně výpočtu', box, { MNCAD_TEST_FAULT: 'throw' }, [], /crash/],
-  ['konec procesu výpočtu', box, { MNCAD_TEST_FAULT: 'exit' }, [], /crash|exit/],
-  ['pád jádra', box, { MNCAD_TEST_FAULT: 'fatal' }, [], /crash|fatal|kernel/],
-  ['časový limit', box, { MNCAD_TEST_FAULT: 'busy:60000' }, ['--timeout', '6'], /timeout/],
-  ['nedostatek paměti', box, { MNCAD_TEST_FAULT: 'grow:900' }, ['--max-mem', '600'], /mem/],
+  ['výjimka ve vlákně výpočtu', box, { MCAD_TEST_FAULT: 'throw' }, [], /crash/],
+  ['konec procesu výpočtu', box, { MCAD_TEST_FAULT: 'exit' }, [], /crash|exit/],
+  ['pád jádra', box, { MCAD_TEST_FAULT: 'fatal' }, [], /crash|fatal|kernel/],
+  ['časový limit', box, { MCAD_TEST_FAULT: 'busy:60000' }, ['--timeout', '6'], /timeout/],
+  ['nedostatek paměti', box, { MCAD_TEST_FAULT: 'grow:900' }, ['--max-mem', '600'], /mem/],
 ];
 
 (async () => {
@@ -38,7 +38,7 @@ const CASES = [
   const home = path.join(S, 'domov'); // vlastní domovská složka: trvalá schránka zakázek tohoto počítače se zkoušky netýká
   fs.mkdirSync(home, { recursive: true });
   const run = (args, env, cwd, input) => new Promise((done) => {
-    const k = spawn(process.execPath, [entry, ...args], { cwd, env: { ...process.env, HOME: home, USERPROFILE: home, XDG_STATE_HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home, MNCAD_REPORT: '1', MNCAD_REPORT_URL: url, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const k = spawn(process.execPath, [entry, ...args], { cwd, env: { ...process.env, HOME: home, USERPROFILE: home, XDG_STATE_HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home, MCAD_REPORT: '1', MCAD_REPORT_URL: url, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     let o = '';
     k.stdout.on('data', (d) => (o += d));
     k.stderr.on('data', (d) => (o += d));

@@ -17,7 +17,7 @@ const grid = (st, mode) => `<div class="pane ${mode}"><p class="cap">${mode === 
 const strip = (st, mode) => `<div class="pane ${mode}"><p class="cap">Lišta – ${mode === "light" ? "světlá" : "tmavá"}</p><div class="bar">${ICONS.slice(0, 5).map((i) => `<span class="big">${svg(st, i.id, 32)}<span>${i.label}</span></span>`).join("")}<span class="small">${ICONS.slice(5, 8).map((i) => `<span>${svg(st, i.id, 20)}${i.label}</span>`).join("")}</span><span class="small">${ICONS.slice(8, 11).map((i) => `<span>${svg(st, i.id, 20)}${i.label}</span>`).join("")}</span></div></div>`;
 const blind = (mode) => `<div class="pane ${mode}">${STYLES.map((st) => `<div class="row"><b>${st.id}</b>${ICONS.map((i) => svg(st, i.id, 20)).join("")}</div><div class="row"><b></b>${ICONS.map((i) => svg(st, i.id, 24)).join("")}</div>`).join("")}</div>`;
 
-const html = `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MNCAD ikony – tři styly k výběru</title>
+const html = `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCAD ikony – tři styly k výběru</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 Roboto,"Segoe UI",Arial,sans-serif;color:#272425;background:#f3f5f8}
 main{max-width:1180px;margin:0 auto;padding:36px 20px 64px}h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:22px;margin:44px 0 4px}p{margin:0 0 12px;max-width:72ch}
@@ -31,7 +31,7 @@ main{max-width:1180px;margin:0 auto;padding:36px 20px 64px}h1{font-size:30px;lin
 .row{display:flex;gap:16px;align-items:center;min-height:34px}.row b{width:14px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}dt{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}dd{margin:0}
 </style><main>
-<h1>Ikony MNCADu: tři styly k výběru</h1>
+<h1>Ikony MCADu: tři styly k výběru</h1>
 <p>Dvanáct vzorových funkcí ve třech stylech. Zelená je přidaný materiál, červená odebraný, modrá reference a měření, šedá základní těleso. Každá ikona má dvě předlohy: pro 20 a 24 px zjednodušenou, pro 32 a 48 px s detaily.</p>
 <p><b>Doporučení: varianta ${RECOMMENDED} (${STYLES.find((s) => s.id === RECOMMENDED).name}).</b> Jako jediná opravdu vypadá jako 3D těleso, drží se zadání (základ šedý, výsledek barevný) a funkce je poznat i ve 20 px. Celá sada 400 ikon by měla po kompresi asi 200 kB, tedy pod limitem 300 kB. Varianta B je kontrastnější a o čtvrtinu menší, ale obrys v husté liště působí těžce. Varianta C je nejvýraznější, v dlouhé liště však barevné plochy unavují a kresba je o pětinu menší.</p>
 <h2>Zkouška bez popisku: 20 a 24 px</h2><p>Pořadí: ${ICONS.map((i) => i.label.toLowerCase()).join(", ")}.</p>

@@ -12,12 +12,12 @@ Zaoblení R2 hotové, teď sražení.
 Generuji pohledy výkresu.
 Výkres se tvoří, mezitím čtu protokol.
 Ještě doplním drsnost povrchu.
-MNCAD hlásí chybějící kótu a4, doplňuji ji.
+MCAD hlásí chybějící kótu a4, doplňuji ji.
 Dokótování proběhlo, procházím překryvy.
 Posouvám pohled zleva o 10 mm.
 Exportuji PDF a STEP.
 Export doběhl, teď spouštím předat.
-Moment, MNCAD ještě sestavuje zprávu.
+Moment, MCAD ještě sestavuje zprávu.
 Píšu příkaz pro sdílení odkazu.
 Kontroluji, jestli skript obsahuje všechny díry ze zadání.
 Mám rozepsaný skript, ještě chybí drážka.
@@ -41,12 +41,12 @@ Fillet R2 in place, now the chamfer.
 Generating the drawing views.
 The drawing is being built; reading the protocol meanwhile.
 Still need to add the surface finish.
-MNCAD reports a missing dimension a4; adding it.
+MCAD reports a missing dimension a4; adding it.
 Auto-dimensioning ran; going through the overlaps.
 Shifting the left view by 10 mm.
 Exporting PDF and STEP.
 Export finished, now running the handover.
-One moment, MNCAD is still assembling the message.
+One moment, MCAD is still assembling the message.
 Writing the command to share the link.
 Checking whether the script contains every hole from the brief.
 Script is half written, the slot is still missing.
@@ -70,12 +70,12 @@ Rundung R2 drin, jetzt die Fase.
 Ich erzeuge die Zeichnungsansichten.
 Die Zeichnung entsteht, solange lese ich das Protokoll.
 Die Oberflächenangabe fehlt noch.
-MNCAD meldet ein fehlendes Maß a4, ich ergänze es.
+MCAD meldet ein fehlendes Maß a4, ich ergänze es.
 Die Autobemaßung lief, ich gehe die Überlappungen durch.
 Ich verschiebe die linke Ansicht um 10 mm.
 Exportiere PDF und STEP.
 Export abgeschlossen, jetzt starte ich die Übergabe.
-Einen Moment, MNCAD stellt die Nachricht noch zusammen.
+Einen Moment, MCAD stellt die Nachricht noch zusammen.
 Ich schreibe den Befehl zum Teilen des Links.
 Ich prüfe, ob das Skript alle Bohrungen aus der Vorgabe enthält.
 Das Skript ist halb fertig, die Nut fehlt noch.

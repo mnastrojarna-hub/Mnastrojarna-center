@@ -142,7 +142,8 @@ export const lookKey = (l: DimLook | null | undefined): string => {
   return JSON.stringify(Object.entries(rest).sort(([a], [b]) => a.localeCompare(b)));
 };
 
-const APP = "mncad-dim-style";
+const APP = "mcad-dim-style";
+const OLD_APP = "mncad-dim-style"; // soubory z doby před přejmenováním programu
 export const dimLookFile = (rec: DimLookRec): { name: string; text: string } => ({
   name: `${fold(rec.name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "styl-kot"}.kotstyl.json`,
   text: JSON.stringify({ app: APP, version: 1, name: rec.name, look: rec.look }, null, 2),
@@ -155,7 +156,7 @@ export function readDimLookFile(text: string, file = ""): DimLookRec {
   } catch {
     throw new Error(tr("styl kót „{0}“: soubor není platný JSON", file));
   }
-  if (!j || j.app !== APP || typeof j.name !== "string" || !j.name.trim() || !j.look || typeof j.look !== "object") throw new Error(tr("„{0}“ není soubor stylu kót MNCADu", file));
+  if (!j || (j.app !== APP && j.app !== OLD_APP) || typeof j.name !== "string" || !j.name.trim() || !j.look || typeof j.look !== "object") throw new Error(tr("„{0}“ není soubor stylu kót MCADu", file));
   const { name: _n, ...look } = cleanDimLook(j.look as DimLook) ?? {};
   void _n;
   return { name: j.name.trim(), look };

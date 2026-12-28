@@ -2,7 +2,7 @@
  * Provedení textových příkazů výkresu vlny 7 (cad/agent-drawing-views.ts) nad aktivním listem: pomocné pohledy, řezy
  * lomenou čarou, částečné řezy, přerušení, zobrazení uložení a Tabulka uložení, trojúhelníky revizí a zóny listu.
  * Každá změna se ověří přepočtem listu (pohled na listu / varování výkresu) a výsledek se vrátí do protokolu agenta.
- * Řádky stavu výkresu (`výkres stav`, `window.mncad.drawingStatus()`) pro tyto prvky dává `viewsStatusLines`.
+ * Řádky stavu výkresu (`výkres stav`, `window.mcad.drawingStatus()`) pro tyto prvky dává `viewsStatusLines`.
  */
 import { fitLabel } from "./w25g/fit-label"; // vlna 25 kolo 7 (qr): „Ø6? H7 H7“
 import type { ViewsCmd } from "./agent-drawing-views";

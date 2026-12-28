@@ -12,7 +12,7 @@ Push do výchozí větve `claude/cnc-sales-os-ai-cbR2f`, který mění `website/
 
 **První nasazení je ruční (hotovo 25. 12. 2026):** nahrát jednou celý obsah `mnastrojarna-web.zip` (i tečkové soubory), aby se na web dostala složka `nasazeni/`.
 
-- **Stav:** `https://www.mnastrojarna.cz/nasazeni/?stav` (`installed` = commit v gitu, `cli` = verze MNCADu).
+- **Stav:** `https://www.mnastrojarna.cz/nasazeni/?stav` (`installed` = commit v gitu, `cli` = verze MCADu).
 - **Ruční spuštění:** GitHub → Actions → Nasazení webu → Run workflow, nebo opakovaně otevírat `…/nasazeni/?krok`, dokud `state` není `hotovo` / `aktualni`.
 - **Návrat ke starší verzi:** revertovat commit a pushnout.
 - **Přenáší se jen změny:** soubory se porovnají otiskem; stahují se jen balíky, ve kterých se něco změnilo, a na webu se přepíšou jen odlišné soubory.

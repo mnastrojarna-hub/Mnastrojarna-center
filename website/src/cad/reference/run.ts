@@ -63,7 +63,7 @@ function fileBytes(cmd: Extract<RefCmd, { kind: "load" }>, env: RefEnv): { bytes
     }
   }
   const f = env.file?.(cmd.name);
-  if (!f) throw new Error(tr("předloha „{0}“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“ (nebo window.mncad.attach) a zopakujte příkaz; připojené: {1}", cmd.name, env.attached?.() || "—") + (/\.\w{2,4}$/.test(cmd.name) ? "" : tr(" (příkazy předlohy: stav, výtah, kontrola kót, otevřít, odebrat)")));
+  if (!f) throw new Error(tr("předloha „{0}“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“ (nebo window.mcad.attach) a zopakujte příkaz; připojené: {1}", cmd.name, env.attached?.() || "—") + (/\.\w{2,4}$/.test(cmd.name) ? "" : tr(" (příkazy předlohy: stav, výtah, kontrola kót, otevřít, odebrat)")));
   // název připojeného souboru (zadaný i bez přípony nebo jiným písmem) – podle něj se předloha znovu najde po obnovení
   return { bytes: f.bytes, name: f.name };
 }

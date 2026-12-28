@@ -34,7 +34,7 @@ async function openCad(ctx, url) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !!window.mncadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !!window.mcadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();
   return { p, errs };
@@ -49,11 +49,11 @@ async function join(ctx, url, name) {
   await p.locator('[data-live-join] input').first().waitFor({ timeout: 300000 });
   await p.locator('[data-live-join] input').first().fill(name);
   await p.locator('[data-live-join] input').first().press('Enter');
-  await p.waitForFunction(() => { try { return window.mncadLive?.status() === 'live' && window.mncad.getDocument().features.length === 2; } catch { return false; } }, null, { timeout: 120000 });
+  await p.waitForFunction(() => { try { return window.mcadLive?.status() === 'live' && window.mcad.getDocument().features.length === 2; } catch { return false; } }, null, { timeout: 120000 });
   return { p, errs };
 }
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t).then((x) => String(x)), t);
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t).then((x) => String(x)), t);
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
 /** okamžik (Date.now() stránky), kdy se poprvé objeví prvek odpovídající selektoru (a textu) – pozorovatel změn DOM */
 const armSeen = (p, key, sel, text) =>
   p.evaluate(([key, sel, text]) => {
@@ -91,16 +91,16 @@ const towards = (before, after, col) => {
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');
   await A.evaluate(() => localStorage.setItem('mn-cad-live-name', 'Jana'));
-  await A.evaluate((d) => window.mncad.run(JSON.stringify(d)), DOC);
-  await A.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 });
+  await A.evaluate((d) => window.mcad.run(JSON.stringify(d)), DOC);
+  await A.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 });
   await idle(A);
   await run(A, 'výkres A3 na šířku pohledy přední,horní');
   await idle(A);
   const kl = await run(A, 'výkres kóta vodorovně pohled přední 0 0 40 0');
   await idle(A);
   ok(/✓|kót/i.test(kl), `A: výkres s kótou (${kl.split('\n')[0].slice(0, 100)})`);
-  const partTab = await A.evaluate(() => window.mncad.tabs().find((t) => t.kind !== 'drawing')?.id);
-  await A.evaluate((id) => window.mncad.activateTab(id), partTab);
+  const partTab = await A.evaluate(() => window.mcad.tabs().find((t) => t.kind !== 'drawing')?.id);
+  await A.evaluate((id) => window.mcad.activateTab(id), partTab);
   await A.waitForFunction(() => !document.querySelector('[data-drawing-workspace]'), null, { timeout: 20000 }).catch(() => {});
   await idle(A);
   await A.locator('[data-share-cta]').first().click();
@@ -109,18 +109,18 @@ const towards = (before, after, col) => {
   const editUrl = await A.locator('[data-live-invite="edit"] [data-live-url]').inputValue();
   await A.keyboard.press('Escape').catch(() => {});
   if (await A.locator('[data-live-pop="invite"]').isVisible().catch(() => false)) await A.locator('[data-live-btn="invite"]').click();
-  ok(await A.evaluate(() => window.mncadLive.status() === 'live'), `A: živá relace (${editUrl})`);
+  ok(await A.evaluate(() => window.mcadLive.status() === 'live'), `A: živá relace (${editUrl})`);
 
   // ── B (Petr) se připojí k úpravám ──
   const ctxB = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const { p: B, errs: errB } = await join(ctxB, editUrl, 'Petr');
-  await A.waitForFunction(() => window.mncadLive.peers().length === 2, null, { timeout: 30000 });
-  const petr = await A.evaluate(() => window.mncadLive.peers().find((x) => x.name === 'Petr'));
+  await A.waitForFunction(() => window.mcadLive.peers().length === 2, null, { timeout: 30000 });
+  const petr = await A.evaluate(() => window.mcadLive.peers().find((x) => x.name === 'Petr'));
   const petrCol = COLORS[petr.color % COLORS.length];
   // B na téže záložce dílu jako A
-  await B.evaluate(() => { const t = window.mncad.tabs().find((x) => x.kind !== 'drawing'); if (t) window.mncad.activateTab(t.id); });
+  await B.evaluate(() => { const t = window.mcad.tabs().find((x) => x.kind !== 'drawing'); if (t) window.mcad.activateTab(t.id); });
   await idle(B);
-  const sameTab = await A.waitForFunction(() => { const ps = window.mncadLive.peers(); return ps.length === 2 && ps[0].tab && ps[0].tab === ps[1].tab; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const sameTab = await A.waitForFunction(() => { const ps = window.mcadLive.peers(); return ps.length === 2 && ps[0].tab && ps[0].tab === ps[1].tab; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
   ok(sameTab, `A i B na téže záložce dílu (Petr má barvu ${petrCol})`);
 
   // ── (1) otevřený formulář / dialog kolegy ──
@@ -169,7 +169,7 @@ const towards = (before, after, col) => {
   let ptA = null;
   let ptB = null;
   for (let i = 0; i < 12 && face < 0; i++) {
-    const [a, bb] = [await A.evaluate((i) => window.mncadTest.screenOf(null, 'face', i), i), await B.evaluate((i) => window.mncadTest.screenOf(null, 'face', i), i)];
+    const [a, bb] = [await A.evaluate((i) => window.mcadTest.screenOf(null, 'face', i), i), await B.evaluate((i) => window.mcadTest.screenOf(null, 'face', i), i)];
     if (a && bb) [face, ptA, ptB] = [i, a, bb];
   }
   ok(face >= 0, `plocha F${face + 1} je vidět u Jany i Petra`);
@@ -199,7 +199,7 @@ const towards = (before, after, col) => {
   let edge = -1;
   let eB = null;
   for (let i = 0; i < 24 && edge < 0; i++) {
-    const [ea, eb] = [await A.evaluate((i) => window.mncadTest.screenOf(null, 'edge', i), i), await B.evaluate((i) => window.mncadTest.screenOf(null, 'edge', i), i)];
+    const [ea, eb] = [await A.evaluate((i) => window.mcadTest.screenOf(null, 'edge', i), i), await B.evaluate((i) => window.mcadTest.screenOf(null, 'edge', i), i)];
     if (ea && eb) [edge, eB] = [i, eb];
   }
   if (edge >= 0) {
@@ -210,7 +210,7 @@ const towards = (before, after, col) => {
     ok(eOk, `L3: Petr přidá hranu E${edge + 1} → u Jany i hrana jeho barvou ${JSON.stringify(await peerSel(A))}`);
   } else ok(false, 'hrana viditelná u obou nenalezena');
   // vlastní výběr Jany zůstal prázdný (vrstva kolegy výběr nemění)
-  ok(await A.evaluate(() => !(window.mncadLive.eph().find((x) => x.me)?.s3 || []).length), 'L3: výběr Jany se tím nezměnil (vrstva kolegy je jen zobrazení)');
+  ok(await A.evaluate(() => !(window.mcadLive.eph().find((x) => x.me)?.s3 || []).length), 'L3: výběr Jany se tím nezměnil (vrstva kolegy je jen zobrazení)');
   await B.mouse.move(5, 300);
   await B.keyboard.press('Escape');
   const selGone = await A.waitForFunction(() => !document.querySelector('main[data-doc-key] canvas[data-peer-sel]'), null, { timeout: 10000 }).then(() => true).catch(() => false);
@@ -223,7 +223,7 @@ const towards = (before, after, col) => {
     await P.locator('[data-ann-row]').first().waitFor({ timeout: 60000 }).catch(() => {});
   }
   // L3 u záložky: oba na výkrese – A vidí Petra na téže záložce
-  ok(await A.waitForFunction(() => { const ps = window.mncadLive.peers(); return ps.length === 2 && ps[0].tab && ps[0].tab === ps[1].tab; }, null, { timeout: 15000 }).then(() => true).catch(() => false), 'oba na záložce výkresu');
+  ok(await A.waitForFunction(() => { const ps = window.mcadLive.peers(); return ps.length === 2 && ps[0].tab && ps[0].tab === ps[1].tab; }, null, { timeout: 15000 }).then(() => true).catch(() => false), 'oba na záložce výkresu');
   const annId = await B.evaluate(() => document.querySelector('[data-ann-row]')?.getAttribute('data-ann-row') || '');
   ok(!!annId && (await A.locator(`[data-ann-row="${annId}"]`).count()) === 1, `oba mají otevřený výkres s kótou ${annId}`);
   if (annId) {

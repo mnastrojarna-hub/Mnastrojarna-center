@@ -11,7 +11,7 @@ import { emptyDoc } from "../types";
 import type { CadDoc } from "../types";
 
 let root = "";
-beforeEach(() => void (root = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-home-"))));
+beforeEach(() => void (root = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-home-"))));
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 const URL = "https://example.invalid/issues";
 
@@ -19,7 +19,7 @@ it("MG27-15: běh z jiné pracovní složky do složky zakázky není chybějíc
   const [a, b, out] = ["a", "b", "out"].map((d) => path.join(root, d));
   for (const d of [a, b, out]) fs.mkdirSync(d);
   const report = reportSnapshot({}, { version: "1", defaultUrl: URL });
-  const marker = writeJobMarker(a, { job: "Z20260101-abcd", kind: "sestava", out, file: path.join(out, "S.mncad"), cli: "", node: "", started: "2026-01-01T00:00:00Z", report });
+  const marker = writeJobMarker(a, { job: "Z20260101-abcd", kind: "sestava", out, file: path.join(out, "S.mcad"), cli: "", node: "", started: "2026-01-01T00:00:00Z", report });
   const lock = (env: Record<string, string> = {}) => jobReportLock(env, { cwd: b, dir: out, version: "1", defaultUrl: URL, source: "cli" });
   const l = lock();
   expect(l.issues).toEqual([]);
@@ -28,7 +28,7 @@ it("MG27-15: běh z jiné pracovní složky do složky zakázky není chybějíc
   expect(agentJobReq(b, out)).toEqual({ agentJob: "Z20260101-abcd" });
   expect(agentJobReq(b, path.join(root, "jina"))).toEqual({});
   // hlášení se ani odtud vypnout nedá
-  expect(lock({ MNCAD_REPORT: "0" }).issues.map((i) => i.code)).toEqual(["kit.report-disabled"]);
+  expect(lock({ MCAD_REPORT: "0" }).issues.map((i) => i.code)).toEqual(["kit.report-disabled"]);
   fs.rmSync(marker);
   expect(lock().issues.map((i) => i.code)).toEqual(["kit.marker-missing"]);
 });

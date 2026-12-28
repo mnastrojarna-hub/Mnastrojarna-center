@@ -1,5 +1,5 @@
 // E2E vlna 15 (test 959 – překreslení střihadla), balík výkresu – vše přes TEXTOVOU KONZOLI (Ctrl+Shift+K, psaní + Provést),
-// jako agent v polním hlášení (bez window.mncad pro příkazy), a kontrola ve výkresovém prostředí (GUI):
+// jako agent v polním hlášení (bez window.mcad pro příkazy), a kontrola ve výkresovém prostředí (GUI):
 //  - B5: `výkres … řez XZ odsazení N` = konvence skici (rovina Y = −N), rovina mimo těleso = řádek ✗ s rozsahem odsazení;
 //        panel Řez A–A ukáže „Odsazení podél normály roviny jako u skici: XZ odsazení 20 (rovina Y = -20)“
 //  - B6: „výkres A2 měřítko 1:2“ u velkého dílu = řádek ⚠ Pohledy se v měřítku 1:2 nevejdou na list A2.
@@ -37,7 +37,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   await coreReady(p);
   await p.waitForTimeout(1000);
 
-  // ── konzole: psaní + Provést (jako agent bez window.mncad) ──
+  // ── konzole: psaní + Provést (jako agent bez window.mcad) ──
   await p.keyboard.press('Control+Shift+K');
   const input = p.getByLabel('Textové příkazy nebo JSON');
   await input.waitFor({ timeout: 30000 });

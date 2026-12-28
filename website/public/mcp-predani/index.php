@@ -1,14 +1,14 @@
 <?php
 /**
- * Mnástrojárna – předání vzdáleného MCP serveru MNCADu (vlna 27, PL26-01). Syntaxe PHP 5.6 (hosting má 5.6.40).
+ * Mnástrojárna – předání vzdáleného MCP serveru MCADu (vlna 27, PL26-01). Syntaxe PHP 5.6 (hosting má 5.6.40).
  *
  * Adresa pro asistenty je https://www.mnastrojarna.cz/mcp; pravidlo v .htaccess ji vede sem. Skript nic nepočítá: požadavek
- * předá JEDINÉ pevné adrese (funkce mncad-mcp v Supabase projektu CADu) a vrátí odpověď. Adresu nejde změnit požadavkem,
+ * předá JEDINÉ pevné adrese (funkce mcad-mcp v Supabase projektu CADu) a vrátí odpověď. Adresu nejde změnit požadavkem,
  * předávají se jen vyjmenované hlavičky, nikdy cookies ani Authorization, a přesměrování se nesleduje.
  *
  *   POST        – zpráva MCP (JSON), odpověď JSON; server je bezstavový a proud SSE nepoužívá
- *   GET ?stav   – běží předání a server? (čte stránka MNCAD pro AI asistenty)
- *   GET         – prohlížeč → stránka MNCAD pro AI asistenty, klient MCP → 405 (proud ze serveru se nenabízí)
+ *   GET ?stav   – běží předání a server? (čte stránka MCAD pro AI asistenty)
+ *   GET         – prohlížeč → stránka MCAD pro AI asistenty, klient MCP → 405 (proud ze serveru se nenabízí)
  *
  * Výpadek serveru: klient dostane srozumitelnou chybu JSON-RPC a do příjmu hlášení CADu jde jedno hlášení bez obsahu
  * požadavku (kód a stav HTTP); když neběží ani příjem, počká v souboru a odejde s dalším voláním.
@@ -17,7 +17,7 @@ error_reporting(0);
 @ini_set('display_errors', '0');
 @set_time_limit(90);
 
-define('MCP_TARGET', 'https://qoquknfrhhahlmwznvff.supabase.co/functions/v1/mncad-mcp');
+define('MCP_TARGET', 'https://qoquknfrhhahlmwznvff.supabase.co/functions/v1/mcad-mcp');
 define('MCP_REPORT', 'https://qoquknfrhhahlmwznvff.supabase.co/rest/v1/rpc/cad_agent_submit_report');
 define('MCP_REPORT_KEY', 'sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B'); // veřejný klíč, jen pro podání hlášení
 define('MCP_BODY_MAX', 524288);
@@ -150,7 +150,7 @@ function mcp_call($url, $method, $headers, $body, $timeout, $max)
     $big = false;
     $opt = array(
         CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => $timeout, CURLOPT_USERAGENT => 'mncad-mcp-relay/1',
+        CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => $timeout, CURLOPT_USERAGENT => 'mcad-mcp-relay/1',
         CURLOPT_PROTOCOLS => getenv('MN_MCP_TARGET') ? ($https | 1) : $https,
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_ENCODING => '',
         CURLOPT_WRITEFUNCTION => function ($x, $part) use (&$buf, &$big, $max) {
@@ -277,7 +277,7 @@ if (strlen($body) > MCP_BODY_MAX) {
     mcp_error(413, -32600, 'Request body too large (max 512 KiB)');
     exit;
 }
-$send = array('X-Mncad-Source: ' . $src, 'Expect:');
+$send = array('X-Mcad-Source: ' . $src, 'Expect:');
 foreach (array('Content-Type', 'Accept', 'Accept-Language', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name') as $k) {
     $v = mcp_head($k);
     if ($v !== null) $send[] = $k . ': ' . $v;
@@ -295,7 +295,7 @@ if ($mine) {
     $req = json_decode($body, true);
     $id = is_array($req) && isset($req['id']) && (is_int($req['id']) || (is_string($req['id']) && strlen($req['id']) <= 200)) ? $req['id'] : null;
     header('Retry-After: 60');
-    mcp_error(503, -32000, 'The MNCAD MCP server is not available right now (' . $why . '). Retry in a minute, or use MNCAD directly at https://www.mnastrojarna.cz/cad', $id);
+    mcp_error(503, -32000, 'The MCAD MCP server is not available right now (' . $why . '). Retry in a minute, or use MCAD directly at https://www.mnastrojarna.cz/cad', $id);
     mcp_note($why, 'server MCP neodpověděl: ' . $why);
 }
 mcp_finish($REPORT);

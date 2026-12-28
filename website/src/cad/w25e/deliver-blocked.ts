@@ -1,6 +1,6 @@
 /**
- * Vlna 25 kolo 5 (stopa job, nález ver4 T03): nativní BLOKOVÁNO s důvodem. Agent, který úlohu v MNCADu dokončit nemůže
- * (MNCAD to neumí, chybí podklad, výpočet MKP mimo rozsah …), dřív neměl jak to říct příkazem – psal „BLOKOVÁNO“ do zprávy
+ * Vlna 25 kolo 5 (stopa job, nález ver4 T03): nativní BLOKOVÁNO s důvodem. Agent, který úlohu v MCADu dokončit nemůže
+ * (MCAD to neumí, chybí podklad, výpočet MKP mimo rozsah …), dřív neměl jak to říct příkazem – psal „BLOKOVÁNO“ do zprávy
  * `předat "…"` nebo do souboru vedle. Teď:
  *
  *   předat blokováno "důvod"        deliver blocked "reason"        übergeben blockiert "Grund"

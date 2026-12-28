@@ -1,4 +1,4 @@
-// Vlna 25, kolo 11, stopa drw – kóty k potvrzení a list výkresu v prohlížeči (window.mncad.run = konzole Textové příkazy;
+// Vlna 25, kolo 11, stopa drw – kóty k potvrzení a list výkresu v prohlížeči (window.mcad.run = konzole Textové příkazy;
 // žádná síť na skutečné úložiště ani produkci – požadavky na supabase.co / mnastrojarna.cz se ruší a počítají):
 //  1) Z1: `kóta aN doplní zákazník` u hloubky kapsy → tabulka r23 nevytlačí celkovou kótu 60 (žádné ✗ dims-incomplete)
 //  2) Z1: `výkres dokótovat` nechá „↧5?“ → `předat` K POTVRZENÍ (unjustified=0), ne BLOKOVÁNO
@@ -21,7 +21,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -37,7 +37,7 @@ const idOf = (r, re) => { const l = [...r.matchAll(/^ *Id \(výkres upravit[^:]*
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
 
   await step('z1', async () => {

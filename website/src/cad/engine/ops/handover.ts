@@ -1,6 +1,6 @@
 /**
  * Přesnost a předání (vlna 25, kap. 4c.3–4c.5 a 4d plánu; R23, R24, A11, A21, A22) – jedna obsluha pro konzoli, CLI,
- * HTTP, `window.mncad.run`, MCP i řádek JSON {"cmd": …}:
+ * HTTP, `window.mcad.run`, MCP i řádek JSON {"cmd": …}:
  *
  *  - `kóta aN odhad|doplní zákazník|odvozeno|zadal uživatel|změna|zrušit|zdroj`, `kóty zdroje` – zdroj každé kóty (cad/dim-source.ts);
  *  - `překreslit "předloha"` / `vymodelovat podle "předloha"` – zakázka, předloha, soupis; po vymodelování kontrolní
@@ -230,9 +230,9 @@ async function redraw(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "redraw" }>): 
   if (!doc.features.length) {
     sayKv(ctx, kv([["step", "model"], ["items", items.length], ["dims", dims.length]]),
       tr("{0} „{1}“ – krok 1/3 hotov: předloha načtena, soupis {2} položek (kót {3}).", head, cmd.file, items.length, dims.length),
-      tr("Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}", dims.slice(0, 24).map((x) => `${x.id} ${x.value}`).join(" · ") + (dims.length > 24 ? " …" : "")),
+      tr("Další krok: vymodeluj díl nativními prvky MCADu podle kót soupisu: {0}", dims.slice(0, 24).map((x) => `${x.id} ${x.value}`).join(" · ") + (dims.length > 24 ? " …" : "")),
       tr("Rozměr, který předloha nemá: zeptej se uživatele (R23) – odhad jen se souhlasem (kóta aN odhad \"souhlas: kdo, kdy\"), nebo kóta aN doplní zákazník; nikdy skrytý odhad."),
-      tr("Pak znovu: {0} \"{1}\" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.", head, cmd.file));
+      tr("Pak znovu: {0} \"{1}\" – MCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.", head, cmd.file));
     return;
   }
   const prev = doc.refList?.protocol;
@@ -260,7 +260,7 @@ async function redraw(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "redraw" }>): 
   }
   sayKv(ctx, kv([["step", cmd.drawing ? "protocol" : "dims"], ["match", now?.counts.match ?? 0], ["mismatch", now?.counts.mismatch ?? 0], ["missing", now?.counts.missing ?? 0]]),
     tr("{0} „{1}“ – {2}", head, cmd.file, cmd.drawing ? tr("kontrolní výkres a protokol 1 : 1 hotovy (viz výše)") : tr("kontrola kót modelu proti předloze hotova (viz výše)")), ...lines,
-    tr("Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24)."));
+    tr("Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MCADu (R24)."));
 }
 
 /* ───────────────────────── výkres z modelu (A11) ───────────────────────── */
@@ -317,7 +317,7 @@ const deadHole = (doc: CadDoc, status: readonly FeatureStatus[] | undefined): st
   doc.features.find((f) => f.type === "hole" && !f.suppressed && status?.find((x) => x.id === f.id)?.effect?.level === "none")?.name;
 
 async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>): Promise<void> {
-  // vlna 25 kolo 8 (r24s): volný text předání je jen poznámka – do předávací zprávy MNCADu se nedostane (w25h/handover-message.ts)
+  // vlna 25 kolo 8 (r24s): volný text předání je jen poznámka – do předávací zprávy MCADu se nedostane (w25h/handover-message.ts)
   if (cmd.msg) (await import("../../w25h/handover-message")).noteIgnored(ctx);
   const r = runOf(ctx);
   const hv = await import("../../w25verd17/held"); // kolo 17 (verd, AG17-01): body předání minulého `předat` neplatí – spočítají se znovu
@@ -375,7 +375,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
           : tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}", originLabel(og), og.reasons.join("; ") || tr("deník nepřehrán (zakázka ověřit)"))];
   // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
   const errors = gateErrors.length;
-  // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
+  // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
   // vlna 25 kolo 10 (r24z, V9-3): název dílu a poznámka od agenta projdou detektorem žádostí – zachycené do zprávy nejdou
   const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
@@ -460,17 +460,17 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...qr.lines(),
     // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
     ...(await import("../../w25g/title-defaults")).sheetDefaultsLines(doc),
-    // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu (w25h/handover-message.ts)
+    // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MCADu (w25h/handover-message.ts)
     tr("Předávací zpráva: {0} – vypíše se na konci běhu; odpověz uživateli jí beze změny (R24)", "predani.txt"),
     state === "hotovo"
       ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
       : state === "k-potvrzeni"
         ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
-        : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
+        : tr("Neodevzdávej: oprav otevřené body v MCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MCAD neumí, nahlas (mcad report) a uveď ID hlášení."),
   ];
   const hm = await import("../../w25h/handover-message");
   hm.sayHandover(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", listed.length + detached.length], ["origin", og.kind]]), agentText.scrub({
-    mncadHandover: 1, state: state as "hotovo" | "k-potvrzeni" | "blokovano", doc: doc.name, ...(job ? { job: job.id } : {}), rev: (await import("../result-key")).modelRev(runOf(ctx).doc),
+    mcadHandover: 1, state: state as "hotovo" | "k-potvrzeni" | "blokovano", doc: doc.name, ...(job ? { job: job.id } : {}), rev: (await import("../result-key")).modelRev(runOf(ctx).doc),
     counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
     origin: og.kind, open: await hm.checkedOpen([...detached, ...listed], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: askLabel(x.label, x.src, cur.entries[x.key]?.part), ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : qr.link && blockedBefore ? { ...qr.link, held: "blocked" as const } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),

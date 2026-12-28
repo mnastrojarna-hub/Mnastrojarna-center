@@ -16,8 +16,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 
 async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, deviceScaleFactor: 2, acceptDownloads: true, ...opts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(20000);
@@ -27,12 +27,12 @@ async function openCad(b, opts = {}) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mncad.run(x), t)); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
+const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mcad.run(x), t)); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
 const tab = async (p, name) => { await p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => x.innerText.trim() === n).click(); }, name); await p.waitForTimeout(400); };
 async function hit(p, sel, tap) {
   const l = p.locator(sel).first();
@@ -49,7 +49,7 @@ async function ribbon(p, id, tap) {
 }
 /** číselné pole podle popisku ve formuláři tvaru */
 const field = async (p, label, v) => { const i = p.locator('[data-shape-form] label', { hasText: new RegExp('^\\s*' + label, 'i') }).locator('input').first(); await i.scrollIntoViewIfNeeded(); await i.fill(v); await i.press('Enter'); await p.waitForTimeout(700); };
-const shapeData = (p) => p.evaluate(() => window.mncad.getDocument().features.filter((f) => f.ext === 'sheet.shape').pop()?.data);
+const shapeData = (p) => p.evaluate(() => window.mcad.getDocument().features.filter((f) => f.ext === 'sheet.shape').pop()?.data);
 const text = (p, sel) => p.locator(sel).first().innerText();
 const inView = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }, sel);
 const download = async (p, sel, tap) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), hit(p, sel, tap)]); const f = S + d.suggestedFilename(); await d.saveAs(f); return f; };
@@ -125,8 +125,8 @@ async function rounded(p, w, tap) {
   await hit(p, '[data-shape-open]', tap);
   await p.waitForSelector('[data-shape-window] [data-pattern-view="ready"]');
   await hit(p, '[data-shape-window] [data-out="drawing"]', tap);
-  await p.waitForFunction(() => window.mncad.getDocument().kind === 'draft', null, { timeout: 60000 });
-  ok((await p.evaluate(() => window.mncad.getDocument().draft.entities.filter((e) => e.layer === 'OBRYS').length)) >= 3, `${w}: 2D výkres rozvinu v nové záložce`);
+  await p.waitForFunction(() => window.mcad.getDocument().kind === 'draft', null, { timeout: 60000 });
+  ok((await p.evaluate(() => window.mcad.getDocument().draft.entities.filter((e) => e.layer === 'OBRYS').length)) >= 3, `${w}: 2D výkres rozvinu v nové záložce`);
 }
 async function face(p, w, tap) {
   await run(p, `nový díl "Plocha ${w}"\nválec 80 120`);

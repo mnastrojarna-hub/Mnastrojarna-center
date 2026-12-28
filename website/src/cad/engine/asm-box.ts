@@ -3,7 +3,7 @@
  * B10): viditelné listy, díly natočené po násobcích 90° rohy přesné lokální obálky, obecně natočené změřené v umístění (rohy
  * lokální obálky by obálku zvětšily – zkouška 959: o 3 mm), pružiny v aktuální délce, velké importy ze sítě (`approx`).
  *
- * Používá ji stav sestavy (`asmStatus` → `stav`, závěrečný stav běhu, `window.mncad.status()`, řádek D v CLI cli/job.ts)
+ * Používá ji stav sestavy (`asmStatus` → `stav`, závěrečný stav běhu, `window.mcad.status()`, řádek D v CLI cli/job.ts)
  * i `kontrola sestava` (check.ts). Brána B6 fáze B měřila obálku zde vlastním měřením listů; při integraci s vlnou 15
  * (w14-int2) se sloučila s operací jádra, aby obálka sestavy měla jeden výpočet.
  */

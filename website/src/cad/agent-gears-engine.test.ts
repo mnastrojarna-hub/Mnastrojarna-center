@@ -1,5 +1,5 @@
 /**
- * Kola a ozubení textem přes engine se skutečným jádrem (stejná cesta jako konzole i CLI `mncad run`): `kolo …` postaví
+ * Kola a ozubení textem přes engine se skutečným jádrem (stejná cesta jako konzole i CLI `mcad run`): `kolo …` postaví
  * těleso, `kolo tabulka` vypíše tabulku ozubení bez UI, `soukolí …` založí díly a sestavu s vazbou, výkres s tabulkou
  * ozubení (SVG / DXF), `stav` a dokument → skript tam a zpět (stejný objem).
  */

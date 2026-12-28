@@ -1,12 +1,12 @@
 /**
- * Vlna 25 kolo 13 (stopa msg4, ověření kola 12 bod 5): nástroj MCP `stav` (i `mncad run` se `zakázka stav`) po předání
+ * Vlna 25 kolo 13 (stopa msg4, ověření kola 12 bod 5): nástroj MCP `stav` (i `mcad run` se `zakázka stav`) po předání
  * HOTOVO ukazoval `J … export=none link=none` – verdikty exportu a odkazu se braly jen z TOHOTO běhu, který nic
  * neexportoval ani nesdílel. Stav zakázky tak popíral vydané a ověřené výstupy.
  *
  * Teď: běh bez vlastního exportu a odkazu (export=none, link=none, cmd=ok) převezme verdikty `export` a `link` z poslední
  * PODEPSANÉ předávací zprávy deníku předání (w25r24m/handover-seal.ts), jen když popisuje TENTÝŽ stav: stejná zakázka,
  * revize modelu i stav tělesa a zpráva není zastaralá. Jinak se nic nemění (změněný model = výstupy z předání neplatí).
- * Napojení: cli/main.ts (`mncad run`) a cli/mcp.ts (nástroje MCP) jedním řádkem před výpisem protokolu.
+ * Napojení: cli/main.ts (`mcad run`) a cli/mcp.ts (nástroje MCP) jedním řádkem před výpisem protokolu.
  */
 import type { RunReport } from "../engine/protocol-types";
 import { tr } from "../i18n";
@@ -66,10 +66,10 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
     a.verified = verified;
     nj = put(nj, "verified", verified ? "1" : "0");
   }
-  const before = tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
-  const beforeLink = tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)");
+  const before = tr("před exportem a předáním: výsledek předává protokol MCADu – tvrď jen to, co protokol dokládá (R24)");
+  const beforeLink = tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)");
   const sameLink = curLink === "none" || curLink === ln; // kolo 15 (int15): jiný poslední výsledek ověření odkazu = zpráva už neplatí celá
-  const p = sameLink && (a.header[1] === `P ${before}` || a.header[1] === `P ${beforeLink}`) ? `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného")}` : a.header[1];
+  const p = sameLink && (a.header[1] === `P ${before}` || a.header[1] === `P ${beforeLink}`) ? `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MCADu (predani.txt, znovu ji vypíše mcad zprava) beze změny a nic jiného")}` : a.header[1];
   a.header = [nj, p];
   syncJobStatusValues(report, cur.job, { ...(exOk ? { export: ex } : {}), ...(lnOk ? { link: ln } : {}) }); // kolo 15 (drw6 bod 4): výpis stavu = J
   return true;

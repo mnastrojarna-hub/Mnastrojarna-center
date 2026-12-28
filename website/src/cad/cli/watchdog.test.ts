@@ -45,7 +45,7 @@ parentPort.on("message", (m) => {
 let dir: string;
 let entry: string;
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-wd-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-wd-"));
   entry = path.join(dir, "fake-job.mjs");
   fs.writeFileSync(entry, FAKE);
 });
@@ -137,7 +137,7 @@ describe("hlídač vlákna běhu", () => {
     await expect(t.selftest(300)).rejects.toThrow();
     expect(t.interruption).toBe("timeout");
   });
-  it("RSS procesu čtené během dlouhé práce (mncad run) nad limit → run.memory", async () => {
+  it("RSS procesu čtené během dlouhé práce (mcad run) nad limit → run.memory", async () => {
     const t = thread("busy", 1, true);
     const o = await t.run(req(), { deadline: Date.now() + 20_000, timeoutSec: 20, lang: "cs" });
     expect(o.kind).toBe("memory");

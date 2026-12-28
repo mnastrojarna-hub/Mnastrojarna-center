@@ -2,7 +2,7 @@
  * Skutečný výkres testu 959 (AutoCAD Mechanical, DWG R2004) – soubor zákazníka NENÍ v repozitáři (NDA); test se bez
  * něj přeskočí. Ověřuje jen počty a druhy (žádné hodnoty ani texty výkresu): import objektů AutoCAD Mechanical (dřív
  * 311 objektů tiše zahozeno), neviditelné entity mimo rozsah, výtah (listy, pohledy, kóty, normálie, kusovník,
- * pozice, značky, razítka) a rozpory. Cesta k souboru: proměnná MNCAD_959_DWG nebo .local/fixtures hlavního checkoutu.
+ * pozice, značky, razítka) a rozpory. Cesta k souboru: proměnná MCAD_959_DWG nebo .local/fixtures hlavního checkoutu.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -21,8 +21,8 @@ import { extractReference, viewGeometry } from "./extract";
 import { parseReferenceLine } from "./parse";
 import { runReferenceCmd, type RefEnv } from "./run";
 
-const F = process.env.MNCAD_959_DWG ?? "/home/user/Mnastrojarna-center/website/.local/fixtures/959-sestava_a_dily.dwg";
-const D = process.env.MNCAD_959_DOC ?? "/home/user/Mnastrojarna-center/website/.local/fixtures/959-dokument.json";
+const F = process.env.MCAD_959_DWG ?? "/home/user/Mnastrojarna-center/website/.local/fixtures/959-sestava_a_dily.dwg";
+const D = process.env.MCAD_959_DOC ?? "/home/user/Mnastrojarna-center/website/.local/fixtures/959-dokument.json";
 const has = existsSync(F);
 const hasDoc = has && existsSync(D);
 

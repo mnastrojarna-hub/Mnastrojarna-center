@@ -135,7 +135,7 @@ export function studySummary(res: MotionResult, doc: CadDoc, o: Parameters<typeo
 /**
  * CSV studie: u dynamiky navíc poloha těžiště, rychlost a zrychlení každého tělesa v hlavní ose. Poslední sloupec „Revize
  * modelu“ = revize sestavy, ze které výsledek vznikl (vlna 22 kolo 7, bod 12 – cad/motion-export-rev.ts). Jedna funkce pro
- * všechny cesty: soubor z panelu Pohyb, ZIP snímků, `pohyb export csv` (soubor i výpis v konzoli) a `mncad.motion().csv`.
+ * všechny cesty: soubor z panelu Pohyb, ZIP snímků, `pohyb export csv` (soubor i výpis v konzoli) a `mcad.motion().csv`.
  */
 export function studyCsv(res: MotionResult, doc: CadDoc): string {
   return csvWithRev(studyCsvCols(res, doc), modelRev(doc));
@@ -184,7 +184,7 @@ export function dynCharts(res: DynResult, doc: CadDoc): DynChart[] {
   return out;
 }
 
-/** Výsledek dynamiky pro `window.mncad.motion` (názvy místo id); u kinematiky prázdný objekt. */
+/** Výsledek dynamiky pro `window.mcad.motion` (názvy místo id); u kinematiky prázdný objekt. */
 export function dynApi(res: MotionResult, doc: CadDoc): { dynamic?: { bodies: { name: string; mass: number; source: string }[]; springMax: { name: string; force: number; t: number } | null; contacts: { label: string; bound: string; limit: number; intervals: [number, number][]; impacts: { t: number; v: number }[] }[]; energy: { e0: number; end: number; endT?: number; drift: number | null; damping: number; contacts: number } } } {
   if (!isDyn(res)) return {};
   const d = res.dynamic;

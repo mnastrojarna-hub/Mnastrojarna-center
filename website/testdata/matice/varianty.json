@@ -15423,21 +15423,21 @@
    "failed": 0
   },
   {
-   "row": "otevřít \"díl.mncad\" · otevřít \"sestava.step\"",
+   "row": "otevřít \"díl.mcad\" · otevřít \"sestava.step\"",
    "lang": "cs",
    "status": "nezkoušeno",
    "tested": 0,
    "failed": 0
   },
   {
-   "row": "otevřít \"díl.mncad\" · otevřít \"sestava.step\"",
+   "row": "otevřít \"díl.mcad\" · otevřít \"sestava.step\"",
    "lang": "en",
    "status": "nezkoušeno",
    "tested": 0,
    "failed": 0
   },
   {
-   "row": "otevřít \"díl.mncad\" · otevřít \"sestava.step\"",
+   "row": "otevřít \"díl.mcad\" · otevřít \"sestava.step\"",
    "lang": "de",
    "status": "nezkoušeno",
    "tested": 0,
@@ -17985,21 +17985,21 @@
    "failed": 0
   },
   {
-   "row": "export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]",
+   "row": "export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]",
    "lang": "cs",
    "status": "nezkoušeno",
    "tested": 0,
    "failed": 0
   },
   {
-   "row": "export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]",
+   "row": "export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]",
    "lang": "en",
    "status": "nezkoušeno",
    "tested": 0,
    "failed": 0
   },
   {
-   "row": "export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]",
+   "row": "export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]",
    "lang": "de",
    "status": "nezkoušeno",
    "tested": 0,

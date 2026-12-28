@@ -6,7 +6,7 @@
  *    žádný překryv (akceptace bodu 17);
  *  * zamčená pozice drží polohu po změně modelu, přiřazení pohledu zůstává; ruční odsazení vygenerované kóty přežije přepočet;
  *  * list jen s kusovníkem; ⚠ drawing.bom-overflow, když se kusovník nevejde; ⚠ zmenšení kvůli tabulkám;
- *  * logo názvem souboru ze vstupů hostitele (CLI --files), logo SVG jako vektor, šablona hlavičky v .mncad / skriptu.
+ *  * logo názvem souboru ze vstupů hostitele (CLI --files), logo SVG jako vektor, šablona hlavičky v .mcad / skriptu.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -175,13 +175,13 @@ describe("bod 17 + 22j (čitelný výkres sestavy, šablona hlavičky s logem) �
     expect(formatConsole(r)).toMatch(/⚠ \d+ řádků se nevešlo/);
   }, 900_000);
 
-  it("logo názvem souboru ze vstupů hostitele (CLI --files) a logo SVG jako vektor v SVG exportu; šablona hlavičky v .mncad a skriptu", async () => {
+  it("logo názvem souboru ze vstupů hostitele (CLI --files) a logo SVG jako vektor v SVG exportu; šablona hlavičky v .mcad a skriptu", async () => {
     saveSettings({ ...loadSettings(), titleTemplates: [], titleTemplateDefault: undefined });
     const png = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
     const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="40" height="40" fill="#e03930"/></svg>');
     const ws = new MemoryWorkspace();
     const host = hostOf({ "logo.png": png, "znak.svg": svg });
-    const r = await runScript(ws, 'nový díl "Deska L"\nkvádr 100 60 20\nvýkres A4 na šířku pohledy přední,horní\nvýkres nepředepsané ISO 2768-mK\nvýkres razítko logo="logo.png"\nvýkres hlavička uložit "Firma" logo="znak.svg" firma="F s.r.o."\nvýkres hlavička použít "Firma"\nvýkres export svg\nexport mncad "L"', host);
+    const r = await runScript(ws, 'nový díl "Deska L"\nkvádr 100 60 20\nvýkres A4 na šířku pohledy přední,horní\nvýkres nepředepsané ISO 2768-mK\nvýkres razítko logo="logo.png"\nvýkres hlavička uložit "Firma" logo="znak.svg" firma="F s.r.o."\nvýkres hlavička použít "Firma"\nvýkres export svg\nexport mcad "L"', host);
     const txt = formatConsole(r);
     expect(txt).toMatch(/→ razítko: logo „logo\.png“ .* – výsledek po vyhodnocení listu níže/);
     expect(txt).toMatch(/→ šablona hlavičky „Firma“ .*logo SVG.* – výsledek po vyhodnocení listu níže/);
@@ -189,7 +189,7 @@ describe("bod 17 + 22j (čitelný výkres sestavy, šablona hlavičky s logem) �
     expect(r.entries.filter((e) => e.level === "error")).toEqual([]);
     const svgOut = [...host.files.files.values()].find((f) => f.file.name.endsWith(".svg"));
     expect(new TextDecoder().decode(svgOut!.data)).toContain("data:image/svg+xml");
-    const mnc = [...host.files.files.values()].find((f) => f.file.name.endsWith(".mncad"));
+    const mnc = [...host.files.files.values()].find((f) => f.file.name.endsWith(".mcad"));
     const j = JSON.parse(new TextDecoder().decode(mnc!.data));
     const doc = (j.doc ?? j) as CadDoc;
     expect(doc.titleTemplates?.[0].logo?.svg).toMatch(/^data:image\/svg\+xml/);

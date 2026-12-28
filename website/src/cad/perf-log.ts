@@ -1,7 +1,7 @@
 /**
  * Měření kroků otevření a zobrazení modelu (čtení souboru, otisk, předání jádru, čtení STEP, přenos, kontrola, kvádr, síť,
  * přenos do UI, nahrání do WebGL, přizpůsobení pohledu) s pamětí JS a WASM. Jádro (worker) posílá své záznamy do UI,
- * kde je čte automatizace přes `window.mncad.perf()` (e2e testy, diagnostika velkých souborů).
+ * kde je čte automatizace přes `window.mcad.perf()` (e2e testy, diagnostika velkých souborů).
  */
 export type PerfEntry = { stage: string; ms: number; at: number; info?: Record<string, number | string> };
 

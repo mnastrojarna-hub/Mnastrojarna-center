@@ -1,7 +1,7 @@
 /**
  * Hlášení chyb vzdáleného MCP serveru do příjmu CADu (vlna 27, PL26-01) – `cad_agent_submit_report`, veřejný klíč, žádné
  * tajemství. Automatické hlášení nese jen kód, název nástroje a tvar příkazu: text v uvozovkách → `*`, čísla → `#`, slova,
- * která nejsou z příkazů MNCADu → `*` (zůstane jen první slovo řádku – překlep příkazu). Hledání bez výsledku nese hledaná
+ * která nejsou z příkazů MCADu → `*` (zůstane jen první slovo řádku – překlep příkazu). Hledání bez výsledku nese hledaná
  * slova. Skript, klíč, kód ani odkaz se do hlášení nedostanou. Zádrhel, který napsal asistent nástrojem `nahlasit`, jde celý, jen bez tajemství a
  * kontaktů (stejně jako místní server).
  *
@@ -27,7 +27,7 @@ const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const CODE_RE = new RegExp(`(?<![0-9A-Za-z])(?=[^\\s]*[a-z])(?=[^\\s]*[A-Z])${SHARE_CODE_CLASS}{22}(?![0-9A-Za-z])`, "g");
 const mask = (s: string): string => maskProse(s).replace(CODE_RE, "<token>");
 const WORD = /\p{L}[\p{L}_]*/gu;
-/** slovo, které nepatří k příkazům MNCADu (název, poznámka) */
+/** slovo, které nepatří k příkazům MCADu (název, poznámka) */
 const foreign = (w: string): boolean => w.length > 2 && !commandVocabulary().has(fold(w));
 
 /** tvar příkazu bez obsahu zakázky */
@@ -104,7 +104,7 @@ export class RemoteReporter {
   /** zádrhel od asistenta – čeká na potvrzení (nejdéle limit `submit`); null = příjem nedostupný (zůstane ve frontě) */
   async friction(text: string): Promise<string | null> {
     const actual = clip(mask(text), 2000);
-    const req = this.request({ kind: "friction", code: "mcp.friction", operation: "mcp nahlasit", expected: "MNCAD to umí nebo dá srozumitelný návod", actual });
+    const req = this.request({ kind: "friction", code: "mcp.friction", operation: "mcp nahlasit", expected: "MCAD to umí nebo dá srozumitelný návod", actual });
     try {
       return (await this.o.submit(req)).id;
     } catch {

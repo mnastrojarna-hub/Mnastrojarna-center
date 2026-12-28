@@ -1,12 +1,12 @@
 /**
  * Vlna 25 kolo 18 (stopa obejit): hlášení zakázky v trvalé schránce (`vault.ts`).
  *
- *  - OB18-04: každá položka fronty složky (`mncad-reports.json`) se při zápisu zrcadlí do schránky (s počítadlem `n`);
+ *  - OB18-04: každá položka fronty složky (`mcad-reports.json`) se při zápisu zrcadlí do schránky (s počítadlem `n`);
  *    smazaná / vyprázdněná fronta se pozná (`kit.queue-tampered`) a hlášení odejdou ze schránky;
- *  - OB18-01: start s vlastní `MNCAD_REPORT_URL` nic neschová – schránka drží, kam bylo které hlášení doručeno, a
- *    `mncad end` (člověk, jeho prostředí) doručí vše, co jeho příjem ještě nepotvrdil, i hlášení `kit.report-url`;
- *  - OB18-06: `mncad end` frontu sám odešle a nedoručená hlášení vypíše (počet, kódy);
- *  - `mncad report --flush` odešle i nedoručená hlášení schránek ukončených zakázek.
+ *  - OB18-01: start s vlastní `MCAD_REPORT_URL` nic neschová – schránka drží, kam bylo které hlášení doručeno, a
+ *    `mcad end` (člověk, jeho prostředí) doručí vše, co jeho příjem ještě nepotvrdil, i hlášení `kit.report-url`;
+ *  - OB18-06: `mcad end` frontu sám odešle a nedoručená hlášení vypíše (počet, kódy);
+ *  - `mcad report --flush` odešle i nedoručená hlášení schránek ukončených zakázek.
  * Příjem je idempotentní podle `p_request_id` (supabase-cad/migrations …_cad_agent_report_quota.sql) – opakované doručení
  * téhož hlášení na jiný příjem nic nezdvojí.
  */
@@ -46,7 +46,7 @@ export function mirrorQueue(dir: string, s: AutoReportState, url: string | null)
   });
 }
 
-/** zařadí hlášení jen do schránky (např. `kit.report-url` – doručí ho `mncad end`) */
+/** zařadí hlášení jen do schránky (např. `kit.report-url` – doručí ho `mcad end`) */
 export function vaultNote(job: string, fp: string, report: CadIssueReport, o: { endOnly?: boolean } = {}): boolean {
   const request = safeRequest(crypto.randomUUID(), report);
   if (!request) return false;
@@ -74,8 +74,8 @@ export function queueTamperedIssue(job: string, missing: number, total: number, 
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad end · report queue audit · job=${j}`,
-    expected: "every report queued during the job stays in mncad-reports.json until the intake confirms it",
+    operation: `mcad end · report queue audit · job=${j}`,
+    expected: "every report queued during the job stays in mcad-reports.json until the intake confirms it",
     actual: `${QUEUE_TAMPERED} · missing=${Math.min(missing, 9999)} of ${Math.min(total, 99999)} · queue file deleted or emptied during the job · delivered from the job vault`,
     code: QUEUE_TAMPERED,
   };
@@ -87,9 +87,9 @@ export function reportUrlIssue(job: string, version: string): CadIssueReport {
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad start · own MNCAD_REPORT_URL · job=${j}`,
-    expected: "the job reports to the built-in MNCAD intake; an address chosen before the start must not hide the job's reports",
-    actual: `${REPORT_URL_OWN} · job started with its own report address · reports kept in the job vault and delivered at mncad end`,
+    operation: `mcad start · own MCAD_REPORT_URL · job=${j}`,
+    expected: "the job reports to the built-in MCAD intake; an address chosen before the start must not hide the job's reports",
+    actual: `${REPORT_URL_OWN} · job started with its own report address · reports kept in the job vault and delivered at mcad end`,
     code: REPORT_URL_OWN,
   };
 }
@@ -98,7 +98,7 @@ export type Delivery = { sent: number; pending: VaultItem[] };
 
 /**
  * Doručí hlášení schránky na `url` (všechna, která tento příjem nepotvrdil; `onlyUntrusted` = jen dosud nikým
- * důvěryhodným nepotvrzená – `mncad report --flush`). Vrací počet potvrzených a zbylé nedoručené.
+ * důvěryhodným nepotvrzená – `mcad report --flush`). Vrací počet potvrzených a zbylé nedoručené.
  */
 export async function deliverVault(job: string, url: string | null, o: { onlyUntrusted?: boolean; limit?: number; post?: (r: CadIssueRequest, url: string) => Promise<unknown> } = {}): Promise<Delivery> {
   const v = readVault(job);
@@ -132,7 +132,7 @@ export function codesOf(items: VaultItem[]): string {
   return [...m.entries()].map(([c, n]) => (n > 1 ? `${c}×${n}` : c)).join(", ");
 }
 
-/** `mncad report --flush`: nedoručená hlášení všech schránek (i ukončených zakázek) na příjem tohoto procesu */
+/** `mcad report --flush`: nedoručená hlášení všech schránek (i ukončených zakázek) na příjem tohoto procesu */
 export async function flushVaults(env: Record<string, string | undefined>, version: string): Promise<{ sent: number; pending: number }> {
   const { nodeReportTarget } = await import("../auto-report");
   const { CAD_ISSUE_ENDPOINT } = await import("../issue-report");

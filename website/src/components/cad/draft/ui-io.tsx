@@ -10,7 +10,7 @@
  * - průběh čtení velkých souborů se Zrušit (řádek společného zásobníku – i při otevření z 3D části aplikace);
  * - `openDraftFile` – směrování Otevřít / Ctrl+O / přetažení .dxf a .dwg do 2D výkresu (cad-app.tsx), s volbou
  *   „Otevřít jako 3D skicu“ v hlášce po otevření; `dwgAsDxf` – DWG pro 3D skicu; `importDraftForAgent` –
- *   window.mncad.importFile(…, { as: "draft" }) (agent-api-host.ts).
+ *   window.mcad.importFile(…, { as: "draft" }) (agent-api-host.ts).
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
@@ -226,7 +226,7 @@ export async function dwgAsDxf(file: File, flash?: (s: string) => void): Promise
   }
 }
 
-/** window.mncad.importFile(soubor, { as: "draft" }): 2D výkres v nové záložce; vrátí protokol + stav výkresu */
+/** window.mcad.importFile(soubor, { as: "draft" }): 2D výkres v nové záložce; vrátí protokol + stav výkresu */
 export async function importDraftForAgent(file: File, open: (d: CadDoc) => void, current: () => CadDoc): Promise<string> {
   const r = await runImport(file, "open");
   let d: CadDoc;

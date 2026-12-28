@@ -146,7 +146,7 @@ export function Num({
     liveTimer.current = null;
   };
   // rozepsaná hodnota v bariéře (vlna 22, bod 22e – flush-barrier.ts): přepnutí záložky, uložení, export, sdílení i volání
-  // window.mncad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
+  // window.mcad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
   const typedText = useRef(text);
   const escaped = useRef(false);
   const pending = pendingRef;

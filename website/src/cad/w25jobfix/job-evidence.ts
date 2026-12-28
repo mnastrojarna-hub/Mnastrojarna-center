@@ -1,15 +1,15 @@
 /**
- * Vlna 25 kolo 8 (jobfix, nález ver7 N4): zakázku jde poznat i bez značky `.mncad-zakazka.json`.
+ * Vlna 25 kolo 8 (jobfix, nález ver7 N4): zakázku jde poznat i bez značky `.mcad-zakazka.json`.
  *
- * Ověření kola 7: smazaná (nebo přesunutá) značka v pracovní složce + `MNCAD_REPORT=0` / `--no-report` tiše vypnuly
+ * Ověření kola 7: smazaná (nebo přesunutá) značka v pracovní složce + `MCAD_REPORT=0` / `--no-report` tiše vypnuly
  * automatické hlášení – zámek hlášení (w25f/job-report-lock.ts) zakázku poznával jen podle značky. Výstupní složka zakázky
  * ale nese další stopy, které agent bez háku smazat nemusí (a hák je chrání):
  *
- *  - ZÁLOHA ZNAČKY `<výstupní složka>/.mncad-zakazka.zaloha.json` – zapisuje ji `writeJobMarker` spolu se značkou, s týmž
- *    podepsaným snímkem hlášení (w25jobfix/job-seal.ts); `mncad end` ji odstraní spolu se značkou;
- *  - DENÍK ZAKÁZKY v dokumentech složky (`*.mncad`, relace `session.mncad-ws`): `job.id` bez `job.ended` = běžící zakázka
- *    (`mncad end` zapíše `ended` do všech dokumentů složky – w25hook2/end-job.ts);
- *  - evidence výstupů `.mncad-vystupy.json` a fronta hlášení `mncad-reports.json` (jen podpůrné stopy do hlášení).
+ *  - ZÁLOHA ZNAČKY `<výstupní složka>/.mcad-zakazka.zaloha.json` – zapisuje ji `writeJobMarker` spolu se značkou, s týmž
+ *    podepsaným snímkem hlášení (w25jobfix/job-seal.ts); `mcad end` ji odstraní spolu se značkou;
+ *  - DENÍK ZAKÁZKY v dokumentech složky (`*.mcad`, relace `session.mcad-ws`): `job.id` bez `job.ended` = běžící zakázka
+ *    (`mcad end` zapíše `ended` do všech dokumentů složky – w25hook2/end-job.ts);
+ *  - evidence výstupů `.mcad-vystupy.json` a fronta hlášení `mcad-reports.json` (jen podpůrné stopy do hlášení).
  *
  * Složka se zálohou nebo s dokumentem běžící zakázky = zakázka běží, i když značka chybí: vypnutí hlášení se nepřijme
  * a zařadí se `kit.marker-missing` (+ `kit.report-disabled` u pokusu o vypnutí).
@@ -19,10 +19,10 @@ import path from "node:path";
 import type { JobMarker } from "../cli/job-marker";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const JOB_MARKER_BACKUP = ".mncad-zakazka.zaloha.json";
-const LEDGER = ".mncad-vystupy.json";
-const QUEUE = "mncad-reports.json";
-const SESSION = "session.mncad-ws";
+export const JOB_MARKER_BACKUP = ".mcad-zakazka.zaloha.json";
+const LEDGER = ".mcad-vystupy.json";
+const QUEUE = "mcad-reports.json";
+const SESSION = "session.mcad-ws";
 /** nejvýš tolik dokumentů a bajtů se při hledání deníku přečte (velké složky nezdrží každý běh) */
 const MAX_DOCS = 40;
 const MAX_BYTES = 48 * 1024 * 1024;
@@ -54,7 +54,7 @@ export function writeMarkerBackup(m: JobMarker): void {
   }
 }
 
-/** odstraní zálohu značky (`mncad end`) */
+/** odstraní zálohu značky (`mcad end`) */
 export function removeMarkerBackup(out: string | undefined): void {
   if (!out) return;
   try {
@@ -101,7 +101,7 @@ export function jobEvidence(dir: string | null | undefined): JobEvidence | null 
   const docSignals: string[] = [];
   let bytes = 0;
   let docs = 0;
-  for (const n of names.filter((x) => x === SESSION || /\.mncad$/i.test(x)).sort()) {
+  for (const n of names.filter((x) => x === SESSION || /\.mn?cad$/i.test(x)).sort()) {
     if (docs >= MAX_DOCS) break;
     const f = path.join(dir, n);
     try {
@@ -117,7 +117,7 @@ export function jobEvidence(dir: string | null | undefined): JobEvidence | null 
       continue;
     }
   }
-  // zakázka ze zálohy platí, dokud ji dokumenty složky neukazují jako ukončenou (`mncad end`)
+  // zakázka ze zálohy platí, dokud ji dokumenty složky neukazují jako ukončenou (`mcad end`)
   let job: string | null = null;
   if (backup && !(ended.has(backup.job) && !active.has(backup.job))) job = backup.job;
   else if (active.size) job = [...active].sort()[0];

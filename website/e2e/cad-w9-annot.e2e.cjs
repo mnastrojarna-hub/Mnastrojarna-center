@@ -1,6 +1,6 @@
 // E2E: 2D CAD – balík 2 (annot): kóty, MTEXT s editorem na místě, šrafa vnitřním bodem, odkaz, tolerance, značka
 // drsnosti, kótovací styly v panelu, měřítko poznámek, poklepání = úprava textu, textové příkazy `2d …` a
-// window.mncad.draft (strukturované výsledky), zpět / znovu.
+// window.mcad.draft (strukturované výsledky), zpět / znovu.
 // Spuštění (server na :3382): E2E_BASE=http://localhost:3382 node e2e/cad-w9-annot.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -17,14 +17,14 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const cerr = []; p.on('console', (m) => { if (m.type() === 'error') cerr.push(m.text().slice(0, 200)); });
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
   await p.keyboard.press('Escape');
   await p.waitForTimeout(500);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const ents = async () => (await doc()).draft.entities;
-  const draft = (t) => p.evaluate((x) => window.mncad.draft(x), t);
+  const draft = (t) => p.evaluate((x) => window.mcad.draft(x), t);
 
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByText('Nový 2D výkres', { exact: true }).first().click();
@@ -222,14 +222,14 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await draft('hladina ZAM odemknout; zoom okno -30,-60 160,90');
 
-  // ── window.mncad.draft: výpis kóty, nastavit, upravit-text, chyby ──
+  // ── window.mcad.draft: výpis kóty, nastavit, upravit-text, chyby ──
   const did = (await ents()).find((q) => q.type === 'dimension').id;
   r = await draft(`vyber nic; výpis ${did}; nastavit ${did} p2 120,0; upravit-text ${did} "<> h7"`);
   e = await ents();
   ok(r.ok && e.find((q) => q.id === did).p2[0] === 120 && e.find((q) => q.id === did).text === '<> h7', `nastavit / upravit-text kóty (${JSON.stringify(r.results.map((x) => [x.cmd, x.ok, x.error]))})`);
   const bad = await draft('šrafa 500,500');
   ok(!bad.ok && /uzavřené oblasti/.test(bad.results[0].error), 'šrafa mimo uzavřenou oblast: ok false s důvodem');
-  const en = await p.evaluate(() => window.mncad.run('draft dimaligned 0,0 30,40 -10,50\nzeichnen bemradius e2 60,40'));
+  const en = await p.evaluate(() => window.mcad.run('draft dimaligned 0,0 30,40 -10,50\nzeichnen bemradius e2 60,40'));
   ok(/Kóta e\d+ \(aligned\): 50/.test(en) && /Kóta e\d+ \(radius\): R10/.test(en), `předpony draft / zeichnen s anglickými a německými názvy (${en.split('\n').slice(-2).join(' | ')})`);
   await p.screenshot({ path: S + 'w9-annot-final.png' });
 

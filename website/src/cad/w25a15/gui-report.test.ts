@@ -38,7 +38,7 @@ describe("GUI → fronta hlášení (4a.6 č. 3)", () => {
     expect(p).toMatchObject({ kind: "bug", source: "browser", code: "feature.failed", step: 1 });
     expect(p.operation).toBe("prvek fillet radius=50 · path=gui");
     const body = JSON.stringify(sent[0]);
-    expect(body).not.toMatch(/Omega|Tajny|zákazník|https?:|\.step|\.mncad/);
+    expect(body).not.toMatch(/Omega|Tajny|zákazník|https?:|\.step|\.mcad/);
     // stejný stav při další stavbě → nic nového
     expect(guiIssues(d, r, mem.set)).toEqual([]);
     // změna předchozího prvku z GUI = nový otisk → znovu kandidát

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Acceptance gate B6 (CAD-HEADLESS-NAVRH.md 10.2 / 10.4, package "acceptance"): items 1–5 of the agent's field report,
-// measured on REAL runs of the BUILT CLI (public/cad/cli/<version>/mncad.mjs) as a subprocess – nothing hand-assembled.
+// measured on REAL runs of the BUILT CLI (public/cad/cli/<version>/mcad.mjs) as a subprocess – nothing hand-assembled.
 //
 //   npm run cad:acceptance [-- options]           = node scripts/cad-acceptance.mjs [options]
 //   node scripts/cad-acceptance.mjs [<script> --expect FILE|JSON] [options]
 //
-// Cases (each run = `mncad run … --out <tmp> --formats step,pdf --share --share-store <php -S> --json`, wall time and the
+// Cases (each run = `mcad run … --out <tmp> --formats step,pdf --share --share-store <php -S> --json`, wall time and the
 // peak RSS (VmHWM of /proc/<pid>/status – the CLI job runs in worker_threads of the same process) measured outside):
 //   synth      scripts/cad-harness/synth-tool.txt + expected.json (generator check first: synth-tool.mjs --check), on every
 //              Node of --node: components, mates ok, Σ volume (V.sum or V.union, decision 15.1), clash classes (real 0),
@@ -31,7 +31,7 @@
 // Options: --cli FILE (default: the current build, built when stale) · --node BIN[,BIN] (default this Node; CI: 22 and 24)
 //   --only synth,ops,silent,script,doc · --runs N (strict overhead, default 1) · --no-strict · --share-store URL (external store;
 //   default `php -S` with public/cad/share/index.php) · --no-share · --require-php (also when $CI is set: no PHP = FAIL)
-//   --fixtures DIR (default $MNCAD_FIXTURES or website/.local/fixtures) · --expect-script / --expect-doc FILE|JSON (more
+//   --fixtures DIR (default $MCAD_FIXTURES or website/.local/fixtures) · --expect-script / --expect-doc FILE|JSON (more
 //   numbers for the real cases, kept outside the repository) · --timeout S per run (600) · --max-rss MB guard (4096)
 //   --keep DIR (keep outputs) · --json FILE (verdict)
 // Exit: 0 every check passed · 1 a check failed · 2 aborted (guard, crash, usage).
@@ -131,7 +131,7 @@ async function resolveCli() {
   if (cur) return cur.file;
   say("# building the CLI bundle (scripts/cad-cli-build.mjs)");
   const r = await b.buildDist({ outRoot, log: (m) => say(`# ${m}`) });
-  return path.join(r.dir, "mncad.mjs");
+  return path.join(r.dir, "mcad.mjs");
 }
 
 /** PDF: pages and text-show operators (content streams inflated) – the A1 sheet without BOM/balloons/mass had ~30 texts */
@@ -158,9 +158,9 @@ export function pdfInfo(file) {
   return { pages, texts };
 }
 
-/** one `mncad` run under the watchdog of the harness: exit, wall time, peak RSS, the JSON report */
-async function mncad(node, cli, argv) {
-  const res = await runWatched([cli, ...argv], { cmd: node, maxRss: Number(opt("--max-rss", 4096)), timeoutS: Number(opt("--timeout", 600)), env: { ...process.env, MNCAD_LANG: "cs" } });
+/** one `mcad` run under the watchdog of the harness: exit, wall time, peak RSS, the JSON report */
+async function mcad(node, cli, argv) {
+  const res = await runWatched([cli, ...argv], { cmd: node, maxRss: Number(opt("--max-rss", 4096)), timeoutS: Number(opt("--timeout", 600)), env: { ...process.env, MCAD_LANG: "cs" } });
   let report = null;
   try {
     report = JSON.parse(res.stdout);
@@ -218,7 +218,7 @@ export async function checkRun(cs, run, exp, ctx) {
   check(cs, `protocol ≤ ${exp.protocolMaxBytes ?? 2048} B (UTF-8, real run)`, bytes <= (exp.protocolMaxBytes ?? 2048), { bytes });
   const bad = protoLines(r).filter((l) => !ctx.lib.grammarKind(l));
   check(cs, "every protocol line matches the grammar (design 4.2)", bad.length === 0, bad.length ? bad.slice(0, 3) : { lines: protoLines(r).length });
-  check(cs, "header first, Σ last", /^MNCAD\/1 /.test(protoLines(r)[0]) && /^Σ /.test(protoLines(r).at(-1)), { first: protoLines(r)[0], last: protoLines(r).at(-1) });
+  check(cs, "header first, Σ last", /^MCAD\/1 /.test(protoLines(r)[0]) && /^Σ /.test(protoLines(r).at(-1)), { first: protoLines(r)[0], last: protoLines(r).at(-1) });
   check(cs, `wall time < ${exp.maxSeconds ?? 120} s`, run.wallMs < (exp.maxSeconds ?? 120) * 1000, { s: +(run.wallMs / 1000).toFixed(1), jobS: +(r.ms / 1000).toFixed(1) });
   check(cs, `peak RSS ≤ ${exp.maxRssMB ?? 2048} MB`, run.peakMB <= (exp.maxRssMB ?? 2048), { peakMB: run.peakMB, reportPeakMB: r.peakMB });
   // real findings must stay visible: every distinct ⚠/✗ code (per document) of the run has a line in the short protocol
@@ -350,7 +350,7 @@ async function synthCase(node, cli, ctx) {
       const out = path.join(ctx.tmp, `${cs.replace(/\W+/g, "-")}-${mode}-${i}`);
       // přísný běh: výjimky jen pro kódy, které expected.json deklaruje jako známé mezery (dokumentace – vlna 22, bod 19)
       const strictArg = exp.strictExcept?.length ? `--strict=kromě ${exp.strictExcept.join(",")}` : "--strict";
-      const run = await mncad(node, cli, ["run", script, ...OUT_ARGS(out, ctx), ...(mode === "strict" ? [strictArg] : [])]);
+      const run = await mcad(node, cli, ["run", script, ...OUT_ARGS(out, ctx), ...(mode === "strict" ? [strictArg] : [])]);
       run.out = out;
       say(`# [${cs}] ${mode} #${i + 1}: exit ${run.exit}, ${(run.wallMs / 1000).toFixed(1)} s, peak ${run.peakMB} MB`);
       (mode === "strict" ? strict : normal).push(run);
@@ -381,7 +381,7 @@ async function synthCase(node, cli, ctx) {
 /** every text op headless on the resumed session of the synthetic run (finding 959 #2) */
 async function opsCase(node, cli, ctx, synthRun) {
   const cs = "ops (headless, --resume)";
-  const session = synthRun ? path.join(synthRun.out, "session.mncad-ws") : null;
+  const session = synthRun ? path.join(synthRun.out, "session.mcad-ws") : null;
   if (!session || !fs.existsSync(session)) return skip(cs, "text ops headless", "no session of the synthetic run");
   const asm = mainDoc(synthRun.report)?.name;
   const part = (synthRun.report.docs ?? []).find((d) => d.kind === "part" && d.sheets)?.name;
@@ -389,7 +389,7 @@ async function opsCase(node, cli, ctx, synthRun) {
   const file = path.join(ctx.tmp, "ops.txt");
   fs.writeFileSync(file, `${ops.join("\n")}\n`);
   const out = path.join(ctx.tmp, "ops-out");
-  const run = await mncad(node, cli, ["run", file, "--resume", session, "--out", out, "--formats", "none", "--json", ...(ctx.share ? ["--share-store", ctx.share.base] : [])]);
+  const run = await mcad(node, cli, ["run", file, "--resume", session, "--out", out, "--formats", "none", "--json", ...(ctx.share ? ["--share-store", ctx.share.base] : [])]);
   ctx.peaks.push({ case: cs, peakMB: run.peakMB });
   const r = run.report;
   if (!check(cs, "run finished with a JSON report", !!r, { exit: run.exit, aborted: run.aborted })) return;
@@ -398,7 +398,7 @@ async function opsCase(node, cli, ctx, synthRun) {
   const silent = ops.map((t, i) => ({ t, line: i + 1 })).filter((o) => !(r.entries ?? []).some((e) => (e.lines ?? [e.line]).includes(o.line)));
   check(cs, "every op line has a result in the report", silent.length === 0, silent.length ? silent : { ops: ops.length });
   const fmts = new Set((r.files ?? []).map((f) => f.format));
-  check(cs, "export step / výkres export pdf vše / uložit write files (F)", fmts.has("step") && fmts.has("pdf") && fmts.has("mncad"), [...fmts]);
+  check(cs, "export step / výkres export pdf vše / uložit write files (F)", fmts.has("step") && fmts.has("pdf") && fmts.has("mcad"), [...fmts]);
   if (ctx.share) check(cs, "sdílet úložiště: short link (≤ 200 chars) in the report and the O line", !!r.share && r.share.url.length <= 200 && protoLines(r).some((l) => l.startsWith("O ")), r.share ?? "no share");
   check(cs, `protocol ≤ 2048 B`, ctx.lib.utf8Bytes(r.protocol) + 1 <= 2048, { bytes: ctx.lib.utf8Bytes(r.protocol) + 1 });
   triage(cs, r);
@@ -425,7 +425,7 @@ async function silentCase(node, cli, ctx) {
   const fit = at("výkres A4 měřítko 1:1 pohledy přední,horní,pravý");
   const file = path.join(ctx.tmp, "silent.txt");
   fs.writeFileSync(file, `${L.join("\n")}\n`);
-  const run = await mncad(node, cli, ["run", file, "--out", path.join(ctx.tmp, "silent-out"), "--formats", "none", "--json"]);
+  const run = await mcad(node, cli, ["run", file, "--out", path.join(ctx.tmp, "silent-out"), "--formats", "none", "--json"]);
   ctx.peaks.push({ case: cs, peakMB: run.peakMB });
   const r = run.report;
   if (!check(cs, "run finished with a JSON report", !!r, { exit: run.exit })) return;
@@ -457,14 +457,14 @@ async function realScriptCase(node, cli, ctx, file) {
   const cs = "959 script";
   const exp = { ...REAL_SCRIPT, ...(readJson(opt("--expect-script")) ?? {}) };
   const out = path.join(ctx.tmp, "real-script");
-  const run = await mncad(node, cli, ["run", file, ...OUT_ARGS(out, ctx)]);
+  const run = await mcad(node, cli, ["run", file, ...OUT_ARGS(out, ctx)]);
   ctx.peaks.push({ case: cs, peakMB: run.peakMB });
   say(`# [${cs}] exit ${run.exit}, ${(run.wallMs / 1000).toFixed(1)} s, peak ${run.peakMB} MB`);
   if (!(await checkRun(cs, run, exp, ctx))) return null;
   if (/^pohyb /m.test(fs.readFileSync(file, "utf8"))) checkMotion(cs, run.report, exp.motion);
   triage(cs, run.report);
   if (!flag("--no-strict")) {
-    const st = await mncad(node, cli, ["run", file, ...OUT_ARGS(path.join(ctx.tmp, "real-script-strict"), ctx), "--strict"]);
+    const st = await mcad(node, cli, ["run", file, ...OUT_ARGS(path.join(ctx.tmp, "real-script-strict"), ctx), "--strict"]);
     ctx.peaks.push({ case: `${cs} strict`, peakMB: st.peakMB });
     checkStrict(cs, run, st);
   }
@@ -479,7 +479,7 @@ async function realDocCase(node, cli, ctx, file, scriptRun) {
   const sf = path.join(ctx.tmp, "doc-ops.txt");
   fs.writeFileSync(sf, `${ops.join("\n")}\n`);
   const out = path.join(ctx.tmp, "real-doc");
-  const run = await mncad(node, cli, ["run", sf, "--open", file, ...OUT_ARGS(out, ctx)]);
+  const run = await mcad(node, cli, ["run", sf, "--open", file, ...OUT_ARGS(out, ctx)]);
   ctx.peaks.push({ case: cs, peakMB: run.peakMB });
   say(`# [${cs}] exit ${run.exit}, ${(run.wallMs / 1000).toFixed(1)} s, peak ${run.peakMB} MB`);
   if (!(await checkRun(cs, run, exp, ctx))) return;
@@ -496,7 +496,7 @@ async function realDocCase(node, cli, ctx, file, scriptRun) {
   if (r.docs?.some((d) => d.kind === "assembly" && d.components)) checkMotion(cs, r, exp.motion);
   triage(cs, r);
   if (!flag("--no-strict")) {
-    const st = await mncad(node, cli, ["run", sf, "--open", file, ...OUT_ARGS(path.join(ctx.tmp, "real-doc-strict"), ctx), "--strict"]);
+    const st = await mcad(node, cli, ["run", sf, "--open", file, ...OUT_ARGS(path.join(ctx.tmp, "real-doc-strict"), ctx), "--strict"]);
     ctx.peaks.push({ case: `${cs} strict`, peakMB: st.peakMB });
     checkStrict(cs, run, st);
   }
@@ -508,7 +508,7 @@ async function main() {
   const only = new Set(String(opt("--only", "synth,ops,silent,script,doc")).split(",").filter(Boolean));
   const nodes = String(opt("--node", process.execPath)).split(",").filter(Boolean);
   const keep = opt("--keep");
-  const tmp = keep ? path.resolve(keep) : fs.mkdtempSync(path.join(os.tmpdir(), "mncad-acceptance-"));
+  const tmp = keep ? path.resolve(keep) : fs.mkdtempSync(path.join(os.tmpdir(), "mcad-acceptance-"));
   fs.mkdirSync(tmp, { recursive: true });
   const t0 = Date.now();
   const ctx = { tmp, formats: ["step", "pdf"], share: null, shareSkip: null, peaks: [], lib: await load("acceptance-lib.ts", { quiet: true }) };
@@ -532,7 +532,7 @@ async function main() {
     // a positional script = one custom case with --expect
     if (positional.length) {
       const exp = readJson(opt("--expect")) ?? {};
-      const run = await mncad(nodes[0], cli, ["run", path.resolve(positional[0]), ...OUT_ARGS(path.join(tmp, "custom"), ctx)]);
+      const run = await mcad(nodes[0], cli, ["run", path.resolve(positional[0]), ...OUT_ARGS(path.join(tmp, "custom"), ctx)]);
       ctx.peaks.push({ case: "custom", peakMB: run.peakMB });
       await checkRun("custom", run, exp, ctx);
       triage("custom", run.report);
@@ -541,7 +541,7 @@ async function main() {
       if (only.has("synth")) for (const node of nodes) synth = (await synthCase(node, cli, ctx)) ?? synth;
       if (only.has("ops")) await opsCase(nodes[0], cli, ctx, synth);
       if (only.has("silent")) await silentCase(nodes[0], cli, ctx);
-      const fx = path.resolve(opt("--fixtures", process.env.MNCAD_FIXTURES ?? path.join(WEB, ".local", "fixtures")));
+      const fx = path.resolve(opt("--fixtures", process.env.MCAD_FIXTURES ?? path.join(WEB, ".local", "fixtures")));
       const scriptFile = path.join(fx, "959-skript.txt");
       const docFile = path.join(fx, "959-dokument.json");
       let scriptRun = null;

@@ -1,5 +1,5 @@
 "use client";
-/** Stránka „MNCAD pro AI asistenty“ (PL26-08): verze a adresa balíku z nasazeného /cad/cli/latest.json, příkaz s tlačítkem Kopírovat. */
+/** Stránka „MCAD pro AI asistenty“ (PL26-08): verze a adresa balíku z nasazeného /cad/cli/latest.json, příkaz s tlačítkem Kopírovat. */
 import { useEffect, useRef, useState } from "react";
 import { LATEST_URL, NPX_FALLBACK } from "@/content/cad-assistants";
 import { SITE } from "@/content/site";
@@ -50,7 +50,7 @@ export function CopyCommand({ text, t, plain }: { text: string; t: { copy: strin
   const v = useLatest();
   const [state, setState] = useState<"" | "ok" | "fail">("");
   const code = useRef<HTMLElement>(null);
-  const cmd = text.replace("{mncad}", v ? `npx -y ${SITE.url}/cad/cli/${v.tgz}` : NPX_FALLBACK);
+  const cmd = text.replace("{mcad}", v ? `npx -y ${SITE.url}/cad/cli/${v.tgz}` : NPX_FALLBACK);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(cmd);

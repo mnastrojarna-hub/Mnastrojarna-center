@@ -98,16 +98,16 @@ describe("statický odkaz a QR oběma směry", () => {
     expect(ws.present().name).toBe("Pokus");
     expect(JSON.stringify(ws.present()).length).toBeGreaterThan(want.length);
   });
-  it("start --open: odkaz, kód i obrázek QR se uloží jako .mncad do výstupní složky; běžný soubor beze změny", async () => {
+  it("start --open: odkaz, kód i obrázek QR se uloží jako .mcad do výstupní složky; běžný soubor beze změny", async () => {
     const r = await runScript(new MemoryWorkspace(), SCRIPT, host());
     const url = r.shares![0].url;
-    const io = { cwd: dir, env: { MNCAD_SHARE_STORE: `${ORIGIN}/cad/share/` } };
+    const io = { cwd: dir, env: { MCAD_SHARE_STORE: `${ORIGIN}/cad/share/` } };
     fs.writeFileSync(path.join(dir, "qr.png"), await qrPng(encodeQr(url), 5));
     for (const x of [url, url.split("#")[1], "qr.png"]) {
       const f = await materializeShare(x, io, "out");
       expect(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).name).toBe("Pokus");
     }
-    expect(await materializeShare("dil.mncad", io, "out")).toBe("dil.mncad");
+    expect(await materializeShare("dil.mcad", io, "out")).toBe("dil.mcad");
   });
   it("kód jen z písmen (bez číslice): existující soubor má přednost, jinak se otevře jako odkaz", async () => {
     // dřív se takový kód bral za název souboru – asi každý šestý odkaz poslaný jen kódem nešel otevřít
@@ -119,7 +119,7 @@ describe("statický odkaz a QR oběma směry", () => {
     }
     expect(code, "120 kódů po sobě mělo číslici").not.toBe("");
     expect(looksLikeLink(code)).toBe(false);
-    const io = { cwd: dir, env: { MNCAD_SHARE_STORE: `${ORIGIN}/cad/share/` } };
+    const io = { cwd: dir, env: { MCAD_SHARE_STORE: `${ORIGIN}/cad/share/` } };
     const f = await materializeShare(code, io, "out");
     expect(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).name).toBe("Pokus");
     expect((await readDocument(host(), code)).doc.name).toBe("Pokus");
@@ -129,11 +129,11 @@ describe("statický odkaz a QR oběma směry", () => {
     expect(await materializeShare("Hridelkova", io, "out")).toBe("Hridelkova");
   }, 60_000);
   it("pravdivé hlášky: živý odkaz, obrázek bez QR, neexistující kód; názvy souborů se za odkaz nepletou", async () => {
-    await expect(readDocument(host(), "https://mnastrojarna.cz/l#Ab3kZ9xQ2m")).rejects.toThrow(/ŽIVÉ relace.*mncad live join/);
+    await expect(readDocument(host(), "https://mnastrojarna.cz/l#Ab3kZ9xQ2m")).rejects.toThrow(/ŽIVÉ relace.*mcad live join/);
     const blank = await qrPng({ version: 1, size: 21, ecc: "M", mask: 0, modules: Array.from({ length: 21 }, () => new Array<boolean>(21).fill(false)) }, 4);
     await expect(readDocument(host({ "a.png": blank }), "a.png")).rejects.toThrow(/není čitelný QR/);
     await expect(readDocument(host(), `${ORIGIN}/s#Ab3kZ9xQ2m`)).rejects.toThrow(/./);
-    for (const n of ["dil.mncad", "deska#2.step", "Hridel", "sestava 1.step"]) expect(looksLikeLink(n), n).toBe(false);
+    for (const n of ["dil.mcad", "deska#2.step", "Hridel", "sestava 1.step"]) expect(looksLikeLink(n), n).toBe(false);
   });
   it("dokument nad limitem úložiště: pravdivá hláška s velikostí a limitem, žádný dlouhý odkaz místo krátkého", async () => {
     const { createShareLink } = await import("../share");

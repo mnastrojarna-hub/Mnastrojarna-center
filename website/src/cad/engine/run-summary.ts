@@ -1,6 +1,6 @@
 /**
  * Souhrny dokumentů běhu – řádky `D` protokolu (CAD-HEADLESS-NAVRH.md kap. 3.1, 4.2) v CLI / HTTP (cli/job.ts `finishRun`)
- * i v prohlížeči (`window.mncad.run(text, { protocol: "short" })`, engine/run-protocol.ts). Přesunuto z cli/job.ts (vlna E,
+ * i v prohlížeči (`window.mcad.run(text, { protocol: "short" })`, engine/run-protocol.ts). Přesunuto z cli/job.ts (vlna E,
  * balík runs), aby prohlížeč dával tytéž řádky D jako CLI.
  *
  * Co se postaví a změří (vlna E, bod 2 „každý dokument vícedokumentového běhu má řádek D s čísly“):
@@ -180,7 +180,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     const error = s.features.error;
     const built = !!res.metrics && error === 0 && !(res.paramErrors?.length);
     // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami (profil, dráha, zkouška vazeb) není chyba stavby – výstupy bez tělesa
-    // řeší závěr běhu (⚠ out.no-body, .mncad se zapíše); ✗ build.failed „model nemá těleso“ jen u dílu, kterému těleso chybí
+    // řeší závěr běhu (⚠ out.no-body, .mcad se zapíše); ✗ build.failed „model nemá těleso“ jen u dílu, kterému těleso chybí
     // z jiného důvodu (prvek tělesa nic nevytvořil)
     const sketchOnly = !built && !error && !(res.paramErrors?.length) && isSketchOnly(d);
     if (sketchOnly) {

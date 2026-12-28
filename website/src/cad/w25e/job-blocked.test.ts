@@ -51,9 +51,9 @@ describe("předat blokováno \"důvod\"", async () => {
     await runReport(ws, 'zakázka začít model "Deska"', h);
     const r1 = formatRun(await runReport(ws, RUN1, h), { protocol: "short" });
     expect(r1, r1).not.toMatch(/^✗ /m);
-    const r2 = formatRun(await runReport(ws, 'předat blokováno "pevnostní výpočet MKP MNCAD neumí"', h), { protocol: "full" });
+    const r2 = formatRun(await runReport(ws, 'předat blokováno "pevnostní výpočet MKP MCAD neumí"', h), { protocol: "full" });
     expect(value(r2), r2).toEqual(["blokovano", "native"]);
-    expect(r2).toMatch(/Otevřené body \(\d+\):\n {2}1\) BLOKOVÁNO agentem: pevnostní výpočet MKP MNCAD neumí/);
+    expect(r2).toMatch(/Otevřené body \(\d+\):\n {2}1\) BLOKOVÁNO agentem: pevnostní výpočet MKP MCAD neumí/);
     expect(r2).toMatch(/^⚠ L1 handover\.blocked .*BLOKOVÁNO agentem: pevnostní výpočet/m);
     expect(r2).toMatch(/^J .*verified=0 /m);
     expect(r2).not.toMatch(/handover\.(false-claim|forbidden-phrase)/);

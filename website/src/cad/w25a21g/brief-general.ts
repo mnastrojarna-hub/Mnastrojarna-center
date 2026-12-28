@@ -192,7 +192,7 @@ export function applyMoves(moves: readonly MoveChange[], holes: BriefHole[]): st
       delete h.sym;
       delete h.edge;
     }
-    q.push(tr("posun díry „{0}“ – MNCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)", mv.text));
+    q.push(tr("posun díry „{0}“ – MCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)", mv.text));
   }
   return q;
 }

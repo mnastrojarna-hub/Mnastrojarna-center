@@ -12,7 +12,7 @@ import { SOFT_BTN, SoftViewport, type SoftScene } from "./viewport-soft";
 import { SOFT_LIMITS, SOFT_PICK_ALTERNATIVES, softStatusText } from "@/cad/soft-view";
 
 /** událost „ukaž omezení softwarového zobrazení“ (tlačítko stavu prostředí v horní liště – vlna 22, bod 21) */
-export const SOFT_WHY_EVENT = "mncad:soft-why";
+export const SOFT_WHY_EVENT = "mcad:soft-why";
 
 /**
  * Hranice chyb kolem 3D okna: výjimka při vykreslování nebo v efektech 3D okna neshodí celou aplikaci –
@@ -105,7 +105,7 @@ export function ViewportFallback({ failure, core, onRetry, onCopy, scene, hidden
               (vlna 22 kolo 6, bod 21); příčina zůstává pod „Proč nevidím 3D?“ (HelpCard) */}
           <strong className="font-semibold">{softStatusText()}.</strong>{" "}
           {/* tlačítka myši podle Nastavení (jako stavový řádek 3D okna): levé tlačítko táhne výběr oknem (box-pick-3d.ts); text nejvýš na 5 řádků (e2e cad-soft-pick); „softwarové“ už říká tučný stav – neopakovat (fáze 2: 6 řádků) */}
-          {tr("{0}, kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer.", mouseHint(pick?.mouse, pick?.leftDrag))}
+          {tr("{0}, kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mcad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer.", mouseHint(pick?.mouse, pick?.leftDrag))}
           <button type="button" onClick={() => setNote(false)} aria-label={tr("Skrýt")} className="absolute right-1 top-1 rounded p-0.5 text-[#6b7785] hover:bg-white">
             <CadIcon name="x" className="h-3.5 w-3.5" />
           </button>

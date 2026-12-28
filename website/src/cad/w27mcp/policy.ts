@@ -1,6 +1,6 @@
 /**
  * Co smí skript z odkazu asistenta (vlna 27). Odkaz může vyrobit kdokoli, proto stejnou bránu používá vzdálený server
- * (skript odmítne dřív, než vydá odkaz) i MNCAD v prohlížeči (skript nespustí). Běh sám je navíc oddělený: vlastní paměťový
+ * (skript odmítne dřív, než vydá odkaz) i MCAD v prohlížeči (skript nespustí). Běh sám je navíc oddělený: vlastní paměťový
  * prostor bez záložek, souborů a nastavení člověka (script-run.ts) – tato pravidla jsou druhá pojistka a srozumitelná hláška.
  */
 import type { AgentOp } from "../agent";
@@ -18,7 +18,7 @@ export function blockedOp(op: AgentOp): Blocked | null {
     case "cloud":
       return "cloud";
     case "strict":
-      return op.on ? null : "report"; // přísný režim určuje MNCAD, ne skript
+      return op.on ? null : "report"; // přísný režim určuje MCAD, ne skript
     case "out": {
       const k = op.cmd.kind;
       return k === "share" || k === "link" ? "link" : null; // sdílí člověk tlačítkem

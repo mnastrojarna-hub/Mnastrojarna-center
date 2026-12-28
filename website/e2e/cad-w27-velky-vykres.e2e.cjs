@@ -44,7 +44,7 @@ async function flow(b, kind) {
     await K.press(p, p.locator('[data-compute-cancel]'));
     ok(true, `${kind}: průběh říká, co se dělá – ${await label.jsonValue()}`);
     const again = p.locator('[data-drawing-again]'); await again.waitFor({ timeout: 15000 });
-    ok(!(await p.evaluate(() => window.mncad.progress())), `${kind}: Zrušit výpočet ukončí`);
+    ok(!(await p.evaluate(() => window.mcad.progress())), `${kind}: Zrušit výpočet ukončí`);
     ok(/zrušen/i.test(await again.locator('..').innerText()), `${kind}: okno řekne, že je výpočet zrušený`);
     await p.waitForTimeout(500); await p.screenshot({ path: `${S}${kind}-zruseno.png` });
     await K.press(p, again); await p.locator('[data-compute-label]').waitFor({ timeout: 5000 }).catch(() => {}); await p.screenshot({ path: `${S}${kind}-prubeh.png` });

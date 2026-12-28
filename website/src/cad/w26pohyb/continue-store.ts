@@ -1,6 +1,6 @@
 /**
- * Vlna 26 N20-06: kontrolní bod `mncad run` ve výstupní složce (`.mncad-pokracovani.json`) – z něj pokračuje
- * `mncad run skript --continue`. Zapisuje se i během dlouhého běhu, takže přežije limit času i kód 137. Poškozený nebo ručně
+ * Vlna 26 N20-06: kontrolní bod `mcad run` ve výstupní složce (`.mcad-pokracovani.json`) – z něj pokračuje
+ * `mcad run skript --continue`. Zapisuje se i během dlouhého běhu, takže přežije limit času i kód 137. Poškozený nebo ručně
  * upravený soubor se nepoužije (otisk).
  */
 import { createHash } from "node:crypto";
@@ -10,9 +10,9 @@ import { tr } from "../i18n";
 import { changedLine, changedText, continuedText, prefixOf, type RunPoint } from "./continue-run";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const CONTINUE_FILE = ".mncad-pokracovani.json";
+export const CONTINUE_FILE = ".mcad-pokracovani.json";
 type Stored = { v: 1; line: number; next: number; errorLine: number | null; prefix: string[]; session: string };
-const seal = (s: Stored) => createHash("sha256").update(`mncad-pokracovani|${JSON.stringify([s.v, s.line, s.next, s.errorLine, s.prefix, s.session])}`).digest("hex");
+const seal = (s: Stored) => createHash("sha256").update(`mcad-pokracovani|${JSON.stringify([s.v, s.line, s.next, s.errorLine, s.prefix, s.session])}`).digest("hex");
 const fileIn = (dir: string) => path.join(dir, CONTINUE_FILE);
 
 export function savePoint(dir: string, text: string, p: RunPoint<Uint8Array>, errorLine: number | null): void {
@@ -43,7 +43,7 @@ export function continueHint(dir: string, script: string): string | null {
   const fix = s.errorLine !== null ? tr("opravte řádek {0} a ", s.errorLine) : "";
   const text = (s.prefix[s.line - 1] ?? "").trim();
   const last = text ? tr(" (poslední dokončený: L{0} {1})", s.line, text.length > 60 ? `${text.slice(0, 59)}…` : text) : "";
-  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1) + last;
+  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mcad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1) + last;
 }
 
 export type Continued = { script: string; point: RunPoint<Uint8Array> };

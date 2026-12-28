@@ -5,9 +5,9 @@
  *  - `zakázka ověřit` = deník zakázky otevřeného dokumentu se přehraje v čisté relaci a porovná (geometrie, kóty listu);
  *    výsledek: `= Ln origin "<dokument>" verdict=native|imported|undetermined job= journal= geo= dims= lines= runs=`, při
  *    importu ⚠ origin.imported, jinak bez shody ⚠ origin.unverified s důvody;
- *  - `zakázka ověřit "výstup.step" "deník.txt|.mncad"` = ověření hotového výstupu (STEP / PDF / DXF / .mncad) ze vstupních
- *    souborů – totéž dělá `mncad overit <výstup> <deník>`; výstup z jiného deníku nebo upravený soubor = ✗ origin.mismatch;
- *  - `zakázka deník` = deník jako soubor skriptu `denik-<zakázka>.txt` (vstup pro `mncad overit` u příjemce).
+ *  - `zakázka ověřit "výstup.step" "deník.txt|.mcad"` = ověření hotového výstupu (STEP / PDF / DXF / .mcad) ze vstupních
+ *    souborů – totéž dělá `mcad overit <výstup> <deník>`; výstup z jiného deníku nebo upravený soubor = ✗ origin.mismatch;
+ *  - `zakázka deník` = deník jako soubor skriptu `denik-<zakázka>.txt` (vstup pro `mcad overit` u příjemce).
  */
 import { tr } from "../i18n";
 import { jobOf, type JobCmd } from "../job";
@@ -33,12 +33,12 @@ export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
     // vlna 26 (N20-04): deník ověřený čtením zpět – doprovodný soubor neshodí ověření STEP
     const back = checkJournalText(job, new TextDecoder().decode(data));
     f.check = back;
-    sayKv(ctx, kv([["file", f.name], ["job", job.id], ["bytes", data.length]]), tr("✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mncad overit <výstup> {1}", job.id, f.name), `  ${back.ok ? "✓" : "✗"} ${back.text}`);
+    sayKv(ctx, kv([["file", f.name], ["job", job.id], ["bytes", data.length]]), tr("✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mcad overit <výstup> {1}", job.id, f.name), `  ${back.ok ? "✓" : "✗"} ${back.text}`);
     if (!back.ok) coded(ctx, "out.check-failed", { text: back.text });
     return;
   }
   if (cmd.output) {
-    if (!cmd.journal) throw new Error(tr("zakázka ověřit \"výstup\" \"deník\" – chybí deník (soubor .mncad se zakázkou nebo deník z příkazu zakázka deník)"));
+    if (!cmd.journal) throw new Error(tr("zakázka ověřit \"výstup\" \"deník\" – chybí deník (soubor .mcad se zakázkou nebo deník z příkazu zakázka deník)"));
     const v = await verifyOutputFile(ctx.host, cmd.output, cmd.journal);
     const label = originLabel({ kind: v.kind, imports: v.imports });
     // kolo 10 (msg2, cizí agent T05): výpis patří ověřenému dílu, ne prázdné záložce relace „Nový díl“

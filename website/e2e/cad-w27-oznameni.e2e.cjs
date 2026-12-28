@@ -86,7 +86,7 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
     const p = await K.openCad(b, kind);
     await p.context().unroute((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost')).catch(() => {});
     await p.evaluate(SOUBORY);
-    await p.evaluate((u) => { window.__mncadCloud = u; }, srv.url);
+    await p.evaluate((u) => { window.__mcadCloud = u; }, srv.url);
     const shot = (n) => (S ? p.screenshot({ path: `${S}${kind}-${n}.png` }) : null);
     await K.run(p, DIL);
 
@@ -249,7 +249,7 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
       ok(f.map((x) => x.split('.').pop()).join() === 'pdf,dxf,svg', `všechny tři soubory výkresu zapsané v pořadí (${f.join(', ')})`);
       await p.waitForFunction(() => !document.querySelector('.cad-zas-radek:is([data-stav="run"], [data-stav="wait"])'));
       ok((await p.locator('[data-op-action="open"]').count()) >= 1, 'PDF jde rovnou otevřít');
-      ok((await p.evaluate(() => window.mncad.getDocument().outputs.filter((o) => o.what === 'drawing').length)) === 3, 'všechny tři exporty jsou v evidenci souborů');
+      ok((await p.evaluate(() => window.mcad.getDocument().outputs.filter((o) => o.what === 'drawing').length)) === 3, 'všechny tři exporty jsou v evidenci souborů');
       await cisto(p, 'výkres hotovo'); await shot('vykres-hotovo');
       await uklid(p);
     });

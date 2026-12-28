@@ -1,5 +1,5 @@
 /**
- * Vlna 27 (V26-05): vlastní drsnost dosedací a těsnicí plochy. MNCAD ji navrhne jen tam, kde to říká model: rovina označená jako
+ * Vlna 27 (V26-05): vlastní drsnost dosedací a těsnicí plochy. MCAD ji navrhne jen tam, kde to říká model: rovina označená jako
  * základna nebo funkční plocha, a plocha, u které popis nebo technická podmínka píše, že dosedá či těsní. Z tvaru samotného to
  * spolehlivě nejde (drážka O-kroužku vypadá jako zápich, dotyk dvou dílů v sestavě nemusí být dosedací plocha), proto se nehádá.
  */

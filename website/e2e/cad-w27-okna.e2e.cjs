@@ -19,7 +19,7 @@ const settle = (p) => p.waitForTimeout(700);
 const esc = async (p) => { await p.keyboard.press('Escape'); await p.waitForTimeout(250); };
 /** kolik je vybráno (stavový řádek) */
 const count = async (p) => { const m = /vybráno (\d+)/.exec((await p.locator('footer').innerText()).replace(/\s+/g, ' ')); return m ? +m[1] : 0; };
-const kinds = (p) => p.evaluate(() => [...new Set(window.mncad.selection().map((x) => x.kind))].join(','));
+const kinds = (p) => p.evaluate(() => [...new Set(window.mcad.selection().map((x) => x.kind))].join(','));
 /** co v okně přetéká do šířky (mimo prvky, které se schválně posouvají nebo zkracují třemi tečkami) */
 const spill = (p, sel) => p.evaluate((sel) => {
   const out = [];
@@ -214,7 +214,7 @@ async function cube(p, dir) {
       await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click();
       await p.locator('[data-filter-row] [data-filter-lock]').click(); await esc(p);
       ok((await filter(p)) === 'edge' && (await p.locator('footer [data-filter-lock]').getAttribute('aria-pressed')) === 'true', 'zamčený filtr po měření zůstane a zámek je vidět dole');
-      await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); await K.escAll(p);
+      await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); await K.escAll(p);
       ok((await filter(p)) === 'edge', 'zámek si program pamatuje i po novém otevření');
       await p.locator('footer [data-filter-lock]').click();
       await K.run(p, DIL); // nové načtení stránky začalo prázdným dílem
@@ -318,7 +318,7 @@ async function cube(p, dir) {
       const zn = await p.evaluate(() => [...document.querySelectorAll('.cad-panel[data-mini]')].map((e) => ({ id: e.dataset.oknoPanel, ma: [...e.querySelectorAll('[data-vystraha], [role=alert]')].some((x) => x.textContent.trim()), znacka: !!e.querySelector('[data-okno-znacka]')?.offsetParent })));
       ok(zn.every((x) => x.ma === x.znacka), `sbalené hlavičky mají značku právě když je uvnitř chyba nebo varování (${JSON.stringify(zn)})`);
       const m2 = p.locator('.cad-panel:not([data-mini])').first();
-      await m2.evaluate((e) => { const x = document.createElement('p'); x.dataset.vystraha = 'chyba'; x.textContent = 'zkušební chyba'; e.querySelector('.cad-panel-obsah').append(x); e.dispatchEvent(new Event('mncad-okno-sbalit')); }); await p.waitForTimeout(300);
+      await m2.evaluate((e) => { const x = document.createElement('p'); x.dataset.vystraha = 'chyba'; x.textContent = 'zkušební chyba'; e.querySelector('.cad-panel-obsah').append(x); e.dispatchEvent(new Event('mcad-okno-sbalit')); }); await p.waitForTimeout(300);
       ok(await p.locator('.cad-panel[data-mini] [data-okno-znacka="chyba"]').first().isVisible(), 'chyba uvnitř sbaleného panelu je v hlavičce označená'); await p.screenshot({ path: `${S}02-okna-znacka.png` });
       await p.evaluate(() => document.querySelectorAll('p[data-vystraha]').forEach((x) => x.textContent === 'zkušební chyba' && x.remove()));
       for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all().then((l) => l.reverse())) await x.click();
@@ -377,7 +377,7 @@ async function cube(p, dir) {
       const vady = []; let hlaska = false;
       for (let k = 0; k < 12; k++) { const q = await kryje(); hlaska ||= q.hlaska; if (q.tn || q.tw || q.nw) vady.push(JSON.stringify(q)); if (k === 3) await p.screenshot({ path: `${S}tel-vlozeno.png` }); await p.waitForTimeout(150); }
       ok(hlaska && !vady.length, `po vložení se hláška, nápověda a okno nekryjí ${vady.slice(0, 2).join(' ')}`);
-      const vidi = await p.evaluate(() => { const c = window.mncad.getDocument().components[1].placement.position; const q = window.mncadTest.screenOfPoint([c[0], c[1], c[2] + 15]); return { x: q.x, y: q.y }; });
+      const vidi = await p.evaluate(() => { const c = window.mcad.getDocument().components[1].placement.position; const q = window.mcadTest.screenOfPoint([c[0], c[1], c[2] + 15]); return { x: q.x, y: q.y }; });
       const w = await box(p, '[data-command-window]'), c = await canvas(p);
       ok(w.height < 190 && c.height > 280, `okno Komponenta začíná nízko (${Math.round(w.height)} px), na model zbývá ${Math.round(c.height)} px`);
       ok(vidi.x > 0 && vidi.x < 390 && vidi.y > c.y && vidi.y < w.y, `vložený díl je nad oknem vidět (${Math.round(vidi.x)}, ${Math.round(vidi.y)}; okno od ${Math.round(w.y)})`);
@@ -393,7 +393,7 @@ async function cube(p, dir) {
     // výstraha a tlačítko k ní nesmí zmizet v nízkém okně, na záložce ani ve sbaleném formuláři (brána 52053994531)
     await step('tel-vystraha', p, async () => {
       await K.run(p, 'nový díl "Nosník"\nkvádr 100 40 10\nnová sestava "Rám"\nvložit "Nosník" ukotvit\nnová sestava "Hala"\nvložit "Rám" ukotvit\nzáložka "Rám"\nvložit "Nosník" v 0 50 0\nzáložka "Hala"'); await K.escAll(p);
-      const q = await p.evaluate(() => window.mncadTest.screenOfPoint([50, 20, 10]));
+      const q = await p.evaluate(() => window.mcadTest.screenOfPoint([50, 20, 10]));
       await p.touchscreen.tap(q.x, q.y); await p.locator('[data-command-window]').waitFor(); await p.waitForTimeout(500);
       const vidi = () => p.evaluate(() => { const w = document.querySelector('[data-command-window]').getBoundingClientRect(); const v = (s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 20 && r.height >= 14 && r.top >= w.top && r.bottom <= w.bottom + 1 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }; return { nizke: document.querySelector('[data-command-window]').hasAttribute('data-low'), text: v('[data-copy-stale="asm"]'), tlacitko: v('[data-refresh-btn="sub"]'), vyska: Math.round(w.height), poloha: !!document.querySelector('[data-command-window] input')?.offsetParent }; });
       const v = await vidi();
@@ -463,8 +463,8 @@ async function cube(p, dir) {
       await p.locator('[data-okno-panel="section"] [data-panel-head] [aria-label="Zavřít"]').tap(); await p.waitForTimeout(250); q = await stav();
       ok(q.listy.join() === 'techCond' && q.zal.length === 3, `zavření vrátí předchozí okno (${JSON.stringify(q)})`);
       // komponenta (okno příkazu) se zařadí mezi listy stejně
-      await p.evaluate(() => window.mncad.run('vybrat "Čep"')).catch(() => {});
-      const cc = await canvas(p); const s = await p.evaluate(() => { const c = window.mncad.getDocument().components[1].placement.position; return window.mncadTest.screenOfPoint([c[0], c[1], c[2] + 15]); });
+      await p.evaluate(() => window.mcad.run('vybrat "Čep"')).catch(() => {});
+      const cc = await canvas(p); const s = await p.evaluate(() => { const c = window.mcad.getDocument().components[1].placement.position; return window.mcadTest.screenOfPoint([c[0], c[1], c[2] + 15]); });
       if (s.y > cc.y && s.y < cc.y + cc.height) { await p.touchscreen.tap(s.x, s.y); await p.waitForTimeout(900); q = await stav(); ok(q.listy.length === 1 && q.zal.length >= 4, `po klepnutí na díl je pořád jeden list (${JSON.stringify(q)})`); await p.screenshot({ path: `${S}tel-listy-komponenta.png` }); }
       for (let i = 0; i < 6; i++) { const x = p.locator('.cad-panel:visible [data-panel-head] [aria-label="Zavřít"], .cad-okno:visible .cad-okno-hlava [aria-label="Zavřít"]').first(); if (!(await x.isVisible().catch(() => false))) break; await x.tap(); await p.waitForTimeout(200); }
       ok(!(await stav()).listy.length, 'po zavření všech nezůstane žádný list');

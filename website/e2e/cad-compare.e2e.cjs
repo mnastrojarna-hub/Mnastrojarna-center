@@ -1,5 +1,5 @@
 // E2E: porovnání s referenčním modelem (úkol P2-11) – deska 100 × 60 × 20 jako model, varianta se dvěma dírami Ø10 a Ø6
-// skrz jako „reference“ (export STEP přes window.mncad.exportFile), dialog Nástroje → Porovnat s referencí: rozdíl objemů,
+// skrz jako „reference“ (export STEP přes window.mcad.exportFile), dialog Nástroje → Porovnat s referencí: rozdíl objemů,
 // seznam oblastí, barevná mapa na modelu (pixely plátna), klik na oblast, ruční posun reference, export CSV, změna modelu.
 // Spuštění: E2E_BASE=http://localhost:3204 node e2e/cad-compare.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
@@ -25,8 +25,8 @@ const V6 = Math.PI * 9 * 20; // díra Ø6 × 20
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const canvas = p.locator('main canvas').first();
   /** podíl pixelů plátna podle barvy: zelená mapy (v toleranci), červená/oranžová (odchylka) */
   const pixels = async (name) => {
@@ -55,7 +55,7 @@ const V6 = Math.PI * 9 * 20; // díra Ø6 × 20
   let log = await run('nový díl Reference\nkvádr 100 60 20\ndíra 10 skrz v 30 30\ndíra 6 skrz v 70 30\nstav');
   await idle();
   ok(!log.split('\n').some((l) => l.startsWith('✗')), 'reference (deska s dírami Ø10 a Ø6) vytvořena bez chyb');
-  const exp = await p.evaluate(() => window.mncad.exportFile('step'));
+  const exp = await p.evaluate(() => window.mcad.exportFile('step'));
   ok(exp.bytes > 3000 && /\.step$/.test(exp.name), `reference exportována do STEP (${exp.name}, ${exp.bytes} B)`);
   const stepBuf = Buffer.from(exp.base64, 'base64');
   ok(/ISO-10303-21/.test(stepBuf.subarray(0, 200).toString()), 'STEP má hlavičku ISO-10303-21');
@@ -152,7 +152,7 @@ const V6 = Math.PI * 9 * 20; // díra Ø6 × 20
     document.querySelector('[data-compare-run]').closest('button').click();
     const t0 = Date.now();
     while (Date.now() - t0 < 120000) {
-      const pr = window.mncad.progress();
+      const pr = window.mcad.progress();
       if (pr) seen.add(pr.op + ' | ' + pr.label);
       else if (seen.size) break;
       await new Promise((r) => setTimeout(r, 10));
@@ -162,22 +162,22 @@ const V6 = Math.PI * 9 * 20; // díra Ø6 × 20
   ok(labels.length > 0 && labels.every((l) => l.startsWith('compare | ')) && labels.some((l) => /Porovnání \d\/\d: |Porovnávám s referenčním modelem/.test(l)), 'průběh porovnání v ukazateli jádra: ' + labels.slice(0, 6).join(' · '));
   await idle();
   const cx = await p.evaluate(async () => {
-    const prog = () => { const x = window.mncad.progress(); return x ? x.op + ':' + x.label : '-'; };
+    const prog = () => { const x = window.mcad.progress(); return x ? x.op + ':' + x.label : '-'; };
     // zrušit HNED po kliknutí ve stejné úloze JS: požadavek porovnání je už v jádře a odpověď jádra se nemůže zpracovat dřív
     // (dřív 30 ms čekání – opakované porovnání s referencí v mezipaměti jádra někdy skončilo dřív, než přišlo Zrušit; fáze 2)
     document.querySelector('[data-compare-run]').closest('button').click();
     const p0 = prog();
-    const cancelled = window.mncad.cancel();
+    const cancelled = window.mcad.cancel();
     await new Promise((r) => setTimeout(r, 30));
     return { cancelled, p0, p30: prog() };
   });
   const cancelled = cx.cancelled;
   await dlg.locator('[data-compare-error]').waitFor({ timeout: 30000 }).catch(() => {});
   const cErr = await dlg.locator('[data-compare-error]').innerText().catch(() => '');
-  // diagnostika (fáze 2): průběh hned po kliknutí a před zrušením, výsledek window.mncad.cancel()
+  // diagnostika (fáze 2): průběh hned po kliknutí a před zrušením, výsledek window.mcad.cancel()
   ok(cancelled && /Porovnání bylo zrušeno/.test(cErr), `Zrušit ukončí porovnání: ${cErr} (cancel=${cancelled}; průběh při zrušení ${cx.p0}; 30 ms po zrušení ${cx.p30})`);
   await p.waitForTimeout(1500); await idle();
-  const st = await p.evaluate(() => window.mncad.status());
+  const st = await p.evaluate(() => window.mcad.status());
   ok(/objem 120/.test(st), 'po zrušení jádro znovu běží (stav modelu: objem 120 cm³)');
   await dlg.getByRole('button', { name: /Porovnat znovu/ }).click();
   await p.waitForFunction(() => !document.querySelector('[data-compare-error]') && !!document.querySelector('[data-compare-result]'), null, { timeout: 240000 });
@@ -212,18 +212,18 @@ const V6 = Math.PI * 9 * 20; // díra Ø6 × 20
   const ce = e.getByText('Continue working');
   if (await ce.isVisible({ timeout: 6000 }).catch(() => false)) await ce.click();
   await e.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Loading the OpenCascade/.test(document.body.innerText), null, { timeout: 180000 });
-  await e.evaluate(() => window.mncad.run('new part Plate\nbox 100 60 20'));
-  await e.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await e.waitForTimeout(1500);
+  await e.evaluate(() => window.mcad.run('new part Plate\nbox 100 60 20'));
+  await e.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await e.waitForTimeout(1500);
   await e.getByRole('button', { name: 'Tools', exact: true }).first().click();
   await e.getByRole('button', { name: /Compare with reference/ }).first().click();
   await e.locator('[data-compare-file]').setInputFiles({ name: 'reference.step', mimeType: 'application/step', buffer: stepBuf });
   await e.waitForSelector('[data-compare-result]', { timeout: 240000 });
-  await e.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  await e.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   await e.locator('[data-compare-region="1"]').click(); await e.waitForTimeout(600);
   const enTxt = await e.locator('[data-compare-dialog]').innerText();
   ok(!/[ěščřžůĚŠČŘŽŮ]|Porovn|navíc|chybí|Oblast/.test(enTxt), 'EN: dialog bez češtiny' + ((enTxt.match(/.*([ěščřžůĚŠČŘŽŮ]|Porovn|navíc|chybí).*/) || [''])[0] ? ' ← ' + enTxt.match(/.*([ěščřžůĚŠČŘŽŮ]|Porovn|navíc|chybí).*/)[0] : ''));
   ok(/model lacks a hole \/ recess Ø10\.00/.test(enTxt) && /2\.136 cm³/.test(enTxt) && /Region 1: extra in model/.test(enTxt), 'EN: oblast a rozdíl objemů anglicky s desetinnou tečkou');
-  const miss = await e.evaluate(() => window.mncad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
+  const miss = await e.evaluate(() => window.mcad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
   ok(miss.length === 0, 'EN: žádné chybějící překlady (' + miss.length + ') ' + miss.slice(0, 6).join(' | '));
   await e.screenshot({ path: S + 'compare-en.png' });
   await e.setViewportSize({ width: 390, height: 844 }); await e.waitForTimeout(800);

@@ -30,9 +30,9 @@ let lastOutput = "";
 let consoleRunId: string | null = null;
 let outputRunId: string | null = null;
 /**
- * přepínač „Stručný souhrn“ (vlna 22, bod 15): výchozí ZAPNUTO – konzole ukáže souhrn běhu (stručný protokol MNCAD/1 jako
+ * přepínač „Stručný souhrn“ (vlna 22, bod 15): výchozí ZAPNUTO – konzole ukáže souhrn běhu (stručný protokol MCAD/1 jako
  * CLI, engine/console-view.ts), detail (dnešní plný text konzole) a záznamy s filtrem na vyžádání; vypnutý = detail.
- * Uloženo trvale v prohlížeči; výchozí `window.mncad.run` (text konzole) se nemění – stručný protokol dá `protocol: "short"`.
+ * Uloženo trvale v prohlížeči; výchozí `window.mcad.run` (text konzole) se nemění – stručný protokol dá `protocol: "short"`.
  */
 const SHORT_KEY = "mn-cad-console-short";
 const loadShort = () => {
@@ -224,7 +224,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             >
               {tr("Stav dokumentu")}
             </Btn>
-            <Btn onClick={() => void copyText(getDocJson()).then((ok) => flash(ok ? tr("Dokument (JSON) zkopírován.") : tr("Kopírování se nezdařilo.")))} title={tr("Zkopíruje otevřený dokument jako JSON (.mncad)")}>
+            <Btn onClick={() => void copyText(getDocJson()).then((ok) => flash(ok ? tr("Dokument (JSON) zkopírován.") : tr("Kopírování se nezdařilo.")))} title={tr("Zkopíruje otevřený dokument jako JSON (.mcad)")}>
               {tr("Kopírovat dokument (JSON)")}
             </Btn>
             <Btn onClick={() => void copyText(AGENT_GUIDE).then((ok) => flash(ok ? tr("Návod pro AI zkopírován – vložte ho agentovi do zadání.") : tr("Kopírování se nezdařilo.")))} title={tr("Návod s příkazy, formátem JSON a API pro AI agenty")}>
@@ -315,7 +315,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             </div>
           )}
           {report && shownView === "summary" && (
-            <pre data-console-summary data-mncad-dark aria-label={tr("Souhrn běhu")} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]">
+            <pre data-console-summary data-mcad-dark aria-label={tr("Souhrn běhu")} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]">
               {summary}
             </pre>
           )}
@@ -329,7 +329,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             // detail (plný text konzole) je vždy v DOM; při souhrnu / záznamech skrytý – na vyžádání záložkou Detail
             hidden={!!report && shownView !== "detail"}
             className={cn("h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]", (!out || running) && "text-[#b9c2cd]")}
-            data-mncad-dark
+            data-mcad-dark
           >
             {running
               ? entry!.state === "queued"
@@ -344,7 +344,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
               <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-[#f3f5f8] p-1.5 font-mono text-[11px]">{out}</pre>
             </details>
           )}
-          <label className="mt-2 flex items-center gap-1.5 text-[12px] text-[#4a5664]" title={tr("Po běhu ukázat souhrn – stručný protokol MNCAD/1 (stejný jako mncad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail")}>
+          <label className="mt-2 flex items-center gap-1.5 text-[12px] text-[#4a5664]" title={tr("Po běhu ukázat souhrn – stručný protokol MCAD/1 (stejný jako mcad run v příkazové řádce): hlavička, ✗ / ⚠, řádky D dokumentů a Σ – do 2 kB; plný text konzole je v záložce Detail")}>
             <input
               type="checkbox"
               data-agent-short
@@ -368,7 +368,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             </Btn>
             <Btn
               disabled={!report || running}
-              title={tr("Stáhne strukturovaný protokol běhu (JSON jako mncad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)")}
+              title={tr("Stáhne strukturovaný protokol běhu (JSON jako mcad run --json: záznamy se stabilními id, dokumenty, soubory, odkazy, plný protokol)")}
               onClick={() => {
                 if (!report) return;
                 void writeSaved({ name: reportFileName(outRun ?? undefined), handle: null }, reportJson(report), "application/json").then(() => flash(tr("JSON protokolu běhu {0} stažen.", outRun ?? "")));
@@ -406,7 +406,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
           <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-[#6b7785]">
             <CadIcon name="info" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
-              {tr("Pro skripty je k dispozici")}{" "}<code>window.mncad</code> {tr("(run, getDocument, setDocument, status, guide). Úplný návod a schéma:")}{" "}<a href="/cad/schema-pro-ai.md" target="_blank" rel="noopener" className="text-brand underline-offset-2 hover:underline">/cad/schema-pro-ai.md</a>{tr(". Data opouštějí prohlížeč jen u „sdílet“ a výstupů „… odkaz“: dokument nebo soubor se v prohlížeči zašifruje a nahraje do úložiště odkazů, klíč je jen v odkazu.")}
+              {tr("Pro skripty je k dispozici")}{" "}<code>window.mcad</code> {tr("(run, getDocument, setDocument, status, guide). Úplný návod a schéma:")}{" "}<a href="/cad/schema-pro-ai.md" target="_blank" rel="noopener" className="text-brand underline-offset-2 hover:underline">/cad/schema-pro-ai.md</a>{tr(". Data opouštějí prohlížeč jen u „sdílet“ a výstupů „… odkaz“: dokument nebo soubor se v prohlížeči zašifruje a nahraje do úložiště odkazů, klíč je jen v odkazu.")}
             </span>
           </p>
         </div>
@@ -422,7 +422,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
 function EntryList({ report, runId, level, doc, q }: { report: NonNullable<RunRecord["report"]>; runId?: string; level: LevelFilter; doc: string; q: string }) {
   const list = filterEntries(report, { level, doc, q });
   return (
-    <div data-mncad-dark data-console-entries={list.length} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto rounded border border-[#cfd6de] bg-[#1f2933] p-1.5 font-mono text-[11px] leading-[1.35] text-[#e6edf3]">
+    <div data-mcad-dark data-console-entries={list.length} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto rounded border border-[#cfd6de] bg-[#1f2933] p-1.5 font-mono text-[11px] leading-[1.35] text-[#e6edf3]">
       {!list.length && <p className="p-1 text-[#8a95a3]">{tr("Žádný záznam neodpovídá filtru.")}</p>}
       {list.map((e) => (
         <details key={e.id} data-entry-id={entryRef(runId, e.id)} data-entry-level={e.level} className="border-b border-[#2c3742] last:border-0">
@@ -436,8 +436,8 @@ function EntryList({ report, runId, level, doc, q }: { report: NonNullable<RunRe
 
 /**
  * Připojené soubory pro příkazy, které berou soubor podle názvu (výkres razítko logo="firma.png", předloha "výkres.dwg",
- * porovnat "ref.step", otevřít "díl.mncad") – jen v paměti karty (jedno úložiště cad/engine/attachments.ts; také
- * window.mncad.attach), nic se neodesílá.
+ * porovnat "ref.step", otevřít "díl.mcad") – jen v paměti karty (jedno úložiště cad/engine/attachments.ts; také
+ * window.mcad.attach), nic se neodesílá.
  */
 function AttachFiles({ flash }: { flash: (m: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -459,7 +459,7 @@ function AttachFiles({ flash }: { flash: (m: string) => void }) {
   };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-[#4a5664]" data-agent-attach>
-      <Btn onClick={() => input.current?.click()} title={tr("Připojí soubor (logo do razítka, předlohu DWG / PDF, referenci pro porovnat \"ref.step\", dokument pro otevřít \"díl.mncad\") – příkazy ho najdou podle názvu; zůstane do obnovení stránky")}>
+      <Btn onClick={() => input.current?.click()} title={tr("Připojí soubor (logo do razítka, předlohu DWG / PDF, referenci pro porovnat \"ref.step\", dokument pro otevřít \"díl.mcad\") – příkazy ho najdou podle názvu; zůstane do obnovení stránky")}>
         {tr("Připojit soubor…")}
       </Btn>
       <input ref={input} type="file" multiple className="hidden" data-agent-attach-input onChange={(e) => e.target.files?.length && void add(e.target.files)} />

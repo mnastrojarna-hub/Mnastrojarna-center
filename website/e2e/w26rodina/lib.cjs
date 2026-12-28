@@ -31,9 +31,9 @@ const FAKE_FS = () => {
 async function openCad(b, base, opts = {}) {
   const { fs, ...ctxOpts } = opts;
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...ctxOpts });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${base}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${base}/__mcad_report`);
   if (fs) await ctx.addInitScript(FAKE_FS);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(20000);
@@ -43,14 +43,14 @@ async function openCad(b, base, opts = {}) {
   await p.goto(base + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   await cont.waitFor({ state: 'visible', timeout: 15000 }).then(() => cont.click(), () => {});
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
 const run = async (p, t) => {
-  const l = String(await p.evaluate((x) => window.mncad.run(x), t));
-  await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
+  const l = String(await p.evaluate((x) => window.mcad.run(x), t));
+  await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
   await p.waitForTimeout(400);
   return l;
 };

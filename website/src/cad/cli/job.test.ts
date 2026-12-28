@@ -112,16 +112,16 @@ describe("engineRun – --open + smyčka enginu (engine/run.ts)", () => {
     expect(strictStopper([{ line: 1, level: "note", code: "clash.thread", text: "" }], true)).toBeUndefined();
     expect(strictStopper([{ line: 1, level: "warn", code: "a.b", text: "" }], false)).toBeUndefined();
   });
-  it("--open: .mncad přes FileSource do záložky; chybějící soubor, neplatný STEP a neplatný JSON = řádné ✗ s kódem", async () => {
-    const s = setup({ "deska.mncad": enc(plate), "bad.mncad": enc("{nope"), "x.step": enc("ISO"), "nodoc.mncad": enc({ a: 1 }) });
+  it("--open: .mcad přes FileSource do záložky; chybějící soubor, neplatný STEP a neplatný JSON = řádné ✗ s kódem", async () => {
+    const s = setup({ "deska.mcad": enc(plate), "bad.mcad": enc("{nope"), "x.step": enc("ISO"), "nodoc.mcad": enc({ a: 1 }) });
     const rb = s.rb();
     const { log, hooks } = hooksLog();
-    await engineRun(s.ws, "", s.host, rb, { strict: false, open: ["deska.mncad", "chybí.mncad", "x.step", "bad.mncad", "nodoc.mncad", "../../etc/passwd"] }, hooks);
+    await engineRun(s.ws, "", s.host, rb, { strict: false, open: ["deska.mcad", "chybí.mcad", "x.step", "bad.mcad", "nodoc.mcad", "../../etc/passwd"] }, hooks);
     // vlna 22 (22i): otevření dokumentu s prvky je přijetí (ℹ op.accepted); ✓ „dokument … postaven“ až po ověřovací stavbě enginu
     expect(codes(rb)).toEqual(["- note op.accepted", "- error file.missing", "- error op.failed", "- error op.failed", "- error op.failed", "- error file.missing", "- ok undefined"]);
-    expect(rb.entries[0].text).toBe("otevřeno „deska.mncad“ – výsledek po výpočtu níže");
+    expect(rb.entries[0].text).toBe("otevřeno „deska.mcad“ – výsledek po výpočtu níže");
     expect(rb.entries[6].text).toMatch(/^dokument „Deska 1“ postaven: prvků 2, bez ⚠ a ✗/);
-    expect(rb.entries[1].text).toMatch(/chybí\.mncad.*bad\.mncad, deska\.mncad, nodoc\.mncad, x\.step/);
+    expect(rb.entries[1].text).toMatch(/chybí\.mcad.*bad\.mcad, deska\.mcad, nodoc\.mcad, x\.step/);
     expect(rb.entries[2].text).toMatch(/STEP/);
     expect(s.ws.present().name).toBe("Deska 1");
     expect(s.ws.tabs()).toHaveLength(1); // úvodní prázdný díl relace se znovu použil
@@ -129,18 +129,18 @@ describe("engineRun – --open + smyčka enginu (engine/run.ts)", () => {
     expect(log.filter((l) => l.startsWith("start")).at(-1)).toBe("start - build");
   });
   it("přísně: chybějící --open zastaví běh hned (STOP file.missing), skript ani další --open se neprovedou", async () => {
-    const s = setup({ "deska.mncad": enc(plate) });
+    const s = setup({ "deska.mcad": enc(plate) });
     const rb = s.rb("kvádr 1 1 1", true);
     const { log, hooks } = hooksLog();
-    await engineRun(s.ws, "kvádr 1 1 1", s.host, rb, { strict: true, open: ["chybí.mncad", "deska.mncad"] }, hooks);
+    await engineRun(s.ws, "kvádr 1 1 1", s.host, rb, { strict: true, open: ["chybí.mcad", "deska.mcad"] }, hooks);
     expect(rb.stopped).toEqual({ line: null, code: "file.missing" });
     expect(codes(rb)).toEqual(["- error file.missing"]);
-    expect(rb.entries[0].text).toBe("soubor „chybí.mncad“ není k dispozici – dostupné: deska.mncad");
+    expect(rb.entries[0].text).toBe("soubor „chybí.mcad“ není k dispozici – dostupné: deska.mcad");
     expect(log).toEqual(["start - open", "end - open"]);
     expect(s.ws.present().features).toHaveLength(0);
     // výjimka kódu: běh pokračuje
     const rb2 = s.rb("", true);
-    await engineRun(s.ws, "", s.host, rb2, { strict: { except: ["file.missing"] }, open: ["chybí.mncad", "deska.mncad"] }, hooksLog().hooks);
+    await engineRun(s.ws, "", s.host, rb2, { strict: { except: ["file.missing"] }, open: ["chybí.mcad", "deska.mcad"] }, hooksLog().hooks);
     expect(rb2.stopped).toBeUndefined();
     expect(s.ws.present().name).toBe("Deska 1");
   });
@@ -155,24 +155,24 @@ describe("engineRun – --open + smyčka enginu (engine/run.ts)", () => {
 describe("finishRun – souhrny, výstupy při ✗, přísný STOP", () => {
   // volba přísného režimu jako v handleRun: tatáž pro smyčku (engineRun) i závěr (finishRun)
   const opened = async (kernelOpts = {}, strict: OutputPolicy["strict"] = false) => {
-    const s = setup({ "deska.mncad": enc(plate) }, kernelOpts);
+    const s = setup({ "deska.mcad": enc(plate) }, kernelOpts);
     const rb = s.rb("", !!strict);
-    await engineRun(s.ws, "", s.host, rb, { strict: strict ?? false, open: ["deska.mncad"] }, hooksLog().hooks);
+    await engineRun(s.ws, "", s.host, rb, { strict: strict ?? false, open: ["deska.mcad"] }, hooksLog().hooks);
     return { ...s, rb2: rb };
   };
-  it("hlavní dokument se postaví; D se souhrnem; --formats auto = STEP + .mncad", async () => {
+  it("hlavní dokument se postaví; D se souhrnem; --formats auto = STEP + .mcad", async () => {
     const s = await opened();
     const { log, hooks } = hooksLog();
     const fin = await finishRun(s.ws, s.host, s.rb2, { formats: "auto", allDocs: false, noOutputOnError: false, share: false }, hooks);
     expect(fin.docs).toEqual([expect.objectContaining({ name: "Deska 1", kind: "part", main: true, features: { ok: 2, warn: 0, error: 0 }, volume_mm3: 49497.3, density: 7.85 })]);
     expect(fin.docs[0].mass_kg).toBeCloseTo(0.3885, 3);
-    expect([...s.sink.files.keys()]).toEqual(["Deska 1.step", "Deska 1.mncad"]);
-    expect(JSON.parse(new TextDecoder().decode(s.sink.files.get("Deska 1.mncad")!.data)).name).toBe("Deska 1");
+    expect([...s.sink.files.keys()]).toEqual(["Deska 1.step", "Deska 1.mcad"]);
+    expect(JSON.parse(new TextDecoder().decode(s.sink.files.get("Deska 1.mcad")!.data)).name).toBe("Deska 1");
     // 1. stavba = ověření dokumentu z --open enginem (B4: načtený dokument se vždy ověří), 2. = souhrn D (v jádře z mezipaměti)
     // 3. = tělesa modelu před zápisem STEP (vlna 22, bod 22c: engine/solid-check.ts), check = fáze „model“ exportu jako úlohy
     // (vlna 22, bod 22h: engine/export-job.ts; v jádře z mezipaměti stavby)
     expect(s.calls).toEqual(["build:Deska 1", "build:Deska 1", "build:Deska 1", "check:Deska 1", "export:step:Deska 1"]);
-    expect(log).toEqual(["start - build", "end - build", "start - out:step", "end - out:step", "start - out:mncad", "end - out:mncad"]);
+    expect(log).toEqual(["start - build", "end - build", "start - out:step", "end - out:step", "start - out:mcad", "end - out:mcad"]);
   });
   it("✗ ve skriptu: soubory se zapíší (run=fail značí handleRun); --no-output-on-error nezapíše nic", async () => {
     const a = await opened();
@@ -241,7 +241,7 @@ describe("finishRun – souhrny, výstupy při ✗, přísný STOP", () => {
     const ok = await opened({}, true);
     const h2 = hooksLog();
     await finishRun(ok.ws, ok.host, ok.rb2, pol({ strict: true }), h2.hooks);
-    expect([...ok.sink.files.keys()]).toEqual(["Deska 1.step", "Deska 1.mncad"]);
+    expect([...ok.sink.files.keys()]).toEqual(["Deska 1.step", "Deska 1.mcad"]);
     expect(ok.sink.files.get("Deska 1.step")!.file.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(h2.log.slice(-2)).toEqual(["start - out:write", "end - out:write"]);
   });
@@ -249,14 +249,14 @@ describe("finishRun – souhrny, výstupy při ✗, přísný STOP", () => {
     const empty = { ...emptyDoc("Prázdný"), features: [] } as CadDoc;
     const emptyAsm = { ...emptyDoc("Prázdná sestava"), kind: "assembly", components: [] } as unknown as CadDoc;
     const run = async (doc: CadDoc, p: Partial<OutputPolicy>, strict = false) => {
-      const s = setup({ "e.mncad": enc(doc) });
+      const s = setup({ "e.mcad": enc(doc) });
       const rb = s.rb("", strict);
-      await engineRun(s.ws, "", s.host, rb, { strict, open: ["e.mncad"] }, hooksLog().hooks);
+      await engineRun(s.ws, "", s.host, rb, { strict, open: ["e.mcad"] }, hooksLog().hooks);
       const fin = await finishRun(s.ws, s.host, rb, pol({ ...p, strict }), hooksLog().hooks);
       return { rb, fin, s, e: rb.entries.filter((x) => x.code === "out.empty") };
     };
     let r = await run(empty, {});
-    expect(r.e).toEqual([expect.objectContaining({ level: "warn", doc: "Prázdný", text: "prázdný dokument – nezapsáno: STEP, .mncad" })]);
+    expect(r.e).toEqual([expect.objectContaining({ level: "warn", doc: "Prázdný", text: "prázdný dokument – nezapsáno: STEP, .mcad" })]);
     expect(r.s.sink.files.size).toBe(0);
     r = await run(empty, { formats: ["step", "pdf"], share: { view: "model", days: 10 } });
     expect(r.e).toEqual([expect.objectContaining({ level: "error", text: "prázdný dokument – nezapsáno: STEP, PDF, odkaz" })]);
@@ -271,9 +271,9 @@ describe("finishRun – souhrny, výstupy při ✗, přísný STOP", () => {
     r = await run(empty, {}, true);
     expect(r.rb.stopped).toEqual({ line: null, code: "out.empty" });
     // --all-docs: další prázdný dokument = ℹ, hlavní s obsahem se zapíše
-    const s = setup({ "e.mncad": enc(emptyAsm), "deska.mncad": enc(plate) });
+    const s = setup({ "e.mcad": enc(emptyAsm), "deska.mcad": enc(plate) });
     const rb = s.rb();
-    await engineRun(s.ws, "", s.host, rb, { strict: false, open: ["e.mncad", "deska.mncad"] }, hooksLog().hooks);
+    await engineRun(s.ws, "", s.host, rb, { strict: false, open: ["e.mcad", "deska.mcad"] }, hooksLog().hooks);
     await finishRun(s.ws, s.host, rb, pol({ formats: ["step"], allDocs: true }), hooksLog().hooks);
     expect(rb.entries.filter((x) => x.code === "out.empty").map((x) => [x.level, x.doc])).toEqual([["note", "Prázdná sestava"]]);
     expect([...s.sink.files.keys()]).toEqual(["Deska 1.step"]);
@@ -306,9 +306,9 @@ describe("finishRun – souhrny, výstupy při ✗, přísný STOP", () => {
     expect(pickMain([part], "p", "x")).toBe("missing");
   });
   it("formatsFor – auto podle druhu dokumentu", () => {
-    expect(formatsFor(plate, "auto")).toEqual(["step", "mncad"]);
-    expect(formatsFor({ ...plate, drawings: [{}] } as unknown as CadDoc, "auto")).toEqual(["step", "mncad", "pdf"]);
-    expect(formatsFor({ ...plate, kind: "draft" } as unknown as CadDoc, "auto")).toEqual(["mncad"]);
+    expect(formatsFor(plate, "auto")).toEqual(["step", "mcad"]);
+    expect(formatsFor({ ...plate, drawings: [{}] } as unknown as CadDoc, "auto")).toEqual(["step", "mcad", "pdf"]);
+    expect(formatsFor({ ...plate, kind: "draft" } as unknown as CadDoc, "auto")).toEqual(["mcad"]);
     expect(formatsFor(plate, "none")).toEqual([]);
     expect(formatsFor(plate, ["stl"])).toEqual(["stl"]);
   });
@@ -326,10 +326,10 @@ describe("příklady pro smoke test", () => {
 
 describe("jádro z cesty hostitele (JobInit.wasm → locateFile)", () => {
   it("wasmLocator: WASM z cesty hostitele (i s hashem v názvu), ostatní soubory beze změny; loadError s nápovědou jen bez cesty", () => {
-    const loc = wasmLocator("/opt/mncad/replicad_single.0c88f94d.wasm");
-    expect(loc("replicad_single.wasm", "/b/")).toBe("/opt/mncad/replicad_single.0c88f94d.wasm");
+    const loc = wasmLocator("/opt/mcad/replicad_single.0c88f94d.wasm");
+    expect(loc("replicad_single.wasm", "/b/")).toBe("/opt/mcad/replicad_single.0c88f94d.wasm");
     expect(loc("replicad_single.data", "/b/")).toBe("/b/replicad_single.data");
-    expect(loadError("Aborted(Error: ENOENT)", undefined)).toBe("jádro CAD se nenačetlo (replicad_single.wasm patří vedle mncad.mjs, jinou cestu zadejte v MNCAD_WASM): Aborted(Error: ENOENT)");
+    expect(loadError("Aborted(Error: ENOENT)", undefined)).toBe("jádro CAD se nenačetlo (replicad_single.wasm patří vedle mcad.mjs, jinou cestu zadejte v MCAD_WASM): Aborted(Error: ENOENT)");
     expect(loadError("Aborted(x)", "/opt/k.wasm")).toBe("jádro CAD se nenačetlo: Aborted(x)");
   });
 });

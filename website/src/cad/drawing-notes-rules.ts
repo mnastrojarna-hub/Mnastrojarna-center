@@ -2,7 +2,7 @@
  * Pravidla textu výkresu pro agenty (vlna 23 – požadavek majitele „strojařsky, ne slohové cvičení“, R1–R7).
  *
  * Čistý modul bez jádra a bez Reactu (testovatelný v Node). Kdo pravidla vynucuje: textová cesta = agent (engine – jazyk
- * mncad v konzoli, CLI, HTTP, `window.mncad.run`, JSON dokument v běhu, `setDocument`, `otevřít` / `--open`; cad/drawing-agent.ts
+ * mcad v konzoli, CLI, HTTP, `window.mcad.run`, JSON dokument v běhu, `setDocument`, `otevřít` / `--open`; cad/drawing-agent.ts
  * `applyDrawingCmd`, model engine/ops/functional.ts, 2D cad/draft/agent.ts). GUI výkresu (cad/components/cad/drawing-workspace.tsx
  * – nástroje Text / Poznámka / Kóta, panel Razítko, tabulka revizí) jde mimo engine – člověk omezen není, dostane nanejvýš
  * nenápadnou radu. **Rozlišení = cesta, ne prohlášení:** co zapíše engine, dostane razítko původu `by: "agent"`
@@ -483,8 +483,8 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
 export type By = "agent" | "user";
 /**
  * Původ textu (vlna 23, D1): agent = vytvořil / změnil ho agent v TOMTO běhu (příkaz textového jazyka, JSON dokument na řádku
- * skriptu, setDocument, mncad.run s dokumentem) → porušení ✗ a export listu se odmítne; loaded = byl v souboru otevřeném
- * z disku (CLI --open, `otevřít` uloženého .mncad / .json, HTTP open) a tento běh ho nezměnil → nikdy ✗, export neblokuje
+ * skriptu, setDocument, mcad.run s dokumentem) → porušení ✗ a export listu se odmítne; loaded = byl v souboru otevřeném
+ * z disku (CLI --open, `otevřít` uloženého .mcad / .json, HTTP open) a tento běh ho nezměnil → nikdy ✗, export neblokuje
  * (výkres člověka z archivu musí jít agentem exportovat), ale list dostane ⚠ drawing.notes-loaded místo ✓; user = GUI (ℹ rada).
  */
 export type Src = By | "loaded";
@@ -592,7 +592,7 @@ const sheetSig = (s: DrawingDoc): string => {
 };
 
 /**
- * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mncad.setDocument`, mncad.run
+ * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mcad.setDocument`, mcad.run
  * s dokumentem (obsah vytváří agent v tomto běhu); `by = "loaded"` – soubor otevřený z disku (`otevřít`, CLI `--open`, HTTP
  * open). Všechny texty listů, buňky razítka, revize, název listu / výkresu / dokumentu, popisy a úpravy v modelu a materiál
  * dostanou tento původ – **ať JSON tvrdí cokoli** (`"by":"user"` v souboru nekoupí víc než ⚠ drawing.notes-loaded). Texty

@@ -33,7 +33,7 @@ describe("Q-B03: drážka pro pero na hřídeli", () => {
     expect(s.faces.length).toBeLessThanOrEqual(12);
   });
   it("reprodukce QA_B03 (hřídel, závit, drážka 8 × 4, zaoblení 0,5): stavba přesně platná", async () => {
-    const raw = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B03_HRIDEL_DRAZKA8_H4_FILLET05_NEPLATNY.mncad"), "utf8"));
+    const raw = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B03_HRIDEL_DRAZKA8_H4_FILLET05_NEPLATNY.mcad"), "utf8"));
     const res = await buildDoc((raw.doc ?? raw) as CadDoc);
     expect(res.status.every((s) => s.ok)).toBe(true);
     const x = exactCheck(res.body as r.Shape3D);

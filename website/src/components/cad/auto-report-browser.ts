@@ -1,10 +1,10 @@
 /**
- * Automatické hlášení v prohlížeči (vlna 25 hl – HL-1, HL-2): konzole a window.mncad volají po každém běhu enginu
+ * Automatické hlášení v prohlížeči (vlna 25 hl – HL-1, HL-2): konzole a window.mcad volají po každém běhu enginu
  * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví hlášení bez tajemství a kontaktů a odešle ho.
  *
  * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, oznámení v localStorage.
  * * Skutečný příjem jen na mnastrojarna.cz (i v prohlížeči ovládaném asistentem); místní stránka a e2e
- *   bez náhrady jen ukládají do fronty. Náhrada příjmu (e2e) = localStorage `mncad.report.url`, jen 127.0.0.1 / localhost.
+ *   bez náhrady jen ukládají do fronty. Náhrada příjmu (e2e) = localStorage `mcad.report.url`, jen 127.0.0.1 / localhost.
  * * Odeslání čeká nejvýš `WAIT_MS` – běh se nikdy nezdrží déle a chyba sítě ho nezastaví (fronta, příště).
  */
 import { AutoReporter, browserReportTarget, type AutoOutcome, type AutoPath, type AutoReportState, type AutoReportStore } from "@/cad/auto-report";
@@ -16,8 +16,8 @@ import { getLang } from "@/cad/i18n";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 import { deliverSealed, type SealedReport } from "@/cad/w28hlaseni/sealed";
 
-const KEY = "mncad.auto-report.v1";
-export const REPORT_URL_KEY = "mncad.report.url";
+const KEY = "mcad.auto-report.v1";
+export const REPORT_URL_KEY = "mcad.report.url";
 const WAIT_MS = 5_000;
 
 function ls(): Storage | null {
@@ -68,7 +68,7 @@ function pageTarget(): ReturnType<typeof browserReportTarget> {
   return typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, override, CAD_ISSUE_ENDPOINT);
 }
 
-const SEALED_KEY = "mncad.sealed-reports.v1";
+const SEALED_KEY = "mcad.sealed-reports.v1";
 /** zašifrovaná hlášení z projektu (HL28-02) předá příjmu tak, jak jsou; bez sítě počkají v úložišti prohlížeče */
 export function deliverSealedHere(fresh: readonly SealedReport[]): Promise<{ sent: number; left: number }> {
   let mem: unknown = null; // zakázané úložiště: aspoň tahle stránka
@@ -111,7 +111,7 @@ export function browserReporter(): AutoReporter {
 }
 
 /**
- * Po běhu konzole / window.mncad: sestaví a odešle hlášení, výsledek zapíše do `report.autoReport` (JSON protokol) a vrátí
+ * Po běhu konzole / window.mcad: sestaví a odešle hlášení, výsledek zapíše do `report.autoReport` (JSON protokol) a vrátí
  * řádky pro textový protokol. Čeká nejvýš `WAIT_MS`; odeslání pak doběhne na pozadí.
  */
 export async function browserAutoReport(report: RunReport, script: string, path: AutoPath): Promise<string[]> {

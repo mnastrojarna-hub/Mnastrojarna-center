@@ -1,7 +1,7 @@
 /**
  * Vlna 25, stopa a18 (A18): textová cesta matice na skutečném jádře v procesu – `runScript` je týž stroj, který používá
- * konzole aplikace, `window.mncad.run`, CLI `mncad run` i MCP nástroj `run`. Záznamy se převedou na text jako v
- * `mncad run --full` (symbol, text, podrobnosti), aby je četl stejný `parseMetrics` jako ostatní cesty.
+ * konzole aplikace, `window.mcad.run`, CLI `mcad run` i MCP nástroj `run`. Záznamy se převedou na text jako v
+ * `mcad run --full` (symbol, text, podrobnosti), aby je četl stejný `parseMetrics` jako ostatní cesty.
  */
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";

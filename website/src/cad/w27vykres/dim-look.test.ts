@@ -62,8 +62,8 @@ it("geometrie: velikost písma, zakončení, vynášecí čáry, tloušťka a ho
   expect(ext).toHaveLength(2);
   expect(Math.abs(ext[0].pts[1][1] - ext[0].pts[0][1])).toBeCloseTo(14, 6); // 11 + přesah 3, mezera 0
   const dxf = toDxf(210, d.polys, d.texts, { text: 5 });
-  expect(dxf).toMatch(/DIMSTYLE\s+2\s+MNCAD/);
-  expect(toDxf(210, d0.polys, d0.texts, null)).not.toContain("MNCAD");
+  expect(dxf).toMatch(/DIMSTYLE\s+2\s+MCAD/);
+  expect(toDxf(210, d0.polys, d0.texts, null)).not.toContain("MCAD");
 });
 
 it("uložit jako výchozí → nový list ho převezme; soubor, skript, všechny listy, smazání a ověřené výstupy", async () => {

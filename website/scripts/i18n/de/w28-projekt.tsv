@@ -6,7 +6,7 @@ Balík projektu má víc než 65 535 souborů – vyberte méně položek nebo f
 celý projekt, souborů {0}{1}	ganzes Projekt, Dateien: {0}{1}
 Celý projekt…	Ganzes Projekt…
 Číslo	Nummer
-export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]	exportieren ganzes projekt [liste] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9 …] [formate step,stl,mncad,pdf,dxf,dwg,csv] ["Datei"]
+export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]	exportieren ganzes projekt [liste] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9 …] [formate step,stl,mcad,pdf,dxf,dwg,csv] ["Datei"]
 export celý projekt: nečekané slovo „{0}“ – {1}	exportieren ganzes projekt: unerwartetes Wort „{0}“ – {1}
 export celý projekt: neznámý formát „{0}“ – {1}	exportieren ganzes projekt: unbekanntes Format „{0}“ – {1}
 export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	exportieren ganzes projekt: keine Datei passt zur Auswahl – ändern Sie Auswahl oder Formate
@@ -24,10 +24,10 @@ Podle data změny	Nach Änderungsdatum
 Podle druhu	Nach Art
 Podle názvu	Nach Name
 Podle stromu	Nach Baum
-Projekt .mncad	.mncad-Projekt
+Projekt .mcad	.mcad-Projekt
 Řadit podle	Sortieren nach
 sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty	Baugruppe, Teile und Zeichnungen in einer ZIP-Datei – Sie wählen Elemente und Formate
-sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	Baugruppe, Unterbaugruppen, Teile und ihre Zeichnungen in einer ZIP-Datei mit Ordnern nach Unterbaugruppen und Inhaltsliste (Standard STEP, PDF, Stückliste CSV); „liste“ zeigt das Projekt mit Nummern; Auswahl: nur zeichnungen | teile | baugruppen | "Name" (mit ganzem Zweig) | #3 | #5-#9; Formate step, stl, mncad, pdf, dxf, dwg, csv; ein fehlgeschlagenes Element hält die anderen nicht auf; ein unterbrochener Export wird mit demselben Befehl fortgesetzt
+sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mcad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	Baugruppe, Unterbaugruppen, Teile und ihre Zeichnungen in einer ZIP-Datei mit Ordnern nach Unterbaugruppen und Inhaltsliste (Standard STEP, PDF, Stückliste CSV); „liste“ zeigt das Projekt mit Nummern; Auswahl: nur zeichnungen | teile | baugruppen | "Name" (mit ganzem Zweig) | #3 | #5-#9; Formate step, stl, mcad, pdf, dxf, dwg, csv; ein fehlgeschlagenes Element hält die anderen nicht auf; ein unterbrochener Export wird mit demselben Befehl fortgesetzt
 soubor nevznikl	die Datei wurde nicht erstellt
 soupis projektu	Projektliste
 soupis projektu: položek {0}	Projektliste: {0} Elemente

@@ -18,7 +18,7 @@ R{0}, hrany {1}	R{0}, edges {1}
 Sestava: tělesa komponent se stavějí zvlášť (objem a hmotnost viz kusovník)	Assembly: component bodies are built separately (see the bill of materials for volume and mass)
 Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}	Assembly: {0} components ({1} parts after expanding sub-assemblies){2}{3}{4}
 Text	Text
-celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy	a whole .mncad document, an array of features or a single feature – gives access to all 36 feature types; one feature per line can be mixed with text commands
+celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy	a whole .mcad document, an array of features or a single feature – gives access to all 36 feature types; one feature per line can be mixed with text commands
 drážka	slot
 drážka potřebuje délku a šířku: drážka 40 10 [v x y] [úhel 0]	slot needs a length and a width: slot 40 10 [at x y] [angle 0]
 díra potřebuje průměr: díra 8,5 [hloubka 20 | skrz] v X Y [Z]	hole needs a diameter: hole 8.5 [depth 20 | through] at X Y [Z]
@@ -1180,7 +1180,7 @@ Nesprávné heslo.	Wrong password.
 Odkaz není platný sdílený dokument Mnástrojárna CAD (zkontrolujte, zda se zkopíroval celý).	The link is not a valid shared Mnástrojárna CAD document (check that it was copied completely).
 Platnost sdíleného odkazu vypršela{0}. Požádejte odesílatele o nové sdílení.	The shared link has expired{0}. Ask the sender to share it again.
 Sdílený dokument už v úložišti není (platnost vypršela nebo byl smazán). Požádejte odesílatele o nové sdílení.	The shared document is no longer in storage (it expired or was deleted). Ask the sender to share it again.
-Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad.	The sharing storage is unavailable (network). Try again or send the .mncad file.
+Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mcad.	The sharing storage is unavailable (network). Try again or send the .mcad file.
 Úložiště sdílení není dostupné. Zkuste to znovu později.	The sharing storage is unavailable. Try again later.
 Úložiště sdílení není nastavené (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).	The sharing storage is not configured (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).
 Úložiště sdílení odmítlo nahrání ({0}). Zkontrolujte nastavení bucketu „cad-share“.	The sharing storage rejected the upload ({0}). Check the settings of the “cad-share” bucket.

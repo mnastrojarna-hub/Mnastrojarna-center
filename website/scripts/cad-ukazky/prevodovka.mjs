@@ -186,6 +186,6 @@ export function vykres() {
     "výkres přehled ano", // celek pro prohlížení; výkresy vyráběných dílů v ukázce nejsou
     "výkres kusovník ano",
     "výkres balónky ano",
-    `výkres razítko číslo="960-00-00" kreslil="MNCAD" datum="26. 12. 2026"`,
+    `výkres razítko číslo="960-00-00" kreslil="MCAD" datum="26. 12. 2026"`,
   ];
 }

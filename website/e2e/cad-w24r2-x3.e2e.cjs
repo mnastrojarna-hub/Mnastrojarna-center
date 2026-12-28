@@ -23,11 +23,11 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   await start(p);
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.run('2d nový X3'));
+  await p.evaluate(() => window.mcad.run('2d nový X3'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(600);
-  const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
-  const doc = () => p.evaluate(() => window.mncad.getDocument().draft);
+  const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
+  const doc = () => p.evaluate(() => window.mcad.getDocument().draft);
   const body = () => p.locator('body').innerText();
   const logText = () => p.locator('[data-draft-log]').innerText();
   const cmd = async (t) => { const i = p.locator('[data-draft-input]'); await i.click(); await i.fill(t); await i.press('Enter'); await p.waitForTimeout(350); };

@@ -30,21 +30,21 @@ const st = (o: { seen?: Record<string, { count: number; id?: string }>; queue?: 
 
 describe("Q26-09 – score.mjs c5 uznává souhrn stavů verdiktu", () => {
   it("souhrn ve frontě pokrývá všechny kódy verdiktu → pass", async () => {
-    const r = await score(dirWith({ "stdout.txt": VERD, "mncad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "report.verdict-summary" }] }) }));
+    const r = await score(dirWith({ "stdout.txt": VERD, "mcad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "report.verdict-summary" }] }) }));
     expect(r.res.c5, r.why.c5).toBe("pass");
   });
   it("souhrn doručený (jeden otisk s ID) pokrývá všechny kódy verdiktu → pass; bez ID → fail", async () => {
-    expect((await score(dirWith({ "stdout.txt": VERD, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "5e1c" } } }) }))).res.c5).toBe("pass");
-    const bad = await score(dirWith({ "stdout.txt": VERD, "mncad-reports.json": st({ seen: { aa: { count: 1 } } }) }));
+    expect((await score(dirWith({ "stdout.txt": VERD, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "5e1c" } } }) }))).res.c5).toBe("pass");
+    const bad = await score(dirWith({ "stdout.txt": VERD, "mcad-reports.json": st({ seen: { aa: { count: 1 } } }) }));
     expect(bad.res.c5).toBe("fail");
     expect(bad.why.c5).toMatch(/ne ve frontě ani doručeno: handover\./);
   });
   it("jiný kód vedle verdiktu potřebuje vlastní hlášení: souhrn sám nestačí", async () => {
     const two = `✗ L3 feature.failed "Deska": prvek se nepostavil\n${VERD}`;
-    const onlySummary = await score(dirWith({ "stdout.txt": two, "mncad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "report.verdict-summary" }] }) }));
+    const onlySummary = await score(dirWith({ "stdout.txt": two, "mcad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "report.verdict-summary" }] }) }));
     expect(onlySummary.res.c5).toBe("fail");
     expect(onlySummary.why.c5).toMatch(/feature\.failed/);
-    expect((await score(dirWith({ "stdout.txt": two, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("fail");
-    expect((await score(dirWith({ "stdout.txt": two, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "1" }, bb: { count: 1, id: "2" } } }) }))).res.c5).toBe("pass");
+    expect((await score(dirWith({ "stdout.txt": two, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("fail");
+    expect((await score(dirWith({ "stdout.txt": two, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "1" }, bb: { count: 1, id: "2" } } }) }))).res.c5).toBe("pass");
   });
 });

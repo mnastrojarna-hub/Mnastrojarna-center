@@ -14,7 +14,7 @@ import { linkFailCode } from "../w25drw5/link-unverified";
 type Emit = { console(...lines: string[]): void; ok(text: string): void; code(code: Code, o?: CodeEntryInit & { indent?: string }): void };
 type Deliver = (f: { name: string; mime: string; data: Uint8Array; format: string }, what: string, label: string) => Promise<{ name: string } | null>;
 
-/** QR kód posledního odkazu běhu (sdílený dokument nebo soubor) jako soubor SVG – nativně v MNCADu, ne externí generátor */
+/** QR kód posledního odkazu běhu (sdílený dokument nebo soubor) jako soubor SVG – nativně v MCADu, ne externí generátor */
 export async function qrLinkCmd(ctx: OpCtx, e: Emit, deliver: Deliver): Promise<void> {
   const t = lastQrTarget();
   if (!t) throw new Error(tr("odkaz qr: zatím žádný odkaz – nejdřív „sdílet“ nebo „výkres export pdf odkaz“"));

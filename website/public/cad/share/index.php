@@ -47,7 +47,7 @@ function mn_boot_report($code, $detail)
     $f = dirname(dirname(__FILE__)) . '/report/hlas.php';
     if (version_compare(PHP_VERSION, '5.6.0', '<') || !@is_file($f)) return;
     require_once $f;
-    mncad_hlas('share', $code, $detail);
+    mcad_hlas('share', $code, $detail);
 }
 /** text chyby bez cest na serveru (soubor a řádek jen jménem) */
 function mn_boot_detail($e)

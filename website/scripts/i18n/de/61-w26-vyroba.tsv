@@ -68,7 +68,7 @@ Meze (upravené)	Grenzwerte (angepasst)
 Meze kontroly vyrobitelnosti (trvale se mění v panelu Nástroje › Vyrobitelnost):	Grenzwerte der Fertigbarkeitsprüfung (dauerhaft im Fenster Werkzeuge › Fertigbarkeit ändern):
 meze: {0}	Grenzwerte: {0}
 Mezi dírami zbývá jen {0} mm (menší díra Ø{1})	Zwischen den Bohrungen bleiben nur {0} mm (kleinere Bohrung Ø{1})
-mncad vyrobitelnost <díl.mncad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota] – chybí soubor	mncad fertigbarkeit <teil.mncad|step> [zerspanung|draht|laser|blech|druck] [grenze=wert] – Datei fehlt
+mcad vyrobitelnost <díl.mcad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota] – chybí soubor	mcad fertigbarkeit <teil.mcad|step> [zerspanung|draht|laser|blech|druck] [grenze=wert] – Datei fehlt
 Můstek u díry nejméně (× tloušťka)	Steg neben der Bohrung mindestens (× Dicke)
 Můstek u díry Ø{0} jen {1} mm	Steg neben Bohrung Ø{0} nur {1} mm
 můstek užší než {0} mm se při řezání přehřeje a zkroutí	ein Steg unter {0} mm überhitzt und verzieht sich beim Schneiden

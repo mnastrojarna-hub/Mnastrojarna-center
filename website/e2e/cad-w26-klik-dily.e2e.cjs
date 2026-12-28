@@ -11,7 +11,7 @@ async function edgeAt(p, pt) {
   const n = Number((/hran (\d+)/.exec(await L.status(p)) || [])[1] || 0);
   let best = { i: -1, d: 1e9 };
   for (let i = 0; i < n; i++) {
-    const e = await p.evaluate((l) => window.mncad.measure(l).then((r) => r.report && r.report.entity, () => null), 'E' + (i + 1));
+    const e = await p.evaluate((l) => window.mcad.measure(l).then((r) => r.report && r.report.entity, () => null), 'E' + (i + 1));
     if (!e || !e.start) continue;
     const chord = e.start.map((x, k) => (x + e.end[k]) / 2);
     let mids = [chord]; // úsečka; celá kružnice má začátek = konec, hledá se podle něj
@@ -32,7 +32,7 @@ async function edgeAt(p, pt) {
 async function faceAt(p, pt) {
   const n = Number((/ploch (\d+)/.exec(await L.status(p)) || [])[1] || 0);
   for (let i = 0; i < n; i++) {
-    const f = await p.evaluate((l) => window.mncad.measure(l).then((r) => r.report && r.report.entity, () => null), 'F' + (i + 1));
+    const f = await p.evaluate((l) => window.mcad.measure(l).then((r) => r.report && r.report.entity, () => null), 'F' + (i + 1));
     if (f && f.center && Math.hypot(...f.center.map((x, k) => x - pt[k])) < 0.5) return i;
   }
   throw new Error(`plocha s těžištěm ${pt} v modelu není`);

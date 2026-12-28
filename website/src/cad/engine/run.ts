@@ -1,6 +1,6 @@
 /**
  * Běh textového skriptu bez Reactu (CAD-HEADLESS-NAVRH.md kap. 2.2–2.5, balík B2) – smyčka přesunutá z `runAgentText`
- * v cad-app.tsx. Aplikace (`components/cad/engine-port.ts`) i CLI / `mncad serve` (cli/job.ts) volají tutéž funkci se
+ * v cad-app.tsx. Aplikace (`components/cad/engine-port.ts`) i CLI / `mcad serve` (cli/job.ts) volají tutéž funkci se
  * svým pracovním prostorem (`Workspace`) a hostitelem (`EngineHost`); obsluhy operací jsou v `engine/ops/*` (registr).
  *
  * Pořadí jako dřív: chyby rozboru a výsledky operací podle řádků skriptu, ověřovací stavba PŘED zápisem do dokumentu
@@ -67,7 +67,7 @@ export type EngineRunOptions = RunOptions & {
   hooks?: RunHooks;
   preloaded?: { key: string; doc: CadDoc }[];
   /**
-   * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mncad.cancelRun`, `run(text, { signal })`):
+   * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mcad.cancelRun`, `run(text, { signal })`):
    * kontroluje se před každou operací a před závěrečnou stavbou; zrušený běh skončí jako po Zrušit u výpočtu (✗ run.cancelled)
    */
   signal?: AbortSignal;

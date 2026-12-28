@@ -1,9 +1,9 @@
 /**
  * Vlna 25 kolo 8 (jobfix, nález ver7 N4): podpis snímku hlášení ve značce zakázky.
  *
- * Ověření kola 7: přepsaná `report.url` (a `report.ownUrl`) ve značce `.mncad-zakazka.json` přesměrovala automatická hlášení
- * na jiný místní příjem a CLI k tomu vypsalo zavádějící „MNCAD_REPORT_URL se neuplatnil“. Snímek hlášení (`report`) proto
- * při startu podepíše HMAC-SHA256 s klíčem z domovské složky uživatele (`~/.mncad/job-key`, práva 0600 – mimo projekt
+ * Ověření kola 7: přepsaná `report.url` (a `report.ownUrl`) ve značce `.mcad-zakazka.json` přesměrovala automatická hlášení
+ * na jiný místní příjem a CLI k tomu vypsalo zavádějící „MCAD_REPORT_URL se neuplatnil“. Snímek hlášení (`report`) proto
+ * při startu podepíše HMAC-SHA256 s klíčem z domovské složky uživatele (`~/.mcad/job-key`, práva 0600 – mimo projekt
  * agenta). Snímek, jehož podpis nesedí (nebo chybí), se neuplatní: adresa hlášení se pak určí z prostředí procesu stejně
  * jako bez zakázky (jen místní 127.0.0.1 / localhost, jinak výchozí příjem) a změna se nahlásí jako `kit.report-disabled`.
  *
@@ -20,7 +20,7 @@ export type SealedReport = { off: boolean; url: string | null; reason?: string; 
 
 /** soubor klíče podpisu (domovská složka uživatele – ne projekt agenta) */
 // ve vitestu dočasná složka procesu – testy nesahají do skutečné domovské složky
-export const sealKeyFile = (): string => (process.env.VITEST ? path.join(os.tmpdir(), `mncad-test-home-${process.pid}`, ".mncad", "job-key") : path.join(os.homedir(), ".mncad", "job-key"));
+export const sealKeyFile = (): string => (process.env.VITEST ? path.join(os.tmpdir(), `mcad-test-home-${process.pid}`, ".mcad", "job-key") : path.join(os.homedir(), ".mcad", "job-key"));
 
 /** klíč podpisu; při prvním použití se vytvoří (null = domovská složka není k dispozici) */
 export function sealKey(create = true): Buffer | null {

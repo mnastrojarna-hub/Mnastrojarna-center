@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 7 (A21, stopa a21d – bod 4): verdikt pro nejednoznačnou změnu bez Ø („místo 40 bude 42“, kde 40 je tloušťka
  * i poloha díry). Zkusí se každý výklad (change-resolve.ts); platí ten s nejméně NESHODAMI (pak s nejméně doplněnými).
- * Protože výklad zvolil MNCAD, ne uživatel, přidá se vždy „doplněno“ s otázkou → K POTVRZENÍ (nikdy HOTOVO, ale ani
+ * Protože výklad zvolil MCAD, ne uživatel, přidá se vždy „doplněno“ s otázkou → K POTVRZENÍ (nikdy HOTOVO, ale ani
  * falešné BLOKOVÁNO, když model odpovídá některému výkladu). Model, který neodpovídá žádnému výkladu, je dál NESHODA.
  */
 import { tr } from "../i18n";
@@ -23,8 +23,8 @@ export function bestVariant(facts: BriefFacts, run: (f: BriefFacts) => GeomFindi
       if (a < c || (a === c && b < d)) best = g;
     }
   }
-  const q = (facts.ambiguous ?? []).map((a) => tr("změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", fmt(a.from), fmt(a.to), a.options.join(" / ")));
-  // kolo 8 (a21e): čísla bez jednotky v zadání s jednotkami – výklad zvolil MNCAD podle modelu, potvrdí uživatel
-  const u = (facts.unitQ ?? []).map((x) => tr("čísla bez jednotky v zadání s jednotkou {0} ({1}) – mm, nebo {0}? MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", x.unit, x.nums.join(", ")));
+  const q = (facts.ambiguous ?? []).map((a) => tr("změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", fmt(a.from), fmt(a.to), a.options.join(" / ")));
+  // kolo 8 (a21e): čísla bez jednotky v zadání s jednotkami – výklad zvolil MCAD podle modelu, potvrdí uživatel
+  const u = (facts.unitQ ?? []).map((x) => tr("čísla bez jednotky v zadání s jednotkou {0} ({1}) – mm, nebo {0}? MCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", x.unit, x.nums.join(", ")));
   return [...(best ?? []), ...[...q, ...u].map((text) => ({ kind: "added" as const, text }))];
 }

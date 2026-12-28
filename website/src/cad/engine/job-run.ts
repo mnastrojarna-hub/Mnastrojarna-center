@@ -1,7 +1,7 @@
 /**
  * Deník zakázky z běhu (vlna 25 – cad/job.ts): na konci každého běhu enginu (aplikace, CLI, HTTP) se do zakázky aktivního
  * dokumentu připíše řádek za každý řádek skriptu s příkazem – čas, příkaz, výsledek (ok / note / warn / error / stop) a kódy
- * ✗ / ⚠. Zápis je na místě (bez kroku historie), takže ho nese i `.mncad` uložený po běhu a sdílený odkaz.
+ * ✗ / ⚠. Zápis je na místě (bez kroku historie), takže ho nese i `.mcad` uložený po běhu a sdílený odkaz.
  */
 import type { AgentOp } from "../agent";
 import { appendJournal, jobOf, type JobLogEntry, type JobResult } from "../job";

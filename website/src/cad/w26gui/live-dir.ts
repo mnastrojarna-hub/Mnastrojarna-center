@@ -1,6 +1,6 @@
 /**
- * Složka živé relace agenta `.mncad-live/` (vlna 26, M26-01) – jediné místo, přes které spolu mluví běhy a DRŽITEL relace
- * (`mncad live hold`, samostatný proces na pozadí). Relace tak drží přes libovolný počet `mncad run` / volání MCP: běh sám
+ * Složka živé relace agenta `.mcad-live/` (vlna 26, M26-01) – jediné místo, přes které spolu mluví běhy a DRŽITEL relace
+ * (`mcad live hold`, samostatný proces na pozadí). Relace tak drží přes libovolný počet `mcad run` / volání MCP: běh sám
  * k síti nepotřebuje nic, po každé operaci jen odloží dokument do `box/`; držitel ho sloučí do společného stavu a rozešle.
  *
  *   session.json   klíče a pozvánky relace (tajné – jen pro vlastníka, 0600; složka má vlastní .gitignore „*“)
@@ -17,7 +17,7 @@ import type { WsTab } from "../live/workspace";
 import type { CadDoc } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const LIVE_DIR = ".mncad-live";
+export const LIVE_DIR = ".mcad-live";
 /** tep starší než tolik ms = držitel neběží */
 export const BEAT_STALE_MS = 6000;
 
@@ -40,7 +40,7 @@ export type LiveState = {
   role?: "edit" | "view";
   /** poslední dokument agenta po záložkách – základ pro sloučení se změnami lidí */
   bases?: Record<string, CadDoc>;
-  /** výchozí dokument při založení (cesta .mncad) */
+  /** výchozí dokument při založení (cesta .mcad) */
   open?: string;
   ended?: string;
 };

@@ -1,6 +1,6 @@
 /**
  * Rady po běhu příkazové řádky (vlna 27) – jen pro agenta, do výsledku ani předávací zprávy nejdou:
- *  - MG27-08: předání bez odkazu = uživatel výsledek ve webovém MNCADu nemá; jak ho tam uložit, když o to požádá.
+ *  - MG27-08: předání bez odkazu = uživatel výsledek ve webovém MCADu nemá; jak ho tam uložit, když o to požádá.
  * Ruční kreslení ve 2D vedle modelu už není rada, ale STOP (MG27-13, w27rucne/manual-draft.ts).
  */
 import type { RunReport } from "./engine/protocol-types";

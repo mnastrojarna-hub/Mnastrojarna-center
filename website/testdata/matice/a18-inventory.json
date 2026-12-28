@@ -2522,7 +2522,7 @@
    "cat": "model",
    "where": "Tvorba › Přímé úpravy",
    "cmd": "barva plochy horní #e03930",
-   "gap": "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC"
+   "gap": "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC"
   },
   "pattern": {
    "cat": "model",
@@ -2703,13 +2703,13 @@
    "cat": "model",
    "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
    "cmd": "barva plochy horní #e03930",
-   "gap": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)"
+   "gap": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC (● Červená)"
   },
   "menu:faceColor/reset": {
    "cat": "model",
    "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
    "cmd": "barva plochy horní výchozí",
-   "gap": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset"
+   "gap": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC-reset"
   },
   "menu:sketch/*": {
    "cat": "model",

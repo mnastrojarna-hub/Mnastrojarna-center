@@ -10,6 +10,7 @@
  * druhý díl, vzájemná poloha) se pamatuje – opakovaná `kolize` a kroky pohybu se stejnou vzájemnou polohou nic nepočítají.
  * Všechny objekty OCCT se hned mažou (booleovské operace s `Clear()`, jako `pairVolume`).
  */
+import { solidArgs } from "./w28jadro/solid-args";
 import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import * as r from "replicad";
 import { flattenAssembly } from "./assembly";
@@ -63,8 +64,8 @@ function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
   const tools = new oc.NCollection_List_TopoDS_Shape();
   const op = kind === "common" ? new oc.BRepAlgoAPI_Common() : new oc.BRepAlgoAPI_Cut();
   try {
-    args.Append(a.wrapped);
-    tools.Append(b.wrapped);
+    solidArgs(a.wrapped, args);
+    solidArgs(b.wrapped, tools);
     op.SetArguments(args);
     op.SetTools(tools);
     op.SetNonDestructive(true);

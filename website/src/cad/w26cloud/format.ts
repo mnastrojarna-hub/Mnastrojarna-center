@@ -30,7 +30,7 @@ export const randomToken = (n = 32) => b64u(crypto.getRandomValues(new Uint8Arra
 
 async function derive(key: Uint8Array, label: string): Promise<Uint8Array> {
   const hk = await crypto.subtle.importKey("raw", key as BufferSource, "HKDF", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0) as BufferSource, info: te.encode(`mncad-cloud-v${CLOUD_V} ${label}`) as BufferSource }, hk, 256));
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0) as BufferSource, info: te.encode(`mcad-cloud-v${CLOUD_V} ${label}`) as BufferSource }, hk, 256));
 }
 const dataKey = async (key: Uint8Array) => crypto.subtle.importKey("raw", (await derive(key, "data")) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
 export const readToken = async (key: Uint8Array) => b64u(await derive(key, "read"));
@@ -53,7 +53,7 @@ export type Manifest = {
 export type CloudPart = { key: string; sha: string; result: BuildResult };
 
 /** otisk sestavy = otisk otisků jejích různých dílů; totožná sestava ho má stejný bez ohledu na pořadí a názvy */
-export const asmFind = (shas: Iterable<string>) => sha256(`mncad-asm|${[...new Set(shas)].sort().join("|")}`);
+export const asmFind = (shas: Iterable<string>) => sha256(`mcad-asm|${[...new Set(shas)].sort().join("|")}`);
 
 function treeOf(comps: readonly AsmComponent[], index: Map<string, number>, depth = 0): Node[] {
   const out: Node[] = [];
@@ -120,7 +120,7 @@ export async function sealSet(doc: CadDoc, parts: CloudPart[], key: Uint8Array, 
   const miss = o.missing ?? [];
   const m: Manifest = { v: CLOUD_V, app, find: await asmFind([...parts.map((p) => p.sha), ...miss]), files: plain.length, parts: at, tree: treeOf(doc.components ?? [], index), ...(miss.length ? { miss: miss.length } : {}) };
   const k = await dataKey(key);
-  const aad = (i: number) => `mncad-cloud|${CLOUD_V}|${i}|${n}`;
+  const aad = (i: number) => `mcad-cloud|${CLOUD_V}|${i}|${n}`;
   const out = [await seal(k, await deflate(te.encode(JSON.stringify(m))), aad(0))];
   for (const [i, b] of plain.entries()) out.push(await seal(k, b, aad(i + 1)));
   return out;
@@ -131,7 +131,7 @@ export class CloudDamaged extends Error {}
 
 /** Rozšifruje popis sady; `n` = počet souborů, které server k sadě má. */
 export async function openManifest(key: Uint8Array, first: Uint8Array, n: number): Promise<Manifest> {
-  const b = await unseal(await dataKey(key), first, `mncad-cloud|${CLOUD_V}|0|${n}`);
+  const b = await unseal(await dataKey(key), first, `mcad-cloud|${CLOUD_V}|0|${n}`);
   let m: Manifest | null = null;
   try {
     m = b ? (JSON.parse(new TextDecoder().decode(await inflate(b))) as Manifest) : null;
@@ -150,7 +150,7 @@ export async function* openParts(key: Uint8Array, m: Manifest, file: (i: number)
   let base = 0;
   let next = 0;
   for (let i = 1; i <= m.files; i++) {
-    const b = await unseal(k, await file(i), `mncad-cloud|${CLOUD_V}|${i}|${m.files + 1}`);
+    const b = await unseal(k, await file(i), `mcad-cloud|${CLOUD_V}|${i}|${m.files + 1}`);
     if (!b) throw new CloudDamaged();
     const all = new Uint8Array(rest.length + b.length);
     all.set(rest);

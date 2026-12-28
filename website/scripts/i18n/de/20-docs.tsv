@@ -63,5 +63,5 @@ Výkresy ({0}): {1}	Zeichnungen ({0}): {1}
 Výkresy: zatím žádný (první vznikne příkazem výkresu)	Zeichnungen: noch keine (die erste entsteht mit einem Zeichnungsbefehl)
 Vytvořit z vybraných	Aus Auswahl erzeugen
 Vytvořit z vybraných ({0})	Aus Auswahl erzeugen ({0})
-další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mncad.exportDrawing("pdf", { sheet: "all" })	weitere Zeichnung desselben Teils mit eigenen Blättern (Zeichnung 2…), Wechseln und Verwalten von Zeichnungen; Export in eine Datei – alle = alle Blätter der aktiven Zeichnung (mehrseitiges PDF, sonst ZIP), auch window.mncad.exportDrawing("pdf", { sheet: "all" })
-Uložit podsestavu (.mncad)	Unterbaugruppe speichern (.mncad)
+další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mcad.exportDrawing("pdf", { sheet: "all" })	weitere Zeichnung desselben Teils mit eigenen Blättern (Zeichnung 2…), Wechseln und Verwalten von Zeichnungen; Export in eine Datei – alle = alle Blätter der aktiven Zeichnung (mehrseitiges PDF, sonst ZIP), auch window.mcad.exportDrawing("pdf", { sheet: "all" })
+Uložit podsestavu (.mcad)	Unterbaugruppe speichern (.mcad)

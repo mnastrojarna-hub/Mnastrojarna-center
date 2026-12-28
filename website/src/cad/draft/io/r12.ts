@@ -19,7 +19,7 @@ import { textFrame } from "../kinds-core";
 import type { DraftColor, DraftEntity, DraftModel, DText, NewEntity, Vec2 } from "../model";
 import { UNITS } from "../units";
 import { fileMinus, resolveDimStyle } from "../annot/dimstyle";
-import { chunks, geomKey, H_ALIGN, MNCAD_APP, V_ALIGN } from "./common";
+import { chunks, geomKey, H_ALIGN, MCAD_APP, V_ALIGN } from "./common";
 import { dimensionGeometry, leaderGeometry, mtextAsText, toleranceGeometry } from "./dimgeom";
 import { dstyleRecords } from "./to-cad";
 import { hatchPatternSegments, solidTriangles } from "./hatch-explode";
@@ -308,7 +308,7 @@ export function draftToR12(model: DraftModel): { text: string; warnings: string[
     w.g(2, "ACAD");
     w.g(70, 0);
     w.g(0, "APPID");
-    w.g(2, MNCAD_APP);
+    w.g(2, MCAD_APP);
     w.g(70, 0);
   });
   table("DIMSTYLE", 1, () => {
@@ -613,9 +613,9 @@ function writeEntity(ctx: Ctx, w: W, e: DraftEntity) {
       if (xd.length) w.g(1001, "ACAD");
       for (const [c, v] of xd) w.g(c, c === 1070 ? String(v) : (v as string | number));
       if (d.overrides && Object.keys(d.overrides).length) {
-        // počet míst a desetinnou čárku R12 nezná a styl kót do něj nejde – MNCAD je přečte odtud
+        // počet míst a desetinnou čárku R12 nezná a styl kót do něj nejde – MCAD je přečte odtud
         const st = resolveDimStyle(ctx.model, d.style);
-        w.g(1001, MNCAD_APP);
+        w.g(1001, MCAD_APP);
         w.g(1000, "");
         for (const c of chunks(JSON.stringify({ ov: { dimdsep: st.dimdsep, dimdec: st.dimdec, ...d.overrides } }))) w.g(1000, c);
       }

@@ -280,10 +280,10 @@ html[data-zas-vpravo] [data-info-chips] {
   transform: scaleX(0.3) !important;
   opacity: 0.5;
 }
-html[data-mncad-theme="dark"] :is(.cad-zas-shrnuti em, .cad-zas-tl.je-smazat) {
+html[data-mcad-theme="dark"] :is(.cad-zas-shrnuti em, .cad-zas-tl.je-smazat) {
   color: #ff8f87;
 }
-html[data-mncad-theme="dark"] .cad-zas-hlaska {
+html[data-mcad-theme="dark"] .cad-zas-hlaska {
   background: #ecebeb;
   color: #272425;
 }

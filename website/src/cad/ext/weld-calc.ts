@@ -531,7 +531,7 @@ export function weldSizeText(w: Pick<WeldInfo, "kind" | "size" | "sizeLabel" | "
   return `s${fmt(w.size, 1)}`;
 }
 
-/** Řádek stavu prvku (✓ … ve stromu, `stav`, window.mncad.status()). */
+/** Řádek stavu prvku (✓ … ve stromu, `stav`, window.mcad.status()). */
 export function weldInfoText(w: WeldInfo): string {
   const parts = [`${weldTypeText(w)} ${weldSizeText(w)}`];
   if (w.kind === "groove") parts.push(tr("{0}{1}{2}t {3}", w.angle ? `${fmt(w.angle, 1)}° ` : "", w.c ? tr("otupení {0} ", fmt(w.c, 1)) : "", w.g ? tr("mezera {0} ", fmt(w.g, 2)) : "", fmt(w.t ?? 0, 1)));

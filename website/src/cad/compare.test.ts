@@ -1,7 +1,7 @@
 /**
  * Porovnání modelu s referenčním modelem (compare.ts) – úkol P2-11 z reportu 604200.001.
  *
- * Zkušební pár: model = oběžné kolo B (fixtures/impeller-B.mncad.json); reference = jeho varianta BEZ 16 otvorů Ø13
+ * Zkušební pár: model = oběžné kolo B (fixtures/impeller-B.mcad.json); reference = jeho varianta BEZ 16 otvorů Ø13
  * a S drážkou R8 navíc (půlkruhová drážka do spodní rovinné plochy z = −10,7 na poloměru 195,35), uložená do STEP
  * exportem jádra a znovu načtená. Očekávané hodnoty jsou známé nezávisle:
  *  – drážka: V = π² · 195,35 · 8² = 123 393,75 mm³ (Pappus: půlkruh πr²/2 s těžištěm souměrně kolem poloměru 195,35),
@@ -58,7 +58,7 @@ const steps: CompareStep[] = [];
 
 describe("porovnání s referencí – oběžné kolo 604200.001", () => {
   beforeAll(async () => {
-    const B = fixture("impeller-B.mncad.json");
+    const B = fixture("impeller-B.mcad.json");
     const m = await buildDoc(B);
     model = m.body!;
     modelVolume = m.metrics!.volume;
@@ -225,7 +225,7 @@ describe("porovnání s referencí – oběžné kolo 604200.001", () => {
   });
 
   it("síť mapy má plochy ve stejném pořadí jako zobrazovací síť modelu (výběr ploch funguje i s mapou)", async () => {
-    const shown = (await buildDoc(fixture("impeller-B.mncad.json"))).mesh!;
+    const shown = (await buildDoc(fixture("impeller-B.mcad.json"))).mesh!;
     const boxOf = (m: { vertices: Float32Array; triangles: Uint32Array; faceGroups: Int32Array }) => {
       const out = new Map<number, number[]>();
       for (let g = 0; g < m.faceGroups.length; g += 3) {

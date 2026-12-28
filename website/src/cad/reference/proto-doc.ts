@@ -1,7 +1,7 @@
 /**
  * Protokol 1 : 1 spočítaný z dokumentu (vlna 24, R12): soupis předlohy × kontrolní výkres (pohledy z jádra, kóty listu) ×
  * model (hmotnost, kusovník). Jeden výpočet pro příkaz `předloha protokol` (reference/run.ts) i pro bránu exportu, která
- * uložený protokol přepočítá a porovná (kolo 4, OPP2-8 – podvržené počty v .mncad / JSON výstup neověří).
+ * uložený protokol přepočítá a porovná (kolo 4, OPP2-8 – podvržené počty v .mcad / JSON výstup neověří).
  */
 import type { DrawingResult, PlacedView } from "../drawing";
 import type { CadDoc, DrawingAnnotation } from "../types";

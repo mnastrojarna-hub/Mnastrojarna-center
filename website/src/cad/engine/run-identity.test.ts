@@ -1,10 +1,10 @@
 /**
  * Vlna 22, bod 12 – identita běhu v protokolu a soubor s revizí modelu:
- *  * `RunReport.run = { id, inputRev, state }` (JSON, HTTP, prohlížeč), Σ `run=<id>` na konci řádku; hlavička MNCAD/1 beze změny
+ *  * `RunReport.run = { id, inputRev, state }` (JSON, HTTP, prohlížeč), Σ `run=<id>` na konci řádku; hlavička MCAD/1 beze změny
  *    (gramatika je ukotvená – dnešní parsery ji čtou dál), řádek F `rev=r·…`;
- *  * zrušený běh (signál – Zrušit běh v konzoli, `window.mncad.cancelRun`, `run(text, { signal })`) skončí ✗ run.cancelled
+ *  * zrušený běh (signál – Zrušit běh v konzoli, `window.mcad.cancelRun`, `run(text, { signal })`) skončí ✗ run.cancelled
  *    a dokument se nezmění;
- *  * projekt .mncad nese `modelRev` (uložení z jasně určeného stavu – kritik: krok 5 bodu 12 neměl test).
+ *  * projekt .mcad nese `modelRev` (uložení z jasně určeného stavu – kritik: krok 5 bodu 12 neměl test).
  */
 import { describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
@@ -29,7 +29,7 @@ describe("identita běhu v protokolu", () => {
     rb.run = { id: "r12", inputRev: "k1@r·a1b2c3", state: "done" };
     const r = finalizeReport(rb.finish({ docs: [], files: [{ name: "a.step", format: "step", bytes: 10, sha256: "00", doc: "A", modelRev: "r·a1b2c3", check: { ok: true, text: "ok" } }] }));
     const lines = r.protocol.split("\n");
-    expect(lines[0]).toMatch(/^MNCAD\/1 OK lines=1 ops=0 err=0 warn=0 note=0 t=[\d.]+$/);
+    expect(lines[0]).toMatch(/^MCAD\/1 OK lines=1 ops=0 err=0 warn=0 note=0 t=[\d.]+$/);
     expect(lines.at(-1)).toMatch(/^Σ docs=0 files=1 .*run=r12$/);
     expect(lines.find((l) => l.startsWith("F "))).toBe('F step "a.step" 10B check=ok rev=r·a1b2c3');
     for (const l of lines) expect(grammarKind(l), l).not.toBeNull();
@@ -67,14 +67,14 @@ describe("zrušený běh (signál)", () => {
   });
 });
 
-describe("projekt .mncad s revizí modelu", () => {
+describe("projekt .mcad s revizí modelu", () => {
   it("soubor nese modelRev = revize modelu, stejná v textovém `uložit` (projectFile) i v aplikaci (projectJson)", () => {
     const d = part();
     const p = projectJson(d);
     const saved = JSON.parse(p.json);
     expect(savedModelRev(saved)).toBe(p.modelRev);
     expect(p.modelRev).toBe(modelRev(embedBlobs(d) as unknown as CadDoc));
-    const f = projectFile(d, "Deska A.mncad");
+    const f = projectFile(d, "Deska A.mcad");
     expect(f.modelRev).toBe(p.modelRev);
     expect(new TextDecoder().decode(f.data)).toBe(p.json);
     expect(projectJson(part(12)).modelRev).not.toBe(p.modelRev);

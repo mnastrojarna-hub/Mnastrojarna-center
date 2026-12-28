@@ -72,7 +72,7 @@ export type ExportReport = {
   text: string;
 };
 
-/** poslední export snímků / videa (i spuštěný textem `pohyb export …`) – `window.mncad.motion().lastExport` (POH-media) */
+/** poslední export snímků / videa (i spuštěný textem `pohyb export …`) – `window.mcad.motion().lastExport` (POH-media) */
 let lastReport: ExportReport | null = null;
 export const lastMotionExport = (): ExportReport | null => lastReport;
 /** POH-media (kolo 4): hotový export (i neúspěšný) – běh textu, který ho vyžádal, ho zapíše do svého protokolu (run-host.ts) */
@@ -380,7 +380,7 @@ export async function exportMotion(res: MotionResult, doc: CadDoc, o: ExportOpts
           ? tr("Prohlížeč neumí kódovat video – uloženy snímky PNG s časovým plánem (ZIP, příkaz ffmpeg uvnitř): {0}", planText(plan))
           : tr("Snímky PNG ({0}) s časovým plánem uloženy (ZIP): {1}", plan.frames, planText(plan));
     const viewsText = o.views.length ? ` · ${tr("pohledy: {0}", o.views.map((v) => `„${v.name}“`).join(", "))}` : "";
-    // POH-media: identita souboru (název, velikost, SHA-256, snímky) v hlášce i ve window.mncad.motion().lastExport
+    // POH-media: identita souboru (název, velikost, SHA-256, snímky) v hlášce i ve window.mcad.motion().lastExport
     const sha256 = await sha256Hex(out.data);
     const idText = tr("soubor {0} ({1} B, {2} snímků, SHA-256 {3})", file, out.data.length, plan.frames, sha256 ?? "?");
     return setReport({ ok: true, level, kind: o.kind, plan, encoder: enc.kind, check, file, bytes: out.data.length, fileSeconds, sha256, text: `${mark} ${head}${viewsText} · ${idText} · ${checkText(check)} · ${tr("z modelu {0}", modelRev(doc))}` });

@@ -1,4 +1,4 @@
-/** neodeslaná hlášení výstupní složky (`mncad-reports.json`) pro uložený projekt – jen Node (cli/job.ts) */
+/** neodeslaná hlášení výstupní složky (`mcad-reports.json`) pro uložený projekt – jen Node (cli/job.ts) */
 import fs from "node:fs";
 import path from "node:path";
 import type { AutoReportState } from "../auto-report";
@@ -13,7 +13,7 @@ export const unsentFrom = (dir: string, key: SealKey | null = SEAL_KEY) => (): C
   const carried = carriedIn(dir); // z projektu, který agent otevřel a teď ho znovu ukládá
   let list: CadIssueRequest[] = [];
   try {
-    list = unsentOf(JSON.parse(fs.readFileSync(path.join(dir, "mncad-reports.json"), "utf8")) as AutoReportState);
+    list = unsentOf(JSON.parse(fs.readFileSync(path.join(dir, "mcad-reports.json"), "utf8")) as AutoReportState);
   } catch {
     // složka zatím nic nehlásila
   }

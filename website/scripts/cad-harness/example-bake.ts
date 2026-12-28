@@ -1,4 +1,4 @@
-/** Vlna 27 (UK27): .mncad ukázky → soubor ukázky s předpočítanými sítěmi dílů (scripts/cad-ukazky/vyrob.mjs). */
+/** Vlna 27 (UK27): .mcad ukázky → soubor ukázky s předpočítanými sítěmi dílů (scripts/cad-ukazky/vyrob.mjs). */
 import { bomOf, flattenLeaves } from "@/cad/asm-flatten";
 import { sourceKey } from "@/cad/assembly";
 import type { DrawingOptions } from "@/cad/drawing";

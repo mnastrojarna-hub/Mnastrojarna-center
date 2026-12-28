@@ -54,15 +54,15 @@ const picture = () => {
       for (const mode of ['vlákna', 'WebGL']) {
         const ctx = await b.newContext({ viewport: view, hasTouch: who === 'telefon', isMobile: who === 'telefon', locale: 'cs-CZ' });
         await ctx.addInitScript(count);
-        await ctx.addInitScript((off) => { window.__mncadCloud = 'off'; localStorage.setItem('mn-cad-light-view-v1', '{"ask":false}'); if (off) localStorage.setItem('mncad.cpu3d', 'off'); }, mode === 'WebGL');
+        await ctx.addInitScript((off) => { window.__mcadCloud = 'off'; localStorage.setItem('mn-cad-light-view-v1', '{"ask":false}'); if (off) localStorage.setItem('mcad.cpu3d', 'off'); }, mode === 'WebGL');
         const p = await ctx.newPage();
         const errs = [];
         p.on('pageerror', (e) => errs.push(e.message));
-        const run = (s) => p.evaluate((x) => window.mncad.run(x).then(String), s);
+        const run = (s) => p.evaluate((x) => window.mcad.run(x).then(String), s);
         const rest = async () => { await p.waitForTimeout(400); await p.waitForFunction(() => document.querySelector('[data-settled]')?.dataset.settled === '1', null, { timeout: 90000 }); };
         await startCad(p, BASE);
         await p.locator('input[type=file]').first().setInputFiles(file);
-        await p.waitForFunction(() => window.mncad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
+        await p.waitForFunction(() => window.mcad.perf().some((e) => e.stage === 'ui.asm.all'), null, { timeout: 300000, polling: 200 });
         await p.waitForFunction(() => !document.querySelector('[data-compute]'), null, { timeout: 120000 });
         await p.locator('[data-cloud-card="ask"]').getByRole('button', { name: 'Zavřít' }).click({ timeout: 15000 }).catch(() => undefined);
         await run('zobraz iso');

@@ -10,7 +10,7 @@ const Tile = ({ n, label }: { n: number | string; label: string }) => (
   </Card>
 );
 
-/** Provoz MNCADu: hlášení chyb a výpočet. Počty bez obsahu modelů. */
+/** Provoz MCADu: hlášení chyb a výpočet. Počty bez obsahu modelů. */
 export function HealthView({ health: h }: { health: Health | null }) {
   if (!h) return <p className="text-sm text-muted-foreground">Provozní údaje se nepodařilo načíst.</p>;
   const top = Math.max(1, ...(h.reports?.days ?? []).map((d) => d.n));
@@ -41,7 +41,7 @@ export function HealthView({ health: h }: { health: Health | null }) {
               </p>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Tabulka hlášení v databázi MNCADu není.</p>
+            <p className="text-sm text-muted-foreground">Tabulka hlášení v databázi MCADu není.</p>
           )}
         </Card>
         <Card className="space-y-3 p-5">

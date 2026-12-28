@@ -90,7 +90,7 @@ describe("a21i: změna materiálu", () => {
   });
 });
 
-describe("a21i: pojmenovaný prvek, který MNCAD nativně nemá", () => {
+describe("a21i: pojmenovaný prvek, který MCAD nativně nemá", () => {
   it("Hirth, drážkování, rýhování, Kerbverzahnung, knurl, Woodruff", () => {
     expect(namedFeatures(["Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje."])).toEqual(["Hirth"]);
     expect(namedFeatures(["Hřídel Ø30 × 60, evolventní drážkování DIN 5480 na konci."])).toEqual(["evolventní drážkování", "DIN 5480"]);

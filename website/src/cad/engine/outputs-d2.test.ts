@@ -1,8 +1,8 @@
 /**
- * Vlna 22, bod 20 – etapa D2 v enginu se skutečným jádrem in-process (stejná cesta jako CLI / `mncad serve` / konzole):
+ * Vlna 22, bod 20 – etapa D2 v enginu se skutečným jádrem in-process (stejná cesta jako CLI / `mcad serve` / konzole):
  *  * `výkres vydat` zapíše revizi modelu; po změně modelu ⚠ drawing.stale ve `výkres stav`, `stav`, na konci běhu, při
  *    exportu se stejným písmenem (přísný režim ✗ a soubor se nezapíše), řádek D `rev=` / `stale=drawing,export`, JSON;
- *  * záznamy exportů v dokumentu (`exporty`), zastaralé po změně, uložené s dokumentem (.mncad);
+ *  * záznamy exportů v dokumentu (`exporty`), zastaralé po změně, uložené s dokumentem (.mcad);
  *  * `výstupy zastaralé` a `přepočítat vše` (list sestavy s kusovníkem z kopie dílu → D1 `sestava obnovit vše`);
  *  * patička razítka / PDF Info / DXF komentář nesou revizi modelu; skript z dokumentu zapíše `výkres vydat A`;
  *  * EN / DE příkazy.
@@ -103,10 +103,10 @@ describe("bod 20 (výkresy a výstupy) – engine se skutečným jádrem", async
       ["model", "step", "Deska_A.step", modelId(d1).rev],
       ["drawing", "pdf", "Deska_A_vykres.pdf", modelId(d1).rev],
     ]);
-    // .mncad nese záznamy (uložit po exportech)
+    // .mcad nese záznamy (uložit po exportech)
     const r2 = await runScript(ws, 'záložka "Deska A"\nuložit', host);
     expect(codes(r2, "out.lost-imports")).toEqual([]);
-    const saved = JSON.parse(Buffer.from(host.files.files.get("Deska A.mncad")!.data).toString("utf8")) as CadDoc;
+    const saved = JSON.parse(Buffer.from(host.files.files.get("Deska A.mcad")!.data).toString("utf8")) as CadDoc;
     expect(saved.outputs?.length).toBe(2);
     const r3 = await runReport(ws, 'záložka "Deska A"\nupravit "Kvádr 1" size=30;40;10\nexporty\nvýstupy zastaralé', host);
     expect(r3.console).toMatch(/Exporty \(2, zastaralých 2\)/);
@@ -181,7 +181,7 @@ describe("bod 20 (výkresy a výstupy) – engine se skutečným jádrem", async
     const dxf = Buffer.from(host.files.files.get("Deska_A_vykres.dxf")!.data).toString("utf8");
     expect(dxf.startsWith(`999\nMnastrojarna CAD model ${rev.replace("·", "-")} rev A\n`)).toBe(true);
     expect(dxf).toContain(`Model r\\U+00B7${rev.slice(2)}`); // patička razítka (TEXT v DXF, · jako \U+00B7)
-    const script = Buffer.from(host.files.files.get("Deska_A.mncad.txt")!.data).toString("utf8");
+    const script = Buffer.from(host.files.files.get("Deska_A.mcad.txt")!.data).toString("utf8");
     expect(script).toMatch(/^výkres vydat A$/m);
   }, 240_000);
 

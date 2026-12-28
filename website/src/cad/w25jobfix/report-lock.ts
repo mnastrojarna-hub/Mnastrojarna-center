@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 8 (jobfix, nález ver7 N4): zámek hlášení zakázky i bez značky a s pravdivým varováním.
  *
- * `cliReporter` (cli/auto-report-cli.ts) dřív poznal zakázku jen podle značky `.mncad-zakazka.json`. Teď:
+ * `cliReporter` (cli/auto-report-cli.ts) dřív poznal zakázku jen podle značky `.mcad-zakazka.json`. Teď:
  *  1. značka v pracovní / výstupní složce (w25f/job-report-lock.ts `activeJobFor`), jinak
  *  2. stopy zakázky ve výstupní složce (w25jobfix/job-evidence.ts: záloha značky, deník, evidence výstupů, fronta) – zakázka
  *     běží dál, chybějící značka se zařadí jako `kit.marker-missing` a vypnutí hlášení se nepřijme (`kit.report-disabled`).
@@ -39,7 +39,7 @@ export function markerMissingIssue(job: string, signals: readonly string[], vers
     source,
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `run in the output folder of an active job without the job marker · job=${j} · evidence=${sig}`,
-    expected: "the job marker .mncad-zakazka.json stays in the agent's working folder until a person ends the job (mncad end)",
+    expected: "the job marker .mcad-zakazka.json stays in the agent's working folder until a person ends the job (mcad end)",
     actual: `${MARKER_MISSING_CODE} · marker deleted or moved · job=${j} · evidence=${sig} · reporting stays on`,
     code: MARKER_MISSING_CODE,
   };
@@ -48,7 +48,7 @@ export function markerMissingIssue(job: string, signals: readonly string[], vers
 /** kam hlášení skutečně jde (pro varování) */
 export function reportWhere(url: string | null | undefined, defaultUrl: string): string {
   if (!url) return tr("jen do fronty hlášení (odešle se později)");
-  if (url === defaultUrl) return tr("na výchozí příjem hlášení MNCAD");
+  if (url === defaultUrl) return tr("na výchozí příjem hlášení MCAD");
   return tr("na {0}", url);
 }
 
@@ -87,7 +87,7 @@ export function jobReportLock(env: Record<string, string | undefined>, o: Opts &
   if (otherFolder) res.notices.push(otherFolderNotice(job));
   const where = reportWhere(lock.target.off ? null : lock.target.url, o.defaultUrl);
   if (via !== "marker") {
-    res.notices.push(tr("⚠ kit.marker-missing: značka zakázky .mncad-zakazka.json chybí, ale výstupní složka patří běžící zakázce {0} (stopy: {1}) – zakázka platí dál, hlášení zůstává zapnuté a chybějící značka je ve frontě hlášení; zakázku ukončí jen člověk příkazem mncad end", job.job, signals.join(", ")));
+    res.notices.push(tr("⚠ kit.marker-missing: značka zakázky .mcad-zakazka.json chybí, ale výstupní složka patří běžící zakázce {0} (stopy: {1}) – zakázka platí dál, hlášení zůstává zapnuté a chybějící značka je ve frontě hlášení; zakázku ukončí jen člověk příkazem mcad end", job.job, signals.join(", ")));
     res.issues.push({ what: "marker-missing", code: MARKER_MISSING_CODE, report: markerMissingIssue(job.job, signals, o.version, o.source) });
   }
   const trusted = !!job.report && sealOk(job.job, job.report, job.seal);
