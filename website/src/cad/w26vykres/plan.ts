@@ -36,6 +36,22 @@ const PLANE: PlaneName[] = ["YZ", "XZ", "XY"];
 /** natočení hlavního pohledu, při kterém osa modelu `k` leží na listu vodorovně */
 export const lying = (k: number): ViewRotation => (k === 2 ? 90 : k === 1 ? 1000 : 0);
 
+/**
+ * Ústí slepých děr a zahloubení rovnoběžných s osou modelu `k`: součet poloměrů děr otevřených ke kladnému (`up`) a zápornému
+ * (`down`) konci osy; průchozí se nepočítají. Ústí i do osazení pod vrchem dílu: rovina s normálou ven z díry (dno má dovnitř).
+ */
+function blindMouths(g: PartGeom, holes: readonly GCyl[], k: 0 | 1 | 2, tol: number): { up: number; down: number } {
+  const r = { up: 0, down: 0 };
+  for (const c of holes) {
+    const [lo, hi] = [Math.min(c.t0, c.t1), Math.max(c.t0, c.t1)];
+    const face = (at: number, s: number) => g.planes.some((p) => p.n[k] * s > 0.9999 && Math.abs(p.c[k] - at) < tol);
+    const top = hi > g.bbox[1][k] - tol || face(hi, 1);
+    const bot = lo < g.bbox[0][k] + tol || face(lo, -1);
+    if (top !== bot) r[top ? "up" : "down"] += c.r;
+  }
+  return r;
+}
+
 /** `tips` = poloměry hlavových kružnic ozubení dílu (dim-brep.ts featureNames().teeth) */
 export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const ext = [0, 1, 2].map((i) => g.bbox[1][i] - g.bbox[0][i]);
@@ -57,7 +73,14 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
     const section = hollow || cutHoles ? sectionAt(PLANE[n], r3(t.ax.p[n])) : null;
     const base = { rotation, section, ...(section ? { sectionIn: "front" as const } : {}) };
     // pohled ve směru osy; druhý podélný pohled (drážka pera, příčná díra) kolmo na hlavní
-    const sets: ViewKey[][] = offAxis ? [["front", "left"], ["front", "top"], ["front", "left", "top"]] : [["front"], ["front", "left"]];
+    // slepé díry na roztečné kružnici musí být vidět: ústí na odvrácené straně → pohled zprava; z obou stran → oba (disk se
+    // zavrtanými děrami zprava jinak dostal místo Ø roztečné kružnice výšku každé díry zvlášť)
+    const mouths = blindMouths(g, holes.filter((c) => isHole(c) && Math.abs(dot(c.dir, t.ax.dir)) > 0.9999), k, tol);
+    const eye = Math.sign(camOf("left", rotation).d[k]);
+    const [seen, away] = eye > 0 ? [mouths.up, mouths.down] : [mouths.down, mouths.up];
+    const end: ViewKey = away > seen ? "right" : "left";
+    const both: ViewKey[][] = away > 0 && seen > 0 ? [["front", "left", "right"]] : [];
+    const sets: ViewKey[][] = offAxis ? [["front", end], ...both, ["front", "top"], ["front", end, "top"]] : [["front"], ["front", "left"]];
     // vlna 26 (V26-07): šikmá díra v rovině kolmé k hlavnímu pohledu je vidět v půdorysu – řez její osou vede tam
     const m = look("top", rotation);
     const tilted = section ? [] : holes.filter((c) => (c.sweep ?? 0) > 4 && axisOf(c.dir) === null && Math.abs(c.dir[m]) < 1e-3 && Math.abs(c.p[m] - t.ax.p[m]) < tol);
@@ -76,7 +99,7 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   // hlavní směr děr; při shodě (i bez děr) nejmenší rozměr – pohled na největší plochu dílu nese obrys
   const thin = ext.indexOf(Math.min(...ext));
   const top = Math.max(...dirCount);
-  const main = top && dirCount[2] === top ? 2 : top ? dirCount.indexOf(top) : thin;
+  const main = (top && dirCount[2] === top ? 2 : top ? dirCount.indexOf(top) : thin) as 0 | 1 | 2;
   // dlouhý díl podélně na list
   const long = ext.indexOf(size);
   const rotation: ViewRotation = [0, 1, 2].every((i) => i === long || size >= 1.4 * ext[i]) ? lying(long) : 0;
@@ -84,14 +107,8 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const near = keys.find((q) => look(q, rotation) === main)!;
   // slepé díry a zahloubení musí být vidět: ústí na odvrácené straně → opačný pohled (zprava, zespodu)
   const eye = Math.sign(camOf(near, rotation).d[main]);
-  const opens = holes.filter((c) => axisOf(c.dir) === main).reduce((n, c) => {
-    const [lo, hi] = [Math.min(c.t0, c.t1), Math.max(c.t0, c.t1)];
-    // ústí i do osazení pod vrchem dílu: rovina s normálou ven z díry (dno slepé díry má normálu dovnitř)
-    const face = (at: number, s: number) => g.planes.some((p) => p.n[main] * s > 0.9999 && Math.abs(p.c[main] - at) < tol);
-    const top = hi > g.bbox[1][main] - tol || face(hi, 1);
-    const bot = lo < g.bbox[0][main] + tol || face(lo, -1);
-    return n + (top === bot ? 0 : top ? c.r : -c.r);
-  }, 0);
+  const mouths = blindMouths(g, holes.filter((c) => axisOf(c.dir) === main), main, tol);
+  const opens = mouths.up - mouths.down;
   const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;
   const second: ViewKey = along === "front" ? "left" : "front";
   let section: DrawingOptions["section"] = null;

@@ -427,7 +427,7 @@ function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
 function call(c: Ctx, req: CallReq, what: string, quiet = false): boolean {
-  const m = `C:${req.lines.join("|")}${req.opp ? `@${req.view}` : ""}`;
+  const m = `C:${req.lines.join("|")}${req.opp ? `@${req.view}` : ""}${req.own ? `#${req.key}` : ""}`;
   if (c.seen.has(m)) return true;
   if (c.lay.placeCall(req)) {
     c.seen.add(m);
@@ -1076,7 +1076,7 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
   return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
 }
 type HoleInst = { line: GAxis; head: number; f?: HoleF };
-type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[] };
+type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[]; /** jedna z více roztečných kružnic stejných děr – popis dostane, i když má stejný text jako jiná („40× Ø11“ na obou přírubách) */ own?: boolean; /** počet děr řady napříč osou dílu (radialRow) – `inst` jsou jen ty ve směru popisu */ row?: number };
 
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
   const g = c.g;
@@ -1109,6 +1109,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     }
     // rozvinutý plech (prvek Rozvinout až za dírou): díra z příruby leží v rovině plechu jinde a jiným směrem než v zadání
     const flat = lines.length ? null : unfoldNormal(c.doc, f);
+    const row = mainAx ? radialRow(g, mainAx, dir, rd, exp, tol) : null;
+    for (const x of row ?? []) claimed.add(x);
     if (flat) {
       dir = flat;
       cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, flat)) - 1) < 1e-4 && !claimed.has(x));
@@ -1125,7 +1127,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const cyl = cands.find((x) => sameAxis(x, lines[0], tol));
     const measured = cyl ? Math.abs(cyl.t1 - cyl.t0) + (hd?.kind === "counterbore" ? hd.depth : 0) : undefined;
     const base = holeCallout(f, 1, measured);
-    const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}`;
+    const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}${row ? `#${f.id}` : ""}`;
     const e = groups.get(key);
     const inst: HoleInst[] = lines.map((l) => ({ line: l, head, f }));
     if (e) {
@@ -1134,7 +1136,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
       e.inst.push(...fresh);
     }
-    else groups.set(key, { lines: base, f, inst, dir, head });
+    else groups.set(key, { lines: base, f, inst, dir, head, ...(row ? { row: exp.length } : {}) });
     out.push(...lines);
   }
   if (!groups.size) return;
@@ -1147,7 +1149,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       const rest = [...groups].slice([...groups.keys()].indexOf(key) + 1);
       groups.delete(key);
       for (const [k] of rest) groups.delete(k);
-      rings.forEach((inst, i) => groups.set(`${key}#${i}`, { ...grp, f: inst[0].f ?? grp.f, inst }));
+      rings.forEach((inst, i) => groups.set(`${key}#${i}`, { ...grp, f: inst[0].f ?? grp.f, inst, own: true }));
       for (const [k, x] of rest) groups.set(k, x);
     }
   // polohy děr – po skupinách (stejná rozteč se pozná jen uvnitř skupiny), duplicity hlídá význam kóty
@@ -1182,7 +1184,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
   }
   for (const grp of groups.values()) {
     const n = grp.inst.length;
-    const label = grp.lines.map((l, i) => (i === 0 && n > 1 ? `${n}× ${l}` : l));
+    // řada příčných děr po obvodu: jeden popis s počtem všech, ostatní směry už popis nedostanou
+    const label = grp.lines.map((l, i) => (i || (grp.row ?? n) < 2 ? l : `${grp.row ?? n}× ${l}${grp.row ? ` ${tr("rovnoměrně")}` : ""}`));
     const fvs = viewAlong(c, grp.dir).sort(byOrder);
     let fv: PV | null = null;
     let hiddenView: PV | null = null;
@@ -1260,7 +1263,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const peers = inView.get(fv.key) ?? [];
     const tag = peers.length > 1 && peers.includes(grp) ? String.fromCharCode(65 + Math.min(25, peers.indexOf(grp))) : undefined;
     if (tag) callLines[0] += ` (${tag})`;
-    callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag ? { tag } : {}) }, callLines[0]);
+    callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag ? { tag } : {}), ...(grp.own ? { own: true } : {}) }, callLines[0]);
     for (const o of grp.opp ?? []) {
       const ov = fvs.find((v) => v.key !== fv!.key && o.inst.some((h) => visibleArc(v, P(v, h.line.p), h.head) || visibleArc(v, P(v, h.line.p), holeR(o.f))));
       if (!ov) continue;
@@ -1268,6 +1271,31 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       callQ(c, { key: `hole:${o.f.id}`, view: ov.key, tip: or[0].c, lines: grp.lines.map((l, i) => (i === 0 && or.length > 1 ? `${or.length}× ${l}` : l)), rings: or, opp: true }, callLines[0]);
     }
   }
+}
+
+/**
+ * MO28: řada stejných děr vrtaných napříč osou rotačního dílu (ústí trysek po obvodu skříně) rovnoměrně po celém obvodu –
+ * válce všech děr řady; null = není řada. Každá díra má jiný směr, takže popis dřív počítal jen díry rovnoběžné s pohledem
+ * („Ø12 skrz“ a „4× Ø12“ místo „12× Ø12 skrz rovnoměrně“).
+ */
+function radialRow(g: PartGeom, ax: GAxis, dir: Vec3, r: number, at: readonly Vec3[], tol: number): GCyl[] | null {
+  if (at.length < 3 || Math.abs(dot(ax.dir, dir)) > 1e-4) return null;
+  const [t0, u] = [onAxis(ax, at[0]), dir];
+  const w = cross(ax.dir, u);
+  const cyls: GCyl[] = [];
+  const angs: number[] = [];
+  for (const p of at) {
+    const q = onAxis(ax, p);
+    if (Math.abs(q.t - t0.t) > tol || Math.abs(q.rad - t0.rad) > tol || q.rad < tol) return null;
+    const d = sub(p, add(ax.p, mul(ax.dir, q.t)));
+    const hit = g.cyls.filter((x) => !x.ext && Math.abs(x.r - r) < 1e-3 && onAxis(x, p).rad < Math.max(tol, 0.01) && Math.abs(Math.abs(dot(x.dir, d)) - q.rad) < 1e-4 * q.rad);
+    if (!hit.length) return null;
+    cyls.push(...hit.filter((x) => !cyls.includes(x)));
+    angs.push(Math.atan2(dot(d, w), dot(d, u)));
+  }
+  angs.sort((a, b) => a - b);
+  const step = (2 * Math.PI) / at.length;
+  return angs.every((a, i) => Math.abs((i + 1 < angs.length ? angs[i + 1] : angs[0] + 2 * Math.PI) - a - step) < 1e-3) ? cyls : null;
 }
 
 /**

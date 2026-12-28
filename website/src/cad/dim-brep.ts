@@ -1069,6 +1069,55 @@ export function featureNames(doc: { features: readonly { type: string; name: str
 export const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "EQS", "gleichmäßig"].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}`, "i");
 
 /**
+ * MO28: popis „12× Ø12 skrz rovnoměrně“ na jedné díře řady vrtané napříč osou po obvodu skříně popisuje všechny – každá díra
+ * má jiný směr, proto má vlastní položku a kontrola dřív žádala ještě „4× Ø12“ a „Ø12“ v dalších pohledech.
+ */
+function radialRowMatch(reqs: DimReq[], f: Facts, g: PartGeom): void {
+  const eqs = EQS_RE();
+  const holes = g.cyls.filter((c) => !c.ext);
+  for (const x of f.circ) {
+    if (x.kind !== "dia" || !x.tip || x.count < 3 || !eqs.test(x.label)) continue;
+    const same = holes.filter((c) => eq(c.r, x.value / 2));
+    const hit = same.find((c) => inBox(x.tip!, boxInView(x.cam, cylBox(c)), 0.5));
+    if (!hit) continue;
+    for (const env of g.cyls) {
+      if (!isFull(env) || Math.abs(dot(env.dir, hit.dir)) > 1e-4 || axisDist(env.p, hit.p, hit.dir) > Math.abs(dot(sub(env.p, hit.p), env.dir)) + 0.01) continue;
+      // střed každé díry (uprostřed její délky) vůči ose dílu: poloha podél osy a směr
+      const at = (c: GCyl) => {
+        const d = sub(add(c.p, mul(c.dir, (c.t0 + c.t1) / 2)), env.p);
+        const t = dot(d, env.dir);
+        return { t, d: sub(d, mul(env.dir, t)) };
+      };
+      const h0 = at(hit);
+      const R = Math.hypot(...h0.d);
+      if (R < 1e-3) continue;
+      const row = same.filter((c) => {
+        const q = at(c);
+        const len = Math.hypot(...q.d);
+        // délka šikmého válce z obálky plochy je jen přibližná – stačí, že jde o tutéž stěnu a díra míří na osu
+        return Math.abs(q.t - h0.t) < 0.01 && Math.abs(len - R) < c.r && Math.abs(Math.abs(dot(q.d, c.dir)) - len) < 0.01;
+      });
+      if (row.length !== x.count) continue;
+      const w: V3 = [env.dir[1] * h0.d[2] - env.dir[2] * h0.d[1], env.dir[2] * h0.d[0] - env.dir[0] * h0.d[2], env.dir[0] * h0.d[1] - env.dir[1] * h0.d[0]];
+      const angs = row.map((c) => ((d) => Math.atan2(dot(d, w), dot(d, h0.d)))(at(c).d)).sort((a, b) => a - b);
+      const step = (2 * Math.PI) / row.length;
+      if (angs.some((a, i) => Math.abs((i + 1 < angs.length ? angs[i + 1] : angs[0] + 2 * Math.PI) - a - step) > 1e-3)) continue;
+      // i další úseky týchž děr (druhá stěna za dutinou)
+      const faces = new Set(same.filter((c) => row.some((o) => sameAxis(c, o))).map((c) => c.face));
+      for (const q of reqs) {
+        if (q.status === "ok" || q.status === "unchecked" || !q.entity?.faces.length || !q.entity.faces.every((n) => faces.has(n))) continue;
+        // velikost všech děr řady; poloha napříč osou dílu plyne z „rovnoměrně“, podél osy zůstává kóta
+        if ((q.kind === "size" && q.dim === "dia") || (q.kind === "pos" && q.axis !== undefined && Math.abs(env.dir[q.axis]) < 1e-6)) {
+          q.status = "ok";
+          delete q.why;
+        }
+      }
+      break;
+    }
+  }
+}
+
+/**
  * Souosost a roztečná kružnice (OPP1-17, vlna 24 kolo 4) – po párování kót: poloha osy, kterou určují vazby kresby, ne
  * souřadnicové kóty (ISO 129-1):
  *  a) bod položky leží na ose obalového vnějšího válce (Ø sahá po kraj dílu – příruba, kolo, hřídel) a ta osa je napříč
@@ -1080,6 +1129,7 @@ export const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "
  */
 export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], g: PartGeom, bbox: [Vec3, Vec3] | null, baked: boolean, teeth: readonly { tip: number; root: number }[] = []): void {
   if (baked) return;
+  radialRowMatch(reqs, f, g);
   // celkový rozměr napříč osou obalového Ø (vd1 – brepRequirements `coax`): splněn kótou toho Ø; dokud Ø chybí, výpis
   // u položky řekne, kterou kótou ji splnit (ne „165 × 165 i Ø165“ – REG4-2-3)
   for (const q of reqs) {

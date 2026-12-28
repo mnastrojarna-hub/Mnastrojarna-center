@@ -310,6 +310,10 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
 | MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
 | MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
+| MO28-11 | Výkres skříně s řadou příčných děr se nedopočítal ani za 5 minut | zakrytí čar podle jemné sítě, čáry zůstávají přesné; shoda s přesným výpočtem v testu; skříň 41 s | **hotovo** |
+| MO28-12 | Popisy děr na rotačních dílech: slepé díry z druhé strany měly výšku každé díry zvlášť, 22 příčných děr „10× Ø34“, dvě příruby „80× Ø11“ | pohled ze strany ústí, jeden popis na řadu a na každou roztečnou kružnici, kontrola kót ho uzná | **hotovo** |
+| MO28-13 | Stěna z jedné křivky skici vzniká jako desítky válcových plošek (profilové žebro 102 ploch, střední skříň 2 526): pomalé průniky, výkres skříně se nedokončí, STEP není hladký | jedna hladká plocha na křivku u nových dílů; staré projekty beze změny; výkres střední skříně do 2 minut | v plánu – na řadě |
+| MO28-14 | Výkres dlouhého hřídele: A0 skoro prázdné, dva stejné Ø144 po stranách příruby, odkaz přes šrafy | přerušený pohled ve větším měřítku, jedna kóta stejného Ø, odkaz mimo šrafy | v plánu |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

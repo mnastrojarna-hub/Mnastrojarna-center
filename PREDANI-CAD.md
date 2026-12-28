@@ -3,7 +3,8 @@
 > **28. 12. 2026 večer – kde navázat:** program se jmenuje **MCAD** (dřív MNCAD), soubory `.mcad` a `.mcad-ws`, příkaz `mcad`.
 > Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
 > jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.
-> Práce je na větvi `claude/w28-mcad` (přejmenování, stavební výkresy, opravy z motorky, ukázková motorka na úvodní stránce CADu).
+> Přejmenování, stavební výkresy, opravy z motorky a ukázková motorka na úvodní stránce CADu jsou **na webu** (`025da47d`, ověřeno na PC i mobilu).
+> Práce pokračuje na větvi `claude/w28-dalsi` (výkresy dílů proudového motoru, MO28-11 až 14; na webu ještě není).
 > Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Stav všech bodů je v `CAD-PLAN-VLNA-28.md`.
 > Další pořadí: zbytek KT28, velký proudový motor (textem i klikáním), plugin pro ChatGPT a Claude, provoz 10–15 lidí, 3D tisk.
 > Hlášení chyb je vždy zapnuté a nejde vypnout. Na npm se nic nevydává bez majitele. Noční oprava hlášení běží obden ve 23:17.
