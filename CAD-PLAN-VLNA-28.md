@@ -355,7 +355,7 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | |
 | KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | **opraveno** (v rámci jednoho běhu programu) |
 | KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | **opraveno** (strom, názvy, barvy; pohyb v GLB zůstává) |
-| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | **opraveno, běží závěrečné přehrání všech 191 dílů**: řez dutinou i příčným vrtáním, úhly u hrany, prázdné detaily, písmena děr a nadpisy na volném místě, kulové rohy, věnec kuliček, boky zubů řetězky, ráfek souosý podle hrany kužele, poznámka „Tvar dle 3D modelu“, ruční kóty se otočí s dílem. Zbývá: ruční kóta na skrytou hranu se po `výkres auto` odpojí (skryté hrany se vypnou) |
+| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | **opraveno, všech 191 výkresů bez jediného varování**: řez dutinou i příčným vrtáním, úhly u hrany, prázdné detaily, písmena děr a nadpisy na volném místě, kulové rohy, věnec kuliček, boky zubů řetězky, ráfek souosý podle hrany kužele, poznámka „Tvar dle 3D modelu“, ruční kóty se otočí s dílem. Zbývá: ruční kóta na skrytou hranu se po `výkres auto` odpojí (skryté hrany se vypnou) |
 | KT28-11 | Soubor zapsaný i u výkresu, který kontrolou neprošel | jednotné pravidlo pro všechny cesty | **ověřeno**: dokument se založil správně, vada byla v názvu; soubor nese `run=fail`, přísný běh ho nezapíše |
 | KT28-12 | Šířka sestavy ve stavu 1 140, ve STEP 1 144,93 mm | přesná obálka, nebo zřetelně „přibližně“ | **ověřeno**: přesná obálka z těles je 1 140 mm; 1 144,93 je volnější kvádr z měření mimo MNCAD |
 | KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | částečně (skok a energie) |
@@ -370,3 +370,36 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
 | KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | |
 | KT28-24 | STEP uzlu, kde se potkají tři trubky, byl po znovunačtení neplatný | křivky průniku se přepočítají i s výchozí tolerancí, hustší kontrola | **opraveno** |
+
+## Stavební výkres z GPT (ST28, 28. 12. 2026)
+
+Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24 listů A3, 8 271 objektů, 73 kót, PDF, DWG, DXF i vlastní formát bez chyby čtení. Posun textů mezi cestami příkazové řádky 0,00 mm.
+
+| Bod | Nález | Řešení | Stav |
+| --- | --- | --- | --- |
+| ST28-01 | Stavební studie bez modelu dostala na 40. příkazu STOP | účel `2d účel stavba "…"` (architektura, profese) hned při založení i s měřítkem; stopka ho nabídne | |
+| ST28-02 | Šestý název místnosti hlásí „nejvýš 5 řádků volného textu“ | u stavebního listu se názvy místností, legendy a výpisy nepočítají; zkouška 30 místností bez chyby | |
+| ST28-03 | „Vila na hraně“, „Kotvení a geometrie zábradlí“, „Skladba od povrchu“, „Axonometrie bez měřítka“ brané jako údaj razítka | u stavebního listu se text za údaj razítka nepovažuje; atribut vlastního bloku není razítko | |
+| ST28-04 | Po odmítnutém příkazu ukazuje další příkaz na jiné číslo objektu | pojmenovaný objekt (`jako stena1`) a „poslední“; čísla se odmítnutím neposunou | |
+| ST28-05 | Soubory vznikly i při chybném běhu | neúplný výstup zřetelně oddělit (KT28-11) | |
+| ST28-06 | Měřítko poznámek 1 : 100 nezmění styl kót: text 0,025 mm na papíře | volba měřítka změní i kótovací styl; hlásit text menší než 1,8 mm na papíře; ukázat výšku na papíře | |
+| ST28-07 | Tisk z webu posune 42 ze 138 textů až o 0,82 mm proti příkazové řádce | stejná metrika písma v obou cestách, mez 0,1 mm | |
+| ST28-08 | Ruční klikání: osy příček až 18 mm vedle | při velkém oddálení nabídnout krok podle měřítka, ukázat hodnotu před potvrzením | |
+| ST28-09 | Podklad podlaží se pro každou profesi kreslí znovu | společný podklad (odkaz na list), přepočet dotčených listů | |
+| ST28-10 | Výměry místností počítané mimo program | plocha z uzavřené oblasti, tabulka místností, součty | |
+| ST28-11 | Dveře, okna, stěny, šachty kreslené po čárách | příkazy `stěna`, `dveře`, `okno`, `schodiště`, `místnost` | |
+| ST28-12 | 24 samostatných vstupů | jeden příkaz pro celou sadu listů s kontrolou tisku a přehledem změn (AG28-01) | |
+| ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | |
+| ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | |
+
+## Nové jméno MCAD (JM28, 28. 12. 2026)
+
+| Bod | Co | Stav |
+| --- | --- | --- |
+| JM28-01 | Všude „MCAD“ místo dosavadního jména: program, web, návod, pokyny pro agenty, tři jazyky | |
+| JM28-02 | Formáty `.mcad`, `.mcad-ws`; staré soubory a odkazy se dál otevřou | |
+| JM28-03 | Příkaz `mcad`, složka `mcad-out`, proměnné `MCAD_…`; staré názvy dál platí | |
+| JM28-04 | Uložené nastavení a rozdělaná práce v prohlížeči se převedou samy | |
+| JM28-05 | Podpisy, šifrování a klíče databáze mají uvnitř starý název – nemění se, jinak by přestaly platit staré odkazy a hlášení | |
+| JM28-06 | Balík `mcad` na npm (volný), plugin pro ChatGPT a Claude pod novým jménem | čeká na majitele |
+| JM28-07 | MCAD je v oboru i obecný výraz pro strojírenský CAD – hůř se hledá a chrání | majitel ví |
