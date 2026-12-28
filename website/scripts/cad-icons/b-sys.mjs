@@ -25,6 +25,7 @@ export const BSYS = {
   savePart: [F, "Uložit díl z komponenty", mk((k) => { floppy(k, 2, 2, 31); mini(k, "add", 36, 37, 6); })],
   rfq: [F, "Poptat výrobu", () => { const k = kit(); k.R("paper", "flat", 3, 14, 34, 26, 2); k.L("ink", 2, [[4, 15], [20, 29], [36, 15]]); k.poly("base", "right", [[22, 45], [22, 30], [29, 25], [29, 30], [36, 25], [36, 30], [43, 25], [45, 25], [45, 45]]); k.R("yel", "flat", 26, 35, 5, 5); k.R("yel", "flat", 35, 35, 5, 5); return k; }],
   export: [F, "Export", () => { const k = kit(29, 1.1, 17); k.box("base", -7.500, -7.500, -5, 7.500, 7.500, 9); k.arrow("add", [16, 27], [47, 27], 7.500, 20, 12.500); return k; }],
+  "export-project": [F, "Celý projekt do ZIPu", mk((k) => { folder(k, 1, 6, 34, 34); k.arrow("add", [15, 31], [47, 31], 7.500, 18, 13); })],
   exportScript: [F, "Export textového skriptu", mk((k) => { k.sheet(5, 2, 32, 42, 9); k.T("ink", ">", 12, 14, 8, 2.400); k.S("ink", 2.400, "M17 21H30M9 28H26M9 35H22"); k.arrow("add", [26, 34], [47, 34], 6, 16, 10); })],
   share: [F, "Sdílet odkazem", mk(nodes)],
   shareOpen: [F, "Otevřít sdílený dokument (odkaz, QR)", mk((k) => { qr(k, 8, 8, 2.900); k.arrow("add", [47, 36], [27, 36], 6, 16, 10); })],

@@ -78,7 +78,7 @@ export function ProjectExportDialog({ doc, run, onClose }: { doc: CadDoc; run: R
   return (
     <Modal
       title={tr("Exportovat celý projekt")}
-      icon="export"
+      icon="export-project"
       tone="file"
       onClose={onClose}
       width="max-w-2xl"
