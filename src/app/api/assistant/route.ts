@@ -70,7 +70,9 @@ export async function POST(req: Request) {
     }
     const history = (await getAssistantMessages(conversationId)).map((m) => ({ role: m.role, content: m.content }));
     await db.from("assistant_messages").insert({ conversation_id: conversationId, role: "user", content: question } as never);
-    const { answer, tools } = await runAssistant({ history, question, today: today() });
+    const { answer, tools } = await runAssistant({
+      history, question, today: today(), fullData: auth.user.role === "super_admin", userName: auth.user.fullName || null,
+    });
     await db.from("assistant_messages").insert({ conversation_id: conversationId, role: "assistant", content: answer } as never);
     await db.from("assistant_conversations").update({ updated_at: new Date().toISOString() } as never).eq("id", conversationId);
     return NextResponse.json({ conversationId, answer, tools });

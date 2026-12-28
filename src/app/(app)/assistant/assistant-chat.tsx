@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Banknote, KeyRound, Factory, FileSearch, Loader2, Mail, Mic, MicOff, Plus, Send, Sparkles, Trash2, TrendingUp, User, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AssistantMarkdown } from "@/components/assistant/markdown";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +14,9 @@ import { cn } from "@/lib/utils";
  */
 
 const SUGGESTIONS: { text: string; icon: React.ReactNode; tone: string }[] = [
+  { text: "Kolik máme nezaplacených faktur po splatnosti?", icon: <Banknote />, tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" },
+  { text: "Nabídky, na které ještě není objednávka, podle velikosti", icon: <TrendingUp />, tone: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300" },
+  { text: "Na kterých zakázkách chybí podepsaný dodací list?", icon: <Wrench />, tone: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
   { text: "Jaká byla poslední cena výkresu …?", icon: <FileSearch />, tone: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300" },
   { text: "Které zakázky jsou po termínu a proč?", icon: <Wrench />, tone: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
   { text: "Kdo z dodavatelů umí kalení a jak rychle?", icon: <Factory />, tone: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300" },
@@ -148,7 +152,8 @@ export function AssistantChat({ configured, userName }: { configured: boolean; u
             </div>
             <div
               className={cn(
-                "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                "min-w-0 rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                m.role === "assistant" && !m.error ? "max-w-[95%] lg:max-w-[90%]" : "max-w-[85%] whitespace-pre-wrap",
                 m.role === "assistant"
                   ? m.error
                     ? "bg-red-50 text-red-800 dark:bg-red-500/10 dark:text-red-200"
@@ -156,7 +161,7 @@ export function AssistantChat({ configured, userName }: { configured: boolean; u
                   : "bg-foreground text-background",
               )}
             >
-              {m.text}
+              {m.role === "assistant" && !m.error ? <AssistantMarkdown text={m.text} /> : m.text}
             </div>
           </div>
         ))}
