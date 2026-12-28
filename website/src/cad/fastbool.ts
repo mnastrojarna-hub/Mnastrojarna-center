@@ -9,6 +9,7 @@
  *    (síť zůstává na nezměněných plochách i ve výsledku, takže se počítá jen pro nové plochy a využije ji i zobrazení).
  */
 import * as r from "replicad";
+import { exactCheck } from "./check";
 import { volumeOf } from "./w28motor/spline-mass";
 import { setSizeHint, sizeOf } from "./fastbox";
 import { noteBug } from "./w28hlaseni/quiet";
@@ -357,7 +358,8 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
     }
     // rychlé měření jádrem stejně před i po; u hladkých křivek jádro kolísá podle dělení ploch → při neshodě rozhodne přesný objem (MO28-15)
     const moved = (a: number, b: number) => Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(b));
-    if (small && moved(r.measureVolume(simple as unknown as r.Shape3D), v0) && moved(volumeOf(simple), volumeOf(out))) return out;
+    // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
+    if (small && moved(r.measureVolume(simple as unknown as r.Shape3D), v0) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     const result = simple;

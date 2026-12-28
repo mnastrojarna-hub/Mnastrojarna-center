@@ -96,11 +96,11 @@ describe("22c: objemový export bez tělesa – konzole / CLI", () => {
 
   it("C4 forma s kanálem po spline (oprava 4. 11.): platné těleso, ✓ věrná kopie, nezávislá kontrola čistá", { timeout: 180_000 }, async () => {
     const { r, text, files } = await full(`${C4}\nexport step c4-forma`);
-    expect(text).toMatch(/^✓ L5 kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476[\s ]356 mm³ .* → věrná kopie modelu$/m);
+    expect(text).toMatch(/^✓ L5 kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476[\s ]254 mm³ .* → věrná kopie modelu$/m);
     expect(r.entries.filter((e) => e.level === "error" || e.level === "warn")).toEqual([]);
     const c = await stepCheck(files.get("c4-forma.step")!.data);
     expect(stepCheckProblems(c, { solids: 1 })).toEqual([]);
-    expect(c.volumeSolids).toBeCloseTo(476356.381, 0);
+    expect(c.volumeSolids).toBeCloseTo(476254.083, 0);
   });
 
   it("STL a „bez kontroly“: model bez tělesa = ✗ out.no-solid (bez zpětného čtení), STL tělesa bez hlášky", { timeout: 180_000 }, async () => {

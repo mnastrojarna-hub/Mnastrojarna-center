@@ -2501,7 +2501,7 @@
   {
    "id": "pruzina",
    "ref": {
-    "V": 1706.579,
+    "V": 1691.126,
     "bbox": [
      -10,
      10,
@@ -2524,7 +2524,7 @@
      "kind": "kanonický",
      "line": "pružina tlačná d 2 De 20 L0 50 n 8",
      "status": "prošlo",
-     "detail": "V=1706.579 F=9 E=19 S=1 [ext]"
+     "detail": "V=1691.126 F=9 E=19 S=1 [ext]"
     },
     {
      "path": "text-en",
@@ -2562,7 +2562,7 @@
   {
    "id": "zaoblit-setback",
    "ref": {
-    "V": 23309.704,
+    "V": 23309.894,
     "bbox": [
      0,
      40,
@@ -2586,7 +2586,7 @@
      "kind": "kanonický",
      "line": "zaoblit 3 hrany vše setback 5",
      "status": "prošlo",
-     "detail": "V=23309.704 F=26 E=72 S=1 [box,fillet]"
+     "detail": "V=23309.894 F=26 E=72 S=1 [box,fillet]"
     },
     {
      "path": "text-en",
@@ -4284,7 +4284,7 @@
      "kind": "chybí poloměr",
      "line": "trubka ohýbaná 30 26 body 0 0 0",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: trubka ohýbaná: chybí rozměry nebo body – trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] ← „trubka ohýbaná 30 26 body 0 0 0“"
+     "detail": "✗ parse.error chyba zápisu: trubka ohýbaná: chybí rozměry nebo body – trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] [název \"…\"] ← „trubka ohýbaná 30 26 body 0 0 0“"
     }
    ]
   },
@@ -4514,7 +4514,7 @@
   {
    "id": "gear-spur",
    "ref": {
-    "V": 29465.209,
+    "V": 29465.023,
     "bbox": [
      -26,
      26,
@@ -4537,7 +4537,7 @@
      "kind": "kanonický",
      "line": "prvek gear.spur m=2 z=24 b=20 bore=20",
      "status": "prošlo",
-     "detail": "V=29465.209 F=148 E=438 S=1 [ext]"
+     "detail": "V=29465.023 F=148 E=438 S=1 [ext]"
     },
     {
      "path": "text-en",

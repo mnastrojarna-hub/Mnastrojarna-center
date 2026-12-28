@@ -316,6 +316,10 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-14 | Výkres dlouhého hřídele: A0 skoro prázdné, dva stejné Ø144 po stranách příruby, odkaz přes šrafy | přerušený pohled ve větším měřítku, jedna kóta stejného Ø, odkaz mimo šrafy | v plánu |
 | MO28-15 | Jádro počítá objem, plochu a těžiště těles z hladkých křivek nepřesně (lopatka 0,01–29 %, i díly ze STEP) → špatná hmotnost | vlastní přesný výpočet po hladkých úsecích: shoda s přesnou hodnotou na 8 míst, rychlost jako jádro | **hotovo** |
 | MO28-16 | Oblouk obrysu v kruhovém poli (lopatka kola) měl popis bez počtu („R80“ místo „6× R80“) | počet z pole v popisu | **hotovo** |
+| MO28-17 | Přenos těles přes obnovu jádra a skrývání podle sítě u velkých sestav | tělesa se přenesou přesným zápisem, skryté díly se poznají ze sítě | **hotovo na větvi** |
+| MO28-18 | STEP: hrana hladké plochy s rovinou měla mezeru (rovina bez vlastního zápisu křivky) | průsečnice se zpřesní i proti rovině | **hotovo na větvi** |
+| MO28-19 | Šablonování občas spadlo na bezvadných profilech (srovnání začátků v jádře) | profily se stejným dělením se spojí přímo, výsledek musí projít přesnou kontrolou | **hotovo na větvi** |
+| MO28-20 | Sjednocení ploch mohlo vrátit neplatný tvar (drážka rotací kružnice v kotouči) | když rychlé měření nesouhlasí, rozhodne přesný objem i přesná kontrola platnosti | **hotovo na větvi** |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

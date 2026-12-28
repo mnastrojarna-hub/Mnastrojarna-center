@@ -13,6 +13,7 @@
  * Stavitel vrací nové těleso; nástroj ukládá do `ctx.tools`, aby pole a zrcadlení dál fungovaly.
  */
 import { exactCheck } from "../check";
+import { quiet } from "../w28hlaseni/quiet";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
@@ -193,7 +194,7 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
     s = r.cast(b.Shape());
   } catch {
     // srovnání začátků profilů v jádře občas spadne i na bezvadných profilech (MO28-19: profil zmenšený o 0,15 %)
-    const direct = (o.compat ?? true) && aligned(wires) ? quiet(() => thruSections(wires, { ...o, compat: false })) : null;
+    const direct = (o.compat ?? true) && aligned(wires) ? attempt(() => thruSections(wires, { ...o, compat: false })) : null;
     if (direct && (o.solid === false || isExactlyValid(direct))) return direct;
     throw new Error(tr("Šablonování se nepodařilo – profily se nejspíš kříží nebo mají neslučitelný tvar."));
   } finally {
@@ -214,11 +215,11 @@ function aligned(wires: r.Wire[]): boolean {
   return wires.every((w) => w.edges.length === n) && rays.every((d, i) => !i || V.dot(d, rays[i - 1]) > Math.SQRT1_2);
 }
 const isExactlyValid = (s: Shape) => exactCheck(s).valid && r.measureVolume(s) > 1e-9;
-const quiet = <T>(fn: () => T): T | null => {
+const attempt = <T>(fn: () => T): T | null => {
   try {
     return fn();
-  } catch {
-    return null;
+  } catch (e) {
+    return quiet(e, "sweep-loft.direct", null);
   }
 };
 
