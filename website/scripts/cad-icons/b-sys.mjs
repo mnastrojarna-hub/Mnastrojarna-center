@@ -38,6 +38,7 @@ export const BSYS = {
   asmLight: [F, "Odlehčit zobrazení velké sestavy", mk((k) => { mini(k, "ref", 18, 31, 8.5); for (const [x, y] of [[33, 4], [37, 17], [34, 30]]) k.S("ink", 2, `M${x} ${y}h9v9h-9Z`, "3 2.5"); k.W("add", 4, 18, 33, 15, 200, 320, 10, 11); })],
   // --- program ---
   settings: [P, "Nastavení", mk((k) => { cog(k, 24, 24, 13.500); })],
+  account: [P, "Můj účet", mk((k) => { k.F("ref", "top", "M5 45C5 33 13 27 24 27C35 27 43 33 43 45Z"); k.disk("paper", "flat", 24, 14, 10.5); })],
   options: [P, "Možnosti", mk((k) => { for (const [y, x] of [[10, 32], [24, 15], [38, 28]]) { k.L("ink", 3, [[4, y], [44, y]]); k.disk("ref", "flat", x, y, 5.500); } })],
   commandSearch: [P, "Paleta příkazů (hledání)", mk((k) => { k.R("paper", "flat", 3, 5, 42, 13, 3); k.C("ink", 2.400, 11, 10.500, 3.200); k.L("ink", 2.600, [[13.500, 13], [16, 15.500]]); k.S("ref", 2.600, "M20 11.500H36"); k.S("ink", 2.600, "M7 26H41M7 34H41M7 42H30"); })],
   terminal: [P, "Textové příkazy", mk((k) => { k.R("dark", "flat", 3, 6, 42, 36, 4); k.S("add", 3.600, "M10 15L18 22L10 29"); k.S("white", 3.400, "M22 31H36"); })],

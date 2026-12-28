@@ -5315,7 +5315,7 @@ export function CadApp() {
                     { divider: true },
                     { id: "library", label: tr("Knihovna normálií…"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
-                    ...(billingLabel ? [{ id: "billing", label: billingLabel, icon: "configs" as CadIconName, onClick: () => setSettingsOpen("billing") }] : []),
+                    ...(billingLabel ? [{ id: "billing", label: billingLabel, icon: "account" as CadIconName, onClick: () => setSettingsOpen("billing") }] : []),
                     { id: "help", label: tr("Klávesové zkratky a ovládání"), icon: "help", onClick: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
                     { id: "docs", label: tr("Dokumentace a návod k obsluze (web)…"), icon: "docs", onClick: () => window.open(langMeta().docs, "_blank", "noopener") },
                     { id: "pdf", label: tr("Příručka PDF – stáhnout"), icon: "pdfBook", onClick: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },

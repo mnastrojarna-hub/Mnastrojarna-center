@@ -71,7 +71,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   };
   const tabs: [Tab, string, CadIconName][] = [
     ["general", tr("Obecné"), "settings"],
-    ...(billing.on ? [["billing", tr("Můj účet"), "configs"] as [Tab, string, CadIconName]] : []),
+    ...(billing.on ? [["billing", tr("Můj účet"), "account"] as [Tab, string, CadIconName]] : []),
     ["display", tr("Zobrazení"), "shaded"],
     ["mouse", tr("Myš a ovládání"), "mouse"],
     ["sketch", tr("Skica"), "sketch"],
