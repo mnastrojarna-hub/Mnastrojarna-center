@@ -480,7 +480,10 @@ export async function buildGroove(data: Record<string, unknown>, ctx: ExtBuildCt
     if (st.weld.has(name) || !boxesOverlap(shape, weldShape)) continue;
     const cut = weldShape.clone().cut(shape.clone()) as Shape;
     const v0 = r.measureVolume(weldShape);
-    if (v0 - r.measureVolume(cut) > 1e-4 * v0) weldShape = cut; // beze změny zůstane původní tvar (dotyk plechu a svaru)
+    const off = v0 - r.measureVolume(cut);
+    if (off <= 1e-4 * v0) continue; // beze změny zůstane původní tvar (dotyk plechu a svaru)
+    weldShape = cut;
+    volume -= off; // teoretický objem (průřez × délka) bez části, kterou zabírá plech
   }
   const active = commitBodies(ctx, st);
   putWeldBody(ctx, names[0], weldShape);
