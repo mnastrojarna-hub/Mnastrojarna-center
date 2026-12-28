@@ -2109,6 +2109,11 @@
    "cat": "zakázka",
    "scenarios": [],
    "rows": 1
+  },
+  "nahlásit stav": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
   }
  },
  "draftCommands": [

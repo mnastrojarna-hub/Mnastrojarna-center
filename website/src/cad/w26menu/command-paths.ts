@@ -316,6 +316,7 @@ mezipaměť uložit => u:w26-cloud.tsx#Ano, do cloudu
 mezipaměť odkaz => u:w26-cloud.tsx#Otevřít na jiném zařízení…
 mezipaměť smazat => u:w26-cloud.tsx#Smazat z cloudu
 nahlásit => u:cad-app.tsx#Nahlásit chybu nebo obtíž
+nahlásit stav => u:cad-app.tsx#Nahlásit chybu nebo obtíž
 `;
 
 /** hlava příkazu → cesta */

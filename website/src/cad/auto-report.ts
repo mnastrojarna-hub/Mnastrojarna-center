@@ -56,7 +56,6 @@ export type AutoReportState = {
   failures: { code: string; feature: string }[];
   /** kódy selhání, ke kterým už odešlo podezření na obejití */
   bypassed: string[];
-  /** vypnuto příkazem `nahlásit vyp` / `nastavení hlášení vyp` / přepínačem v Nastavení */
   /** oznámení o odesílání už bylo ukázáno */
   noticeShown?: boolean;
   runs: number;
