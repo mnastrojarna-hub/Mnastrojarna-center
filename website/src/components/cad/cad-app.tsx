@@ -4473,7 +4473,7 @@ export function CadApp() {
   exportEntries.push({ id: "script", label: tr("Textový skript (.txt)"), icon: "exportScript", tone: "file", hint: tr("dokument jako textové příkazy – k úpravě a novému spuštění v konzoli"), onClick: () => void exportScript() });
 
   // sestava, podsestavy, díly a výkresy v jednom ZIPu (vlna 28, PR28)
-  exportEntries.push({ id: "project", label: tr("Celý projekt…"), icon: "export", tone: "file", disabled: !docHasContent(doc), hint: tr("sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty"), onClick: () => setProjectOpen(true) });
+  exportEntries.push({ id: "project", label: tr("Celý projekt…"), icon: "export-project", tone: "file", disabled: !docHasContent(doc), hint: tr("sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty"), onClick: () => setProjectOpen(true) });
 
   // ---------- formařské nástroje ----------
   const draftResult = useMemo<DraftResult | null>(() => (draftSetup.on && !isAsm && result?.mesh ? draftAnalysis(result.mesh, draftSetup.pull, draftSetup.minDeg) : null), [draftSetup, result, isAsm]);
