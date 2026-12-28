@@ -4012,8 +4012,8 @@ Hlášení jde na `https://www.mnastrojarna.cz/cad/report/` – na web, ze kter�
 je a co přijímá. Neodeslané čeká ve frontě (CLI `--out/mncad-reports.json`, prohlížeč localStorage) a odejde příště. Jede i uvnitř
 projektu .mncad a odešle se, až ho někdo otevře na webu. Bez sítě proto člověku **vždy předej i .mncad**: ze samotného STEP nebo
 PDF se chyba k nám nedostane.
-Když tvoje prostředí odeslání nepovolí, zákaz neobcházej. `uložit` přidá čekající
-hlášení z předchozích běhů do souboru `.mncad` a vypíše jejich počet; projekt proto ulož v posledním běhu a předej ho. Člověku vždy napiš, kolik hlášení odešlo a kolik jich čeká –
+Když tvoje prostředí odeslání nepovolí, zákaz neobcházej. Na konci běhu MNCAD doplní čekající
+hlášení do uložených projektů `.mncad` ve výstupní složce i do balíku celého projektu, pokud v něm projekt je (`export celý projekt formáty step,mncad`), a vypíše jejich počet; soubory proto předej až po posledním běhu. Člověku vždy napiš, kolik hlášení odešlo a kolik jich čeká –
 čekající nese uložený projekt `.mncad` s sebou a po otevření v MNCADu na webu se odešlou samy. Ke sdílenému odkazu se nepřidávají. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem `NEHLÁŠENO: n` – nula znamená, že každá chyba má potvrzené ID.
 V testech, CI, vývojových sestaveních a při `npm run mncad` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat `MNCAD_REPORT=1`). Formát: /cad/report-api.md.

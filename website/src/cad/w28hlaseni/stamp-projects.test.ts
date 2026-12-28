@@ -1,5 +1,6 @@
 // @vitest-environment node
 /** Chyby běhu, které neodešly, nese projekt i tehdy, když se uložil dřív, než chyba vznikla (HL28-04). Umělá data. */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,8 @@ import type { RunReport } from "../engine/protocol-types";
 import { projectJson, savedRevMismatch } from "../engine/project-json";
 import type { CadDoc } from "../types";
 import { sha256 } from "../w25hook2/out-ledger";
+import { readZip } from "../formats/zip";
+import { ZipPack } from "../w28projekt/zip-pack";
 import { sealedIn } from "./sealed";
 import { stampProjects } from "./stamp-projects";
 
@@ -64,5 +67,28 @@ describe("neodeslané chyby běhu v uloženém projektu", () => {
     await report(run("op.failed", "chyba"));
     expect(fs.existsSync(path.join(dir, REPORT_STATE_FILE))).toBe(true);
     expect(fs.readFileSync(file(), "utf8")).toBe(before);
+  });
+  it("balík celého projektu: hlášení nese projekt nejblíž kořeni, ostatní soubory zůstanou bajt po bajtu", async () => {
+    const zip = new ZipPack();
+    const step = new TextEncoder().encode("ISO-10303-21;\n".repeat(200));
+    await zip.add("Díly/šroub.mncad", new TextEncoder().encode(projectJson({ ...doc, name: "Šroub" }).json));
+    await zip.add("Deska.step", step);
+    await zip.add("Deska.mncad", new TextEncoder().encode(projectJson(doc).json));
+    const sink = CliFileSink.create(dir);
+    const f = await sink.write({ name: "deska.zip", mime: "application/zip", data: new Uint8Array(await zip.finish().arrayBuffer()), doc: "Deska", format: "zip" });
+    sink.settle(() => "r·000000");
+    const out = await report(run("op.failed", "tajný text chyby"), [f]);
+    expect(out!.lines.join("\n")).toMatch(/projekt nese \d+ neodeslaných/);
+    const buf = fs.readFileSync(path.join(dir, "deska.zip"));
+    expect(f).toMatchObject({ sha256: sha256(buf), bytes: buf.length });
+    const at = new Map(await Promise.all(readZip(buf).map(async (x) => [x.name, await x.read()] as const)));
+    expect([...at.keys()]).toEqual(["Díly/šroub.mncad", "Deska.step", "Deska.mncad"]);
+    expect(Buffer.from(at.get("Deska.step")!).equals(Buffer.from(step))).toBe(true);
+    const json = (n: string) => JSON.parse(new TextDecoder().decode(at.get(n)!));
+    expect(sealedIn(json("Deska.mncad")).length).toBeGreaterThan(0);
+    expect(sealedIn(json("Díly/šroub.mncad"))).toEqual([]);
+    if (spawnSync("unzip", ["-v"]).status === 0) expect(spawnSync("unzip", ["-t", path.join(dir, "deska.zip")]).status).toBe(0);
+    stampProjects(dir);
+    expect(fs.readFileSync(path.join(dir, "deska.zip")).equals(buf)).toBe(true);
   });
 });
