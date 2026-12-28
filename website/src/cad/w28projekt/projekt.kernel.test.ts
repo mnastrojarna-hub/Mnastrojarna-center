@@ -83,6 +83,19 @@ describe("export celého projektu", async () => {
     for (const e of z.values()) expect(new TextDecoder().decode(await e.read())).not.toContain("Čep");
   });
 
+  it("zrušení uprostřed souboru: rozdělaná položka se nepočítá za hotovou a po pokračování v balíku je", async () => {
+    const stop = new AbortController();
+    const kernel2 = new Proxy(host.kernel, { get: (t, k) => {
+      const f = Reflect.get(t, k) as unknown;
+      return typeof f === "function" ? (...a: unknown[]) => (stop.abort(), (f as (...x: unknown[]) => unknown).apply(t, a)) : f;
+    } });
+    const p = new ProjectPack(asm("Celek", [comp("p", "Deska", plate)]), null, { model: ["step"], drawing: [], draft: [], bom: false });
+    await expect(p.run({ ...host, kernel: kernel2 }, new MemoryWorkspace(), { signal: stop.signal })).rejects.toThrow();
+    expect([p.ready, p.names.size]).toEqual([0, 0]);
+    const r = await p.run(host, new MemoryWorkspace());
+    expect([r.files, r.failed]).toEqual([2, 0]);
+  });
+
   it("vadný díl balík nezastaví; po zrušení se pokračuje bez opakování hotového", async () => {
     const d = asm("S vadou", [comp("p", "Deska", plate), comp("v", "Vadný", bad)]);
     const parts = new Set(projectItems(d).filter((x) => x.type === "part").map((x) => x.key));

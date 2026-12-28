@@ -39,7 +39,7 @@ export function projectItems(root: CadDoc): ProjectItem[] {
     out.push(item);
     if (shown && shown.kind !== "draft" && shown.drawings?.length) {
       const own = shown.drawings;
-      const d: ProjectItem = { key: `${o.key}#v`, path: `${path}/v`, parent: path, depth: item.depth + 1, name: own.length === 1 ? own[0].name || o.name : o.name, type: "drawing", count: 1, sheets: own.length, doc };
+      const d: ProjectItem = { key: `${o.key}#v`, path: `${path}/v`, parent: path, depth: item.depth + 1, name: o.name, type: "drawing", count: 1, sheets: own.length, doc };
       const at = latest(own.flatMap((s) => [time((s.issued as { at?: unknown } | undefined)?.at)]));
       if (at) d.changed = at;
       if (outdatedSheets(shown).length) d.stale = true;
@@ -82,7 +82,7 @@ function short(s: string): string {
 }
 
 
-export type SortBy = "tree" | "name" | "type" | "changed";
+export type SortBy = "tree" | "name" | "number" | "type" | "changed";
 const TYPE_ORDER: ItemType[] = ["assembly", "part", "drawing", "draft"];
 /** řádky okna: hledání podle názvu a čísla, řazení po sloupcích (mimo strom je každá položka jednou) */
 export function projectRows(items: readonly ProjectItem[], o: { find?: string; sort?: SortBy; desc?: boolean; types?: readonly ItemType[] } = {}): ProjectItem[] {
@@ -92,7 +92,7 @@ export function projectRows(items: readonly ProjectItem[], o: { find?: string; s
   const sort = o.sort ?? "tree";
   if (sort !== "tree") {
     const once = new Map(rows.map((x) => [x.key, x] as const).reverse());
-    const cmp = (a: ProjectItem, b: ProjectItem) => (sort === "changed" ? (a.changed ?? 0) - (b.changed ?? 0) : sort === "type" ? TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) : 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
+    const cmp = (a: ProjectItem, b: ProjectItem) => (sort === "changed" ? (a.changed ?? 0) - (b.changed ?? 0) : sort === "type" ? TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) : sort === "number" ? (a.number ?? "\uffff").localeCompare(b.number ?? "\uffff", undefined, { numeric: true }) : 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
     rows = [...once.values()].sort(cmp);
     if (o.desc) rows.reverse();
   }

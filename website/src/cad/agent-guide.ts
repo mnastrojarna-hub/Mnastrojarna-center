@@ -2453,6 +2453,17 @@ které webdriver nenastavuje), CAD neotevře žádné systémové okno, na kter�
   (systémová nabídka sdílení) a „E-mail“ (otevře poštovní program, prohlížeč se na něj ptá) – místo nich příkaz
   \`sdílet\` a adresa z řádku \`URL: …\`.
 
+## Celý projekt v jednom ZIPu
+
+\`\`\`
+export celý projekt seznam                                 # vypíše projekt s čísly (#1 …)
+export celý projekt                                        # vše: STEP, PDF výkresů, kusovníky CSV, soupis
+export celý projekt jen výkresy formáty pdf,dxf "Výkresy"  # jen výkresy, vlastní název ZIPu
+export celý projekt jen "Rám" #7-#9 formáty step           # větev podsestavy a vybraná čísla
+\`\`\`
+
+Složky v ZIPu odpovídají podsestavám. V nabídce: Soubor → Celý projekt… nebo Data → Export → Celý projekt….
+
 ## Dokument → textový skript, kontrola tam a zpět
 
 Opačný směr k textovým příkazům: otevřený dokument (vzniklý klikáním, z JSON nebo dřívějším skriptem) se vypíše jako

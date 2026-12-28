@@ -34,7 +34,7 @@ export class ZipPack {
   private central: Part[] = [];
   private offset = 0;
   private when: number;
-  readonly names = new Set<string>();
+  readonly names = new Map<string, number>(); // cesta → velikost obsahu
   constructor(now = new Date()) {
     this.when = ((((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) << 16) | (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   }
@@ -55,7 +55,7 @@ export class ZipPack {
     this.parts.push(own(local), own(body));
     this.central.push(own(c));
     this.offset += local.length + body.length;
-    this.names.add(path);
+    this.names.set(path, data.length);
   }
   finish(): Blob {
     const size = this.central.reduce((s, x) => s + x.length, 0);

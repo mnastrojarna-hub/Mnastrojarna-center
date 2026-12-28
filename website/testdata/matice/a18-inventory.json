@@ -1900,6 +1900,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "export celý": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
   "export skript": {
    "cat": "soubor",
    "scenarios": [],
@@ -2966,6 +2971,11 @@
    "cat": "soubor",
    "where": "Data › Export 3D › Export ▼",
    "cmd": "export skript"
+  },
+  "menu:export/project": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼",
+   "cmd": "export celý projekt"
   },
   "menu:asm/na": {
    "cat": "soubor",

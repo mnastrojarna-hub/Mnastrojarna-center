@@ -389,6 +389,13 @@ export default {
     cmd: "export script",
     note: "Generated drawing dimensions are re-created by the dimension command; manual ones are not carried over.",
   },
+  "menu:export/project": {
+    what: "Saves the assembly, subassemblies, parts and their drawings into one ZIP with folders and a list of contents.",
+    when: "Handing a job over to the shop, a customer or a subcontractor – complete, or only selected items.",
+    steps: ["Click Whole project.", "Tick the items and formats, then Export ZIP."],
+    cmd: "export whole project",
+    note: "A cancelled export continues where it stopped. A failed item does not stop the others and the window lists it.",
+  },
 
   // ── Data › Assembly, Samples ──
   asm: {

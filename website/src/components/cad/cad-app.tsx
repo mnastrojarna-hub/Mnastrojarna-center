@@ -132,7 +132,7 @@ import { setPerfHost } from "./w26vykon-sample";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
 import { AgentConsole } from "./agent-console";
 import { BodyRow, StaleInserts, TvaryHost, bodyGizmo, moveGhost, useBodies, useBodyBefore, useBodyView, useTvaryGhosts } from "./w27tvary"; // vlna 27 (TV27): tvary s N hranami, práce s tělesy, táhla v modelu
-import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
+import { JobMenuHost, jobFileMenu, setProjectOpen, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
 import { ShareDialog } from "./share-dialog";
 import { Btn, FloatPanel, Modal, Row } from "./ui";
@@ -4466,6 +4466,9 @@ export function CadApp() {
   // dokument jako textové příkazy (cad/doc-script.ts) – díl i sestava, i bez tělesa
   exportEntries.push({ id: "script", label: tr("Textový skript (.txt)"), icon: "exportScript", tone: "file", hint: tr("dokument jako textové příkazy – k úpravě a novému spuštění v konzoli"), onClick: () => void exportScript() });
 
+  // sestava, podsestavy, díly a výkresy v jednom ZIPu (vlna 28, PR28)
+  exportEntries.push({ id: "project", label: tr("Celý projekt…"), icon: "export", tone: "file", disabled: !docHasContent(doc), hint: tr("sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty"), onClick: () => setProjectOpen(true) });
+
   // ---------- formařské nástroje ----------
   const draftResult = useMemo<DraftResult | null>(() => (draftSetup.on && !isAsm && result?.mesh ? draftAnalysis(result.mesh, draftSetup.pull, draftSetup.minDeg) : null), [draftSetup, result, isAsm]);
   const analysis = useMemo(() => {
@@ -6035,7 +6038,7 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
-        <JobMenuHost doc={doc} run={(t) => runAgentRef.current(t, { protocol: "json" })} />
+        <JobMenuHost doc={doc} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} onFlash={flash} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />

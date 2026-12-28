@@ -831,7 +831,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
     case "project": {
       const { projectCmd } = await import("../../w28projekt/op");
       const say = (level: "error" | "warn") => (text: string) => e.code(level === "error" ? "out.check-failed" : "drawing.warning", { text, level });
-      return projectCmd(ctx, cmd, { console: (l) => e.console(l), ok: (t) => e.ok(t), warn: say("warn"), error: say("error"), deliver: (f, what) => deliver(ctx, e, { ...f, format: f.format as Out["format"] }, what, "ZIP", "file") });
+      return projectCmd(ctx, cmd, { console: (l) => e.console(l), item: (p) => void ctx.report.measure(ctx.line, "project", p, { doc: runOf(ctx).doc.name }), ok: (t) => e.ok(t), warn: say("warn"), error: say("error"), deliver: (f, what) => deliver(ctx, e, { ...f, format: f.format as Out["format"] }, what, "ZIP", "file") });
     }
     case "script":
       return exportScript(ctx, e, cmd);

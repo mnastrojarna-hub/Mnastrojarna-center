@@ -90,6 +90,10 @@ export class ProjectPack {
     this.items = items;
     this.jobs = packJobs(items, picked ?? new Set(items.map((x) => x.key)), formats);
   }
+  /** soubory v archivu a velikost jejich obsahu */
+  get names(): ReadonlyMap<string, number> {
+    return this.zip.names;
+  }
   get total(): number {
     return this.jobs.length;
   }
@@ -137,6 +141,8 @@ export class ProjectPack {
         else if (level === "warn") line.warnings.push(text);
       };
       await writeDocFormat({ ...host, files } as Parameters<typeof writeDocFormat>[0], ws, d, j.format, note, {});
+      // zrušení uprostřed kontroly souboru se vrací jen jako nález – taková položka není hotová, po pokračování se udělá znovu
+      if (signal?.aborted) throw new CadCancelled();
       for (const w of waiting) {
         await this.zip.add(w.path, w.data);
         line.files.push(w.path);

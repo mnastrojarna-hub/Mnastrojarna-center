@@ -4,6 +4,7 @@ import type { OpCtx } from "../engine/ops/registry";
 import { modelId } from "../doc-outputs";
 import { runOf } from "../engine/run-doc";
 import { ensureDocBlobs } from "../blobs";
+import { readZip } from "../formats/zip";
 import { tr } from "../i18n";
 import { formatsOf, pickKeys, type ProjectCmd } from "./cmd";
 import { projectItems, type ItemType, type ProjectItem } from "./inventory";
@@ -23,13 +24,16 @@ export function listLines(items: readonly ProjectItem[]): string[] {
   return items.map((x, i) => `${"  ".repeat(x.depth)}#${i + 1} ${x.name}${x.number ? ` (${x.number})` : ""} · ${word(x.type)}${x.count > 1 ? ` · ${x.count}×` : ""}${x.sheets ? ` · ${tr("listů {0}", x.sheets)}` : ""}${x.stale ? ` · ${tr("starší než model")}` : ""}`);
 }
 
-export type ProjectOut = { console(line: string): void; ok(text: string): void; warn(text: string): void; error(text: string): void; deliver(f: { name: string; mime: string; data: Uint8Array; format: string }, what: string): Promise<OutFile | null> };
+export type ProjectOut = { console(line: string): void; /** řádek soupisu do protokolu (GPT ho vidí i ve stručném) */ item(payload: string): void; ok(text: string): void; warn(text: string): void; error(text: string): void; deliver(f: { name: string; mime: string; data: Uint8Array; format: string }, what: string): Promise<OutFile | null> };
 
 export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): Promise<void> {
   const d = runOf(ctx).doc;
   const items = projectItems(d);
   if (cmd.act === "list") {
-    for (const l of listLines(items)) out.console(l);
+    listLines(items).forEach((l, i) => {
+      out.console(l);
+      out.item(`#${i + 1} ${items[i].type} "${items[i].name.replace(/"/g, "'")}"${items[i].count > 1 ? ` n=${items[i].count}` : ""} depth=${items[i].depth}`);
+    });
     out.ok(tr("soupis projektu: položek {0}", items.length));
     return;
   }
@@ -44,6 +48,7 @@ export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): 
   let r;
   try {
     r = await pack.run(ctx.host, ctx.ws, {
+      signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal,
       progress: (p) => {
         ctx.host.phase?.("export:projekt", `${p.done}/${p.total} ${p.name} ${p.format.toUpperCase()}`.trim());
         tell(p);
@@ -59,5 +64,15 @@ export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): 
   for (const l of weak) out.warn(tr("„{0}“ {1}: {2}", l.item.name, l.format.toUpperCase(), l.warnings.join(" · ")));
   if (!r.files) return;
   const name = cmd.name ? `${cleanName(cmd.name.replace(/\.zip$/i, ""))}.zip` : r.name;
-  await out.deliver({ name, mime: "application/zip", data: new Uint8Array(await r.zip.arrayBuffer()), format: "zip" }, tr("celý projekt, souborů {0}{1}", r.files, bad.length ? tr(", nepovedlo se {0}", bad.length) : ""));
+  const data = new Uint8Array(await r.zip.arrayBuffer());
+  const file = await out.deliver({ name, mime: "application/zip", data, format: "zip" }, tr("celý projekt, souborů {0}{1}", r.files, bad.length ? tr(", nepovedlo se {0}", bad.length) : ""));
+  if (!file) return;
+  // archiv se znovu přečte: počet souborů i rozbalený obsah každého z nich (modely si zpětným načtením zkontroloval už jejich export)
+  let whole = true;
+  const back = readZip(data.buffer as ArrayBuffer);
+  for (const x of back) whole &&= (await x.read()).length === pack.names.get(x.name);
+  whole &&= back.length === pack.names.size;
+  file.check = { ok: whole && !bad.length, text: tr("kontrola ZIP: znovu přečteno souborů {0}{1}", back.length, whole ? "" : tr(" – archiv je poškozený")) };
+  if (whole) out.ok(file.check.text);
+  else out.error(file.check.text);
 }

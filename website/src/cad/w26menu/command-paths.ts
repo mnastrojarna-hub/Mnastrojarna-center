@@ -124,6 +124,7 @@ otevřít => g:open
 vložit => g:ins
 uložit => g:save
 export, export step => g:export
+export celý => g:menu:export/project
 export skript => g:menu:export/script
 sdílet => u:cad-app.tsx#Sdílet odkazem…
 sdílet úložiště => u:share-dialog.tsx#v šifrovaném úložišti
