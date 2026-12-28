@@ -71,6 +71,8 @@ const cisto = async (p, co, tel = p.kind === 'tel') => {
 };
 const soubor = async (p, re) => { await K.press(p, p.getByRole('button', { name: 'Soubor', exact: true }).first()); const m = p.locator('[data-cad-menu]').getByRole('button', { name: re }).first(); await m.scrollIntoViewIfNeeded(); await K.press(p, m); await p.waitForTimeout(250); };
 const drz = (p, v) => p.evaluate((x) => { window.__fs.stoji = x; if (!x) window.__fs.pusti(); }, v);
+/** mobil: po prvním příkazu se hlavička schová; člověk ji vrátí šipkou na konci řádku */
+const vsechnyListy = async (p) => { const v = p.locator('[data-drawing-workspace]'); const b = ((await v.count()) ? v : p).locator('[data-lista-vse]').first(); if (await b.isVisible().catch(() => false)) { await K.press(p, b); await p.waitForTimeout(300); } };
 const zapsano = (p) => p.evaluate(() => window.__fs.zapsano.slice());
 const prazdno = (p, ms = 30000) => p.waitForFunction(() => !document.querySelector('.cad-zas-radek'), null, { timeout: ms }).then(() => true, () => false);
 const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (await p.locator('.cad-zas-radek:is([data-stav="run"], [data-stav="wait"])').count()); i++) { await p.evaluate(() => window.__fs.pusti()); await p.waitForTimeout(250); } for (let i = 0; i < 12; i++) { const x = p.locator('[data-stack-clear], [data-op-close]').first(); if (!(await x.count())) break; await K.press(p, x).catch(() => {}); await p.waitForTimeout(120); } };
@@ -201,6 +203,7 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
 
     if (kind === 'tel') await step('tel-list', p, async () => {
       // formulář prvku je na telefonu spodní list přes většinu obrazu; řádek průběhu dřív zakryl jeho volby (Přidat, Odebrat)
+      await K.run(p, DIL.replace('Ukázka', 'Formular')); // předchozí krok nechal otevřenou sestavu, ta kartu Tvorba nemá
       await drz(p, true);
       await soubor(p, /^STL/);
       await p.waitForFunction(() => window.__fs.fronta.length > 0, null, { timeout: 60000 });
@@ -218,10 +221,13 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
     });
 
     await step(`${kind}-vykres`, p, async () => {
+      await drz(p, false); await uklid(p); // zápis zadržený nezdařeným krokem by další příkaz zdržel navždy
       await K.run(p, DIL.replace('Ukázka', 'Vykres dil'));
       await K.run(p, 'výkres auto');
+      await p.waitForTimeout(500); await vsechnyListy(p);
       if (!(await p.locator('[data-drawing-workspace]').count())) await K.press(p, p.locator('[data-member="drawing"], [data-family-strip] button, [data-family-phone] button').filter({ hasText: 'Výkres' }).first());
       await p.locator('[data-drawing-workspace]').waitFor({ timeout: 60000 });
+      await vsechnyListy(p);
       await p.waitForFunction(() => !/Přepočítávám/.test(document.querySelector('[data-drawing-status]')?.textContent ?? 'Přepočítávám'), null, { timeout: 60000 });
       await uklid(p);
       const pred = (await zapsano(p)).length;
