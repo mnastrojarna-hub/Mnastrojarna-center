@@ -1563,7 +1563,7 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 ### Běh bez prohlížeče: příkazová řádka mcad
 
-Nejrychlejší cesta: npx -y mncad – balík mcad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mcad-out → npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mcad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
+Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mcad-out → npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mcad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 
 Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
 

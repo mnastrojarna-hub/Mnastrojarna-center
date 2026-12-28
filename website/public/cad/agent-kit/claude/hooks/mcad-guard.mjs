@@ -43,7 +43,7 @@
  *   NotebookEdit a neznámé nástroje se odmítnou.
  *
  *  Spuštění MCADu se ověřuje: `npx mncad` pustí hák jen tehdy, když spustí skutečný balík – v projektu (a nad ním) nesmí
- *   být package.json, který sám deklaruje bin `mcad`, ani `node_modules/.bin/mcad`, který nevede do balíku `mcad`
+ *   být package.json, který sám deklaruje bin `mcad`, ani `node_modules/.bin/mcad`, který nevede do balíku `mncad`
  *   (soubor `node_modules/mncad/mcad.mjs` s package.json `mncad`) nebo na svazek ze značky zakázky (cesta a otisk SHA-256),
  *   a `.npmrc` projektu nesmí měnit registr, node-options ani shell. Totéž platí pro `mcad` z PATH a `node …/mcad.mjs`.
  *  `mcad start` během běžící zakázky odmítne samo CLI (značku nikdy nepřepíše, nahlásí kit.marker-overwrite) – i bez háku.
@@ -1174,7 +1174,7 @@ function whichMcad(env, cwd, name) {
   return null;
 }
 
-/** je `p` (vzhledem k `cwd`) svazek CLI MCADu? (cesta ze značky zakázky nebo balík mcad v node_modules) */
+/** je `p` (vzhledem k `cwd`) svazek CLI MCADu? (cesta ze značky zakázky nebo balík mncad v node_modules) */
 function isMcadBundle(p, cwd, marker) {
   const abs = path.resolve(cwd, p);
   const b = path.basename(abs);
