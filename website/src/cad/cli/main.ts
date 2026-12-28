@@ -333,7 +333,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
 async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: RunReport, script: string): Promise<string[]> {
   if (a.verifyOnly) return []; // integrace kola 9: `mncad overit` nic neodesílá – dřív vnitřní --no-report v zakázce = planý kit.report-disabled
   const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
-  if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
+  if (!hasIssue && !["mncad-reports.json", "mncad-sealed-reports.json"].some((f) => fs.existsSync(path.join(outDir, f)))) return [];
   try {
     const { cliReporter, reportRun } = await import("./auto-report-cli");
     const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli", cwd: io.cwd });
@@ -382,7 +382,7 @@ async function readUtf8(input: AsyncIterable<Buffer>, maxBytes = Infinity): Prom
 
 /** `mncad report "…"` / `--flush` / `--status` (vlna 25 hl): týž zpravodaj a stav relace jako `mncad run --out` */
 async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
-  const { cliReporter, frictionRun, reportRun } = await import("./auto-report-cli");
+  const { cliReporter, frictionRun, reportRun, sendCarried } = await import("./auto-report-cli");
   const dir = path.resolve(io.cwd, a.out ?? "mncad-out");
   const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
   const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli", cwd: io.cwd });
@@ -398,6 +398,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   if (a.flush) {
     const before = rep.pending;
     const sent = await rep.flush(50);
+    await sendCarried(rep);
     io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before) + rep.lossNote()); // kolo 16 (hlas): zahozené / odložené nikdy tiše
     // kolo 18 (obejit, OB18-01/04): i trvalé schránky zakázek mimo projekt
     const fv = await (await import("../w25obejit18/report-vault")).flushVaults(io.env, cliVersion(io.entry));

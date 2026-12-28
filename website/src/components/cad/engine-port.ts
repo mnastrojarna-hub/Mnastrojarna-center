@@ -347,5 +347,6 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     void _d;
     return { lib, docOptions };
   };
-  return { kernel, files, inputs: appAttachments, ui, pdfjs, now: () => Date.now() };
+  const projectReports = (raw: unknown) => void import("./w28hlaseni/unsent-card").then((m) => m.offerUnsent(raw));
+  return { kernel, files, inputs: appAttachments, projectReports, ui, pdfjs, now: () => Date.now() };
 }

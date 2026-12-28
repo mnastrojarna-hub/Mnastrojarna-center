@@ -115,7 +115,7 @@ describe("úložiště sdílení: zdroj bez syntaxe a funkcí PHP 7+ (hosting s 
   });
 
   it("příjem hlášení na webu (cad/report/index.php, vlna 27): stejná kontrola", () => {
-    for (const f of ["index.php", "hlas.php"]) expect(php56Violations(fs.readFileSync(path.resolve(DIR, "../report", f), "utf8")), f).toEqual([]);
+    for (const f of ["index.php", "hlas.php", "klic.php"]) expect(php56Violations(fs.readFileSync(path.resolve(DIR, "../report", f), "utf8")), f).toEqual([]);
   });
 
   it("kontrola opravdu chytá syntaxi PHP 7 – na store.php před opravou (99f7e30) najde typy, návratové typy, ?? i catch (Throwable)", () => {

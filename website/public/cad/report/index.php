@@ -6,6 +6,8 @@
  * neukládá: ověří tvar a předá ho JEDINÉ pevné adrese (příjem hlášení v databázi CADu). Adresu nejde změnit požadavkem.
  *
  *   POST  { p_request_id, p_report } – hlášení bez souborů a geometrie, kontakty a tajemství jsou zamaskované; odpověď { "id": … } = doručeno
+ *   POST  { p_sealed: obálka } – totéž hlášení zašifrované v projektu .mncad (klic.php); přečte ho jen tenhle server
+ *   GET ?klic – veřejný klíč pro ta zašifrovaná
  *   GET   – co se sem posílá (pro člověka i pro asistenta, který chce adresu ověřit)
  *
  * Adresa volajícího se nepředává: příjem dostane jen její denní otisk, aby platila mez počtu hlášení na jeden zdroj.
@@ -56,6 +58,15 @@ if ($method === 'OPTIONS') {
     rp_out(204, null);
     exit;
 }
+if ($method === 'GET' && isset($_GET['klic'])) {
+    $key = null;
+    if (is_file(__DIR__ . '/klic.php')) {
+        require_once __DIR__ . '/klic.php';
+        $key = mn_klic(true);
+    }
+    rp_out($key ? 200 : 503, $key ? array('v' => 1, 'k' => $key['k'], 'spki' => $key['spki']) : array('error' => 'no-key'));
+    exit;
+}
 if ($method === 'GET') {
     rp_out(200, array(
         'service' => 'MNCAD error reports', 'operator' => 'Mnástrojárna s.r.o., https://www.mnastrojarna.cz', 'method' => 'POST',
@@ -77,6 +88,19 @@ if (strlen($body) > RP_BODY_MAX) {
     exit;
 }
 $j = json_decode($body, true);
+if (is_array($j) && count($j) === 1 && isset($j['p_sealed']) && is_array($j['p_sealed']) && is_file(__DIR__ . '/klic.php')) {
+    require_once __DIR__ . '/klic.php';
+    list($body, $why) = mn_klic_otevri($j['p_sealed']);
+    if ($body === null) {
+        if ($why !== 'shape' && is_file(__DIR__ . '/hlas.php')) { // hlášení, které nejde přečíst, je samo chyba
+            require_once __DIR__ . '/hlas.php';
+            mncad_hlas('report', 'sealed-' . $why);
+        }
+        rp_out($why === 'no-key' ? 503 : 422, array('error' => 'sealed', 'why' => $why));
+        exit;
+    }
+    $j = json_decode($body, true);
+}
 $id = is_array($j) && isset($j['p_request_id']) ? $j['p_request_id'] : null;
 if (!is_string($id) || !preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iD', $id) || !isset($j['p_report']) || !is_array($j['p_report']) || count($j) !== 2) {
     rp_out(400, array('error' => 'shape'));

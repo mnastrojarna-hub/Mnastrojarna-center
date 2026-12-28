@@ -8,7 +8,9 @@
 import { useEffect, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { unsentIn } from "@/cad/w28hlaseni/unsent";
-import { browserReporter } from "../auto-report-browser";
+import { quiet } from "@/cad/w28hlaseni/quiet";
+import { sealedIn } from "@/cad/w28hlaseni/sealed";
+import { browserReporter, deliverSealedHere } from "../auto-report-browser";
 import { StackSlot } from "../w27oznameni/slot";
 
 let sink: ((raw: unknown) => void) | null = null;
@@ -23,13 +25,21 @@ export function UnsentCard() {
     sink = (raw) => {
       const rep = browserReporter();
       const list = rep.undelivered(unsentIn(raw));
-      if (!list.length) return;
-      void rep.adopt(list).then((left) => {
-        const done = list.length - left;
+      const sealed = sealedIn(raw);
+      if (!list.length && !sealed.length) return;
+      void Promise.all([list.length ? rep.adopt(list) : 0, sealed.length ? deliverSealedHere(sealed) : { sent: 0, left: 0 }]).then(([open, box]) => {
+        const left = open + box.left;
+        const done = list.length - open + box.sent;
+        if (!left && !done) return; // už dřív doručená
         setNote(left ? tr("Z projektu se odesílá {0} neodeslaných hlášení chyb, {1} čeká na připojení a odejde samo.", done, left) : tr("Z projektu se automaticky odeslala neodeslaná hlášení chyb: {0}. Děkujeme.", done));
       });
     };
+    // zašifrovaná hlášení, která minule neodešla: po otevření stránky a po návratu připojení
+    const again = () => void deliverSealedHere([]).catch((e) => quiet(e, "unsent-card.again", undefined));
+    again();
+    window.addEventListener("online", again);
     return () => {
+      window.removeEventListener("online", again);
       sink = null;
     };
   }, []);

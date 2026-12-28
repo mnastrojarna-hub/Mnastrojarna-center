@@ -30,7 +30,7 @@ export const CAD_OUT_EXT = [
 const EXT_RE = new RegExp(`\\.(${CAD_OUT_EXT.join("|")})(?:\\.[A-Za-z0-9_-]{1,12})*$`, "i");
 
 /** soubory MNCADu ve složce, které nejsou výstupem CADu (fronta hlášení, protokol, záznam) */
-const OWN_FILES = new Set([LEDGER_FILE, "mncad-reports.json", "protocol-full.txt"]);
+const OWN_FILES = new Set([LEDGER_FILE, "mncad-reports.json", "mncad-sealed-reports.json", "protocol-full.txt"]);
 
 /** hlavičky formátů CADu / výkresu v prvních bajtech souboru */
 const SNIFF: [RegExp, string][] = [

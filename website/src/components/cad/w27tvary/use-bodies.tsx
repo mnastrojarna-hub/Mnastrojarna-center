@@ -5,6 +5,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { internBlobs } from "@/cad/blobs";
 import { partOfSource } from "@/cad/assembly";
 import { stripModelRev } from "@/cad/engine/project-json";
+import { offerUnsent } from "../w28hlaseni/unsent-card";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
 import { tr } from "@/cad/i18n";
 import { uid, type BuildResult, type CadDoc, type Feature } from "@/cad/types";
@@ -86,7 +87,9 @@ export function useBodies(h: Host) {
       if (ext === "mncad" || ext === "json") {
         let d: CadDoc;
         try {
-          d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc));
+          const raw = JSON.parse(await file.text()) as CadDoc;
+          offerUnsent(raw);
+          d = internBlobs(stripModelRev(raw));
           if (d.app !== "mnastrojarna-cad") throw new Error();
         } catch {
           return flash(tr("Soubor není platný projekt Mnástrojárna CAD."));

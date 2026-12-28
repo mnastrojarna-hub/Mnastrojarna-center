@@ -17,6 +17,7 @@ import { jobReportLock } from "../w25jobfix/report-lock";
 import { withFileLock } from "../w25hlas16/file-lock";
 import { defaultLedgerFile, fileLedger } from "../w27hlaseni31/day-ledger"; // vlna 27: denní souhrn jednou za stroj
 import { mirrorQueue } from "../w25obejit18/report-vault";
+import { flushCarried } from "../w28hlaseni/carried";
 import { noteBug } from "../w28hlaseni/quiet";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
@@ -52,6 +53,13 @@ export function fileStore(dir: string, mirror?: { url: string | null }): AutoRep
   };
 }
 
+/** kam zpravodaj posílá – pro hlášení převzatá z projektu (w28hlaseni/carried.ts) */
+const places = new WeakMap<AutoReporter, { dir: string; url: string | null }>();
+export async function sendCarried(rep: AutoReporter): Promise<void> {
+  const p = places.get(rep);
+  if (p && rep.enabled) await flushCarried(p.dir, p.url);
+}
+
 export type CliReporterInit = {
   env: Record<string, string | undefined>;
   version: string;
@@ -84,6 +92,7 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
     ...(lock.locked && job ? { locked: { job: job.job } } : {}),
     ...(lock.notices.length ? { notices: lock.notices } : {}),
   });
+  if (o.dir) places.set(rep, { dir: o.dir, url });
   if (job) for (const i of lock.issues) rep.note(fingerprint(i.code, i.what, o.version, job.job), i.report);
   return rep;
 }
@@ -91,7 +100,7 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
 /** po běhu: hlášení a souhrn do `report.autoReport` (JSON) – vrací řádky pro stderr */
 export async function reportRun(rep: AutoReporter | null, report: RunReport, script: string, p: AutoPath, preOpened: string[] = []): Promise<AutoOutcome | null> {
   if (!rep) return null;
-  const out = await rep.observe(report, { script, path: p, preOpened });
+  const [out] = await Promise.all([rep.observe(report, { script, path: p, preOpened }), sendCarried(rep)]);
   if (out.lines.length || out.sent || out.queued || out.repeated || out.unreported) report.autoReport = { sent: out.sent, queued: out.queued, repeated: out.repeated, unreported: out.unreported, lines: out.lines };
   return out;
 }

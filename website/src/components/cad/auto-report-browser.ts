@@ -14,6 +14,7 @@ import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "@/cad/issue-report";
 import { isCancelled } from "@/cad/kernel-client";
 import { getLang } from "@/cad/i18n";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
+import { deliverSealed, type SealedReport } from "@/cad/w28hlaseni/sealed";
 
 const KEY = "mncad.auto-report.v1";
 export const REPORT_URL_KEY = "mncad.report.url";
@@ -61,11 +62,42 @@ export function setBrowserJobLock(job: string | null): void {
   browserReporter().setLocked(job ? { job } : null);
 }
 
+/** adresa příjmu pro tuto stránku; null = odsud se neposílá (místní stránka, zkouška bez náhrady) */
+function pageTarget(): ReturnType<typeof browserReportTarget> {
+  const override = ls()?.getItem(REPORT_URL_KEY) ?? null;
+  return typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, override, CAD_ISSUE_ENDPOINT);
+}
+
+const SEALED_KEY = "mncad.sealed-reports.v1";
+/** zašifrovaná hlášení z projektu (HL28-02) předá příjmu tak, jak jsou; bez sítě počkají v úložišti prohlížeče */
+export function deliverSealedHere(fresh: readonly SealedReport[]): Promise<{ sent: number; left: number }> {
+  let mem: unknown = null; // zakázané úložiště: aspoň tahle stránka
+  const store = {
+    read() {
+      try {
+        return JSON.parse(ls()?.getItem(SEALED_KEY) ?? "null") ?? mem;
+      } catch (e) {
+        return quiet(e, "auto-report-browser.sealed-read", mem);
+      }
+    },
+    write(v: unknown) {
+      mem = v;
+      try {
+        ls()?.setItem(SEALED_KEY, JSON.stringify(v));
+      } catch (e) {
+        noteBug(e, "auto-report-browser.sealed-write");
+      }
+    },
+  };
+  const { url } = pageTarget();
+  const post = url && (async (r: SealedReport) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_sealed: r }), credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, signal: AbortSignal.timeout(15_000) })).status);
+  return deliverSealed(fresh, store, post || null);
+}
+
 /** zpravodaj stránky (jeden na kartu) */
 export function browserReporter(): AutoReporter {
   if (reporter) return reporter;
-  const override = ls()?.getItem(REPORT_URL_KEY) ?? null;
-  const target = typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, override, CAD_ISSUE_ENDPOINT);
+  const target = pageTarget();
   const url = target.url;
   reporter = new AutoReporter({
     source: "browser",
