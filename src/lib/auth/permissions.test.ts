@@ -172,7 +172,7 @@ describe("plný přístup (2. 11. — Vzorný, Špejbl)", () => {
     const allowed = allowedFeatures(full, ctx({ supplierInvoicesForAll: false }));
     expect(allowed).not.toContain("users");
     expect(allowed).not.toContain("mail_all");
-    expect([...allowed].sort()).toEqual(ALL_FEATURES.filter((f) => f !== "users" && f !== "mail_all" && f !== "customer_rebates").sort());
+    expect([...allowed].sort()).toEqual(ALL_FEATURES.filter((f) => f !== "users" && f !== "mail_all" && f !== "customer_rebates" && f !== "mncad").sort());
   });
 
   it("vlastní pošta ano, ostatní schránky ne", () => {
@@ -188,6 +188,11 @@ describe("plný přístup (2. 11. — Vzorný, Špejbl)", () => {
     expect(can(admin, "users", ctx())).toBe(true);
     expect(can(admin, "mail_all", ctx())).toBe(true);
   });
+});
+
+it("MNCAD (licence, platby, vypínač) jen skutečný super admin — ani obchodník, zaměstnanec, plný přístup", () => {
+  expect(can(admin, "mncad", ctx())).toBe(true);
+  for (const s of [{ ...admin, fullAccess: true }, { ...admin, active: false }, sales, staff, null]) expect(can(s, "mncad", ctx())).toBe(false);
 });
 
 describe("10. 11.: Faktury vydané (issued_invoices) — jen super admin / plný přístup", () => {
