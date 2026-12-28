@@ -37,6 +37,8 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
       let alive = true;
       w.on("message", (m) => alive && on.message(m));
       w.on("error", (e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` }));
+      // konec vlákna bez chyby i bez odpovědi: bez toho by běh čekal navždy a nic by se nenahlásilo
+      w.on("exit", (code) => alive && on.message({ fatal: true, error: `kernel worker exited (${code})` }));
       return {
         post: (m) => w.postMessage(m),
         terminate: () => {
