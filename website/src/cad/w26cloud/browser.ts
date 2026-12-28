@@ -9,13 +9,13 @@ import { exampleParts } from "../w27ukazky/load";
 import { viewDoc, viewRef } from "./format";
 import { CloudError } from "./net";
 import { cloudState, updateCloudState, type CloudRecord } from "./state";
-import { quiet } from "../w28hlaseni/quiet";
+import { quiet, watched } from "../w28hlaseni/quiet";
 
 /** `openSet` ve workeru; nejde-li spustit, běží v hlavním vlákně */
 export const openInWorker: Opener = async (id, key, o = {}) => {
   let w: Worker;
   try {
-    w = new Worker(new URL("./cloud.worker.ts", import.meta.url), { type: "module" });
+    w = watched(new Worker(new URL("./cloud.worker.ts", import.meta.url), { type: "module" }), "cloud");
   } catch {
     return openSet(id, key, o);
   }

@@ -8,7 +8,7 @@ import { packPart } from "./lite";
 import { canDeflate } from "./lite-codec";
 import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache, type LitePart } from "./lite-cache";
 import { meshBytes } from "./view-budget";
-import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { noteBug, quiet, watched } from "../w28hlaseni/quiet";
 
 /**
  * Verze uloženého zobrazení. NENÍ to verze programu: ta se mění s každým nasazením a uložené sestavy by pokaždé zahodila.
@@ -217,7 +217,7 @@ function inWorker(c: LiteCache): LiteCache {
       if (!list.length) return new Set(); // první otevření velkého souboru: otisky dílů ještě nejsou, není co hledat ani kvůli čemu spouštět worker
       let w: Worker | null = null;
       try {
-        w = new Worker(new URL("./lite.worker.ts", import.meta.url), { type: "module" });
+        w = watched(new Worker(new URL("./lite.worker.ts", import.meta.url), { type: "module" }), "lite");
         const wk = w;
         const hits = await new Promise<Set<string>>((resolve, reject) => {
           const got = new Set<string>();

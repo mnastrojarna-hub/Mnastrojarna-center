@@ -41,6 +41,21 @@ export function quiet<T>(e: unknown, where: string, value: T): T {
   return value;
 }
 
+/**
+ * Pracovní vlákno, které celé spadlo nebo se nenačetlo: volající přejde na náhradní cestu, chyba se ale musí ohlásit. Každé
+ * `new Worker(…)` v programu jde přes tohle (hlídá quiet-places.test.ts). Bez připojení je nenačtení očekávané.
+ */
+export function watched<W extends Pick<EventTarget, "addEventListener">>(w: W, name: string): W {
+  const note = (text: string) => noteKernelFail(`js.worker.${name}`, text);
+  w.addEventListener?.("error", (e) => {
+    const m = (e as ErrorEvent).message;
+    if (m) note(m);
+    else if (typeof navigator === "undefined" || navigator.onLine !== false) note("the worker did not load");
+  });
+  w.addEventListener?.("messageerror", () => note("a message could not be read"));
+  return w;
+}
+
 const CHANNEL = "mncad.w28.chyby";
 type Note = { op: string; text: string };
 const saneNote = (v: unknown): v is Note => typeof (v as Note | null)?.op === "string" && typeof (v as Note).text === "string";

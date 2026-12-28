@@ -8,6 +8,7 @@
  * tabulky (hladiny, typy čar, textové a kótovací styly), XDATA a handle; co model neumí, je v `ext` a zapíše se zpět.
  * Velké soubory se čtou v pracovním vlákně (průběh, Zrušit). Soubory balíku: draft/io/*.
  */
+import { watched } from "@/cad/w28hlaseni/quiet";
 import { withoutImages } from "../w27vykres2d/image-core";
 import { getLang, tr } from "../../i18n";
 import { registerCommand } from "../commands";
@@ -114,7 +115,7 @@ export async function draftImport(name: string, bytes: Uint8Array, opts: { onPro
       return { model: r.model, note: importNoteText(r.note, r.version), format: r.format, version: r.version, report: r.note };
     }
     return await new Promise<DraftImportResult>((resolve, reject) => {
-      const w = new Worker(new URL("./import-worker.ts", import.meta.url), { type: "module" });
+      const w = watched(new Worker(new URL("./import-worker.ts", import.meta.url), { type: "module" }), "import");
       const done = () => {
         w.terminate();
         opts.signal?.removeEventListener("abort", abort);

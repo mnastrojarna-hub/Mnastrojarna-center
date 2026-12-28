@@ -97,3 +97,4 @@ cad-w27-mcp ONLY=C,D
 cad-w28-mobil
 cad-w28-neodeslana
 cad-w28-hlidac
+cad-w28-uplnost

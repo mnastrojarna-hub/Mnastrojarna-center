@@ -6,7 +6,7 @@ import { getLang } from "../i18n";
 import type { DrawingMeta, DrawingOptions, DrawingResult } from "../drawing";
 import type { CadDoc } from "../types";
 import type { ReadyAsk } from "./ready.worker";
-import { noteBug } from "../w28hlaseni/quiet";
+import { noteBug, watched } from "../w28hlaseni/quiet";
 
 export const sheetsUrl = (file: string) => `/cad/ukazky/${file}.mnv`;
 /** ukázky s hotovými pohledy výkresu: název dokumentu → název souboru; pohledy se použijí, jen když sedí otisk celého modelu */
@@ -39,7 +39,7 @@ function open(file: string): Promise<Worker | null> {
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (openingFile !== file) return null;
       stop();
-      const w = new Worker(new URL("./ready.worker.ts", import.meta.url), { type: "module" });
+      const w = watched(new Worker(new URL("./ready.worker.ts", import.meta.url), { type: "module" }), "ready");
       w.onmessage = (e: MessageEvent<{ id: number; res: DrawingResult | null }>) => {
         wait.get(e.data.id)?.(e.data.res);
         wait.delete(e.data.id);

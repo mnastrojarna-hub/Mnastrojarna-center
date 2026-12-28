@@ -83,5 +83,23 @@ const has = (got, code) => got.filter((x) => x.code === code);
     ok(/umělá chyba/.test(JSON.stringify(got)) && !/Tajný/.test(JSON.stringify(got)), 'hlášení nese hlášku bez názvu dílu');
     await ctx.close();
   }
+  // pád celého pracovního vlákna: program jede dál náhradní cestou, chyba přesto odejde
+  {
+    const ctx = await b.newContext(), got = [];
+    await ctx.addInitScript((u) => {
+      localStorage.setItem('mncad.report.url', u);
+      const W = window.Worker;
+      window.__w = [];
+      window.Worker = class extends W { constructor(...a) { super(...a); window.__w.push(this); } };
+    }, `${K.BASE()}/__mncad_report`);
+    await intake(ctx, got);
+    const p = await ctx.newPage();
+    await p.goto(`${K.BASE()}/cad/`);
+    await p.waitForFunction(() => window.__w.length > 0, null, { timeout: 30000 });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => window.__w[0].dispatchEvent(new ErrorEvent('error', { message: 'Uncaught TypeError: umělý pád vlákna' })));
+    ok(await wait(() => got.some((x) => /umělý pád vlákna/.test(JSON.stringify(x))), 30000), 'pád pracovního vlákna se nahlásil sám');
+    await ctx.close();
+  }
   await b.close();
 })();

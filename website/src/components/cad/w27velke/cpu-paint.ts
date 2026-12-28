@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { balance, CPU_LEVELS, CpuTuner, F_FLAT, F_OPEN, ROW, type CpuAsk, type CpuDone } from "@/cad/w27cpu/protocol";
 import { cpuMoved, setCpuDrawing } from "@/cad/w27cpu/cpu-use";
 import type { CpuExtra, CpuGeo, CpuMesh, CpuStats, CpuView } from "@/cad/w27cpu/raster";
-import { noteBug } from "@/cad/w28hlaseni/quiet";
+import { noteBug, watched } from "@/cad/w28hlaseni/quiet";
 
 export type CpuPart = { mesh: THREE.Mesh; edges: THREE.LineSegments };
 /** vypínač pro porovnání a hledání chyb (konzole / zkoušky) */
@@ -93,7 +93,7 @@ export class CpuPaint {
     gl.after(this.cv);
     const n = cpuThreads(navigator.hardwareConcurrency || 2);
     for (let i = 0; i < n; i++) {
-      const w = new Worker(new URL("../../../cad/w27cpu/raster.worker.ts", import.meta.url), { type: "module" });
+      const w = watched(new Worker(new URL("../../../cad/w27cpu/raster.worker.ts", import.meta.url), { type: "module" }), "raster");
       w.onmessage = (e: MessageEvent<CpuDone>) => this.take(i, e.data);
       w.onerror = () => this.fail();
       this.ws.push(w);
