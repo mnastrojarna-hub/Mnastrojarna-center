@@ -410,3 +410,12 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | JM28-05 | Podpisy, šifrování a klíče databáze mají uvnitř starý název – nemění se, jinak by přestaly platit staré odkazy a hlášení | **hotovo** |
 | JM28-06 | Balík na npm zůstává zatím `mncad` (jméno `mcad` na npm nepatří nám); plugin pro ChatGPT a Claude pod novým jménem | čeká na majitele |
 | JM28-07 | MCAD je v oboru i obecný výraz pro strojírenský CAD – hůř se hledá a chrání | majitel ví |
+
+## Náčrt na modelu (NA28, 28. 12. 2026) – přání majitele, jde na web jako první
+
+| Bod | Co | Stav |
+| --- | --- | --- |
+| NA28-01 | Náčrt na ploše modelu byl prázdné plátno → model je pod kresbou šedě vidět, jeho rohy, kružnice a hrany se chytají, vážou a kótují; po změně modelu je náčrt sleduje | **hotovo** |
+| NA28-02 | Na kouli (a válci, kuželu) byla vidět čára švu → čára švu se nekreslí; výběr ostatních hran beze změny | **hotovo** |
+| NA28-03 | Ikony pásu ve skice a ve 2D DXF/DWG byly velké → menší a blíž u sebe, na počítači i na mobilu; mimo skicu beze změny | **hotovo** |
+| NA28-04 | 3D DXF a DWG: sítě (3DFACE, polyface) převést na těleso; tělesa ACIS (3DSOLID) nejdou číst přímo – říct to a poradit STEP | v plánu |

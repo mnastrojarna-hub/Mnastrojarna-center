@@ -1,0 +1,5 @@
+roh modelu	model corner
+střed hrany modelu	centre of a model edge
+Ukázat pod skicou šedě model a uchopovat jeho rohy, středy a hrany	Show the model in grey under the sketch and snap to its corners, centres and edges
+Skica: hrana modelu, na kterou je navázaná čára, se změnila nebo zmizela – čára zůstala na posledním místě. Navažte ji znovu.	Sketch: the model edge a line is linked to has changed or disappeared – the line stayed in its last position. Link it again.
+Skica: po změně modelu nejdou splnit všechny vazby a kóty k jeho hranám – zkontrolujte je.	Sketch: after the model change, not all constraints and dimensions to its edges can be met – check them.

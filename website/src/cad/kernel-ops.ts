@@ -60,6 +60,7 @@ import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
+import { modelEdges } from "./w28nacrt/edge2d";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
@@ -241,6 +242,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           }
         }
         reply(post, m, out);
+        break;
+      }
+      case "sketchEdges": {
+        const { bodies } = await buildShape(m.doc, Infinity, { preferActive: true });
+        reply(post, m, modelEdges(bodies.map((b, i) => ({ shape: b.shape, ...(i ? { body: b.name } : {}) })), m.plane));
         break;
       }
       case "pickSigs": {

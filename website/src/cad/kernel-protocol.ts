@@ -22,7 +22,8 @@ import type { MeasureQuery, MeasureReport } from "./measure";
 import type { SurfQuery, SurfQueryResult } from "./surf-query";
 import type { DatumDisplay } from "./feat/refs-more";
 import type { Geo, PlaneDef, Ref, ResolvedPlane, Sig } from "./refs";
-import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, FaceInfo, Feature, FeatureStatus, Vec3 } from "./types";
+import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, FaceInfo, Feature, FeatureStatus, SketchPlane, Vec3 } from "./types";
+import type { ModelEdge } from "./w28nacrt/model-refs";
 import type { SplitPart, StepSplit } from "./formats/step-assembly";
 import type { KernelShapeStats } from "./export-verify";
 import type { ValidityResult } from "./validity";
@@ -85,6 +86,7 @@ export type KernelReq =
   | { id: number; op: "planeDef"; doc: CadDoc; def: PlaneDef }
   | { id: number; op: "datumGfx"; doc: CadDoc }
   | { id: number; op: "pickSigs"; doc: CadDoc; feature: Feature }
+  | { id: number; op: "sketchEdges"; doc: CadDoc; plane: SketchPlane }
   | { id: number; op: "stepSplit"; bytes: Uint8Array; fileName: string; /** vlna 26 (A5): velký soubor se čte po blocích (Blob ve workeru, cesta v CLI) – `bytes` prázdné */ file?: Blob | string }
   /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body (surf-query.ts); `doc` = postavit nejdřív tento díl */
   | { id: number; op: "surfA"; q: SurfQuery; doc?: CadDoc };
@@ -142,6 +144,7 @@ export interface KernelResults {
   refRebase: { ref: Ref } | { error: string };
   planeDef: { plane: ResolvedPlane | null; error?: string };
   datumGfx: { id: string; gfx: DatumDisplay }[];
+  sketchEdges: ModelEdge[];
   pickSigs: { feature: Feature; changed: boolean; warnings: string[] } | null;
   stepSplit: StepSplitResult;
   surfA: SurfQueryResult;
