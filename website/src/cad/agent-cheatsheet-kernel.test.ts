@@ -71,8 +71,10 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         const links = eq.filter((l) => / link /.test(l));
         expect(links.length).toBeGreaterThanOrEqual(1);
         for (const l of links) expect(l).toMatch(/ url=\/cad#s=\S+ mode=link .* bytes=[1-9]\d* chars=[1-9]\d* .*features=\d+/);
+        // platnost odkazu jako počet dní od dne běhu – jazyky počítané přes půlnoc by se jinak lišily o den
+        const runDay = Date.parse(new Date().toISOString().slice(0, 10));
         /** jen tyto tři délkové údaje se nahradí – vše ostatní na řádku (mode, exp, view, pw, content, comp, parts, sheets, files, features) se porovnává */
-        const linkNorm = (l: string) => (/ link /.test(l) ? l.replace(/ url=\S+/, " url=…").replace(/ bytes=\d+/, " bytes=…").replace(/ chars=\d+/, " chars=…") : l);
+        const linkNorm = (l: string) => (/ link /.test(l) ? l.replace(/ url=\S+/, " url=…").replace(/ bytes=\d+/, " bytes=…").replace(/ chars=\d+/, " chars=…").replace(/ exp=(\d{4}-\d\d-\d\d)/, (_m, d: string) => ` exp=+${(Date.parse(d) - runDay) / 86_400_000}d`) : l);
         // souhrn nezávislý na jazyce: strojové řádky výpisů bez názvů a bez nápovědy, soubory, počet ✓
         // `groups=<n>:<osy>:<jméno>` (kolo 7, bod 15) nese jméno vedoucí komponenty – v taháku je jazykové (Čep / Pin / Stift)
         const groupsNorm = (l: string) => l.replace(/ groups=\S+/, (g) => g.replace(/:[^:,]+(?=,|$)/g, ":…"));

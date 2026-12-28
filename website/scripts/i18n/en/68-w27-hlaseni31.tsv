@@ -33,5 +33,5 @@ kontrola mezi polohami: {0} mezipoloh, neprokázaných úseků {1}	check between
 minulý výpočet pohybu v této složce nedoběhl – hotovo: {0}. Hotové výsledky se převezmou, počítá se zbytek	the previous motion computation in this folder did not finish – done: {0}. Finished results are reused, only the rest is computed
 polohy {0} z {1}	positions {0} of {1}
 #!dynamic
-díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	the part falls in dynamics: add a mate that supports it along gravity (the command is in the message, assembly faces lists the seat faces), or gravity off; then motion run
+díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit	the part falls in dynamics: add a mate that supports it along gravity (the command is in the message, the seat faces are listed by assembly faces), or gravity off; then motion run
 výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	the result is free fall of an unsupported part: first add a support per motion.unsupported and run the study again

@@ -65,5 +65,23 @@ const has = (got, code) => got.filter((x) => x.code === code);
     ok(has(got, 'page.killed').length === 1, 'běžné zavření a načtení se jako pád nehlásí');
     await ctx.close();
   }
+  // chyba jádra, kterou volající zahodí (nastavení jazyka jádra při startu), se přesto nahlásí
+  {
+    const ctx = await b.newContext(), got = [];
+    await ctx.addInitScript((u) => {
+      localStorage.setItem('mncad.report.url', u);
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (m, ...r) {
+        if (m && m.op === 'lang') return void setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { id: m.id, ok: false, error: 'umělá chyba „Tajný díl“' } })), 0);
+        return post.call(this, m, ...r);
+      };
+    }, `${K.BASE()}/__mncad_report`);
+    await intake(ctx, got);
+    const p = await ctx.newPage();
+    await p.goto(`${K.BASE()}/cad/`);
+    ok(await wait(() => has(got, 'kernel.swallowed').length === 1, 30000), 'zahozená chyba jádra se nahlásila sama');
+    ok(/umělá chyba/.test(JSON.stringify(got)) && !/Tajný/.test(JSON.stringify(got)), 'hlášení nese hlášku bez názvu dílu');
+    await ctx.close();
+  }
   await b.close();
 })();

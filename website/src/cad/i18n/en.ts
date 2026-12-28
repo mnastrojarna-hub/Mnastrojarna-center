@@ -3854,7 +3854,7 @@ export const EN: Record<string, string> = {
  "Díl se mezitím změnil – klikněte znovu na Zpět do sestavy.": "The part has changed in the meantime – click Back to assembly again.",
  "Díl se od kontroly změnil.": "The part has changed since the check.",
  "Díl se vkládá z karty Tělesa tlačítkem Vložit díl.": "Insert a part with the Insert part button on the Bodies tab.",
- "díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit": "the part falls in dynamics: add a mate that supports it along gravity (the command is in the message, assembly faces lists the seat faces), or gravity off; then motion run",
+ "díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit": "the part falls in dynamics: add a mate that supports it along gravity (the command is in the message, the seat faces are listed by assembly faces), or gravity off; then motion run",
  "díl v podsestavě už není": "the part is no longer in the subassembly",
  "díl v záložce má jinou geometrii než sestava": "the part in the tab has different geometry than the assembly",
  "Díl vrácen do sestavy – POZOR: ztracené reference vazeb: {0}. Vazby jsou mimo řešení a komponenty se kvůli nim nehýbou – opravte je v seznamu vazeb (Vybrat plochu znovu / Smazat vazbu).": "Part returned to the assembly – WARNING: lost mate references: {0}. These mates are out of the solve and components do not move because of them – fix them in the mate list (Pick face again / Delete mate).",
