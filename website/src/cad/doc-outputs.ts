@@ -18,7 +18,8 @@
  */
 import { shapeMemo } from "./doc-shape";
 import { hashPair } from "./assembly";
-import { geometrySig, modelRev } from "./engine/result-key";
+import { flattenLeaves } from "./asm-flatten";
+import { geometrySig, leavesSig, modelRev } from "./engine/result-key";
 import { cadLocale, tr } from "./i18n";
 import { massSig, type MassSource } from "./mass-model";
 import { sheetsSig } from "./w26rodina/sheet-sig";
@@ -66,10 +67,11 @@ const idMemo = shapeMemo<ModelId>();
 export function modelId(doc: CadDoc): ModelId {
   let id = idMemo.get(doc);
   if (!id) {
-    const g = geometrySig(doc);
+    const leaves = doc.kind === "assembly" ? flattenLeaves(doc) : undefined; // jeden rozklad pro otisk i revizi (VE28-02)
+    const g = leaves ? leavesSig(leaves) : geometrySig(doc);
     const [a, b] = hashPair(g);
     // rev = A1 modelRev (bez náhodných id – stejný model = stejná revize v prohlížeči i v CLI), sig = otisk s id (shoda záznamu)
-    idMemo.set(doc, (id = { rev: modelRev(doc), sig: a.toString(36) + b.toString(36), data: docDataSig(doc) }));
+    idMemo.set(doc, (id = { rev: modelRev(doc, leaves), sig: a.toString(36) + b.toString(36), data: docDataSig(doc) }));
   }
   return id;
 }
