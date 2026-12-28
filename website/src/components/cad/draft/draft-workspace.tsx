@@ -858,6 +858,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       </div>
       <BarTools bar={bar}>
       <Ribbon
+        tight
         ctx="draft"
         families={`draft:${tab}`}
         groups={groups[tab].length ? groups[tab] : [{ label: tr("Připravuje se"), items: [{ id: "soon", label: tr("Nástroje této karty doplní další balík"), icon: "soon", disabled: true }] }]}

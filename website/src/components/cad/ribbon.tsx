@@ -54,7 +54,7 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
  *
  * `ctx` = karta pásu (create, sketch, asm…) – kontext mikronávodů u tlačítek (viz micro-tip.tsx).
  */
-export function Ribbon({ groups: source, right, ctx, families }: { groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
+export function Ribbon({ groups: source, right, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean; groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
   const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
   const groups = useMemo(() => collapseGroups(source, families ?? ctx, last), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
@@ -131,7 +131,7 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
   };
   const scrollBy = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, ref.current.clientWidth * 0.6), behavior: "smooth" });
   return (
-    <div className="relative shrink-0" data-ribbon data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
+    <div className="relative shrink-0" data-ribbon data-tight={tight || undefined} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
       <div
         ref={ref}
         onScroll={measureEdges}
@@ -311,7 +311,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
             "group/btn rounded-md transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-40 disabled:grayscale motion-reduce:transform-none",
             big
               ? "flex h-[calc(var(--ri-big)+var(--ri-font)*2.4+12px)] w-max min-w-min max-w-[calc(var(--ri-big)+34px)] flex-col items-center gap-0.5 px-1 pt-1.5 text-[length:var(--ri-font)] font-medium leading-[1.15] text-[#26303b]"
-              : "flex h-[calc((var(--ri-big)+var(--ri-font)*2.4+10px)/2)] w-full items-center gap-1.5 whitespace-nowrap px-1 text-left text-[length:var(--ri-font)] text-[#26303b] [@media(pointer:coarse)]:min-h-[48px]",
+              : "flex h-[calc((var(--ri-big)+var(--ri-font)*2.4+10px)/2)] w-full items-center gap-1.5 whitespace-nowrap px-1 text-left text-[length:var(--ri-font)] text-[#26303b] [@media(pointer:coarse)]:min-h-[var(--ri-tap)]",
             it.active ? "bg-[#fde3e1] ring-2 ring-brand/60" : "hover:bg-[#dfe7f0]",
           )}
         >
@@ -339,7 +339,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           aria-label={moreLabel}
           title={moreLabel}
           onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
-          className="flex w-4 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-12"
+          className="flex w-4 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-[var(--ri-more)]"
         >
           ▼
         </button>

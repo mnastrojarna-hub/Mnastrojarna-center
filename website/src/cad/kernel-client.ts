@@ -19,7 +19,7 @@ import type { EntRef, ShapeSrc } from "./inspect";
 import type { MeasureQuery } from "./measure";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
-import type { CadDoc, ComponentSource, ExportFormat, Feature, Vec3 } from "./types";
+import type { CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
 import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
@@ -320,6 +320,8 @@ export function makeKernelClient(t: KernelTransport) {
     refRebase: (doc: CadDoc, ref: Ref, point?: [number, number, number]) => call({ op: "refRebase", doc, ref, point }),
     /** otisky výběru hran/ploch prvku nad tělesem před ním (`doc` oříznutý před prvek) – viz pick-sigs.ts `stampPicks` */
     pickSigs: (doc: CadDoc, feature: Feature) => call({ op: "pickSigs", doc, feature }),
+    /** hrany modelu promítnuté do roviny skici (`doc` = stav před skicou) – uchopování a vazby ve skicáři (NA28-01) */
+    sketchEdges: (doc: CadDoc, plane: SketchPlane) => call({ op: "sketchEdges", doc, plane }),
     planeDef: (doc: CadDoc, def: PlaneDef) => call({ op: "planeDef", doc, def }),
     /** pomocné osy / body / souřadné systémy k vykreslení */
     datumGfx: (doc: CadDoc) => call({ op: "datumGfx", doc }),

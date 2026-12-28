@@ -36,11 +36,14 @@ export type HoleEnd =
 /** Řada průchozích děr ISO 273 (jemná / střední / hrubá). */
 export type HoleFit = "fine" | "medium" | "coarse";
 
+/** Hrana modelu, ze které je entita skici promítnutá (NA28-01); s vazbou „Pevně“ na celou entitu po změně modelu sleduje hranu – w28nacrt/model-refs.ts. */
+export type EdgeLink = { index: number; sig?: Sig; body?: string };
+
 /**
  * Entita skici. `construction` = pomocná geometrie (nevytváří profil). `autoClose` = uzavření rozhodl text, ne autor: lomená čára
  * s volnými konci uzavřená automaticky / uzavírací úsečka zaoblené čáry – otevře se, naváže-li na konce další entita (poly-close.ts).
  */
-export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
+export type SketchEntity = { construction?: boolean; autoClose?: boolean; from?: EdgeLink } & (
   | { id: string; type: "rect"; cx: number; cy: number; w: number; h: number; r: number; angle: number }
   | { id: string; type: "circle"; cx: number; cy: number; r: number }
   | { id: string; type: "polygon"; cx: number; cy: number; r: number; sides: number; angle: number }
@@ -522,7 +525,7 @@ export type BuildResult = {
   /** tělesa dílu (více těles) s globálními indexy ploch a hran */
   bodies?: BodyInfo[];
   /** asociativně vyřešené roviny skic (`planeDef`) a pomocných rovin – UI je promítne do dokumentu */
-  resolved?: { planes: Record<string, SketchPlane>; datums: Record<string, { origin: Vec3; normal: Vec3; xDir: Vec3 }> };
+  resolved?: { planes: Record<string, SketchPlane>; datums: Record<string, { origin: Vec3; normal: Vec3; xDir: Vec3 }>; sketches?: Record<string, { entities: SketchEntity[]; constraints?: SketchConstraint[] }> };
   ms: number;
 };
 
