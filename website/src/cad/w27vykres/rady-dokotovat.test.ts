@@ -45,9 +45,12 @@ describe("dokótování rotačního dílu", () => {
   it("vnitřní průměry a výšky dutiny se kótují v řezu a řady zůstanou v rámu i na malém listu", async () => {
     const q = await sheet([...SEAL, `výkres A3 ${SHEET}`, "výkres dokótovat"]);
     clean(q);
-    const inner = q.all.filter((x) => /^Ø8\d/.test(x));
+    // v řezu, nebo v detailu téhož řezu (nahuštěné průměry)
+    const where = (a: DrawingAnnotation) => (a as { det?: { view: string } }).det?.view ?? a.view;
+    const inner = q.s.annotations.filter((a) => /^Ø8\d/.test(q.label(a)));
     expect(inner.length).toBeGreaterThanOrEqual(7);
-    expect(inner.filter((x) => !x.endsWith("@section"))).toEqual([]);
+    expect(inner.map(where).filter((v) => v !== "section")).toEqual([]);
+    expect(new Set(inner.map((a) => q.label(a))).size).toBe(inner.length);
     // řady jedné strany po stejném rozestupu
     const v = q.res.views.find((x) => x.key === "section")!;
     const rows = q.s.annotations.flatMap((a) => (a.type === "dim" && a.kind === "horizontal" && a.view === "section" ? [dimRow(v, a as { kind: "horizontal"; a: Vec2; b: Vec2; offset: number })] : []));

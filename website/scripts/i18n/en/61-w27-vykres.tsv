@@ -479,3 +479,8 @@ víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	separate several
 ✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}	✓ view {0} added – cannot be dimensioned in the existing views: {1}
 ✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět	✓ removed section {0}–{0} through the Ø{1} shoulder added – {2} is not visible in the longitudinal views
 ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“	ℹ full stop at the end of the note dropped (drawing notes are written as keywords): “{0}”
+  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}	  detail {0} ({1}): crowded dimensions moved from view {2} – {3}
+  popis {0} přesunut do pohledu {1} – tam je hrana vidět	  callout {0} moved to view {1} – the edge is visible there
+detail {0} listu „{1}“ založilo dokótování – skript ho vynechá, znovu ho založí výkres dokótovat	detail {0} of sheet “{1}” was created by autodimensioning – the script omits it; drawing autodimension creates it again
+odkaz na skrytou hranu, viditelnou v jiném pohledu	leader to a hidden edge that another view shows
+popis do pohledu, kde je hrana vidět: výkres dokótovat	callout into the view showing the edge: drawing autodimension

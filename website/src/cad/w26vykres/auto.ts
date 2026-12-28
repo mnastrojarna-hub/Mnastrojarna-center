@@ -348,11 +348,14 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const xs = [...e.res.views.flatMap((v) => [v.px, v.px + v.w * v.s])];
     const [l, r] = [Math.min(...xs) - f.x, f.x + f.w - Math.max(...xs)];
     const old = e.o.viewShift ?? [0, 0];
+    const tight = (x: Eval) => tightAtFrame(withAnnotations(x.res, x.anns)).length;
     let out = e;
     for (const dx of [12, 24, -12, -24]) {
       if (dx > 0 ? r - dx < l + dx : l + dx < r - dx) continue; // jen ke středu listu
       const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: [old[0] + dx, old[1]], smartGen: undefined } as Partial<DrawingOptions>, own);
-      if (!e2.lost && bad(e2) <= bad(out) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length <= tightAtFrame(withAnnotations(e.res, e.anns)).length && longest(e2) < longest(out) - 10) out = e2;
+      if (e2.lost || bad(e2) > bad(out) || tight(e2) > tight(e)) continue;
+      // kratší odkazy; při stejném zisku ten posun, který nenechá kótu u rámu
+      if (longest(e2) < longest(out) - 10 || (tight(e2) < tight(out) && longest(e2) < longest(e) - 10)) out = e2;
     }
     return out;
   };

@@ -479,3 +479,8 @@ víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	mehrere Zeilen a
 ✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}	✓ Ansicht {0} hinzugefügt – in den bisherigen Ansichten nicht bemaßbar: {1}
 ✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět	✓ herausgezogener Querschnitt {0}–{0} durch den Absatz Ø{1} hinzugefügt – {2} ist in den Längsansichten nicht sichtbar
 ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“	ℹ Punkt am Ende der Notiz weggelassen (auf der Zeichnung stichwortartig): „{0}“
+  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}	  Einzelheit {0} ({1}): gedrängte Maße aus Ansicht {2} verschoben – {3}
+  popis {0} přesunut do pohledu {1} – tam je hrana vidět	  Hinweis {0} in Ansicht {1} verschoben – dort ist die Kante sichtbar
+detail {0} listu „{1}“ založilo dokótování – skript ho vynechá, znovu ho založí výkres dokótovat	Einzelheit {0} des Blatts „{1}“ wurde von der Vollbemaßung angelegt – das Skript lässt sie weg; zeichnung vollbemaßen legt sie wieder an
+odkaz na skrytou hranu, viditelnou v jiném pohledu	Hinweislinie auf eine verdeckte Kante, die eine andere Ansicht zeigt
+popis do pohledu, kde je hrana vidět: výkres dokótovat	Hinweis in die Ansicht, in der die Kante sichtbar ist: zeichnung vollbemaßen

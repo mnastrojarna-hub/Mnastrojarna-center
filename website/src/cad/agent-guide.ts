@@ -2987,6 +2987,10 @@ pixely v 3D okně:
   **Chybějící pohled přidá sám** (díry v přírubě hrdla ze strany: \`✓ přidán pohled pravý – …\`), hloubku drážky pera na hřídeli
   okótuje ve vyneseném průřezu (\`✓ přidán vynesený průřez B–B …\`). Rozměr určený úhlem i délkami dostane závorku
   (\`do závorky …\`). Řady kót srovná po 7 mm uvnitř rámu; nevejdou-li se a měřítko není zadané, zmenší měřítko nebo zvětší formát.
+  **Nahuštěné kóty dá do detailu**: aspoň čtyři kóty kratší než jejich šipky nebo skoro stejné průměry na jednom místě přesune
+  z pohledu do zvětšeného detailu (\`detail B (5:1): nahuštěné kóty přesunuty z pohledu řez – …\`); v pohledu nezůstanou, ručně
+  zadané kóty se nehýbou, a když se detail na list nevejde, nezaloží se. Popis s odkazem na skrytou hranu přesune do pohledu nebo
+  řezu, kde je hrana vidět. Pravidelný šestihran kótuje jen rozměrem přes plochy, úhly 60° ne.
   Plochu z křivky skici (spline – náboj oběžného kola) nekótuje po úsecích: tvar určí poznámka \`Tvar dle 3D modelu\`. U prvků
   kruhového pole s popisem \`6× … rovnoměrně\` (lopatky) stačí poloha jednoho výskytu.
   Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis \`✓ pomocný pohled B ve směru

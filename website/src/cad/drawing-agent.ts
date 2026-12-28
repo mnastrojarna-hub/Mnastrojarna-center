@@ -33,7 +33,8 @@ import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
-import { clearHits } from "./w27vykres/clear-hits";
+import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
+import { crowdDetails } from "./w27vykres/detail-crowd";
 import { shaftCut } from "./w27vykres/shaft-cut";
 import { laidText, layoutRows, repackScaled } from "./w27vykres/rows-pack";
 import { blockedText, coveredBy, roomForRows, roomText, slideTexts, smartKeys, takeOver } from "./w27vykres/neat";
@@ -1520,10 +1521,44 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
         }
       }
+      // odkaz na skrytou hranu, kterou jiný pohled ukazuje; nahuštěné drobné kóty do zvětšeného detailu
+      let detailMade: Awaited<ReturnType<typeof crowdDetails>> = null;
+      let shownIn: ReturnType<typeof revealCallouts>["moved"] = [];
+      if (cmd.full && doc.kind !== "assembly") {
+        const rv = revealCallouts(res, sheet().annotations);
+        const chk = rv.moved.length ? sheetDimCheck(doc, withAnnotations(res, rv.anns), rv.anns, sheetOptions(sheet())) : null;
+        if (chk && missingItems(chk).length <= (f.after ? missingItems(f.after).length : 0)) {
+          const prev = sheet();
+          put({ ...prev, annotations: rv.anns, ...(rv.off.length ? { options: { ...prev.options, smartOff: [...new Set([...(sheetOptions(prev).smartOff ?? []), ...rv.off])] } as Record<string, unknown> } : {}) });
+          res = await computeSheet();
+          shownIn = rv.moved;
+        }
+        detailMade = await crowdDetails(res, sheetOptions(sheet()), sheet().annotations, {
+          compute: (x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), sheetOptions({ ...sheet(), options: x as Record<string, unknown> })),
+          check: (r, a, x) => sheetDimCheck(doc, withAnnotations(r, a), a, sheetOptions({ ...sheet(), options: x as Record<string, unknown> })),
+          missing: (r) => missingItems(r).length,
+          sync: (r: SmartResult, a, x) => {
+            const o1 = sheetOptions({ ...sheet(), options: x as Record<string, unknown> });
+            const m = r.smart && o1.dimensions === "smart" ? mergeSmart(a, o1, r.smart, false, r.views) : null;
+            return m ? { anns: m.annotations, opts: { ...x, smartGen: m.gen } as Partial<DrawingOptions> } : { anns: a, opts: x };
+          },
+        });
+        if (detailMade) {
+          put({ ...sheet(), options: { ...detailMade.opts } as Record<string, unknown>, annotations: detailMade.anns });
+          res = await computeSheet();
+        }
+        if (detailMade || shownIn.length) {
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
+          if (f.moved) f.moved = f.moved.filter((m) => f.anns.some((a) => a.id === m.id && a.view !== "sheet"));
+        }
+      }
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
       if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
       if (f.aux?.length) log.push(tr("  do závorky (rozměr určují i jiné kóty, R18b): {0}", f.aux.map((a) => annLabel(res.views, a)).join(" · ")));
       if (laid) log.push(laid);
+      for (const m of shownIn) log.push(tr("  popis {0} přesunut do pohledu {1} – tam je hrana vidět", annLabel(res.views, f.anns.find((a) => a.id === m.id)!), VIEW_NAME(m.to)));
+      for (const d of detailMade?.made ?? []) log.push(tr("  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}", d.label, scaleLabel(d.scale), VIEW_NAME(d.view), d.ids.map((id) => annLabel(res.views, f.anns.find((a) => a.id === id)!, res)).join(" · ")));
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k, f.anns)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
@@ -1540,7 +1575,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if ((fr.key || prevTried !== undefined) && prevTried !== fr.key) put({ ...sheet(), options: { ...sheet().options, fillTried: fr.key } as Record<string, unknown> });
       }
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade });
+      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade || !!detailMade || shownIn.length > 0 });
     }
     case "tolcheck": {
       const res = await computeSheet();

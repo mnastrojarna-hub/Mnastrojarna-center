@@ -29,6 +29,7 @@ import { countOf, expectedDims } from "./dim-check";
 import { visibleBoxSpan } from "./dim-visible";
 import { featureNames } from "./dim-brep";
 import { slantCorners } from "./w27vykres/slant-dims";
+import { acrossCorners } from "./w27vykres/hexagon";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
@@ -553,7 +554,9 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   // vlna 26 (`výkres auto`): detaily a izometrie se kladou na volné místo HOTOVÉHO listu – rozvržení pohledů a kót se proto
   // počítá bez nich (jinak by detail na pevném místě kóty posunul nebo vytlačil) a dokreslí se až k vybranému rozvržení
   const late = !!opts.isoNote && ((opts.details?.length ?? 0) > 0 || !!opts.isoAt);
-  const plan: Partial<DrawingOptions> = late ? { ...opts, details: [], views: { ...defaultDrawingOptions.views, ...opts.views, iso: false } } : opts;
+  // detail přidaný na hotový list (`výkres dokótovat`): rozvržení ani kóty se kvůli němu nemění
+  const added = !late && !!opts.details?.some((x) => x.after);
+  const plan: Partial<DrawingOptions> = late ? { ...opts, details: [], views: { ...defaultDrawingOptions.views, ...opts.views, iso: false } } : added ? { ...opts, details: opts.details!.filter((x) => !x.after) } : opts;
   const once = (room: Partial<DrawingOptions>, o: SmartOptions): Res => {
     const d = makeDrawing(shape, meta, { ...plan, dimensions: "none", ...room }, extra);
     const out: { pads?: DrawingOptions["dimPads"] } = {};
@@ -616,7 +619,7 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   };
   const done = () => {
     const b = best!;
-    if (late) b.d = makeDrawing(shape, meta, { ...opts, dimensions: "none", ...b.room }, extra);
+    if (late || added) b.d = makeDrawing(shape, meta, { ...opts, dimensions: "none", ...b.room }, extra);
     // pojistka: pohled v režimu tabulky, jehož díry tabulka na listu nemá → polohy by chyběly beze stopy
     for (const [k, m] of Object.entries(b.smart.report.holeMode ?? {})) if (m === "table" && !b.d.holes?.some((h) => h.view === k)) b.smart.report.skipped.push(tr("polohy děr ({0}): tabulka děr na listu je nemá – kótovat díry souřadnicově", tr(VIEW_NAME[k] ?? k)));
     // Q26-02 (w26koty/auto-clear.ts): kóty, které kontrola listu vzápětí odmítne jako překryv (text přes vlastní vynášecí
@@ -1528,6 +1531,8 @@ function prismaticDims(c: Ctx) {
     const A = axes[k];
     const L = hi[k] - lo[k];
     if (!(L > 1e-6)) continue;
+    // rozměr přes rohy šestihranu plyne z rozměru přes plochy
+    if (acrossCorners(g, g.bbox, k)) continue;
     let ok = false;
     let shown: PV | null = null;
     let shownDir: "h" | "v" = "h";

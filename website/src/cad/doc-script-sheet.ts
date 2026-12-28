@@ -577,8 +577,10 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   let pending: It[] = [
     ...(opts.aux ?? []).map((v): It => ({ kind: "aux", v, base: v.parent })),
     ...(opts.cuts ?? []).filter((v) => v.form !== "revolved").map((v): It => ({ kind: "cut", v, base: v.parent })),
-    ...(opts.details ?? []).map((v): It => ({ kind: "detail", v, base: v.view })),
+    ...(opts.details ?? []).filter((v) => !v.after).map((v): It => ({ kind: "detail", v, base: v.view })),
   ];
+  // detail nahuštěných kót: jeho kóty skript nepřenáší, prázdný by jen zabíral místo
+  for (const v of opts.details ?? []) if (v.after) o.note(tr("detail {0} listu „{1}“ založilo dokótování – skript ho vynechá, znovu ho založí výkres dokótovat", v.label, s.name));
   /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo
    * detaily, pomocné pohledy, řezy i písmeno řezu A–A (Q-X5, nextDetailLabel v drawing.ts) */
   const letters = () => {

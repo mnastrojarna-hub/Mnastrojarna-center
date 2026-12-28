@@ -2,6 +2,7 @@
  * Vlna 26 (V26-01): kóta u rámu listu. Kótovací čára nebo text blíž než 4 mm k rámu na listu sice leží, ale na papíře
  * splývá s rámem a středicí značkou – kóta se přesune do volné řady blíž k pohledu nebo na jeho druhou stranu.
  */
+import { calloutsOnHatch, calloutTextHits, unitId } from "../w27vykres/callout-hits";
 import { textBox, withAnnotations, type DrawingResult } from "../drawing";
 import { segInBox, sheetOverlaps } from "../drawing-overlaps";
 import { throughHole } from "./leader-hole";
@@ -44,7 +45,8 @@ export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frame
  * (`dimTextCrossings`) hlídá jen texty délkových kót.
  */
 export function overlapsAll(res: DrawingResult): number {
-  return sheetOverlaps(res).total + crossedCallouts(res).length + crossedCutLetters(res).length;
+  const seen = new Set(calloutTextHits(res).map((h) => unitId(h.text.u!)));
+  return sheetOverlaps(res).total + crossedCallouts(res).filter((id) => !seen.has(id)).length + crossedCutLetters(res).length;
 }
 
 /** id kót, jejichž čára vede písmenem řezu („A“) nebo těsně u něj – písmeno není text kóty, kontrola listu ho nehlídá */
@@ -87,7 +89,7 @@ export function crossedCallouts(res: DrawingResult): string[] {
   // i odkazová čára a podtržení jiného popisu („Ø10,1 skrz“ přes „2× Ø8 skrz“)
   const lines = res.polys.filter((p) => p.u && /^(dim|callout):/.test(p.u) && !p.fill && !p.img);
   if (!lines.length) return [];
-  const ids = new Set<string>();
+  const ids = new Set(calloutTextHits(res).flatMap((h) => (h.text.u!.startsWith("callout:") ? [unitId(h.text.u!)] : [])));
   for (const t of res.texts) {
     if (!t.u?.startsWith("callout:") || !t.s.trim()) continue;
     const b = textBox(t);
@@ -103,7 +105,8 @@ export function crossedCallouts(res: DrawingResult): string[] {
 /** popisy přeťaté kótou na volné místo kolem díry (šipka zůstává); jen když překryvů ubude */
 export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
   let anns = anns0;
-  for (const id of crossedCallouts(withAnnotations(res, anns))) {
+  const full = withAnnotations(res, anns);
+  for (const id of new Set([...crossedCallouts(full), ...calloutsOnHatch(full).map((h) => unitId(h.text.u!))])) {
     const a = anns.find((x) => x.id === id);
     const v = a && res.views.find((x) => x.key === a.view);
     if (!a || a.type !== "callout" || a.placed === "user" || !v) continue;

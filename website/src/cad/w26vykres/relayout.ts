@@ -14,7 +14,7 @@ export function relayout<T extends Partial<DrawingOptions>>(o: T, patch0: Partia
   const n = { ...o, ...patch };
   if (!("isoAt" in patch)) n.isoAt = undefined;
   if (!("viewShift" in patch)) n.viewShift = undefined;
-  if (!("details" in patch) && n.details?.some((d) => d.auto && d.at)) n.details = n.details.map((d): DetailView => (d.auto ? { ...d, at: undefined } : d));
+  if (!("details" in patch) && n.details?.some((d) => d.auto && d.at)) n.details = n.details.map((d): DetailView => (d.auto ? { ...d, at: undefined, iso: undefined } : d));
   // řez na místě pohledu, který na listu není nebo má jinou rovinu, kreslí jádro vedle – volba bez řezu nemá smysl
   if (!n.section) n.sectionIn = undefined;
   return n;

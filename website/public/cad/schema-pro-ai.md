@@ -352,7 +352,7 @@ předat pdf step
 | `soukolí šnek m 2 q 8 z1 4 z2 28 uložení` (EN `bearings`, DE `lagerung`) | soukolí s uložením kol jako průvodce: čep v díře válcového i šnekového kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs → `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12` jde hned; kolize v polohách kroků: `pohyb kolize diskrétně` a týž motor s `kolize` (bez uložení motor hlásí přesný příkaz) |
 | `smazat poslední` · `stav` · `zobraz iso|přední|horní…` · `kolize` · `kolize seznam [třída]` · `kolize pravidlo pracovní "A" "B" [kroky 10..20]` · `kolize tolerance 0,01` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | `uložit [název]` · `export step|stl|brep|obj|glb|3mf|wrl|mncad [název]` · `výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]` · `skica export dxf ["Skica 1"]` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
-| `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` · `odkaz` · `odkaz ověřit [odkaz] [heslo X]` | sdílený odkaz – konzole vypíše řádek `URL: …`, CLI / JSON výpis `= L<n> link … url=… mode=… exp=… content=…` (každý odkaz běhu) a řádek `O`; `odkaz` ho vypíše znovu, `odkaz ověřit` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
+| `sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]` · `odkaz` · `odkaz ověřit [odkaz] [heslo X]` | sdílený odkaz – konzole vypíše řádek `URL: …`, CLI / JSON výpis `= L<n> link … url=… mode=… exp=… content=…` (každý odkaz běhu) a řádek `O`; `odkaz` ho vypíše znovu, `odkaz ověřit` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
 | `upravit` · `potlačit` / `zapnout` · `smazat <prvek>` · `přejmenovat` · `přesunout` · `duplikovat` · `zpět` / `znovu` · `proměnná` · `konfigurace` · `skica "Skica 1"` · `entita` · `kóta k1` · `odsadit` · `promítnout hrany` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | `zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit` · `řez X|Y|Z [poloha] [obráceně]` · `řez vyp` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | `barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí` · `akce <id|popisek>` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
@@ -2429,9 +2429,10 @@ je na jejich řádku.
 | `uložit [název]` (`save` · `speichern`) | projekt .mncad (bez názvu podle dílu: `Konzola.mncad`); kontrola, že soubor jde znovu otevřít (počet prvků) |
 | `export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]` (`export` · `exportieren`) | 3D model; u **STEP a BREP kontrola**: stažený soubor se znovu načte jádrem a porovná s modelem – počet těles, objem (rozdíl v %) a obálka (odchylka v mm); bez sítě, opakovaný export nezměněného modelu ji nepočítá znovu; `bez kontroly` (`no check` · `ohne prüfung`) ji vynechá |
 | `export step podsestava "Název" [soubor]` (`export step component` · `exportieren step komponente`) | jen jedna komponenta otevřené sestavy (podsestava i díl, i `#k`) do samostatného souboru se stejnou kontrolou; sestava se nemění a její ostatní díly se nenačítají – u velké sestavy rychlejší a s menší pamětí; doklad původu nese soubor „neověřeno“, pro zakázku použij `sestava otevřít "Název"` a `export step` |
+| `export celý projekt [seznam] [jen …] [formáty …] [soubor]` (`export whole project` · `exportieren ganzes projekt`) | sestava, podsestavy, díly a jejich výkresy v **jednom ZIPu** se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); `seznam` vypíše projekt s čísly; výběr `jen výkresy|díly|sestavy|"Název"|#3|#5-#9` (název sestavy = celá větev); `formáty step,stl,mncad,pdf,dxf,dwg,csv`; co se nepovede, ostatní nezastaví a je v soupisu; přerušený export pokračuje týmž příkazem |
 | `výkres export pdf|dxf|dwg|svg|csv|png [list N|N|vše] [název]` (`drawing export` · `zeichnung export`) | list výkresu (bez listu aktivní; `list 2` i holé `2` = list 2, jen celá čísla od 1; `vše` = každý list zvlášť, `…_list2.pdf`; číselný název souboru: `jako 2`); výkres nejdřív `výkres A3 …` a `kótovat` |
 | `skica export dxf ["Skica 1"] [jako název]` (`sketch export dxf` · `skizze export dxf`) | skica jako DXF (bez názvu otevřená, jinak poslední skica) |
-| `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` (`share` · `freigeben` – německé `teilen` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku `URL: …`**, ve stručném / plném protokolu a JSON (CLI, `protocol: "short"`) ve výpisu `= L<n> link "<dokument>" url=… mode=… exp=… content=…` a na řádku `O`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
+| `sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]` (`share` · `freigeben` – německé `teilen` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku `URL: …`**, ve stručném / plném protokolu a JSON (CLI, `protocol: "short"`) ve výpisu `= L<n> link "<dokument>" url=… mode=… exp=… content=…` a na řádku `O`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
 | `odkaz ověřit [<odkaz>|<kód>] [heslo X]` (`link verify` · `link prüfen`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše `✓ odkaz se otevře (…): <obsah>` + `= L<n> link url=… ok=1 mode=… exp=… content=…`, jinak ✗ `share.link-broken` s důvodem `truncated` (useknutý), `corrupt` (změněný), `password`, `expired`, `notfound`, `network`; u odkazu na úložiště webu (`…/s#KÓD`) se otevře i stránka odkazu – stránka mimo HTTP 2xx (místní server bez `/s`) = ✗ `notfound`; bez odkazu = poslední odkaz běhu. Kód bez `#` nebo celý odkaz (`#` za mezerou je komentář) |
 | `odkaz` (`link`) | vypíše poslední sdílený odkaz znovu |
 | `odkaz qr` (`link qr`) | **QR kód posledního odkazu běhu** (`sdílet` i soubor `výkres export pdf odkaz`) vlastním kodérem MNCADu jako soubor `qr-<název>.svg` (úroveň M) a výpis `= L<n> link act=qr version=… modules=… url=…` – **nikdy externí generátor QR**. `výkres export pdf odkaz` vypíše vedle `URL:` i **přímý odkaz `PDF: …#f=…&open`** (stránka PDF po dešifrování rovnou otevře; QR ho kóduje); `odkaz ověřit <odkaz na soubor>` ho otevře anonymně jako příjemce (stažení, dešifrování, SHA-256, úplné PDF) |
@@ -2499,6 +2500,28 @@ které webdriver nenastavuje), CAD neotevře žádné systémové okno, na kter�
   souboru u Otevřít (soubor předejte `window.mncad.importFile({ name, base64 })`), v dialogu sdílení „Sdílet…“
   (systémová nabídka sdílení) a „E-mail“ (otevře poštovní program, prohlížeč se na něj ptá) – místo nich příkaz
   `sdílet` a adresa z řádku `URL: …`.
+
+## Celý projekt v jednom ZIPu
+
+```
+export celý projekt seznam                                 # vypíše projekt s čísly (#1 …)
+export celý projekt                                        # vše: STEP, PDF výkresů, kusovníky CSV, soupis
+export celý projekt jen výkresy formáty pdf,dxf "Výkresy"  # jen výkresy, vlastní název ZIPu
+export celý projekt jen "Rám" #7-#9 formáty step           # větev podsestavy a vybraná čísla
+```
+
+Složky v ZIPu odpovídají podsestavám. V nabídce: Soubor → Celý projekt… nebo Data → Export → Celý projekt….
+
+Stejný výběr platí pro odkaz: pošle se jen vybrané a nevybraná položka v datech není ani jménem.
+
+```
+sdílet jen výkresy dní 30            # výkresy (s nimi i modely, ze kterých se kreslí)
+sdílet jen "Rám" #7                  # větev podsestavy a jedna položka
+sdílet jen "Deska" souhlasím         # pošle i tehdy, když text výkresu zmiňuje nevybraný díl
+```
+
+Zmiňuje-li poznámka nebo razítko vybraného výkresu nevybraný díl, příkaz skončí chybou a nic neodešle, dokud zákazník
+nepotvrdí, že to smí ven. ⚠ `share.picked` řekne, bez čeho sestava odešla.
 
 ## Dokument → textový skript, kontrola tam a zpět
 
@@ -3012,6 +3035,10 @@ pixely v 3D okně:
   **Chybějící pohled přidá sám** (díry v přírubě hrdla ze strany: `✓ přidán pohled pravý – …`), hloubku drážky pera na hřídeli
   okótuje ve vyneseném průřezu (`✓ přidán vynesený průřez B–B …`). Rozměr určený úhlem i délkami dostane závorku
   (`do závorky …`). Řady kót srovná po 7 mm uvnitř rámu; nevejdou-li se a měřítko není zadané, zmenší měřítko nebo zvětší formát.
+  **Nahuštěné kóty dá do detailu**: aspoň čtyři kóty kratší než jejich šipky nebo skoro stejné průměry na jednom místě přesune
+  z pohledu do zvětšeného detailu (`detail B (5:1): nahuštěné kóty přesunuty z pohledu řez – …`); v pohledu nezůstanou, ručně
+  zadané kóty se nehýbou, a když se detail na list nevejde, nezaloží se. Popis s odkazem na skrytou hranu přesune do pohledu nebo
+  řezu, kde je hrana vidět. Pravidelný šestihran kótuje jen rozměrem přes plochy, úhly 60° ne.
   Plochu z křivky skici (spline – náboj oběžného kola) nekótuje po úsecích: tvar určí poznámka `Tvar dle 3D modelu`. U prvků
   kruhového pole s popisem `6× … rovnoměrně` (lopatky) stačí poloha jednoho výskytu.
   Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis `✓ pomocný pohled B ve směru
@@ -3982,7 +4009,9 @@ Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI),
 řádek příkazu tak, jak byl napsán (`poznámka "kalit na 54 HRC"` zůstane celý). **Nikdy** soubory, geometrii ani celé
 protokoly; tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) MNCAD zamaskuje. Volný text zádrhele (`nahlásit "…"`, `mncad report "…"`, MCP `nahlasit`, `--input`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Hlášení jde na `https://www.mnastrojarna.cz/cad/report/` – na web, ze kterého MNCAD máš; otevřená v prohlížeči adresa řekne, čí
-je a co přijímá. Neodeslané čeká ve frontě (CLI `--out/mncad-reports.json`, prohlížeč localStorage) a odejde příště.
+je a co přijímá. Neodeslané čeká ve frontě (CLI `--out/mncad-reports.json`, prohlížeč localStorage) a odejde příště. Jede i uvnitř
+projektu .mncad a odešle se, až ho někdo otevře na webu. Bez sítě proto člověku **vždy předej i .mncad**: ze samotného STEP nebo
+PDF se chyba k nám nedostane.
 Když tvoje prostředí odeslání nepovolí, zákaz neobcházej. `uložit` přidá čekající
 hlášení z předchozích běhů do souboru `.mncad` a vypíše jejich počet; projekt proto ulož v posledním běhu a předej ho. Člověku vždy napiš, kolik hlášení odešlo a kolik jich čeká –
 čekající nese uložený projekt `.mncad` s sebou a po otevření v MNCADu na webu se odešlou samy. Ke sdílenému odkazu se nepřidávají. První odeslání

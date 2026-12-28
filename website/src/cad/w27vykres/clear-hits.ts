@@ -7,6 +7,7 @@ import { textBox, withAnnotations, type DrawingResult } from "../drawing";
 import { sheetOverlaps } from "../drawing-overlaps";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { crossedCallouts, moveCallouts, overlapsAll, tightAtFrame } from "../w26vykres/frame-gap";
+import { hiddenLeaders } from "./callout-hits";
 import { rowScale } from "./rows-outside";
 import { rowHits } from "./neat";
 
@@ -106,4 +107,35 @@ export function clearHits(res: DrawingResult, anns0: readonly DrawingAnnotation[
     if (!done) break;
   }
   return anns;
+}
+
+/**
+ * Popis, jehož odkaz míří na skrytou hranu, do pohledu nebo řezu, kde je tatáž hrana vidět. Vygenerovaný popis se stane
+ * doplněným (jinak by ho Chytré kóty vrátily zpět); `off` = klíče, které se už negenerují.
+ */
+export function revealCallouts(res: DrawingResult, anns0: readonly DrawingAnnotation[]): { anns: DrawingAnnotation[]; off: string[]; moved: { id: string; to: string }[] } {
+  let anns = [...anns0];
+  const off: string[] = [];
+  const moved: { id: string; to: string }[] = [];
+  for (const h of hiddenLeaders(withAnnotations(res, anns))) {
+    if (!h.u.startsWith("callout:")) continue;
+    const a = anns.find((x) => x.id === h.u.slice(8));
+    const w = res.views.find((x) => x.key === h.to);
+    if (!a || a.type !== "callout" || a.placed === "user" || !(a.auto || a.filled) || a.circle || !w) continue;
+    const { auto, placed: _p, ...rest } = a;
+    void _p;
+    const base = { ...rest, view: w.key, tip: h.q, at: [r3(h.q[0] + 10 / w.s), r3(h.q[1] - 10 / w.s)] as Vec2, filled: true, ...(auto ? { covers: [...new Set([...(a.covers ?? []), auto])] } : {}) } as DrawingAnnotation;
+    const put = (q: DrawingAnnotation) => anns.map((x) => (x === a ? q : x));
+    const now = withAnnotations(res, anns);
+    const [n, tight] = [overlapsAll(now), tightAtFrame(now).length];
+    for (const q of [base, ...moves(base, w.s).slice(48)]) {
+      const r = withAnnotations(res, put(q));
+      if (overlapsAll(r) >= n || tightAtFrame(r).length > tight) continue;
+      anns = put(q);
+      if (auto) off.push(auto);
+      moved.push({ id: a.id, to: w.key });
+      break;
+    }
+  }
+  return { anns, off, moved };
 }

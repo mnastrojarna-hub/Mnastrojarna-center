@@ -19,6 +19,7 @@
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
+import { hexagons } from "./w27vykres/hexagon";
 import { gearProfile } from "./gears/data";
 import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
@@ -360,6 +361,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const oblique: number[] = [];
   /** šikmé roviny s normálou ve dvou osách – úhel je vidět v pohledu podél třetí osy (M1-18) */
   const tilted: GPlane[] = [];
+  const hexFaces = new Set(hexagons(g).flatMap((h) => h.faces));
   const size = Math.max(...[0, 1, 2].map((k) => box[1][k] - box[0][k]));
   const fixedTilt = (n: V3) => {
     const t = (Math.acos(Math.min(1, Math.max(...n.map(Math.abs)))) * 180) / Math.PI;
@@ -432,6 +434,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
         continue;
       }
     }
+    // šestihran určuje rozměr přes plochy – úhel 60° ani poloha rohu se nekótují
+    if (hexFaces.has(p.face)) continue;
     oblique.push(p.face);
     // úkos (vysunutí s úkosem, prvek Úkos) a úprava svarových ploch (tupý svar V / ½V …) – sklon určuje prvek / značka svaru,
     // ne kóta úhlu na listu: zůstávají „nezkontrolováno“ (úhel a poloha) jako dřív

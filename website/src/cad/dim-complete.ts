@@ -27,6 +27,7 @@ import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
 import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, facesText, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { hexagons } from "./w27vykres/hexagon";
 import { docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackText, shapeByModelNoted, sheetSetbackValues, sheetTextsOf, splitFreeform } from "./dim-freeform";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
@@ -1667,6 +1668,21 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
         delete q.why;
       }
     }
+    // rozměr přes rohy plyne z rozměru šestihranu přes plochy a osa šestihranu je zároveň osou souosých válců
+    const hexes = hexagons(inp.brep).filter((h) => reqs.some((x) => x.status === "ok" && x.axis === h.flat && ((x.id.startsWith("overall:") && Math.abs(x.value - h.s) < 5e-3) || (x.kind === "pos" && h.flats.some((c) => (x.at ?? []).some((y) => Math.abs(y - c) < 5e-3))))));
+    for (const q of hexes.length ? reqs : []) {
+      if (!isMissing(q) || q.axis === undefined) continue;
+      const byHex = hexes.some((h) => {
+        if (h.tip !== q.axis) return false;
+        if (q.id.startsWith("overall:")) return !!bbox && h.tips.every((t, i) => Math.abs(t - bbox[i][q.axis!]) < 5e-3);
+        const p = q.point;
+        return q.id.startsWith("brep:axis:") && !!p && Math.abs(q.value - (h.tips[0] + h.tips[1]) / 2) < 5e-3 && Math.abs(p[h.flat] - (h.flats[0] + h.flats[1]) / 2) < 5e-3;
+      });
+      if (byHex) {
+        q.status = "ok";
+        delete q.why;
+      }
+    }
     // R4O1-11: úhel určený délkami a zároveň kótou úhlu bez závorky = předurčený rozměr (jeden má být pomocný „(…)“)
     for (const q of reqs) {
       if (!q.byLengths || !q.ang) continue;
@@ -1883,32 +1899,30 @@ export type DimSuggestion =
 function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null): DimSuggestion | null {
   const g = q.brepGeom!;
   const live = views.filter((v) => v.cam && !v.brk);
-  let v: CheckView | undefined;
-  let p: Vec3 | undefined;
+  // místa, kam odkaz může mířit: plocha nebo kužel viděné jako úsečka. Přednost má pohled nebo řez, kde je hrana viditelná –
+  // odkaz na čárkovanou hranu se nedá přečíst
+  const spots: { v: CheckView; p: Vec3 }[] = [];
   // REG4-2-8: kterákoli plocha skupiny, která je v některém pohledu listu úsečkou (pohled podél hrany sražení) – dřív jen první
   // plocha skupiny (hrana ∥ Y bez předního pohledu → „sražení není v žádném pohledu vidět“, ač pravý pohled hrany ∥ X ukazuje)
   for (const pl of g.planes ?? []) {
     if (!pl.box) continue;
     const k = [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4);
     if (k === undefined) continue;
-    v = live.find((x) => Math.abs(x.cam!.d[k]) > 0.999);
-    p = [0, 1, 2].map((j) => (pl.box![0][j] + pl.box![1][j]) / 2) as Vec3;
-    if (v) break;
+    const mid = [0, 1, 2].map((j) => (pl.box![0][j] + pl.box![1][j]) / 2) as Vec3;
+    for (const x of live) if (Math.abs(x.cam!.d[k]) > 0.999) spots.push({ v: x, p: mid });
   }
-  for (const cn of v ? [] : (g.cones ?? [])) {
-    v = live.find((x) => Math.abs(dot(x.cam!.d, cn.dir)) < 1e-3);
-    if (v?.cam) {
-      // bod na povrchu kužele ve středu sražení, v rovině pohledu (kolmo na osu, ve směru „nahoru“ pohledu)
-      const up = upOf(v.cam);
-      const t = (cn.t0 + cn.t1) / 2;
-      const r = (cn.r0 + cn.r1) / 2;
-      const u = dot(up, cn.dir);
-      const perp: Vec3 = [up[0] - u * cn.dir[0], up[1] - u * cn.dir[1], up[2] - u * cn.dir[2]];
-      const l = Math.hypot(...perp) || 1;
-      p = [0, 1, 2].map((j) => cn.p[j] + cn.dir[j] * t + (perp[j] / l) * r) as Vec3;
-      break;
-    }
-  }
+  if (!spots.length)
+    for (const cn of g.cones ?? [])
+      for (const x of live) {
+        if (Math.abs(dot(x.cam!.d, cn.dir)) >= 1e-3) continue;
+        // body na obou površkách kužele ve středu sražení, v rovině pohledu kolmo na osu (první ve směru „nahoru“, u svislé osy vpravo)
+        const e = unit(cross(x.cam!.d, cn.dir));
+        const up = dot(e, upOf(x.cam!));
+        const sg = (Math.abs(up) > 1e-6 ? up : dot(e, x.cam!.x)) < 0 ? -1 : 1;
+        const at = add(cn.p, mul(cn.dir, (cn.t0 + cn.t1) / 2));
+        for (const m of [sg, -sg]) spots.push({ v: x, p: add(at, mul(e, (m * (cn.r0 + cn.r1)) / 2)) });
+      }
+  const { v, p } = spots.find((x) => seenAt(x.v, x.p) === true) ?? spots[0] ?? {};
   if (!v?.cam || !p) return null;
   const tip = projQ(v.cam, p);
   const size = bbox ? Math.max(...[0, 1, 2].map((j) => bbox[1][j] - bbox[0][j])) : 50;

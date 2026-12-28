@@ -206,7 +206,7 @@ function genCapture(out: GenItem[], id: string, kind: GenItem["kind"], polys: Po
 }
 export type RevisionItem = { rev: string; date: string; note: string; author?: string; /** false = trojúhelníky revize u změněných kót se nekreslí */ marks?: boolean };
 /** Detailní pohled: kruh v pohledu `view` (střed a poloměr v souřadnicích pohledu = mm modelu), měřítko detailu a umístění na listu. */
-export type DetailView = { id: string; label: string; view: string; cx: number; cy: number; r: number; scale: number; at?: Vec2; /** založil `výkres auto` (vlna 26) – místo se po změně rozvržení hledá znovu */ auto?: true; /** detail oknem (vlna 27): poloviční šířka a výška okna v mm modelu; `r` = větší z nich */ win?: Vec2 };
+export type DetailView = { id: string; label: string; view: string; cx: number; cy: number; r: number; scale: number; at?: Vec2; /** založil `výkres auto` (vlna 26) – místo se po změně rozvržení hledá znovu */ auto?: true; /** přidán na hotový vyvážený list – rozmístění pohledů ani kót se kvůli němu nemění */ after?: true; /** kam kvůli němu uhnula izometrie: levý horní roh a násobek její velikosti */ iso?: { x: number; y: number; f: number }; /** detail oknem (vlna 27): poloviční šířka a výška okna v mm modelu; `r` = větší z nich */ win?: Vec2 };
 export type HoleRow = {
   tag: string;
   x: number;
@@ -2884,7 +2884,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   // vlna 27 (VM27-11): vyvážené rozmístění – celá skupina pohledů po volné ploše listu, ISO pohled se kvůli tomu nezmenší
   // (vystředěný list bez ISO pohledu už vyvážený je)
-  if (opts.balance && !centered && !opts.isoNote && !opts.viewShift && !opts.details?.length && !arr.items.some((it) => it.lost || (!it.grid && xt.list.some((x) => x.key === it.v.key && x.at)))) {
+  if (opts.balance && !centered && !opts.isoNote && !opts.viewShift && !opts.details?.some((x) => !x.after) && !arr.items.some((it) => it.lost || (!it.grid && xt.list.some((x) => x.key === it.v.key && x.at)))) {
     const isoCap = scale * (opts.balloons && meta.components?.length ? 1 : ISO_SCALE);
     const room = { x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 };
     const d = balancedShift({
@@ -3014,6 +3014,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const best = opts.isoAt
       ? { x: opts.isoAt.x, y: opts.isoAt.y, w: iso.w * opts.isoAt.scale, h: iso.h * opts.isoAt.scale, s: opts.isoAt.scale }
       : largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale * isoCap);
+    const aside = opts.isoAt ? undefined : opts.details?.find((x) => x.iso && x.at)?.iso;
+    if (best && aside) Object.assign(best, { x: aside.x, y: aside.y, s: best.s * aside.f, w: iso.w * best.s * aside.f, h: iso.h * best.s * aside.f });
     // vlna 27 (VM27-03): vlastní měřítko ISO pohledu – střed zůstane, kde by byl, měřítko se napíše pod obraz
     const isoS = ownScale("iso");
     if (best && isoS) {
@@ -4957,7 +4959,8 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
   const k = (rs + 0.6) * Math.SQRT1_2 + 1;
   let tag: Vec2 = d.win ? [cs[0] + hx * p.s + 1, cs[1] - hy * p.s - 1] : [cs[0] + k, cs[1] - k];
   let alts: Vec2[] = [];
-  if (!titled) {
+  const alone = titled || !!d.after;
+  if (!alone) {
     // vlna 27 (VM27-04): písmeno detailu mimo popis řezu a jiné texty – jinak další roh kroužku nebo okna
     const [ox, oy] = d.win ? [hx * p.s + 1, hy * p.s + 1] : [k, k];
     const at4: Vec2[] = [tag, [cs[0] + ox, cs[1] + oy + 3.6], [cs[0] - ox - 3.4, cs[1] - oy], [cs[0] - ox - 3.4, cs[1] + oy + 3.6]];
@@ -4968,15 +4971,19 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
     const sides: Vec2[] = [[cs[0] + ox, cs[1] + 1.8], [cs[0] - ox - 3.4, cs[1] + 1.8], [cs[0] - 1.7, cs[1] - oy], [cs[0] - 1.7, cs[1] + oy + 3.6]];
     tag = [...at4, ...sides].find((q) => clear(q) && !boxHitsSegs([q[0] - 0.4, q[1] - 4, q[0] + 3.8, q[1] + 0.4], segs)) ?? at4.find(clear) ?? tag;
   }
-  if (titled) {
+  if (alone) {
     // vlna 26 (B7): písmeno mimo obrys dílu – nejbližší místo u kružnice, které nekříží čáry pohledu
     const segs = p.polys.filter((l) => l.layer !== "hatch").flatMap((l) => l.pts.slice(1).map((q, i): [Vec2, Vec2] => [toSheet(p, l.pts[i]), toSheet(p, q)]));
     const inside = (q: Vec2) => [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([x, y]) => segs.some(([a, b]) => { const e: Vec2 = [q[0] + 1e3 * x, q[1] + 1e3 * y]; const s = (u: Vec2, v: Vec2, w: Vec2) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return s(q, e, a) * s(q, e, b) < 0 && s(a, b, q) * s(a, b, e) < 0; }));
     const up = cs[1] <= p.py + (p.h * p.s) / 2 ? -1 : 1;
-    const box = (q: Vec2): [number, number, number, number] => [q[0] - 0.6, q[1] - 4.4, q[0] + 4, q[1] + 0.6];
+    const box = (q: Vec2): [number, number, number, number] => [q[0] - 0.6, q[1] - 4.4, q[0] + 4, q[1] + (d.after ? 1.4 : 0.6)];
     const cands: Vec2[] = [];
     for (const g of [0, 2, 4, 7, 10, 14]) for (const [x, y] of [[1, up], [-1, up], [0.3, 1.3 * up], [1, -up], [-1, -up]]) cands.push([cs[0] + x * (k + g) - (x < 0 ? 3.4 : 0), cs[1] + y * (k + g) + (y > 0 ? 3.6 : 0)]);
-    alts = cands.filter((q) => !boxHitsSegs(box(q), segs) && !inside([q[0] + 1.7, q[1] - 1.8]));
+    const taken = d.after ? texts.map(textBox) : [];
+    const free = cands.filter((q) => !taken.some((b) => q[0] - 0.6 < b[2] && q[0] + 4 > b[0] && q[1] - 4.4 < b[3] && q[1] + 0.6 > b[1]) && !boxHitsSegs(box(q), segs));
+    alts = free.filter((q) => !inside([q[0] + 1.7, q[1] - 1.8]));
+    // detail uprostřed dílu: ven z obrysu písmeno nedosáhne – aspoň mimo čáry
+    if (d.after && !alts.length) alts = free;
     tag = alts[0] ?? tag;
     const l = tagLeader(tag, cs, rs, d.label);
     if (l) polys.push(l);
@@ -6259,6 +6266,23 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
           polys.push({ layer: "dim", pts: [[P[0] + (dx / l) * gap, P[1] + (dy / l) * gap], [P2[0] + (dx / l) * over, P2[1] + (dy / l) * over]], ...lineWidth() });
         };
         ext(A, A2);
+        const hd = dimDetailRef(a)?.half ? dimDetailRef(a)! : null;
+        if (hd) {
+          // průměr v detailu bez protější površky: jedna šipka a čára k ose jen pod hodnotou
+          const full = dm.kind === "horizontal" ? Math.abs(hd.p2[0] - hd.p1[0]) : dm.kind === "vertical" ? Math.abs(hd.p2[1] - hd.p1[1]) : Math.hypot(hd.p2[0] - hd.p1[0], hd.p2[1] - hd.p1[1]);
+          const label = dimLabel(dm, full);
+          const w = textWidth(label, dimTextSize());
+          const from = dimArrowSize() + 1.5;
+          const end: Vec2 = [A2[0] + u[0] * (from + w + 2), A2[1] + u[1] * (from + w + 2)];
+          polys.push({ layer: "dim", pts: [A2, end], ...lineWidth() });
+          dimEnd(polys, A2, [-u[0], -u[1]], true);
+          const vert = Math.abs(u[1]) > Math.abs(u[0]);
+          const m = from + w / 2;
+          texts.push({ x: A2[0] + u[0] * m - (vert ? 1.2 : 0), y: A2[1] + u[1] * m - (vert ? 0 : 1.2), s: label, size: dimTextSize(), anchor: "middle", rotate: vert ? -90 : undefined, layer: "dim" });
+          const dev = fitDev(dm, full, label);
+          if (dev) pushDev(texts[texts.length - 1], dev);
+          break;
+        }
         ext(B, B2);
         polys.push({ layer: "dim", pts: [A2, B2], ...lineWidth() });
         const span = Math.hypot(B2[0] - A2[0], B2[1] - A2[1]);

@@ -130,8 +130,19 @@ describe("dokótovat: co na listu chybí, si program přidá", () => {
 });
 
 describe("rozměr určený dvakrát", () => {
-  it("šestihran určený úhlem 30° i délkami: jedna kóta jde do závorky a řetězec není uzavřený", async () => {
-    const q = await sheet(['nový díl "Šestihranný čep"', "materiál ocel", "válec 14 40", "nhranol 6 24 10 v 0 0 -10 přidat", "výkres A3 na šířku pohledy přední,horní,iso skryté ne osy ano tabulka děr ne", "výkres dokótovat", "výkres export pdf"]);
+  it("pravidelný šestihran: stačí rozměr přes plochy – bez úhlů, bez rozměru přes rohy a bez polohy souosého dříku", async () => {
+    for (const [name, line] of [["hlava", "nhranol 6 24 10 v 0 0 -10 přidat"], ["vybrání", "nhranol 6 24 10 v 0 0 30 odebrat"]]) {
+      const q = await sheet([`nový díl "Šestihran ${name}"`, "materiál ocel", `válec ${name === "hlava" ? 14 : 40} 40`, line, `výkres A3 ${SHEET}`, "výkres dokótovat"]);
+      clean(q);
+      const dims = q.s.annotations.filter((a) => a.type === "dim");
+      expect(dims.filter((a) => a.type === "dim" && a.kind === "angle")).toEqual([]);
+      expect(q.all.filter((x) => /^\(?(27,7|13,8|6,9)/.test(x))).toEqual([]);
+      expect(q.all.filter((x) => /^24 @/.test(x))).toHaveLength(1);
+    }
+  });
+
+  it("klín na desce určený úhlem 30° i délkami: jedna kóta jde do závorky a řetězec není uzavřený", async () => {
+    const q = await sheet(['nový díl "Deska s klínem"', "materiál ocel", "válec 14 40", "kvádr 20 40 10 v -10 -20 -10 přidat", "skica XY odsazení -10: čára 10 -20 20 -2.6795 10 14.6410 uzavřít", "vysunout 10 přidat", "výkres A3 na šířku pohledy přední,horní,iso skryté ne osy ano tabulka děr ne", "výkres dokótovat", "výkres export pdf"]);
     clean(q);
     expect(q.txt).toMatch(/do závorky \(rozměr určují i jiné kóty/);
     expect(q.txt).not.toMatch(/uzavřený řetězec|uzavřené řetězce/);
