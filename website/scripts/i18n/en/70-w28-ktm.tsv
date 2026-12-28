@@ -29,3 +29,4 @@ trubka ohýbaná: chybí rozměry nebo body – {0}	bent-tube: dimensions or poi
 trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku	tube with bends along 3D points (intersections of the straight axes), R = bend radius on the axis, d 0 = solid bar; prints the developed length
 Poloměr ohybu	Bend radius
 trubka ohýbaná: neznámé slovo „{0}“ – {1}	bent-tube: unknown word “{0}” – {1}
+odmítnuté jsou i výkresy dílů ({0}): {1}	part drawings also refused ({0}): {1}

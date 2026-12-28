@@ -689,19 +689,9 @@ měřit těleso        # Těleso: obálka 100 × 60 × 20 mm …
 měřit plocha horní  # F… rovinná plocha · normála +Z …
 ```
 
-### Primitiva – poloha a osa odkazem, pružina
+### Ohýbaná trubka
 
-Kvádr, válec, koule, kužel, trubka, pružina i závit mají **stejné volby jako formulář**: polohu, osu, operaci a těleso.
-
-```
-nhranol 6 18 7,5 v 0 0 40            # šestihran klíč 18, výška 7,5 (hlava M12)
-nhranol 8 30 10 rohy                 # osmihran, 30 přes rohy
-jehlan 4 30 20 nahoře 10 v 60 0 0 nové   # komolý jehlan
-klín 40 20 15 nahoře 10 v 0 60 0 nové    # šikmá plocha padá k +X
-prstenec 40 5 v 60 60 0 nové         # vnější Ø 40, průřez Ø 5
-```
-
-**Ohýbaná trubka** (TR28-01) – jeden prvek místo řady rovných trubek na sraz:
+Jeden prvek místo řady rovných trubek na sraz:
 
 ```
 nový díl "Svod"
@@ -713,6 +703,18 @@ trubka ohýbaná 55 47 r 80 body 0 0 0; 0 0 300; 200 0 300; 200 250 400 r 60
   části prstence, objem = průřez × rozvinutá délka. Rozvinutou délku a počet ohybů vypíše protokol i formulář.
 - Ohyb, který se mezi body nevejde, je chyba s čísly bodů a potřebnou délkou. Poloměr musí být větší než polovina Ø; jestli ho ohýbačka
   zvládne, program zatím nehlídá.
+
+### Primitiva – poloha a osa odkazem, pružina
+
+Kvádr, válec, koule, kužel, trubka, pružina i závit mají **stejné volby jako formulář**: polohu, osu, operaci a těleso.
+
+```
+nhranol 6 18 7,5 v 0 0 40            # šestihran klíč 18, výška 7,5 (hlava M12)
+nhranol 8 30 10 rohy                 # osmihran, 30 přes rohy
+jehlan 4 30 20 nahoře 10 v 60 0 0 nové   # komolý jehlan
+klín 40 20 15 nahoře 10 v 0 60 0 nové    # šikmá plocha padá k +X
+prstenec 40 5 v 60 60 0 nové         # vnější Ø 40, průřez Ø 5
+```
 
 - **Poloha** čísly `v x y z`, nebo **odkazem** (asociativně – počítá se na tělese před prvkem, čísla jako popisky pro výběr):
   `na V3` (vrchol), `na střed hrany E2`, `na střed kružnice E5` (střed kruhové hrany – ústí díry, čep), `na střed plochy F3`

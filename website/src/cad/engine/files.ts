@@ -363,14 +363,32 @@ async function computeSheets(env: DrawEnv, d: CadDoc, jobs: SheetJob[]): Promise
   };
   const list = jobs.length ? jobs : [{ doc: d, index: 0, label: d.name }];
   const out: DocSheet[] = [];
+  /** odmítnuté výkresy dílů: všechny najednou, s názvem dílu (jinak je agent opravuje po jednom a hledá, který to je) */
+  const refused: { job: SheetJob; error: CodedError }[] = [];
   for (const j of list) {
     const x = await extras(j);
     // R8: listy dokumentu z textové cesty (CLI --formats, HTTP, `výkres export … doc`) – list agenta s neúplnými kótami se nezapíše
-    const s = await renderSheet(j.doc, j.index, compute, x, { agent: true });
+    const s = await renderSheet(j.doc, j.index, compute, x, { agent: true }).catch((error: unknown) => {
+      if (j.doc === d || !(error instanceof CodedError)) throw error;
+      refused.push({ job: j, error });
+      return null;
+    });
+    if (!s) continue;
     // výkres dílu bez nepředepsaných tolerancí není úplný – export to ohlásí u listu (vlna 15, drawing-export.ts)
     out.push({ out: s.out, label: j.label, name: s.name, warnings: [...s.warnings, ...generalTolWarnings(j.doc, [s])], lost: s.lost, issue: j.doc === d ? sheetLabel(j.doc, j.index) : j.label, ...(s.meta.modelRev ? { modelRev: s.meta.modelRev } : {}), ...(s.meta.revision ? { rev: s.meta.revision } : {}) });
   }
+  if (refused.length) throw refusedError(refused.map((r) => ({ label: r.job.label, error: r.error })));
   return out;
+}
+
+/** první odmítnutý výkres dílu s názvem dílu místo „List 1“ a jména ostatních odmítnutých */
+export function refusedError(list: { label: string; error: CodedError }[]): CodedError {
+  const { label, error } = list[0];
+  const rest = [...new Set(list.slice(1).map((r) => r.label))].filter((x) => x !== label);
+  const args = [...(error.args ?? [])];
+  args[0] = label;
+  if (rest.length && typeof args[1] === "string") args[1] = `${args[1]}; ${tr("odmítnuté jsou i výkresy dílů ({0}): {1}", rest.length, rest.join(", "))}`;
+  return new CodedError(error.code, args, undefined, error.level);
 }
 
 /** Vícestránkové PDF listů (jedna stránka na list ve svém formátu a orientaci) s písmy hostitele; `modelRev` = revize modelu do Info PDF. */

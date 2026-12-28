@@ -9239,6 +9239,7 @@ export const EN: Record<string, string> = {
  "Odloučeno – pracujete na vlastní kopii, živá relace běží dál bez vás.": "Detached – you are working on your own copy, the live session continues without you.",
  "Odloučit": "Detach",
  "Odloučit / odejít": "Detach / leave",
+ "odmítnuté jsou i výkresy dílů ({0}): {1}": "part drawings also refused ({0}): {1}",
  "odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mncad report --flush": "denied bypass {0} is in the report queue ({1} unsent) – it will be sent next time or via mncad report --flush",
  "odmítnuté obejití {0} nahlášeno (odesláno {1})": "denied bypass {0} reported (sent {1})",
  "odmítnutí odpovědnosti": "disclaimer of responsibility",

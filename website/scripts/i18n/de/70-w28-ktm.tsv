@@ -29,3 +29,4 @@ trubka ohýbaná: chybí rozměry nebo body – {0}	biegerohr: Maße oder Punkte
 trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku	Rohr mit Biegungen entlang von 3D-Punkten (Schnittpunkte der geraden Achsen), R = Biegeradius auf der Achse, d 0 = Vollstab; gibt die gestreckte Länge aus
 Poloměr ohybu	Biegeradius
 trubka ohýbaná: neznámé slovo „{0}“ – {1}	biegerohr: unbekanntes Wort „{0}“ – {1}
+odmítnuté jsou i výkresy dílů ({0}): {1}	ebenfalls abgelehnte Teilzeichnungen ({0}): {1}

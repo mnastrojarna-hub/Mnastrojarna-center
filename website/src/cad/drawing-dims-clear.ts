@@ -7,6 +7,7 @@
  * Kontrola je táž jako kontrola listu (`OverlapProbe` = kritéria `sheetOverlaps`); přesun se přijme jen tehdy, když ubude
  * překryvů a strážce (kontrola kót, středy oblouků) se nezhorší. Kóta bez překryvu zůstane, kde je.
  */
+import { tipOnRing } from "./w28motor/ring-tip";
 import { annotationGeometry, placeDevs, type DrawingResult, type DText, type PlacedView } from "./drawing";
 import { OverlapProbe, segInBox } from "./drawing-overlaps";
 import { dimTextCrossings } from "./drawing-overlaps-dim";
@@ -93,6 +94,7 @@ function calloutCandidates(base: Pick<DrawingResult, "views">, a: CallA, v: Plac
   for (const ang of ANGS) {
     const t = (ang * Math.PI) / 180;
     const u: Vec2 = [Math.cos(t), Math.sin(t)];
+    if (ring && !tipOnRing(v.ents, ring, u, 1 / v.s)) continue; // výřez v kružnici: šipka by ukazovala do prázdna
     const ex = exitDist(R, T, u);
     const ls = new Set<number>([6, 10, 15]);
     if (Number.isFinite(ex) && ex > 0) for (const m of [5, 10, 16, 23]) ls.add(Math.round((ex + m) * 10) / 10);

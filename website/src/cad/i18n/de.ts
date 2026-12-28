@@ -9239,6 +9239,7 @@ export const DE: Record<string, string> = {
  "Odloučeno – pracujete na vlastní kopii, živá relace běží dál bez vás.": "Abgekoppelt – Sie arbeiten an Ihrer eigenen Kopie, die Live-Sitzung läuft ohne Sie weiter.",
  "Odloučit": "Abkoppeln",
  "Odloučit / odejít": "Abkoppeln / verlassen",
+ "odmítnuté jsou i výkresy dílů ({0}): {1}": "ebenfalls abgelehnte Teilzeichnungen ({0}): {1}",
  "odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mncad report --flush": "abgelehnte Umgehung {0} liegt in der Meldewarteschlange ({1} nicht gesendet) – wird beim nächsten Mal oder mit mncad report --flush gesendet",
  "odmítnuté obejití {0} nahlášeno (odesláno {1})": "abgelehnte Umgehung {0} gemeldet (gesendet {1})",
  "odmítnutí odpovědnosti": "Haftungsausschluss",

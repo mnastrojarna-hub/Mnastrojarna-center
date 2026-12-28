@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CadSample } from "@/components/cad-sample";
 import { IconB } from "@/components/cad/icons-b";
 import { Icon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
@@ -68,7 +69,9 @@ export function CadOverviewView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="cad-features">
+      <CadSample locale={locale} />
+
+      <section className="section border-t border-ink-700/10 container" aria-labelledby="cad-features">
         <h2 id="cad-features" className="h-display text-4xl md:text-5xl">{t.featuresTitle}</h2>
         <div className="mt-9 grid gap-4 md:grid-cols-3">
           {t.features.map(({ icon, title, text }) => (

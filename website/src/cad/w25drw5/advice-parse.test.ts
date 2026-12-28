@@ -18,6 +18,7 @@ type Lang = "cs" | "en" | "de";
 /** úseky se „…“ / obecným zápisem → konkrétní tvar, který parser musí přijmout */
 const INSTANCES: Record<string, string> = {
   "vysunout …": "vysunout 10",
+  "sestava vazba mez vzdálenosti … min … max …": 'sestava vazba mez vzdálenosti "A" F1 "B" F2 min 5 max 20',
   "výkres A3 …": "výkres A3 na šířku",
   "prvek nápověda <typ>": "prvek nápověda hole",
   "díra … hloubka H": "díra 8 hloubka 10 v 0 0",
