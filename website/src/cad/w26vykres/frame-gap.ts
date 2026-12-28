@@ -83,7 +83,7 @@ export function clearCutLetters(res: DrawingResult, anns0: DrawingAnnotation[]):
 }
 
 /** id popisů s odkazem, jejichž text přetíná čára délkové kóty nebo jiného popisu */
-function crossedCallouts(res: DrawingResult): string[] {
+export function crossedCallouts(res: DrawingResult): string[] {
   // i odkazová čára a podtržení jiného popisu („Ø10,1 skrz“ přes „2× Ø8 skrz“)
   const lines = res.polys.filter((p) => p.u && /^(dim|callout):/.test(p.u) && !p.fill && !p.img);
   if (!lines.length) return [];

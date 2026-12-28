@@ -57,11 +57,17 @@ export function arcExplained(cam: { d: Vec3; x: Vec3 }, a: Pick<Arc, "c" | "r">,
  */
 export function markFreeArcs(views: PlacedView[], g: PartGeom | undefined): PlacedView[] {
   if (!g || !(g.others ?? []).some(isFreeform)) return views;
+  const curve: PartGeom | undefined = g.curve && { ...g, ...g.curve, cones: [], planes: [], others: [] };
   return views.map((v) => {
-    if (!v.cam || !v.ents?.some((e) => e.t === "arc" && e.fit)) return v;
+    if (!v.cam || !v.ents?.some((e) => e.t === "arc" && (e.fit || curve))) return v;
     let hit = false;
     const ents = v.ents.map((e) => {
-      if (e.t !== "arc" || !e.fit || arcExplained(v.cam!, e, g)) return e;
+      if (e.t !== "arc") return e;
+      // vlna 27: i přesný oblouk, když ho nese jen plocha z křivky (spline se staví řetězcem oblouků) – hrana téhož poloměru na
+      // sousední ploše volného tvaru ho skutečným nedělá
+      const own = !!curve && arcExplained(v.cam!, e, curve);
+      const side = own && !curve.tori.some((t) => Math.abs(dot(t.dir, v.cam!.d)) > 0.999);
+      if (!(e.fit || own) || arcExplained(v.cam!, e, own ? { ...g, others: [], ...(side ? { planes: [] } : {}) } : g)) return e;
       hit = true;
       return { ...e, free: true as const };
     });

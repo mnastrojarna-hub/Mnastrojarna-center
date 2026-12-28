@@ -880,7 +880,7 @@ Sekce Další modely na listu přidá na tentýž list pohled jiného modelu: u 
 
 ### Chytré kóty
 
-Kapsy, výřezy a osazení: ověřte velikost i polohu prvku. U slepé kapsy zkontrolujte také hloubku. Chytré kóty zpracují i obrysy z úseček a oblouků; u elips, spline a mnohoúhelníků počítejte s ručními kótami. Souměrné osazení může mít polohu vyjádřenou osou souměrnosti. Pokud položka chybí, otevřete Kontrolu kót a použijte Doplnit vše nebo výkres dokótovat.
+Kapsy, výřezy a osazení: ověřte velikost i polohu prvku. U slepé kapsy zkontrolujte také hloubku. Chytré kóty zpracují i obrysy z úseček a oblouků; u elips, spline a mnohoúhelníků počítejte s ručními kótami. Souměrné osazení může mít polohu vyjádřenou osou souměrnosti. Pokud položka chybí, otevřete Kontrolu kót a použijte Doplnit vše nebo výkres dokótovat. Příkaz si přidá i chybějící pohled nebo vynesený průřez (drážka pera), rozměr určený dvakrát dá do závorky a řady kót srovná uvnitř rámu listu.
 
 Úhel, nebo délka: šikmou plochu s celým nebo půlstupňovým úhlem (45°, 7,5°) program kótuje úhlem. Vyjde-li úhel nezaokrouhlený (30,96°) a délky jsou okrouhlé, kótuje délky a úhel vynechá. Drážka souměrná k ose hřídele dostane jednu kótu šířky.
 

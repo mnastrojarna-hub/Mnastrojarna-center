@@ -360,6 +360,8 @@ describe("R4O1-12 – kontrola listu: text kóty přeťatý čarou / šipkou jin
       "výkres dokótovat",
       "výkres kóta svisle pohled horní 58 -4 58 4",
       "výkres kóta svisle pohled horní 58 -20 58 -4",
+      // vlna 27: dokótování řady rovná mimo obrys, „16“ by se s nimi samo nepotkalo – kóta přes jeho text se vloží ručně
+      "výkres kóta vodorovně pohled horní 33 -15 83 -15 odsazení -3",
       "výkres stav",
     ]);
     const sh = (await x.sheet())!;

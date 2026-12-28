@@ -3009,6 +3009,11 @@ pixely v 3D okně:
   nutné kóty (velikosti osazení + celková), dostane jednu doplněnou kótu do závorky – `(43)` (R18b). `výkres kontrola úplnosti` (EN `drawing check completeness`, DE `zeichnung prüfen
   vollständigkeit`) = `Úplnost kót: velikosti n/n · polohy n/n` + číslovaný seznam chybějících (plocha F…, pohled).
   Postup agenta: `výkres dokótovat` → `výkres kontrola úplnosti` (n/n) → `výkres export pdf`.
+  **Chybějící pohled přidá sám** (díry v přírubě hrdla ze strany: `✓ přidán pohled pravý – …`), hloubku drážky pera na hřídeli
+  okótuje ve vyneseném průřezu (`✓ přidán vynesený průřez B–B …`). Rozměr určený úhlem i délkami dostane závorku
+  (`do závorky …`). Řady kót srovná po 7 mm uvnitř rámu; nevejdou-li se a měřítko není zadané, zmenší měřítko nebo zvětší formát.
+  Plochu z křivky skici (spline – náboj oběžného kola) nekótuje po úsecích: tvar určí poznámka `Tvar dle 3D modelu`. U prvků
+  kruhového pole s popisem `6× … rovnoměrně` (lopatky) stačí poloha jednoho výskytu.
   Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis `✓ pomocný pohled B ve směru
   osy šikmé díry Díra 1 (směr -0,5 0 0,87) – Ø díry se kótuje v něm`), a doplní Ø v něm, úhel osy (rameno na čerchované ose,
   mimo šipku pohledu), úhel šikmé plochy (ostrý, od rohu), sklon kužele (oblouk mezi osou a površkou, číslo mimo osu) a polohy.
@@ -3564,7 +3569,7 @@ i v běhu, který skončil ✗), zůstane agentův: `uložit` + `otevřít` ani 
    není; stejný předpis = jedna vysvětlivka „Z1, Z2 …“). Rozsah mimo plochu = ⚠ `drawing.pmi-range`.
 4. **Nad razítkem nejvýš 5 řádků volného textu v celém dokumentu** (všechny výkresy a listy dohromady), řádek ≤ 60 znaků,
    ≤ 8 slov, písmo ≤ 5 mm, heslovitě – žádné věty, souvětí ani „pokud není uvedeno jinak“; věta rozdělená na řádky (řádek
-   končí čárkou / začíná spojkou) je věta. Víc = ✗ `drawing.notes-limit`, věta = ✗ `drawing.note-style`. Počítá se každý
+   končí čárkou / začíná spojkou) je věta. Víc = ✗ `drawing.notes-limit`, věta = ✗ `drawing.note-style` (jen tečku za heslem – „Rozměry v mm.“ – MNCAD vynechá sám). Počítá se každý
    kanál, který čtenář vidí: poznámky, texty, vysvětlivky úprav, řádky popisů s odkazem, které nejsou označením díry /
    závitu / sražení („Brousit jemně“, „1) Rovinnost hlídat 2x“ – číslo v řádku ho technickým nedělá), kóta se slovy
    v textu / předponě / příponě („100 lapovat“ = 1 řádek), 2D TEXT / MTEXT / atributy / text v blocích × počet vložení

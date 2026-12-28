@@ -471,3 +471,11 @@ Volné místo	Freier Platz
 výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto	zeichnung bearbeiten: textversatz= ist eine Zahl in mm auf dem Blatt (positiv nach rechts oder oben) oder auto
 pohledy se vrátily blíž k sobě, řady kót už tolik místa nepotřebují	Ansichten sind wieder zusammengerückt, die Maßreihen brauchen den Platz nicht mehr
 víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	mehrere Zeilen auf einmal mit Schrägstrich trennen: Ø0,2 A B / Ø0,05 A
+  řady kót rozmístěny po stejném rozestupu mimo obrys	  Maßreihen mit gleichem Abstand außerhalb des Umrisses angeordnet
+  řady kót rozmístěny po stejném rozestupu mimo obrys, pohledy se kvůli nim rozestoupily	  Maßreihen mit gleichem Abstand außerhalb des Umrisses angeordnet, die Ansichten sind dafür auseinandergerückt
+ℹ kóty by se kolem pohledů nevešly – měřítko listu změněno na {0}	ℹ die Maße hätten um die Ansichten keinen Platz – Blattmaßstab auf {0} geändert
+ℹ kóty by se kolem pohledů nevešly – formát listu změněn na {0}	ℹ die Maße hätten um die Ansichten keinen Platz – Blattformat auf {0} geändert
+  do závorky (rozměr určují i jiné kóty, R18b): {0}	  in Klammern gesetzt (das Maß ist auch durch andere Maße bestimmt, R18b): {0}
+✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}	✓ Ansicht {0} hinzugefügt – in den bisherigen Ansichten nicht bemaßbar: {1}
+✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět	✓ herausgezogener Querschnitt {0}–{0} durch den Absatz Ø{1} hinzugefügt – {2} ist in den Längsansichten nicht sichtbar
+ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“	ℹ Punkt am Ende der Notiz weggelassen (auf der Zeichnung stichwortartig): „{0}“

@@ -1612,9 +1612,11 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
+    hostFrom(b.reqs, inp.brep, bbox); // i dno drážky pera, které historie nepojmenuje (rozměr od protější površky: 44,5 na Ø50)
     reqs = [...reqs, ...b.reqs];
     reqs = reliefPositions(reqs, inp.brep); // kolo 18 (AG1-03): otevřené odlehčení – poloha od osy dílu
     unchecked.push(...b.unchecked);
+    if (split) split.general = split.general.filter((o) => !b.ringFaces.has(o.face));
     floorLabels(doc, reqs, bbox);
   } else {
     // bez výtahu tělesa kryjí šířku / délku obrysu skici velikosti z parametrů prvku (`v:` hodnotou) – geometrické položky
@@ -1968,7 +1970,7 @@ export function torusSuggestions(q: DimReq, views: readonly CheckView[]): DimSug
  * R4O1-16: bod modelu je v pohledu nakreslen viditelnou (ne čárkovanou) čarou – leží na úsečce, na oblouku / kružnici nebo je
  * jejím středem. Pohled bez hran (kontrola bez výsledku jádra) = null (neznámo).
  */
-function seenAt(v: CheckView, p: Vec3, tol = 0.02): boolean | null {
+export function seenAt(v: CheckView, p: Vec3, tol = 0.02): boolean | null {
   if (!v.cam || !v.ents) return null;
   const [x, y] = projQ(v.cam, p);
   return v.ents.some((e) => {
@@ -2162,6 +2164,10 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   // (spodní k hornímu, zadní k přednímu …) ho ukazuje viditelně → kóta tam (směr osy kóty je v obou pohledech týž)
   const ends = q.kind === "size" ? [P1, P2] : [P2];
   const flip = ends.every((p) => seenAt(c0.v, p) === false) ? views.find((x) => x !== c0.v && x.cam && !x.brk && dot(x.cam.d, c0.v.cam!.d) < -0.999 && ends.some((p) => seenAt(x, p) === true)) : undefined;
+  // prvek je v pohledu jen čárkovaný (nebo vůbec) a jiný pohled či řez, který osu ukazuje, ho má viditelnou čarou: dno drážky
+  // pera ve vyneseném průřezu
+  const cutv = !flip && q.kind === "pos" && seenAt(c0.v, P2) === false ? views.find((x) => x !== c0.v && x.cam && !x.brk && x.key.startsWith("cut:") && (axisOf(x.cam.x)?.k === k || axisOf(upOf(x.cam))?.k === k) && seenAt(x, P2) === true) : undefined;
+  if (cutv?.cam) return { kind: axisOf(cutv.cam.x)?.k === k ? "horizontal" : "vertical", view: cutv.key, p1: agent(cutv.cam, P1), p2: agent(cutv.cam, P2) };
   const c = flip ? { v: flip, h: axisOf(flip.cam!.x)?.k === k, vt: axisOf(upOf(flip.cam!))?.k === k } : c0;
   const cam = c.v.cam!;
   const kind = c.h ? "horizontal" : "vertical";

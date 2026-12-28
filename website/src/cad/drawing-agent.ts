@@ -17,7 +17,7 @@ import { posCheckLine } from "./w27velky/pos-check";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
 import { yieldSectionLetter } from "./w27vykres/section-letter";
-import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem } from "./drawing";
+import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem, type ViewKey } from "./drawing";
 import { type SmartDims, type SmartReport } from "./drawing-dims";
 import { dimDuplicates } from "./drawing-dimdup";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
@@ -32,6 +32,9 @@ import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
+import { clearHits } from "./w27vykres/clear-hits";
+import { shaftCut } from "./w27vykres/shaft-cut";
+import { laidText, layoutRows, repackScaled } from "./w27vykres/rows-pack";
 import { blockedText, coveredBy, roomForRows, roomText, slideTexts, smartKeys, takeOver } from "./w27vykres/neat";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
@@ -41,6 +44,7 @@ import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, shee
 import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
+import { filledTwice } from "./w27vykres/fill-twice";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
 import { othersText, relayoutEdited } from "./w25drwm16/tol-relayout";
@@ -48,11 +52,11 @@ import { leaderIssue } from "./drawing-notes-place";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
-import { fmtDimTol } from "./dim-tol";
+import { fmtDimTol, isAuxDim } from "./dim-tol";
 import { staleKept } from "./w25drw5/stale-feature"; // vlna 25 kolo 14 (drw5): kóta smazaného prvku se nepřepojuje
 import { r23KeepSuffix } from "./w25mcpx/tol-keep-mark"; // vlna 25 kolo 12 (mcpx)
 import { parseTolArg, tolRuleIssues } from "./drawing-tolrules";
-import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
+import { applyViewsCmd, nextViewLetter, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, dictOf, getLang, tr } from "./i18n";
 import { applyGeneralTol, applyTitleFields, titleRevisionCheck, titleStatusLines, titleValueProblem, type TitleCmdField } from "./agent-title";
 import { generalTolFields, inheritTitle, parseGeneralTol } from "./title-block";
@@ -69,7 +73,7 @@ import { pickSection } from "./w25fronta18/section-pick";
 import { pmiMarksOf, zoneLegendLines } from "./pmi-marks";
 import { dimLegendLines } from "./dim-source";
 import { calloutMarked, carryQ } from "./w25drw/carry-q"; // vlna 25 kolo 11 (drw): „?“ R23 přežije přegenerování
-import { auditDoc, auditItems, classifyNote, lostTokens, noteBody, withoutGenerated, TITLE_DATA_CMD, findingLevel, freeTextLines, freeTextList, isFreeAnn, LEADER_MAX_CHARS, limitHint, lineCount, linesOf, mainSheet, newAgentFindings, NOTE_MAX_LEADERS, NOTE_MAX_LINES, notesBudgetLine, noteStyle, orderedSheets, stampOrigin, TEXT_MAX_H, titleDataLabel, TITLE_VALUE_MAX, titleHint, type AuditFinding, type AuditInput, type GenLine, type NoteClass } from "./drawing-notes-rules";
+import { isSideLine, trimNoteDots, auditDoc, auditItems, classifyNote, lostTokens, noteBody, withoutGenerated, TITLE_DATA_CMD, findingLevel, freeTextLines, freeTextList, isFreeAnn, LEADER_MAX_CHARS, limitHint, lineCount, linesOf, mainSheet, newAgentFindings, NOTE_MAX_LEADERS, NOTE_MAX_LINES, notesBudgetLine, noteStyle, orderedSheets, stampOrigin, TEXT_MAX_H, titleDataLabel, TITLE_VALUE_MAX, titleHint, type AuditFinding, type AuditInput, type GenLine, type NoteClass } from "./drawing-notes-rules";
 import { formNotesOfDoc } from "./drawing-doc";
 import { draftNotesAudit } from "./draft/agent-notes";
 import { loadedDraftText } from "./draft/notes-sort";
@@ -392,11 +396,15 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
       if (keep.type === "callout" && o.type === "callout" && o.tol) keep.tol = o.tol;
       // ruční poloha (odsazení / posun) vygenerované kóty a popisu přežije přegenerování po změně modelu (vlna 22, bod 17)
       if (o.placed === "user") keepPlacement(keep, o);
+      else if (o.placed === "pack") keepRow(keep, o);
+      if (o.placed === "pack" && keep.type === "dim") keep.pack = o.pack;
       // revize (trojúhelník) a zobrazení úchylek uložení zůstávají u přegenerované kóty
       if (o.rev) keep.rev = o.rev;
       if (o.tolShow) keep.tolShow = o.tolShow;
       return carryQ(o, keep); // vlna 25 kolo 11 (drw): „?“ R23 popisu (doplní zákazník / odhad) zůstane
     });
+  // táž poloha vygenerovaná dvakrát v jednom pohledu (řada od osy i od kraje): na list jen jednou, přednost má kóta bez závorky
+  gen = gen.filter((a, i) => a.type !== "dim" || !a.auto || !gen.some((b, j) => j !== i && b.type === "dim" && b.auto === a.auto && b.view === a.view && b.kind === a.kind && (Number(isAuxDim(b)) - Number(isAuxDim(a)) || j - i) < 0));
   gen = dropSmartDupes(gen, user.filter((a) => !loose.has(a.id) || !(a as { covers?: string[] }).covers?.length), new Set(old.keys()), views); // kolo 17 (mcpd, AG17-04): w25mcpd17/smart-dup.ts
   // vygenerovaná kóta s úpravou uživatele (tolerance, revize), která se tentokrát nevešla, zůstane (souřadnice pohledu jdou s ním)
   const dropped = new Set(smart.report.dropped ?? []);
@@ -405,7 +413,8 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
   // vlna 25 kolo 14 (drw5): popis smazaného prvku s úpravou uživatele (H7, „?“) zůstane jako zastaralý (⚠), ne tiše pryč
   const kept = [...kept0, ...staleKept(ann, have, userEdited, kept0)];
   const userLost = force ? 0 : ann.filter((a) => a.auto && !have.has(a.auto) && !off.has(a.auto) && !kept.some((k) => k.id === a.id) && userEdited(a)).length;
-  return { annotations: keepOrder(ann, [...user, ...gen, ...kept], true), gen: smart.gen, ...(userLost ? { userLost } : {}) };
+  const merged = keepOrder(ann, [...user, ...gen, ...kept], true);
+  return { annotations: views ? repackScaled(views, merged) : merged, gen: smart.gen, ...(userLost ? { userLost } : {}) };
 }
 
 /** varování listu: ruční úpravy vygenerovaných kót se nepodařilo přiřadit (do protokolu ⚠ drawing.warning) */
@@ -426,9 +435,22 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
   } else if (keep.type === "callout" && o.type === "callout") keep.at = o.at;
 }
 
+/** řada, kterou kótě dalo dokótování, zůstane, dokud se nezmění měřená místa (strana i konce vynášecích čar patří k řadě) */
+function keepRow(keep: DrawingAnnotation, o: DrawingAnnotation) {
+  if (keep.type === "callout" && o.type === "callout" && keep.view === o.view && keep.lines[0] === o.lines[0]) return void Object.assign(keep, { tip: o.tip, at: o.at, placed: "pack" });
+  if (keep.type !== "dim" || o.type !== "dim" || keep.kind !== o.kind || keep.view !== o.view || (keep.kind !== "horizontal" && keep.kind !== "vertical")) return;
+  const [n, q] = [keep, o] as unknown as { a: Vec2; b: Vec2; offset: number; jog?: number }[];
+  const i = keep.kind === "horizontal" ? 0 : 1;
+  const [x, y] = [n, q].map((d) => [d.a[i], d.b[i]].sort((s, t) => s - t));
+  if (Math.abs(x[0] - y[0]) > 1e-3 || Math.abs(x[1] - y[1]) > 1e-3) return;
+  Object.assign(n, { a: q.a, b: q.b, offset: q.offset, placed: "pack" });
+  if (q.jog === undefined) delete n.jog;
+  else n.jog = q.jog;
+}
+
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
 export function userEdited(a: DrawingAnnotation): boolean {
-  if (a.rev || a.tolShow || a.placed || a.role || a.places !== undefined) return true;
+  if (a.rev || a.tolShow || a.placed === "user" || a.role || a.places !== undefined) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));
 }
@@ -934,6 +956,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     issues.push({ level: "warn", code: kind === "overlap" || kind === "frame" ? "drawing.overlap" : "drawing.warning", kind, text: text.replace(/^! /, ""), sheetId: sheet().id, ...(ann ? { ann } : {}) });
   };
   if (created) log.push(tr("✓ nový list výkresu „{0}“ (Chytré kóty)", sheet().name));
+  /** tečka za heslovitým řádkem se odebere sama, protokol to řekne */
+  const undot = (text: string, max?: number): string => {
+    const t = trimNoteDots(text, max);
+    if (t !== text) log.push(tr("ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“", t));
+    return t;
+  };
   /**
    * poznámka u razítka z textové cesty (vlna 23): údaj razítka se přesune do razítka (R1), jinak heslovitý řádek jen na
    * listu 1 (R4, R5) s razítkem původu „agent“; dosavadní poznámka se nahradí a protokol to řekne (žádné tiché přepsání)
@@ -941,7 +969,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   const agentNote = (m: Record<string, unknown>, value: string): string[] => {
     // N22-15: `výkres poznámka přidat "…"` = další řádek k dosavadní poznámce (bez „přidat“ ji nahradí)
     const add = /^(?:přidat|pridat|add|hinzufügen)\s+["„“]?(.+?)["“”]?$/iu.exec(value.trim());
-    const v = (add ? add[1] : value).trim();
+    const v = undot((add ? add[1] : value).trim());
     if (!v) {
       delete m.note;
       delete m.noteBy;
@@ -1375,38 +1403,132 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // nemá kružnici, ke které by se kóta přichytila) – dokótovat zkusí skryté hrany a ponechá je, jen když kóty přibydou
       // (souhra kol 4: kapsa R4 zespodu „nejde doplnit automaticky“)
       let hidMade = false;
-      if (cmd.full && f.failed.length && !o.hidden) {
+      let viewMade = false;
+      const refill = async (add: Record<string, unknown>, from: DrawingAnnotation[] = f.anns) => {
         const prev = sheet();
-        put({ ...prev, options: { ...prev.options, hidden: true } as Record<string, unknown>, annotations: f.anns });
-        const res2 = await computeSheet();
-        const o2 = sheetOptions(sheet());
-        const anns2 = sheet().annotations;
-        const f2 = fillDims(doc, withAnnotations(res2, anns2), anns2, o2, { which: cmd.what, passes: 4, base: res2, ...onlyOpt });
-        if (f2.added.length && f2.failed.length < f.failed.length) {
-          const first = f.added.map((x) => ({ item: x.item, ann: f2.anns.find((a) => a.id === x.ann.id) ?? x.ann }));
-          f = { ...f2, added: [...first, ...f2.added], moved: [...(f.moved ?? []), ...(f2.moved ?? [])], removed: [...(f.removed ?? []), ...(f2.removed ?? [])], off: [...(f.off ?? []), ...(f2.off ?? [])] };
-          res = res2;
+        put({ ...prev, options: { ...prev.options, ...add }, annotations: from });
+        const r2 = await computeSheet();
+        const a2 = sheet().annotations;
+        const f2 = fillDims(doc, withAnnotations(r2, a2), a2, sheetOptions(sheet()), { which: cmd.what, passes: 4, base: r2, ...onlyOpt });
+        const made = sheet();
+        put(prev);
+        return { made, r2, f2 };
+      };
+      const accept = ({ made, r2, f2 }: Awaited<ReturnType<typeof refill>>, fresh = false) => {
+        put(made);
+        res = r2;
+        if (fresh) {
+          f = f2;
+          return;
+        }
+        const first = f.added.map((x) => ({ item: x.item, ann: f2.anns.find((a) => a.id === x.ann.id) ?? x.ann }));
+        f = { ...f2, added: [...first, ...f2.added], moved: [...(f.moved ?? []), ...(f2.moved ?? [])], removed: [...(f.removed ?? []), ...(f2.removed ?? [])], off: [...(f.off ?? []), ...(f2.off ?? [])], aux: [...(f.aux ?? []), ...(f2.aux ?? [])] };
+      };
+      if (cmd.full && f.failed.length && !o.hidden) {
+        const t = await refill({ hidden: true });
+        if (t.f2.added.length && t.f2.failed.length < f.failed.length) {
+          accept(t);
           hidMade = true;
           log.push(tr("✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich"));
-        } else put(prev);
+        }
       }
+      // rozměr, který v žádném pohledu listu vidět není (díry v přírubě hrdla ze strany, šířka výřezu v ose Y) – chybějící
+      // průmět se přidá sám; vybere se pohled, se kterým ubude nejvíc chybějících kót
+      const cutOk = (t: Awaited<ReturnType<typeof refill>>) => !!t.f2.after && !(t.r2.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost");
+      if (cmd.full && !cmd.only && f.after) {
+        const sc = shaftCut(o.hidden ? missingItems(f.after) : f.after.items, res.brep, res.views);
+        if (sc) {
+          const o1 = sheetOptions(sheet());
+          const label = nextViewLetter(o1, true);
+          const { item, d, behind, ...cut } = sc;
+          const t = await refill({ hidden: o.hidden || behind, cuts: [...(o1.cuts ?? []), { ...cut, id: uid(), label }] }, anns0).catch(() => null);
+          if (t && cutOk(t) && missingItems(t.f2.after!).length <= missingItems(f.after).length - (isMissing(item) ? 1 : 0)) {
+            accept(t, true);
+            viewMade = true;
+            hidMade = !o.hidden && behind;
+            log.push(tr("✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět", label, fmtN(d), item.label));
+          }
+        }
+      }
+      if (cmd.full && !cmd.only)
+        for (let g = 0; g < 2 && f.after && missingItems(f.after).length; g++) {
+          const n0 = missingItems(f.after).length;
+          const have = sheetOptions(sheet()).views;
+          let best: { key: ViewKey; t: Awaited<ReturnType<typeof refill>>; n: number; away: number } | null = null;
+          for (const key of ["front", "left", "top", "right", "bottom", "back"] as const) {
+            if (have[key]) continue;
+            // kóty se doplní znovu od začátku: díra patří do pohledu, kde je vidět, ne na skryté hrany ostatních
+            const t = await refill({ views: { ...have, [key]: true } }, anns0).catch(() => null);
+            if (!t || !cutOk(t)) continue;
+            const n = missingItems(t.f2.after!).length;
+            // stejně úplné pohledy: ten, ze kterého jsou díry vidět (bez „z pravé strany“ v popisu)
+            const away = t.made.annotations.filter((a) => a.type === "callout" && a.lines.slice(1).some(isSideLine)).length;
+            if (n < (best?.n ?? n0) || (best && n === best.n && away < best.away)) best = { key, t, n, away };
+            if (!n && !away) break;
+          }
+          if (!best) break;
+          const more = missingItems(f.after).filter((q) => !missingItems(best!.t.f2.after!).some((x) => x.id === q.id));
+          accept(best.t, true);
+          viewMade = true;
+          log.push(tr("✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}", VIEW_NAME(best.key), more.map((q) => q.label).join(", ")));
+        }
+      // ramena a body doplněných kót rovnou na geometrii pohledu – jinak by je export měl za kóty posunuté změnou modelu
+      f.anns = f.anns.map((a) => {
+        const x = f.added.find((y) => y.ann === a);
+        return x && a.type === "dim" && !a.auto ? (x.ann = settleDim(res.views, a as DimAnn)) : a;
+      });
       markFilled(f.added);
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann), f.anns)} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       // vd1: duplicitní kóty nahrazené informativnější (52 → Ø52, 165 × 165 → Ø165) – odebrané vygenerované se už negenerují
       const offKeys = f.off ?? [];
       const dropped = f.removed ?? [];
-      if (added.length || dropped.length) {
+      if (added.length || dropped.length || f.aux?.length) {
         const prev = sheet();
         put({ ...prev, annotations: f.anns, ...(offKeys.length ? { options: { ...prev.options, smartOff: [...new Set([...((prev.options as { smartOff?: string[] }).smartOff ?? []), ...offKeys])] } as Record<string, unknown> } : {}) });
       }
+      let laid: string | null = null;
+      if (cmd.full && added.length) {
+        const o1 = sheetOptions(sheet());
+        const l = await layoutRows((x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), x), res, o1, sheet().annotations);
+        const after = l && sheetDimCheck(doc, withAnnotations(l.res, l.anns), l.anns, l.opts);
+        if (l && after && missingItems(after).length <= (f.after ? missingItems(f.after).length : 0)) {
+          put({ ...sheet(), options: { ...l.opts } as Record<string, unknown>, annotations: l.anns });
+          res = await computeSheet();
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
+          laid = laidText(l);
+        }
+        // víc místa kolem pohledů: popis, který se předtím nevešel, vygenerovaly Chytré kóty samy – doplněná náhrada je druhá
+        const twice = filledTwice(res.views, sheet().annotations, new Set(f.added.map((x) => x.ann.id)));
+        if (twice.size) {
+          const left = sheet().annotations.filter((a) => !twice.has(a.id));
+          const chk = sheetDimCheck(doc, withAnnotations(res, left), left, sheetOptions(sheet()));
+          if (chk && missingItems(chk).length <= (f.after ? missingItems(f.after).length : 0)) {
+            put({ ...sheet(), annotations: left });
+            f.anns = left;
+            f.added = f.added.filter((x) => !twice.has(x.ann.id));
+            if (f.moved) f.moved = f.moved.filter((x) => !twice.has(x.id));
+          }
+        }
+        // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo
+        const clear = clearHits(res, sheet().annotations);
+        if (clear.some((a, i) => a !== sheet().annotations[i])) {
+          put({ ...sheet(), annotations: clear });
+          res = await computeSheet();
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
+        }
+      }
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
       if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
+      if (f.aux?.length) log.push(tr("  do závorky (rozměr určují i jiné kóty, R18b): {0}", f.aux.map((a) => annLabel(res.views, a)).join(" · ")));
+      if (laid) log.push(laid);
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k, f.anns)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       // kolo 18 (pravda, AG1-02): jeden seznam s kontrolou úplnosti (nic mlčky vynechaného) + neúčinné opakování dokótovat
       {
-        const fr = (await import("./w25pravda18/fill-repeat")).fillRepeat((sheet().options as { fillTried?: string }).fillTried, f.failed.map((x) => x.item.label), (f.after?.items ?? []).filter((q) => isMissing(q)).map((q) => q.label), added.length > 0 || dropped.length > 0 || auxMade || hidMade);
+        const fr = (await import("./w25pravda18/fill-repeat")).fillRepeat((sheet().options as { fillTried?: string }).fillTried, f.failed.map((x) => x.item.label), (f.after?.items ?? []).filter((q) => isMissing(q)).map((q) => q.label), added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade);
         if (fr.silent.length) issue("other", tr("! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)", fr.silent.join("; ")));
         if (fr.repeat) {
           const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mncad report)", fr.key);
@@ -1417,7 +1539,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if ((fr.key || prevTried !== undefined) && prevTried !== fr.key) put({ ...sheet(), options: { ...sheet().options, fillTried: fr.key } as Record<string, unknown> });
       }
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade });
+      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade || viewMade });
     }
     case "tolcheck": {
       const res = await computeSheet();
@@ -1916,8 +2038,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     case "mark": {
       // text na listu = volný text nad razítkem (R1 údaj razítka → razítko, R4 heslovitě a limit, R5 jen list 1)
-      if (cmd.mark.type === "text") {
-        const v = cmd.mark.text.trim();
+      const mark = cmd.mark.type === "text" ? { ...cmd.mark, text: undot(cmd.mark.text) } : cmd.mark;
+      if (mark.type === "text") {
+        const v = mark.text.trim();
         const cls = classifyNote(v);
         if (cls) {
           const m = { ...(sheet().meta as Record<string, unknown>) };
@@ -1934,11 +2057,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const res = await computeSheet();
       const o = sheetOptions(sheet());
       const anns = sheet().annotations;
-      const made = makeMark(res, o, anns, cmd.mark, cmd.target, cmd.shift);
+      const made = makeMark(res, o, anns, mark, cmd.target, cmd.shift);
       const where = made.where;
       let ann: DrawingAnnotation = { ...(cmd.shift ? made.ann : freeMark(res, anns, made.ann)), by: "agent" };
-      if (cmd.mark.type === "note" && !cmd.mark.edge) {
-        const v = cmd.mark.text.trim();
+      if (mark.type === "note" && !mark.edge) {
+        const v = mark.text.trim();
         // R2: místní popis = odkaz na geometrii (kóta / popis, bod, hrana, kružnice pohledu); volný bod ani místo na listu ne
         // odkaz na kótu není místní popis plochy – šipka míří na plochu nebo hranu (R2)
         if ("on" in cmd.target) throw new CodedError("drawing.note-free-leader", [sheetTitle(doc, idx), tr("„{0}“ → {1}: místní popis míří šipkou na plochu nebo hranu, ne na kótu – popis plochy zapište do modelu (poznámka F7 \"{0}\"; výkres ho převezme se šipkou), údaj ke kótě patří do kóty (výkres upravit <kóta> přípona=…)", v, where)]);
@@ -1948,9 +2071,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (bad.length) throw new CodedError("drawing.note-title-data", [sheetTitle(doc, idx), tr("„{0}“: {1} u odkazu – údaje celého dílu patří do razítka ({2}), oblastní úprava plochy do modelu jako čerchovaná čára (úprava F7 tepelná \"58+2 HRC\" [od 0 do 25]), drsnost plochy značkou (výkres značka drsnost Ra 0,8 na …)", v, bad.map((p) => titleDataLabel(p.key)).join(", "), titleHint(bad))]);
         checkStyle(doc, idx, v, LEADER_MAX_CHARS);
       }
-      if (cmd.mark.type === "text") ann = { ...ann, by: "agent" };
+      if (mark.type === "text") ann = { ...ann, by: "agent" };
       put({ ...sheet(), annotations: [...anns, ann] });
-      if (cmd.mark.type === "text" || (ann.type === "note" && isFreeAnn(ann))) checkNotesBudget(doc, idx, tr("text „{0}“", (ann as { text: string }).text));
+      if (mark.type === "text" || (ann.type === "note" && isFreeAnn(ann))) checkNotesBudget(doc, idx, tr("text „{0}“", (ann as { text: string }).text));
       log.push(tr("✓ značka {0} · {1}", where, shortId(anns.length, [...anns, {}])));
       const over = overlappingTexts(res, anns, ann);
       if (over.length) issue("overlap", tr("! popisek se překrývá s „{0}“ – posuňte ho: výkres upravit {1} posun=\"dx dy\" (mm listu)", over.join("“, „"), shortId(anns.length, [...anns, {}])), ann);
@@ -2017,10 +2140,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const before = annLabel(res.views, anns[i]);
       // úprava ruční kóty = potvrzení: kóta přichycená ke změněné geometrii se uloží s nynější geometrií (bod 20)
       const cur = anns[i].type === "dim" && !anns[i].auto ? settleDim(res.views, anns[i] as DimAnn) : anns[i];
-      let next = patchAnn(cur, cmd.patch, res.views.find((v) => v.key === anns[i].view)?.s ?? 1);
+      const patch = cmd.patch.text !== undefined && (anns[i].type === "text" || anns[i].type === "note") ? { ...cmd.patch, text: undot(cmd.patch.text, anns[i].type === "note" && !isFreeAnn(anns[i]) ? LEADER_MAX_CHARS : undefined) } : cmd.patch;
+      let next = patchAnn(cur, patch, res.views.find((v) => v.key === anns[i].view)?.s ?? 1);
       // nový text poznámky / textu z textové cesty = text agenta: stejná pravidla jako při vložení (vlna 23, R1 / R4)
-      if (cmd.patch.text !== undefined && (next.type === "text" || next.type === "note")) {
-        const v = cmd.patch.text.trim();
+      if (patch.text !== undefined && (next.type === "text" || next.type === "note")) {
+        const v = patch.text.trim();
         const cls = classifyNote(v);
         if (cls && (next.type === "text" || isFreeAnn(next) || cls.parts.some((p) => p.key !== "edges"))) throw new CodedError("drawing.note-title-data", [sheetTitle(doc, idx), tr("„{0}“ obsahuje údaj razítka ({1}) – zapište ho do razítka: {2} a poznámku smažte (výkres smazat {3})", v, cls.parts.map((p) => titleDataLabel(p.key)).join(", ") || "—", titleHint(cls.parts), shortId(i, anns))]);
         if (next.type === "text" || isFreeAnn(next)) checkFirstSheet(doc, idx, tr("text „{0}“", v));
@@ -2028,11 +2152,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         next = { ...next, by: "agent" };
       }
       put({ ...sheet(), annotations: anns.map((a, k) => (k === i ? next : a)) });
-      if (cmd.patch.text !== undefined && isFreeAnn(next)) checkNotesBudget(doc, idx, tr("úprava {0}", shortId(i, anns)));
-      const off = cmd.patch.offset !== undefined ? tr(" (odsazení {0})", fmtN(cmd.patch.offset)) : cmd.patch.shift ? tr(" (posun {0} {1})", fmtN(cmd.patch.shift[0]), fmtN(cmd.patch.shift[1])) : "";
+      if (patch.text !== undefined && isFreeAnn(next)) checkNotesBudget(doc, idx, tr("úprava {0}", shortId(i, anns)));
+      const off = patch.offset !== undefined ? tr(" (odsazení {0})", fmtN(patch.offset)) : patch.shift ? tr(" (posun {0} {1})", fmtN(patch.shift[0]), fmtN(patch.shift[1])) : "";
       log.push(tr("✓ upraveno {0}: {1} → {2}{3}", shortId(i, anns), before, annLabel(res.views, next), off));
       if (next.type === "dim") {
-        res = await tidyDims(res, [next.id], cmd.patch.slide != null);
+        res = await tidyDims(res, [next.id], patch.slide != null);
         next = sheet().annotations.find((a) => a.id === next.id) ?? next;
       }
       const over = overlappingTexts(res, sheet().annotations.filter((a) => a.id !== next.id), next);
