@@ -16,6 +16,7 @@
  * Čisté funkce (rozbor řádku, názvy souborů, vyhodnocení kontroly) – testy v Node; provedení
  * `components/cad/agent-out-host.ts`.
  */
+import { parseProjectCmd } from "./w28projekt/cmd";
 import { cadLocale, tr } from "./i18n";
 import { badIdsText } from "./check-ids";
 import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
@@ -35,6 +36,8 @@ export type OutDrawingFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
  */
 export type OutDelivery = "base64" | "link";
 export type OutCmd =
+  /** celý projekt nebo výběr jako ZIP (vlna 28 – w28projekt/cmd.ts) */
+  | import("./w28projekt/cmd").ProjectCmd
   /** projekt .mncad */
   | { kind: "save"; name?: string; deliver?: OutDelivery }
   /** 3D model (mncad = projekt jako u „uložit“); check false = bez kontroly znovunačtením (STEP / BREP) */
@@ -246,6 +249,8 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
   if (EXPORT.has(h)) {
     const raw = t[1];
     if (!raw) throw new Error(tr("export potřebuje formát: {0}", outUsage.export()));
+    const project = parseProjectCmd(t.slice(1), tq.slice(1));
+    if (project) return project;
     if (SCRIPT.has(fold(raw))) {
       // export skript [cs|en|de] [název] [base64|odkaz] – dokument jako textové příkazy (cad/doc-script.ts)
       const rest = restOf(t, tq, 2);
@@ -703,6 +708,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "export step component",
     de: "exportieren step komponente",
     desc: tr("jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad"),
+  },
+  {
+    cmd: "export celý projekt [seznam] [jen …] [formáty …] [soubor]",
+    en: "export whole project",
+    de: "exportieren ganzes projekt",
+    desc: tr("sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | \"Název\" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem"),
   },
   {
     cmd: "export skript [cs|en|de] [název]",

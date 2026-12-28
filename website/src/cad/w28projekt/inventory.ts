@@ -6,31 +6,9 @@ import { sourceKey } from "../assembly";
 import { outdatedSheets } from "../drawing-recompute";
 import type { AsmComponent, CadDoc } from "../types";
 import { componentDoc } from "../w26vykon/sub-export";
+import type { ItemType, ProjectItem } from "./base";
 
-export type ItemType = "assembly" | "part" | "drawing" | "draft";
-export type ProjectItem = {
-  /** klíč výběru; stejný díl ve více větvích má tentýž */
-  key: string;
-  /** místo ve stromu, jedinečné */
-  path: string;
-  parent: string | null;
-  depth: number;
-  name: string;
-  type: ItemType;
-  number?: string;
-  /** kusů v nadřazené sestavě */
-  count: number;
-  /** poslední známá změna (vydání nebo přepočet výkresu, export modelu); chybí = dokument ji nenese */
-  changed?: number;
-  /** listů výkresu */
-  sheets?: number;
-  /** výkres je starší než model */
-  stale?: boolean;
-  /** normálie nebo nakupovaný díl */
-  bought?: boolean;
-  /** dokument položky – až když je potřeba (převod souboru na díl) */
-  doc: () => CadDoc;
-};
+export * from "./base";
 
 const MAX_DEPTH = 24;
 const time = (v: unknown): number | undefined => {
@@ -103,8 +81,6 @@ function short(s: string): string {
   return `${(b >>> 0).toString(36)}${(a >>> 0).toString(36)}${s.length.toString(36)}`;
 }
 
-/** položka a celá větev pod ní */
-export const branchKeys = (items: readonly ProjectItem[], path: string): string[] => items.filter((x) => x.path === path || x.path.startsWith(`${path}/`)).map((x) => x.key);
 
 export type SortBy = "tree" | "name" | "type" | "changed";
 const TYPE_ORDER: ItemType[] = ["assembly", "part", "drawing", "draft"];

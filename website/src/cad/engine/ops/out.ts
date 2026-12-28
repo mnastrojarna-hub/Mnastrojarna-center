@@ -828,6 +828,11 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return exportSketch(ctx, e, cmd);
     case "share":
       return shareCmd(ctx, e, cmd);
+    case "project": {
+      const { projectCmd } = await import("../../w28projekt/op");
+      const say = (level: "error" | "warn") => (text: string) => e.code(level === "error" ? "out.check-failed" : "drawing.warning", { text, level });
+      return projectCmd(ctx, cmd, { console: (l) => e.console(l), ok: (t) => e.ok(t), warn: say("warn"), error: say("error"), deliver: (f, what) => deliver(ctx, e, { ...f, format: f.format as Out["format"] }, what, "ZIP", "file") });
+    }
     case "script":
       return exportScript(ctx, e, cmd);
     case "link":

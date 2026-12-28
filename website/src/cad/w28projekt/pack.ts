@@ -12,17 +12,9 @@ import { tr } from "../i18n";
 import { CadCancelled } from "../kernel-client";
 import type { AsmComponent, CadDoc } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
-import { projectItems, type ProjectItem } from "./inventory";
+import { DEFAULT_FORMATS, type ProjectFormats, type ProjectItem } from "./base";
+import { projectItems } from "./inventory";
 import { ZipPack } from "./zip-pack";
-
-export type ProjectFormats = {
-  model: ("step" | "stl" | "mncad")[];
-  drawing: ("pdf" | "dxf" | "dwg")[];
-  draft: ("dxf" | "dwg" | "mncad")[];
-  /** kusovník každé vybrané sestavy */
-  bom: boolean;
-};
-export const DEFAULT_FORMATS: ProjectFormats = { model: ["step"], drawing: ["pdf"], draft: ["dxf"], bom: true };
 
 export type PackLine = { item: ProjectItem; format: DocFormat; files: string[]; errors: string[]; warnings: string[] };
 export type PackProgress = { done: number; total: number; name: string; format: string };
