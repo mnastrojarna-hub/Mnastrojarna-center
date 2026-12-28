@@ -8,7 +8,7 @@ import { getCommissions, getCustomers, getCustomerDetail, getDrawings, getSuppli
 import { listSupplierInvoices } from "@/lib/data/supplier-invoices";
 import { listIssuedInvoices } from "@/lib/data/issued-invoices";
 import { assertJobFileAccess } from "@/lib/jobs/job-file-access";
-import { createAdminClient, hasServiceKey } from "@/lib/supabase/server";
+import { createAdminClient, createClient, hasServiceKey } from "@/lib/supabase/server";
 import { STAGES } from "@/lib/jobs/stages";
 import type { JobsDb } from "@/lib/jobs/events";
 import type { MailFolder } from "@/lib/email/mail-types";
@@ -39,6 +39,53 @@ const matches = (q: string, ...fields: (string | null | undefined)[]) => {
 export function clip(value: unknown): string {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 1);
   return text.length > MAX_RESULT ? `${text.slice(0, MAX_RESULT)}\n… (oříznuto — zpřesni dotaz)` : text;
+}
+
+/** Nejvýš tolik znaků výsledku dotazu nad daty. */
+const MAX_SQL_RESULT = 60_000;
+
+/** Výsledek dotazu jako úsporná tabulka: hlavička + řádky (JSON pole hodnot). */
+export function formatRows(rows: Record<string, unknown>[], truncated: boolean): string {
+  if (!rows.length) return "0 řádků — dotaz nic nenašel (zkontroluj filtr, např. kratší část názvu zákazníka).";
+  const cols = Object.keys(rows[0]);
+  const lines: string[] = [];
+  let size = 0;
+  let cut = false;
+  for (const r of rows) {
+    const line = JSON.stringify(cols.map((c) => r[c] ?? null));
+    if (size + line.length > MAX_SQL_RESULT) { cut = true; break; }
+    lines.push(line);
+    size += line.length + 1;
+  }
+  const note = truncated || cut
+    ? `\nPOZOR: výsledek je NEÚPLNÝ (ukázáno ${lines.length} řádků). Neodpovídej z něj — zúž dotaz (where), vyber méně sloupců, nebo počítej součty a počty přímo v SQL (sum, count, group by).`
+    : `\n(${lines.length} řádků — výsledek je úplný)`;
+  return `sloupce: ${JSON.stringify(cols)}\n${lines.join("\n")}${note}`;
+}
+
+/** Dotaz nad celou databází (jen čtení) — smí jen super admin; oprávnění hlídá funkce assistant_query v DB. */
+export const SQL_TOOL: Anthropic.Tool = {
+  name: "dotaz_sql",
+  description: "Jeden SELECT (PostgreSQL, jen čtení) nad celou databází firmy — přehledy, součty, počty, filtry a řazení přesně podle zadání. Přehledové pohledy asistent.zakazky, asistent.nabidky, asistent.faktury_vydane, asistent.faktury_prijate mají firemní logiku hotovou; ostatní tabulky jsou ve schématu public (viz popis dat). Součty a počty počítej v SQL, ne z výpisu. Bez středníku, jen jeden příkaz.",
+  input_schema: {
+    type: "object",
+    properties: {
+      sql: { type: "string", description: "Dotaz SELECT nebo WITH … SELECT. Např. select mena, count(*) as pocet, sum(zbyva_uhradit_s_dph) as dluh from asistent.faktury_vydane where po_splatnosti group by mena" },
+      limit: { type: "integer", description: "Nejvýš kolik řádků vrátit (1–2000, výchozí 300)." },
+    },
+    required: ["sql"],
+  },
+};
+
+export async function runSqlTool(input: Record<string, unknown>): Promise<string> {
+  const sql = str(input.sql);
+  if (!sql) return "Chybí dotaz (sql).";
+  const db = await createClient();
+  const rpc = db.rpc as unknown as (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc.call(db, "assistant_query", { p_sql: sql, p_limit: num(input.limit, 300, 1, 2000) });
+  if (error) return `Chyba dotazu: ${error.message}\nOprav dotaz (názvy sloupců a tabulek jsou v popisu dat) a zkus to znovu.`;
+  const r = (data ?? {}) as { data?: unknown; oriznuto?: boolean };
+  return formatRows(Array.isArray(r.data) ? (r.data as Record<string, unknown>[]) : [], r.oriznuto === true);
 }
 
 export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
@@ -127,6 +174,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
       properties: {
         rok: { type: "integer", description: "Rok, např. 2026." },
         mesic: { type: "integer", description: "Měsíc 1–12; bez něj celý rok." },
+        jen: { type: "string", enum: ["vse", "nezaplacene", "po_splatnosti", "zaplacene"], description: "Které faktury vypsat (výchozí vse). Součty jsou vždy z celého období." },
       },
       required: ["rok"],
     },
@@ -179,6 +227,8 @@ async function resolveJobId(ref: string): Promise<string | null> {
 export async function runAssistantTool(name: string, input: Record<string, unknown>): Promise<string> {
   const { can } = await getAccess();
   switch (name) {
+    case "dotaz_sql":
+      return runSqlTool(input);
     case "hledat_zakazky": {
       const jobs = await listJobs({ q: str(input.dotaz) || undefined, limit: num(input.limit, 20, 1, 50), sort: "updated", dir: "desc" });
       if (!jobs.length) return "Nic nenalezeno.";
@@ -276,7 +326,25 @@ export async function runAssistantTool(name: string, input: Record<string, unkno
       const res = await listIssuedInvoices(month ? { kind: "month", year, month } : { kind: "year", year });
       if (!res) return "Vydané faktury nemáš oprávnění vidět.";
       if (!res.items.length) return "Za toto období žádné vydané faktury.";
-      return clip(res.items.slice(0, 80));
+      // součty z CELÉHO období (ne z oříznutého výpisu), po měnách
+      const sums: Record<string, { faktur: number; s_dph: number; nezaplaceno_faktur: number; nezaplaceno_s_dph: number; po_splatnosti_faktur: number; po_splatnosti_s_dph: number }> = {};
+      for (const it of res.items) {
+        if (it.creditNoteOf || it.payment.state === "storno" || it.payment.state === "dobropis") continue;
+        const s = (sums[it.currency] ??= { faktur: 0, s_dph: 0, nezaplaceno_faktur: 0, nezaplaceno_s_dph: 0, po_splatnosti_faktur: 0, po_splatnosti_s_dph: 0 });
+        s.faktur++; s.s_dph += it.gross;
+        if (it.payment.remaining > 0) { s.nezaplaceno_faktur++; s.nezaplaceno_s_dph += it.payment.remaining; }
+        if (it.payment.overdue) { s.po_splatnosti_faktur++; s.po_splatnosti_s_dph += it.payment.remaining; }
+      }
+      for (const s of Object.values(sums)) for (const k of ["s_dph", "nezaplaceno_s_dph", "po_splatnosti_s_dph"] as const) s[k] = Math.round(s[k] * 100) / 100;
+      const only = str(input.jen);
+      const pick = res.items.filter((it) => only === "nezaplacene" ? it.payment.remaining > 0
+        : only === "po_splatnosti" ? it.payment.overdue : only === "zaplacene" ? it.payment.state === "zaplaceno" : true);
+      const rows = pick.map((it) => ({
+        cislo: it.number, typ: it.creditNoteOf ? "dobropis" : "faktura", zakaznik: it.customer?.name ?? null, zakazka: it.job?.number ?? null,
+        vystaveno: it.issueDate, splatnost: it.dueDate, mena: it.currency, bez_dph: it.net, s_dph: it.gross,
+        stav_uhrady: it.payment.state, zbyva_s_dph: it.payment.remaining, po_splatnosti: it.payment.overdue,
+      }));
+      return `Součty za celé období (úplné, po měnách): ${JSON.stringify(sums)}\n${formatRows(rows, false)}`;
     }
     case "zakaznici": {
       const id = str(input.zakaznik_id);
