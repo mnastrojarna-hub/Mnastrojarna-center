@@ -73,3 +73,21 @@ describe("NA28: skica na modelu", () => {
     expect(out.resolved?.sketches).toBeUndefined();
   }, 60_000);
 });
+
+describe("NA28-01: podklad skici z modelu", () => {
+  it("plocha v rovině je zvlášť, záběr je podle ní a zakrytá strana se nekreslí dvakrát", async () => {
+    const { backdropOf } = await import("./backdrop");
+    // stupeň: spodek 10×10 v rovině z=0, vršek posunutý v z=5 (větší)
+    const m = {
+      vertices: new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0, -50, 0, 5, 50, 0, 5, 0, 50, 5]),
+      triangles: new Uint32Array([0, 1, 2, 3, 4, 5, 3, 5, 4]),
+      lines: new Float32Array([0, 0, 0, 10, 0, 0, -50, 0, 5, 50, 0, 5, 0, 0, 0, 0, 0, 5]),
+    };
+    const b = backdropOf(m, { kind: "base", name: "XY", offset: 0 });
+    expect(b.face.match(/M/g)).toHaveLength(1);
+    expect(b.shade.match(/M/g)).toHaveLength(1);
+    expect(b.flat.match(/M/g)).toHaveLength(1);
+    expect(b.lines.match(/M/g)).toHaveLength(1); // svislá hrana je bod – nekreslí se
+    expect(b.bounds).toEqual([[0, 0], [10, 10]]);
+  });
+});

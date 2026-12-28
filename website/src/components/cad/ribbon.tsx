@@ -54,7 +54,7 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
  *
  * `ctx` = karta pásu (create, sketch, asm…) – kontext mikronávodů u tlačítek (viz micro-tip.tsx).
  */
-export function Ribbon({ groups: source, right, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean; groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
+export function Ribbon({ groups: source, right, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean | "keep"; groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
   const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
   const groups = useMemo(() => collapseGroups(source, families ?? ctx, last), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
@@ -131,7 +131,7 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
   };
   const scrollBy = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, ref.current.clientWidth * 0.6), behavior: "smooth" });
   return (
-    <div className="relative shrink-0" data-ribbon data-tight={tight || undefined} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
+    <div className="relative shrink-0" data-ribbon data-tight={tight ? String(tight) : undefined} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
       <div
         ref={ref}
         onScroll={measureEdges}

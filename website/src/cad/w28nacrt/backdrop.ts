@@ -18,8 +18,10 @@ export function backdropOf(m: Pick<MeshData, "vertices" | "triangles" | "lines">
   const f = (p: readonly number[]) => `${+p[0].toFixed(3)},${+p[1].toFixed(3)}`;
   const n = m.vertices.length / 3;
   const P = Array.from({ length: n }, (_, i) => loc(m.vertices, i));
+  // záběr: plocha v rovině skici, bez ní celý model
+  const on = P.filter((p) => Math.abs(p[2]) < FLAT);
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const p of P) [x0, y0, x1, y1] = [Math.min(x0, p[0]), Math.min(y0, p[1]), Math.max(x1, p[0]), Math.max(y1, p[1])];
+  for (const p of on.length > 2 ? on : P) [x0, y0, x1, y1] = [Math.min(x0, p[0]), Math.min(y0, p[1]), Math.max(x1, p[0]), Math.max(y1, p[1])];
   const shade: string[] = [];
   const face: string[] = [];
   const all = m.triangles.length / 3 <= SHADE_MAX;

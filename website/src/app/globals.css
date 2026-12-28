@@ -717,6 +717,13 @@ html[data-mcad-theme="dark"] {
 :root[data-cad-icons="large"] [data-ribbon][data-tight] { --ri-big: 44px; --ri-small: 30px; --ri-font: 13.5px; --ri-tap: 40px; --ri-more: 30px; }
 :root[data-cad-icons="huge"] [data-ribbon][data-tight] { --ri-big: 58px; --ri-small: 40px; --ri-font: 16px; --ri-tap: 48px; --ri-more: 36px; }
 [data-ribbon][data-tight] [data-ribbon-group] button { min-width: 0; min-height: var(--ri-tap); }
+/* na počítači drží pás skici výšku pásu modelu: jinak by po prvním kliknutí poskočil strom a dvojklik trefil jiný prvek */
+@media (min-width: 640px) and (min-height: 521px) {
+  [data-ribbon][data-tight="keep"] [data-ribbon-strip] { min-height: calc(var(--ri-keep) * 1px); --ri-keep: 126.6875; }
+  :root[data-cad-icons="large"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 143.5; }
+  :root[data-cad-icons="huge"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 166.6875; }
+  [data-ribbon][data-tight="keep"] [data-ribbon-group] > div { align-items: center; }
+}
 [data-ribbon][data-tight] [data-ribbon-group] > p { padding-block: 1px; font-size: 12px; }
 
 /* UI26-03: náhled v nápovědě – kresba se po částech složí, chvíli stojí a začne znovu */

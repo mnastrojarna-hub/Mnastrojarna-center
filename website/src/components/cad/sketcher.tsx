@@ -894,28 +894,31 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   }, [entities, modelEnts, flatIds]);
 
   // úvodní zaměření
+  /** záběr, který nastavil program (ne uživatel posunem nebo lupou) */
+  const autoView = useRef<typeof view | null>(null);
   const fit = useCallback(() => {
     const all = [...paths.values()].flatMap((p) => p.pts);
     if (underlay && !underlay.hidden) all.push(...underlayCorners(underlay));
     // KEY-039: i popisky a čáry kót (hodnota odsazená nad obrys zůstávala mimo plátno); nulový rozměr geometrie = 50 mm
     // i s kótou (kolo 7 – RES-INT3-B29 / U32: kóta nad vodorovnou úsečkou pohled nepřiblíží – sketch-fit.ts sketchFitView)
-    // prázdná skica na modelu ukáže celý model
-    if (!all.length && under) all.push(...under.bounds);
+    // skica na modelu: v záběru je i plocha modelu (jinak malá kresba model odsune z obrazu)
+    if (under) all.push(...under.bounds);
     const v = sketchFitView(all, dimFitPoints(entities, dims), size);
-    setView(v ?? { cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 });
+    autoView.current = v ?? { cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 };
+    setView(autoView.current);
   }, [paths, size, underlay, entities, dims, under]);
   useEffect(() => {
     if (fitted.current || !size.w || size.w === 800) return;
     fitted.current = true;
     fit();
   }, [size, fit]);
-  // model se může dostavět až po otevření skici → jednou zaměřit na něj (dokud se nic nekreslí)
+  // model se může dostavět až po otevření skici → jednou zaměřit i na něj (dokud uživatel nekreslí ani neposunul pohled)
   const fittedModel = useRef(false);
   useEffect(() => {
     if (!under || fittedModel.current || !fitted.current) return;
     fittedModel.current = true;
-    if (!entities.length && !pts.length) fit();
-  }, [under, fit, entities.length, pts.length, size]);
+    if (!pts.length && view === autoView.current) fit();
+  }, [under, fit, view, pts.length, size]);
   /**
    * Pohled „zobrazit vše“ při zadávání z klávesnice: geometrie skici + rozpracované / právě zadané body `extra`.
    * Rozpracované zadání se nemění (body, hodnoty u kurzoru). Kurzor zůstává na místě na obrazovce, proto se jeho
@@ -3356,7 +3359,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           {tr("Kóty")}
         </Tgl>
         {model && (
-          <Tgl on={underOn} title={tr("Ukázat pod skicou šedě model a uchopovat jeho rohy, středy a hrany")} onClick={() => setOpt("model", !underOn)} className="bg-[#e2e8f0] text-[#334155]">
+          <Tgl on={underOn} title={tr("Ukázat pod skicou šedě model a uchopovat jeho rohy, středy a hrany")} onClick={() => setOpt("model", !underOn)} className="bg-[#dbeafe] text-[#1d4ed8]">
             {tr("Model")}
           </Tgl>
         )}

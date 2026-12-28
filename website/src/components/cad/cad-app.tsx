@@ -5360,7 +5360,7 @@ export function CadApp() {
         <BarTools bar={bar} covered={drawingOpen || isDraftDoc(doc)}>
         <Ribbon
           ctx={curTab}
-          tight={!!sketch}
+          tight={sketch ? "keep" : false}
           groups={groups[curTab]}
           right={
             sketch ? (
