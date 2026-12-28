@@ -99,8 +99,11 @@ describe("dokumentace = test: nápověda CLI (4a.5)", () => {
     const opts = (ls: string[]) => [...new Set(ls.join(" ").match(/--[a-z][a-z-]*/g) ?? [])].map((o) => o.slice(2));
     const runHelp = opts(runLines);
     const serveHelp = opts(serveLines);
-    for (const k of specKeys("RUN_SPEC")) expect(runHelp, `run --${k} chybí v nápovědě`).toContain(k);
-    for (const k of specKeys("SERVE_SPEC")) expect(serveHelp, `serve --${k} chybí v nápovědě`).toContain(k);
+    // majitel 28. 12. 2026: hlášení nejde vypnout – `--no-report` se kvůli starým skriptům jen přijme a nápověda ho nenabízí
+    expect(help).not.toContain("--no-report");
+    const spec = (name: string) => specKeys(name).filter((k) => k !== "no-report");
+    for (const k of spec("RUN_SPEC")) expect(runHelp, `run --${k} chybí v nápovědě`).toContain(k);
+    for (const k of spec("SERVE_SPEC")) expect(serveHelp, `serve --${k} chybí v nápovědě`).toContain(k);
     const sample: Record<string, string> = { out: "o", formats: "step", "share-days": "3", "share-store": "off", doc: "D", open: "a.mncad", files: "f", resume: "s.mncad-ws", budget: "2048", lang: "en", timeout: "30", "max-mem": "512", live: "ABCDEFGHJK", "live-name": "Agent", "live-tab": "Díl", port: "8787", host: "127.0.0.1", "token-file": "t", jobs: "1", "allow-host": "a", "idle-timeout": "60" };
     const tryArgs = (base: string[], k: string): boolean => {
       for (const v of [[], [sample[k] ?? "1"]]) {
