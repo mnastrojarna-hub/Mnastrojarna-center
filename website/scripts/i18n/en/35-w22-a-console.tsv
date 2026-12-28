@@ -68,3 +68,4 @@ otevře sdílený odkaz jako příjemce a nic nezmění: ✓ s režimem, platnos
 #!dynamic – texty kódů share.store-off a share.link-broken (src/cad/engine/codes.ts, tr(def.key))
 úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)	the short-link store is switched off – the whole document is in the link ({0} characters)
 odkaz se neotevře ({0}): {1}	the link does not open ({0}): {1}
+ve sdíleném výběru chybí část projektu, nebo zmiňuje nevybranou položku	the shared selection lacks part of the project or mentions an unselected item

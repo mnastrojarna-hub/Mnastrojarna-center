@@ -32,7 +32,6 @@ projekt .mncad se stáhne rovnou (bez dialogu „Uložit jako“); protokol nap�
 projekt Mnástrojárna CAD (.mncad)	Mnástrojárna CAD project (.mncad)
 s heslem	with password
 sdílený odkaz (jako tlačítko Sdílet odkazem): ADRESA SE VYPÍŠE DO PROTOKOLU (a zkopíruje do schránky, když to prohlížeč dovolí); výchozí platnost 10 dní; „odkaz“ vypíše poslední odkaz znovu	shared link (like the Share link button): THE ADDRESS IS PRINTED IN THE LOG (and copied to the clipboard when the browser allows it); default validity 10 days; “link” prints the last link again
-sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]	share [model|drawing] [days N|unlimited] [password X] [from "Name"]
 sdílet výkres: dokument zatím nemá výkres – nejdřív „výkres A3 …“, nebo sdílejte model	share drawing: the document has no drawing yet – first “drawing A3 …”, or share the model
 sdílet: neznámé slovo „{0}“ – {1}	share: unknown word “{0}” – {1}
 sdílet: platnost je 1 až 3650 dní, nebo „bez omezení“ – {0}	share: validity is 1 to 3650 days, or “unlimited” – {0}

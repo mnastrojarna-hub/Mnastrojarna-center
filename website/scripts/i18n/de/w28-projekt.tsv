@@ -7,8 +7,6 @@ celý projekt, souborů {0}{1}	ganzes Projekt, Dateien: {0}{1}
 Celý projekt…	Ganzes Projekt…
 Číslo	Nummer
 export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]	exportieren ganzes projekt [liste] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9 …] [formate step,stl,mncad,pdf,dxf,dwg,csv] ["Datei"]
-export celý projekt: „{0}“ v projektu není – vypište ho: export celý projekt seznam	exportieren ganzes projekt: „{0}“ ist nicht im Projekt – auflisten mit: exportieren ganzes projekt liste
-export celý projekt: #{0} v soupisu není (položek {1})	exportieren ganzes projekt: #{0} ist nicht in der Liste (Elemente: {1})
 export celý projekt: nečekané slovo „{0}“ – {1}	exportieren ganzes projekt: unerwartetes Wort „{0}“ – {1}
 export celý projekt: neznámý formát „{0}“ – {1}	exportieren ganzes projekt: unbekanntes Format „{0}“ – {1}
 export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	exportieren ganzes projekt: keine Datei passt zur Auswahl – ändern Sie Auswahl oder Formate
@@ -38,4 +36,20 @@ výkres je starší než model – před vydáním ho přepočítejte	die Zeichn
 Zastaveno, hotovo {0} z {1}. Hotové soubory zůstaly připravené.	Angehalten, {0} von {1} fertig. Die fertigen Dateien bleiben bereit.
 Zobrazit nebo skrýt v seznamu	In der Liste ein- oder ausblenden
 Zrušit export	Export abbrechen
-Celý projekt v jednom ZIPu	Ganzes Projekt in einer ZIP-Datei
+„{0}“ v projektu není – vypište ho: export celý projekt seznam	„{0}“ ist nicht im Projekt – auflisten mit: export ganzes projekt liste
+{0} (v položce {1})	{0} (in Element {1})
+{0}. Nic se neodeslalo – upravte texty, nebo sdílení potvrďte slovem „souhlasím“.	{0}. Es wurde nichts gesendet – ändern Sie die Texte oder bestätigen Sie mit dem Wort „bestätigt“.
+Položka #{0} v soupisu projektu není (položek {1})	Element #{0} ist nicht in der Projektliste (Elemente: {1})
+celý projekt	ganzes Projekt
+Co se pošle:	Was gesendet wird:
+Není vybráno nic ke sdílení.	Es ist nichts zum Teilen ausgewählt.
+S výkresem se pošle i model dílu: {0}	Mit der Zeichnung wird auch das Teilemodell gesendet: {0}
+sdílet [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [modell|zeichnung] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9] [tage N|unbegrenzt] [passwort X] [von "Name"]
+sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, "Název", #číslo) – {1}	freigeben: nach „{0}“ fehlt, was geteilt wird (zeichnungen, teile, baugruppen, "Name", #nummer) – {1}
+Sestava „{0}“ i její výkres se pošlou bez: {1}	Baugruppe „{0}“ und ihre Zeichnung werden gesendet ohne: {1}
+Sestava „{0}“ se pošle bez: {1}	Baugruppe „{0}“ wird gesendet ohne: {1}
+Skupina {0}	Gruppe {0}
+Texty vybraných položek zmiňují i nevybrané: {0}	Texte der ausgewählten Elemente erwähnen auch nicht ausgewählte: {0}
+Vím o tom, přesto poslat	Ich weiß das, trotzdem senden
+Výběr z projektu	Auswahl aus dem Projekt
+Vyberte aspoň jednu položku.	Wählen Sie mindestens ein Element.

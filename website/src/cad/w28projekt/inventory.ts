@@ -25,6 +25,9 @@ const boughtOf = (c: AsmComponent): boolean => {
   return k === "standard" || k === "buy";
 };
 
+/** klíč komponenty = klíč její položky v soupisu */
+export const componentKey = (c: AsmComponent): string => short(`${sourceKey(c.source)}|${c.name}`);
+
 /** celý projekt dokumentu `root` v pořadí stromu */
 export function projectItems(root: CadDoc): ProjectItem[] {
   const out: ProjectItem[] = [];
@@ -51,7 +54,7 @@ export function projectItems(root: CadDoc): ProjectItem[] {
     if (d.kind !== "assembly" || depth > MAX_DEPTH) return;
     const seen = new Map<string, { c: AsmComponent; n: number }>();
     for (const c of d.components ?? []) {
-      const key = `${sourceKey(c.source)}|${c.name}`;
+      const key = componentKey(c);
       const hit = seen.get(key);
       if (hit) hit.n++;
       else seen.set(key, { c, n: 1 });
@@ -59,7 +62,7 @@ export function projectItems(root: CadDoc): ProjectItem[] {
     for (const [key, { c, n }] of seen) {
       const src = c.source;
       const shown = src.kind === "file" ? null : src.doc;
-      const item = add(() => componentDoc(c), shown, { key: short(key), name: c.name, parent, count: n, type: src.kind === "asm" ? "assembly" : "part", ...(c.number ? { number: c.number } : {}), ...(boughtOf(c) ? { bought: true } : {}) });
+      const item = add(() => componentDoc(c), shown, { key, name: c.name, parent, count: n, type: src.kind === "asm" ? "assembly" : "part", ...(c.number ? { number: c.number } : {}), ...(boughtOf(c) ? { bought: true } : {}) });
       if (src.kind === "asm") walk(src.doc, item, depth + 1);
     }
   };

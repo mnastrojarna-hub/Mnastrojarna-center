@@ -89,6 +89,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.rejected": A("úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak", "outText"),
   "share.fallback-link": A("krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště", "outText"),
   "share.uncompressed": A(INFO, "outText"),
+  "share.picked": A(INFO, "outText"),
   "share.store-off": A(INFO, "outText"),
   "share.link-broken": A("odkaz se příjemci neotevře: vytvoř ho znovu (sdílet úložiště dní N) a ověř (odkaz ověřit); nikdy ho nevydávej za funkční", "outText"),
   "share.link-unverified": A("úložiště odkazů teď není dostupné – nevydávej odkaz za ověřený ani za poškozený; ověř ho znovu, až bude úložiště dostupné (odkaz ověřit), nebo předej stav K POTVRZENÍ s odkazem neověřeným", "outText"),

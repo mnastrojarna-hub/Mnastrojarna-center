@@ -7,8 +7,6 @@ celý projekt, souborů {0}{1}	whole project, files: {0}{1}
 Celý projekt…	Whole project…
 Číslo	Number
 export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]	export whole project [list] [only drawings|parts|assemblies|"Name"|#3|#5-#9 …] [formats step,stl,mncad,pdf,dxf,dwg,csv] ["file"]
-export celý projekt: „{0}“ v projektu není – vypište ho: export celý projekt seznam	export whole project: “{0}” is not in the project – list it with: export whole project list
-export celý projekt: #{0} v soupisu není (položek {1})	export whole project: #{0} is not in the list (items: {1})
 export celý projekt: nečekané slovo „{0}“ – {1}	export whole project: unexpected word “{0}” – {1}
 export celý projekt: neznámý formát „{0}“ – {1}	export whole project: unknown format “{0}” – {1}
 export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	export whole project: no file matches the selection – change the selection or the formats
@@ -38,4 +36,20 @@ výkres je starší než model – před vydáním ho přepočítejte	the drawin
 Zastaveno, hotovo {0} z {1}. Hotové soubory zůstaly připravené.	Stopped, {0} of {1} done. The finished files stay ready.
 Zobrazit nebo skrýt v seznamu	Show or hide in the list
 Zrušit export	Cancel export
-Celý projekt v jednom ZIPu	Whole project in one ZIP
+„{0}“ v projektu není – vypište ho: export celý projekt seznam	“{0}” is not in the project – list it with: export whole project list
+{0} (v položce {1})	{0} (in item {1})
+{0}. Nic se neodeslalo – upravte texty, nebo sdílení potvrďte slovem „souhlasím“.	{0}. Nothing was sent – edit the texts, or confirm sharing with the word “agreed”.
+Položka #{0} v soupisu projektu není (položek {1})	Item #{0} is not in the project list (items: {1})
+celý projekt	whole project
+Co se pošle:	What will be sent:
+Není vybráno nic ke sdílení.	Nothing is selected for sharing.
+S výkresem se pošle i model dílu: {0}	The part model is sent along with the drawing: {0}
+sdílet [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	share [model|drawing] [only drawings|parts|assemblies|"Name"|#3|#5-#9] [days N|unlimited] [password X] [from "Name"]
+sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, "Název", #číslo) – {1}	share: after “{0}” say what to share (drawings, parts, assemblies, "Name", #number) – {1}
+Sestava „{0}“ i její výkres se pošlou bez: {1}	Assembly “{0}” and its drawing will be sent without: {1}
+Sestava „{0}“ se pošle bez: {1}	Assembly “{0}” will be sent without: {1}
+Skupina {0}	Group {0}
+Texty vybraných položek zmiňují i nevybrané: {0}	Texts of the selected items also mention unselected ones: {0}
+Vím o tom, přesto poslat	I know, send anyway
+Výběr z projektu	Project selection
+Vyberte aspoň jednu položku.	Select at least one item.

@@ -26,6 +26,23 @@ const KNOWN = ["step", "stl", "mncad", "pdf", "dxf", "dwg", "csv"];
 
 export const PROJECT_USAGE = () => tr('export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]');
 
+export const isOnly = (w: string): boolean => ONLY.has(fold(w));
+/** výběr za slovem `jen` od pozice `i` – druhy, názvy v uvozovkách, #čísla; null = nic vybraného (stejně export i sdílení) */
+export function takePick(w: readonly string[], q: readonly boolean[], i: number): { pick: ProjectPick; next: number } | null {
+  const pick: ProjectPick = { types: [], names: [], ranges: [] };
+  const from = i;
+  for (; i < w.length; i++) {
+    const t = fold(w[i]);
+    const type = q[i] ? undefined : TYPES.find(([s]) => s.has(t));
+    const r = q[i] ? null : /^#(\d+)(?:-#?(\d+))?,?$/.exec(t);
+    if (type) pick.types.push(...type[1]);
+    else if (r) pick.ranges.push([Number(r[1]), Number(r[2] ?? r[1])]);
+    else if (q[i]) pick.names.push(w[i]);
+    else break;
+  }
+  return i > from ? { pick, next: i } : null;
+}
+
 /** slova za `export`; null = jiný export */
 export function parseProjectCmd(w: readonly string[], q: readonly boolean[]): ProjectCmd | null {
   if (q[0] || q[1] || !WHOLE.has(fold(w[0] ?? "")) || !PROJECT.has(fold(w[1] ?? ""))) return null;
@@ -38,19 +55,10 @@ export function parseProjectCmd(w: readonly string[], q: readonly boolean[]): Pr
   const cmd: ProjectCmd = { kind: "project", act: "export" };
   while (i < w.length) {
     if (kw(ONLY)) {
-      i++;
-      const pick: ProjectPick = { types: [], names: [], ranges: [] };
-      for (; i < w.length; i++) {
-        const t = fold(w[i]);
-        const type = q[i] ? undefined : TYPES.find(([s]) => s.has(t));
-        const r = q[i] ? null : /^#(\d+)(?:-#?(\d+))?,?$/.exec(t);
-        if (type) pick.types.push(...type[1]);
-        else if (r) pick.ranges.push([Number(r[1]), Number(r[2] ?? r[1])]);
-        else if (q[i]) pick.names.push(w[i]);
-        else break;
-      }
-      if (!pick.types.length && !pick.names.length && !pick.ranges.length) throw new Error(tr("export celý projekt: za „jen“ chybí, co vybrat – {0}", PROJECT_USAGE()));
-      cmd.pick = pick;
+      const r = takePick(w, q, i + 1);
+      if (!r) throw new Error(tr("export celý projekt: za „jen“ chybí, co vybrat – {0}", PROJECT_USAGE()));
+      i = r.next;
+      cmd.pick = r.pick;
     } else if (kw(FORMATS)) {
       const list: string[] = [];
       for (i++; i < w.length && !q[i] && !AS.has(fold(w[i])) && !ONLY.has(fold(w[i])); i++) list.push(...fold(w[i]).split(",").filter(Boolean));
@@ -80,11 +88,11 @@ export function pickKeys(items: readonly ProjectItem[], p: ProjectPick | undefin
   for (const name of p.names) {
     const n = fold(name);
     const hits = items.filter((x) => x.type !== "drawing" && (fold(x.name) === n || fold(x.number ?? "") === n));
-    if (!hits.length) throw new Error(tr("export celý projekt: „{0}“ v projektu není – vypište ho: export celý projekt seznam", name));
+    if (!hits.length) throw new Error(tr("„{0}“ v projektu není – vypište ho: export celý projekt seznam", name));
     for (const h of hits) for (const k of branchKeys(items, h.path)) keys.add(k);
   }
   for (const [a, b] of p.ranges) {
-    if (a < 1 || b < a || b > items.length) throw new Error(tr("export celý projekt: #{0} v soupisu není (položek {1})", a < 1 || a > items.length ? a : b, items.length));
+    if (a < 1 || b < a || b > items.length) throw new Error(tr("Položka #{0} v soupisu projektu není (položek {1})", a < 1 || a > items.length ? a : b, items.length));
     for (const x of items.slice(a - 1, b)) keys.add(x.key);
   }
   if (!p.types.length) return keys;

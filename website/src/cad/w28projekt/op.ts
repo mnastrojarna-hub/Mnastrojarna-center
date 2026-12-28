@@ -2,11 +2,13 @@
 import type { OutFile } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/registry";
 import { modelId } from "../doc-outputs";
+import type { CadDoc } from "../types";
+import { leakText, pickNotes, sharePick } from "./share-pick";
 import { runOf } from "../engine/run-doc";
 import { ensureDocBlobs } from "../blobs";
 import { readZip } from "../formats/zip";
 import { tr } from "../i18n";
-import { formatsOf, pickKeys, type ProjectCmd } from "./cmd";
+import { formatsOf, pickKeys, type ProjectCmd, type ProjectPick } from "./cmd";
 import { projectItems, type ItemType, type ProjectItem } from "./inventory";
 import { cleanName, ProjectPack, type PackProgress } from "./pack";
 
@@ -75,4 +77,13 @@ export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): 
   file.check = { ok: whole && !bad.length, text: tr("kontrola ZIP: znovu přečteno souborů {0}{1}", back.length, whole ? "" : tr(" – archiv je poškozený")) };
   if (whole) out.ok(file.check.text);
   else out.error(file.check.text);
+}
+
+/** `sdílet jen …`: dokument jen s vybraným; zmínka o nevybrané položce bez souhlasu = chyba, nic neodejde */
+export async function pickedToShare(doc: CadDoc, pick: ProjectPick, agreed: boolean): Promise<{ doc: CadDoc; notes: string[] }> {
+  await ensureDocBlobs(doc);
+  const items = projectItems(doc);
+  const p = sharePick(doc, pickKeys(items, pick), items);
+  if (p.leaks.length && !agreed) throw new Error(tr("{0}. Nic se neodeslalo – upravte texty, nebo sdílení potvrďte slovem „souhlasím“.", leakText(p)));
+  return { doc: p.doc, notes: [...pickNotes(p), ...(p.leaks.length ? [leakText(p)] : [])] };
 }
