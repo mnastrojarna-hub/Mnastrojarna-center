@@ -271,6 +271,8 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | první spuštění: 3–5 firem, celkem 15 konstruktérů současně s velkými sestavami po 8 hodin; později 25 a víc: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
 | VE28-05 | Víc konstruktérů v jedné sestavě: každý upravuje jiný díl, ostatním se přenese jen změna, střet se ukáže | 5 lidí v sestavě s 3 000 díly, žádná ztracená úprava | |
 | VE28-07 | Měření zatížení: současně pracující lidé, čekání ve frontě, procesor, paměť, disk, délka a pády úloh; přehled v CRM v záložce MNCAD a včasné upozornění (např. trvale nad 70 % nebo čekání nad 30 s) | umělá zátěž upozornění spustí dřív, než to konstruktér pozná; přehled ukáže vývoj po dnech, bez obsahu modelů | |
+| VE28-08 | Otevření bez nového počítání: uložená hotová geometrie dílu vedle postupu (na počítači, v prohlížeči i na serveru), platná jen pro stejný postup a stejnou verzi jádra (nález z motoru: skříň turbíny se při každém otevření počítá znovu přes 2 minuty) | podsestava s 1 400 kusy se podruhé otevře do 15 s; změněný díl se vždy přepočítá, starý tvar se nikdy neukáže jako platný | |
+| VE28-09 | Rychlejší kolize opakovaných dílů: stejná dvojice ve stejné vzájemné poloze (lopatka × disk) se počítá jednou (nález z motoru: 25 součástí = 85 s) | ventilátor motoru s 22 lopatkami do 15 s, výsledek stejný jako po jednom | |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
 
 Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 a 07 → spuštění pro prvních 15 lidí → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
@@ -305,6 +307,9 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
 | MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
+| MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
+| MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | nález |
+| MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

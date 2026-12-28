@@ -65,6 +65,16 @@ export const gdtWidth = (value: string, datum?: string, rows: readonly FrameRow[
 };
 /** výška rámečku tolerance [mm listu] */
 export const gdtHeight = (rows?: readonly FrameRow[]): number => H * (1 + (rows?.length ?? 0));
+/**
+ * MO28: odkud vychází odkaz rámečku – střed bližšího konce; cíl nad / pod rámečkem = kolmo z jeho okraje, ať čára nevede přes
+ * vlastní rámeček (dřív vždy z levého konce, i když cíl ležel vpravo). `at` = levý horní roh, y dolů [mm listu].
+ */
+export function gdtLeaderFrom(at: Vec2, tip: Vec2, w: number, h: number): Vec2 {
+  if (tip[0] <= at[0]) return [at[0], at[1] + H / 2];
+  if (tip[0] >= at[0] + w) return [at[0] + w, at[1] + H / 2];
+  if (tip[1] > at[1] && tip[1] < at[1] + h) return [at[0], at[1] + H / 2];
+  return [Math.min(at[0] + w - 1.5, Math.max(at[0] + 1.5, tip[0])), tip[1] <= at[1] ? at[1] : at[1] + h];
+}
 /** rámeček tolerance s levým horním rohem v 0,0; značku charakteristiky kreslí volající do středu první buňky (3,5; 3,5) */
 /** rámeček tolerance; `rows` = další řádky, `syms` = středy polí charakteristiky (řádek bez vlastní značky sdílí pole s předchozím) */
 export function gdtFrame(value: string, datum?: string, rows: readonly FrameRow[] = []): Marks & { syms: { row: number; y: number }[] } {
@@ -88,7 +98,7 @@ export function gdtFrame(value: string, datum?: string, rows: readonly FrameRow[
           at += 4.6;
         } else {
           texts.push({ x: at, y: y + H / 2 + 1.25, s: part, size: 3.5, ...(bold ? { bold } : {}) });
-          at += part.length * 3.5 * CW;
+          at += part.length * 3.5 * CW + (bold ? 0.5 : 0); // tučné písmeno základny je širší – kroužek Ⓜ se ho nesmí dotýkat
         }
       }
     }

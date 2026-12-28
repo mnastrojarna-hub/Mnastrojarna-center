@@ -4,6 +4,7 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
@@ -85,6 +86,7 @@ function init() {
       printErr: () => undefined,
       ...(locateFile ? { locateFile } : {}),
     }).then((oc) => {
+      preciseVolume(oc);
       r.setOC(oc as never);
     });
     ready.catch(() => (ready = null));

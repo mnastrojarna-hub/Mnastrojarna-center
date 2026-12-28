@@ -779,6 +779,12 @@ export const GDT_WORDS: Record<string, GdtSymbol> = {
   carovy: "line", lineprofile: "line", linienprofil: "line",
   celkovehazeni: "truns", totalrunout: "truns", gesamtlauf: "truns",
 };
+/** Dvouslovné názvy charakteristik (ISO 1101) → slovo v GDT_WORDS. */
+const GDT_TWO: Record<string, string> = {
+  "profil cary": "carovy", "carovy profil": "carovy", "tvar cary": "carovy", "line profile": "carovy", "profile line": "carovy",
+  "profil plochy": "profil", "plosny profil": "profil", "tvar plochy": "profil", "surface profile": "profil", "profile surface": "profil",
+  "celkove hazeni": "celkovehazeni", "total runout": "celkovehazeni", "kruhove hazeni": "hazeni", "circular runout": "hazeni",
+};
 const GDT_CS = () => Object.keys(GDT_WORDS).filter((k, i, l) => l.findIndex((x) => GDT_WORDS[x] === GDT_WORDS[k]) === i).join(", ");
 const ARC_W = W("oblouk", "delka-oblouku", "obloukova", "arc", "arclength", "arc-length", "bogen", "bogenlange", "bogenlaenge");
 const BEND_W = W("zalomeny", "zalomena", "zalomene", "jogged", "bent", "geknickt", "abgeknickt");
@@ -1063,16 +1069,29 @@ export function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
 }
 
 /** „poloha Ø0,2 A B“ → řádek rámečku tolerance; další řádek smí být bez charakteristiky (složený rámeček se společnou značkou) */
-export function gdtRowOf(words: string[], first = false): GdtRow {
+export function gdtRowOf(words0: string[], first = false): GdtRow {
+  // MO28: dvouslovné názvy podle normy – „profil čáry“, „profil plochy“, „celkové házení“, „profile of a line“, „total runout“
+  const two = GDT_TWO[`${fold(words0[0] ?? "")} ${fold(words0[1] ?? "")}`];
+  const words = two ? [two, ...words0.slice(2)] : words0;
   const sym = GDT_WORDS[fold(words[0] ?? "")];
   if (!sym && (first || !/^[Ø⌀]?[\d.,]+/.test(words[0] ?? ""))) throw new Error(tr("geometrická tolerance: charakteristika {0} – neznámé „{1}“", GDT_CS(), words[0] ?? ""));
   const rest = sym ? words.slice(1) : words;
   const value = rest[0];
   if (!value || !/^[Ø⌀]?[\d.,]+/.test(value)) throw new Error(tr("geometrická tolerance: za charakteristikou zadejte hodnotu, např. tolerance kolmost 0,02 A na Ø40"));
   // až tři základny („A B C“ i „A|B|C“), společná základna A-B, u každé Ⓜ / (M)
-  const datum = rest.slice(1).map((x) => ringText(x).toUpperCase()).filter(Boolean).join("|").replace(/\|+/g, "|").replace(/–/g, "-");
-  if (datum && !/^[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?(?:\|[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?){0,2}$/.test(datum)) throw new Error(tr("geometrická tolerance: základna je písmeno (A, B, A-B) – „{0}“", rest.slice(1).join(" ")));
-  return { ...(sym ? { symbol: sym } : {}), value: ringText(value.replace(/^⌀/, "Ø")), ...(datum ? { datum } : {}) };
+  // MO28: údaje tolerančního pole ISO 1101 za hodnotou – společná / samostatná zóna CZ / SZ, posunuté pole UZ 0,1 (i „UZ0,1“ a „UZ 0,1“)
+  const zone: string[] = [];
+  let zi = 1;
+  for (; zi < rest.length; zi++) {
+    const w = rest[zi].toUpperCase();
+    if (/^(CZ|SZ|CZR)$/.test(w)) zone.push(w);
+    else if (/^UZ[+\-−]?\d+(?:[.,]\d+)?$/.test(w)) zone.push(w);
+    else if (w === "UZ" && /^[+\-−]?\d+(?:[.,]\d+)?$/.test(rest[zi + 1] ?? "")) zone.push(`UZ${rest[++zi]}`);
+    else break;
+  }
+  const datum = rest.slice(zi).map((x) => ringText(x).toUpperCase()).filter(Boolean).join("|").replace(/\|+/g, "|").replace(/–/g, "-");
+  if (datum && !/^[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?(?:\|[A-Z][ⓂⓁ]?(?:-[A-Z][ⓂⓁ]?)?){0,2}$/.test(datum)) throw new Error(tr("geometrická tolerance: základna je písmeno (A, B, A-B) – „{0}“", rest.slice(zi).join(" ")));
+  return { ...(sym ? { symbol: sym } : {}), value: [ringText(value.replace(/^⌀/, "Ø")), ...zone].join(" "), ...(datum ? { datum } : {}) };
 }
 
 function parseMark(rt0: RawTok[]): DrawingCmd {

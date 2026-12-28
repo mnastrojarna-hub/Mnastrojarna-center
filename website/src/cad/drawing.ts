@@ -18,7 +18,7 @@ import { clipPolyRect, cropEdges, isoCam, type IsoOpt, type Rect4, type TangentM
 import { shadedPng, visibleRuns } from "./w27vykres/shade";
 import { arcLenGeom, resolveArcLen } from "./w27vykres/arc-len";
 import { cloudLine, cloudMark } from "./w27vykres/cloud";
-import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks } from "./w27znacky/kresba";
+import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks, gdtHeight, gdtLeaderFrom } from "./w27znacky/kresba";
 import { weldSymbolGeometry } from "./ext/weld-symbol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
@@ -790,6 +790,11 @@ export function pathToPolys(d: string): { pts: Vec2[]; arc?: PolyArc }[] {
           const g = arcGeom(p, e, rx, ry, rotDeg, !!large, !!sweep);
           const c: Vec2 = [g.cx, g.cy];
           const prev = arc as { pts: Vec2[]; arc: PolyArc } | null;
+          // MO28: jádro někdy vrátí kružnici obkreslenou dvakrát (720°) – druhý oběh se nekreslí (vznikla z něj tětiva přes díru)
+          if (prev && Math.abs(prev.arc.da) >= TWO_PI - 1e-6 && Math.abs(prev.arc.r - g.rx) <= 1e-4 && dist2(prev.arc.c, c) <= 1e-3) {
+            p = e;
+            break;
+          }
           // navazující oblouk téže kružnice ve stejném smyslu → jeden oblouk (celá kružnice = dva půloblouky)
           if (prev && Math.abs(prev.arc.r - g.rx) <= 1e-4 && dist2(prev.arc.c, c) <= 1e-3 && Math.sign(prev.arc.da) === Math.sign(g.dt) && dist2(prev.pts[prev.pts.length - 1], p) <= 1e-6) {
             const part: PolyArc = { c: prev.arc.c, r: prev.arc.r, a0: prev.arc.a0 + prev.arc.da, da: g.dt };
@@ -6056,7 +6061,7 @@ export type AnnGeometry = {
  */
 const DEV_PAIR = /^\(?([^/·()]+)\/([^/·()]+)\)?$/;
 /** šířka úchylek za popiskem s mezerou [mm listu] */
-const devWidth = (dev: string): number => {
+export const devWidth = (dev: string): number => {
   const m = DEV_PAIR.exec(dev);
   return dev ? 1 + (m ? Math.max(textWidth(m[1], 2.2), textWidth(m[2], 2.2)) : textWidth(dev, DEV_SIZE)) : 0;
 };
@@ -6369,8 +6374,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         stamp(fr, (dx, dy) => [at[0] + dx, y + dy]);
         if (a.leader) {
           const tip = S(a.view, a.leader);
-          polys.push({ layer: "dim", pts: [tip, [at[0], y + H / 2]] });
-          arrowAt(polys, tip, [tip[0] - at[0], tip[1] - y - H / 2]);
+          const from = gdtLeaderFrom(at, tip, fr.w, gdtHeight(a.rows));
+          polys.push({ layer: "dim", pts: [tip, from] });
+          arrowAt(polys, tip, [tip[0] - from[0], tip[1] - from[1]]);
         }
         break;
       }

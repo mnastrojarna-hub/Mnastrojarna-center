@@ -4,17 +4,17 @@
  * a listu, přichycení ke geometrii jako myš, značky (poznámka, drsnost, GD&T, základna, text) a ruční kóty, úpravy,
  * rozsahy souřadnic pohledů pro „výkres stav“. Čisté funkce nad výsledkem výkresu – testovatelné v Node.
  */
-import { fitOfSuffix } from "./drawing-fits";
+import { fitOfSuffix, fitSuffix } from "./drawing-fits";
 import { isAuxDim } from "./dim-tol";
 import { symbolText } from "./ext/weld-symbol";
 import { arcLenText, resolveArcLen } from "./w27vykres/arc-len";
-import { gdtWidth, ringText } from "./w27znacky/kresba";
+import { gdtHeight, gdtLeaderFrom, gdtWidth, ringText } from "./w27znacky/kresba";
 import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
+import { devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
-import { calloutLines } from "./drawing-symbols";
+import { calloutLines, textWidth } from "./drawing-symbols";
 import { dimTextSize } from "./w27vykres/dim-look";
 import { segInBox } from "./drawing-overlaps";
 import { sameSize } from "./drawing-functional";
@@ -298,7 +298,11 @@ export function dimAnchorDir(views: PlacedView[], a: DrawingAnnotation): { p: Ve
   if (a.type === "callout") {
     const T = S(a.tip);
     const K = S(a.at);
-    const w = Math.max(6, ...calloutLines(a).map((l) => l.length * 3.5 * 0.6)) + 2;
+    // MO28: skutečná délka police jako v calloutGeometry (odhad 0,6 na znak ji přestřelil o ~8 mm a odkaz mířil do prázdna)
+    const code = fitOfSuffix(a.tol);
+    const m = code ? /Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "") : null;
+    const tail = m ? devWidth(fitSuffix(Number(m[1].replace(",", ".")), code!, a.tolShow ?? "dev")) : 0;
+    const w = Math.max(6, ...calloutLines(a).map((l, i) => textWidth(l, dimTextSize()) + (i ? 0 : tail))) + 2;
     return shelfEnd(K, K[0] >= T[0], w);
   }
   if (a.type !== "dim") throw new Error(tr("značka se váže na kótu nebo popis"));
@@ -373,6 +377,11 @@ function bodyBox(res: DrawingResult, a: DrawingAnnotation): [number, number, num
   const pts = [...g.polys.flatMap((p) => p.pts), ...g.texts.flatMap((t) => { const b = textBox(t); return [[b[0], b[1]], [b[2], b[3]]] as Vec2[]; })];
   if (!pts.length) return null;
   return [Math.min(...pts.map((p) => p[0])) - 0.5, Math.min(...pts.map((p) => p[1])) - 0.5, Math.max(...pts.map((p) => p[0])) + 0.5, Math.max(...pts.map((p) => p[1])) + 0.5];
+}
+/** protínají se dvě úsečky (společný konec se nepočítá) */
+function segsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const o = (p: Vec2, q: Vec2, x: Vec2) => (q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]);
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 /** co už na listu zabírá místo: texty výkresu a kót, těla značek */
 function obstacles(res: DrawingResult, anns: DrawingAnnotation[]): [number, number, number, number][] {
@@ -449,11 +458,25 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
     // vlna 26: rámeček tolerance ani poznámka nemají ležet přes hrany dílu – nejdřív místo bez hran (i dál od kóty), pak jako dřív
     const edges = mark.type === "gdt" || mark.type === "note" ? res.polys.filter((p) => !p.fill && !p.img && (p.layer === "visible" || p.layer === "thin")) : null;
     const far: Vec2[] = edges ? [20, 32, 44].flatMap((y) => [-12, 5, 24, 40].flatMap((x): Vec2[] => (left ? [[-x - fw, -y], [-x - fw, y]] : [[x, -y], [x, y]]))) : [];
-    for (const strict of edges ? [true, false] : [false]) {
+    // MO28: nejdřív místo, kde rámeček neleží na kótovacích čarách a jeho odkaz nevede přes hrany dílu (napříč stěnou v řezu)
+    const dimLines = mark.type === "gdt" ? annotationGeometry(res, anns).polys.filter((p) => !p.fill) : [];
+    const clean = (a: DrawingAnnotation, b: readonly number[]): boolean => {
+      if (a.type !== "gdt" || !a.leader) return true;
+      if (dimLines.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])))) return false;
+      const at = annToSheet(res.views, a.view, a.at);
+      const from = gdtLeaderFrom(at, anchor, gdtWidth(a.value, a.datum, a.rows), gdtHeight(a.rows));
+      const l = Math.hypot(anchor[0] - from[0], anchor[1] - from[1]);
+      if (l < 3) return false;
+      // konec odkazu smí ležet na hraně, ke které míří – kříží se jen úsek do 0,8 mm před šipkou
+      const end: Vec2 = [anchor[0] + ((from[0] - anchor[0]) * 0.8) / l, anchor[1] + ((from[1] - anchor[1]) * 0.8) / l];
+      return !edges!.some((p) => p.pts.some((q, i) => i > 0 && segsCross(from, end, p.pts[i - 1], q)));
+    };
+    for (const [strict, tidy] of edges ? (mark.type === "gdt" ? [[true, true], [true, false], [false, false]] : [[true, false], [false, false]]) : [[false, false]]) {
       const hit = (strict ? [...cands, ...far] : cands).map(make).find((a) => {
         const b = bodyBox(res, a);
         if (!b || b[0] < 12 || b[1] < 12 || b[2] > W - 12 || b[3] > H - 12) return false;
         if (obst.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) return false;
+        if (tidy && !clean(a, b)) return false;
         return !strict || !edges!.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
       });
       if (hit) {
