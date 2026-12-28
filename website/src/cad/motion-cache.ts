@@ -15,6 +15,7 @@
  * Panel studie, příkazy `pohyb …`, `stav` i `window.mncad.motion()` čtou stav odtud (`motionState`). Otisk je místní funkce –
  * společná identita výsledků (engine/result-key.ts, balík A) ji může nahradit beze změny volajících.
  */
+import { dynCoarse } from "./w28motor/dyn-quality";
 import { flattenAssembly, MAX_DEPTH } from "./assembly";
 import { stepHasFault } from "./clash-report";
 import { betweenFaultCount, clearanceBelowCount, clearanceStatusText, invalidMotionSteps, motionCoverageWarning } from "./clearance-report";
@@ -298,7 +299,7 @@ export function motionVerdict(res: MotionResult, d: CadDoc): { state: MotionVerd
   const mid = betweenFaultCount(res, d); // průnik nalezený zjemněním mezi kroky (vlna 22, bod 6) = také kolize
   // sledovaná vůle pod limitem (⚠ clash.clearance) = upozornění – dřív `motion=ok`, i když text stavu ⚠ vůle měl (vlna 22, bod 6)
   const below = clearanceBelowCount(res, d);
-  const state: MotionVerdict = res.conflictSteps || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
+  const state: MotionVerdict = res.conflictSteps || dynCoarse(res) || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
   return { state, hit, notes };
 }
 

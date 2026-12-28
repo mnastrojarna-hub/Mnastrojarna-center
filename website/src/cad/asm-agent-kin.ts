@@ -482,6 +482,8 @@ function dynKv(res: import("./motion-dynamic").DynResult): string[] {
   return [
     "mode=dyn",
     `bodies=${d.bodies.length}`,
+    ...(d.sub ? [`substeps=${d.sub.max}`] : []),
+    ...(d.sub?.coarse ? [`coarse=${d.sub.coarse.n}@${n(d.sub.coarse.t, 4)}s`] : []),
     ...(d.springMax ? [`spring.max=${n(d.springMax.force, 1)}N@${n(d.springMax.t, 4)}s`] : []),
     `stops=${d.contacts.filter((c) => c.intervals.length).length}`,
     ...(back.length ? [`return=${n(Math.min(...back), 4)}s`] : []),

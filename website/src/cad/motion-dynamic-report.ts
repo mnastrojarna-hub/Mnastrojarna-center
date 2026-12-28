@@ -78,6 +78,7 @@ export function dynamicLines(res: DynResult, doc: CadDoc): string[] {
   const out: string[] = [];
   const g = d.gravity ? `${d.gravity.map((v, k) => (Math.abs(v) > 0.999 ? `${v < 0 ? "−" : "+"}${AXES[k]}` : "")).join("") || `[${d.gravity.map((v) => txt(v)).join("; ")}]`}` : tr("vyp");
   out.push(tr("Dynamika: {0} s · krok {1} ms · {2} kroků · gravitace {3} · tlumení {4} N·s/mm · odraz {5} · výpočet {6} s", txt(steps[steps.length - 1]?.t ?? 0, 4), txt(d.dt * 1000, 4), d.n, g, txt(d.damping, 4), txt(d.restitution, 2), txt(d.ms / 1000, 2)));
+  if (d.sub) out.push(tr(" krok se u rychlého pohybu sám dělil: až na {0} dílů, v {1} krocích", d.sub.max, d.sub.steps));
   if (!d.bodies.length) out.push(tr(" ⚠ žádná pohyblivá komponenta – dynamika potřebuje díly vedené vazbami (Souosost, Drážka, Závěs, Mez vzdálenosti…)"));
   // neplatné kroky (motor „na mezi chyba“ za mezí): stav integrátoru v nich je nefyzikální – statistiky jen z platných (kolo 7)
   const bad = invalidSpans(steps);
