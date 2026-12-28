@@ -3,6 +3,7 @@
  * odkáže vazba nebo kóta, vloží se do skici jako pomocná čára s vazbou „Pevně“ a odkazem na hranu (`from`). Stavba pak při
  * každé změně modelu entitu posune za hranou a skicu znovu vyřeší. Bez jádra – jen čísla.
  */
+import { noteBug } from "../w28hlaseni/quiet";
 import { tr } from "../i18n";
 import { paramsOf, solveSketch } from "../sketch-solver";
 import { uid, type EdgeLink, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type SketchPlane, type SketchRef } from "../types";
@@ -67,7 +68,8 @@ export function relinkSketch(f: SketchF, edge: (l: EdgeLink, plane: SketchPlane)
     let m: ModelEdge | null = null;
     try {
       m = edge(e.from!, f.plane);
-    } catch {
+    } catch (err) {
+      noteBug(err, "model-refs.edge");
       /* hrana zmizela – ohlásí se níže */
     }
     if (!m || m.entity.type !== e.type) {
