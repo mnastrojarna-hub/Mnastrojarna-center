@@ -8,6 +8,7 @@ import { noteStyle, trimNoteDots } from "../drawing-notes-rules";
 import type { DimReq } from "../dim-complete";
 import type { PlacedView } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
+import { filledTwice } from "./fill-twice";
 import { shaftCut } from "./shaft-cut";
 import { clearHits } from "./clear-hits";
 import { crossedCallouts, overlapsAll } from "../w26vykres/frame-gap";
@@ -89,6 +90,32 @@ describe("dokótovat: co na listu chybí, si program přidá", () => {
     const cup = await sheet(['nový díl "Pouzdro"', "materiál ocel", "válec 90 30", "válec 50 20 v 0 0 10 odebrat", `výkres A3 ${SHEET}`, "výkres dokótovat"]);
     expect(cup.all.join()).not.toMatch(/Ø50 skrz/);
   }, 120000);
+
+  it("dvě řady děr rovnoměrně na souřadnicově kótovaném pohledu nemají písmena skupin; volné díry je mají dál", async () => {
+    const ring = (n: number, d: number, r: number) => Array.from({ length: n }, (_, i) => at(r, (360 / n) * i + 7)).map(([x, y]) => `díra ${d} skrz v ${f(x)} ${f(y)} 20`);
+    const pads = ["kvádr 30 40 20 v 115 -20 0 přidat", "kvádr 20 34 20 v -132 -17 0 přidat", "kvádr 26 22 20 v -13 112 0 přidat"];
+    const loose = ["díra 6 skrz v 138 9 20", "díra 6 skrz v 131 -11 20", "díra 5 skrz v -126 8 20", "díra 5 skrz v -127 -10 20"];
+    const make = (more: string[]) => sheet(['nový díl "Příruba"', "materiál ocel", "válec 240 20", ...pads, ...ring(12, 10, 95), ...ring(6, 8, 50), ...more, `výkres A2 ${SHEET}`, "kótovat díry souřadnicově"]);
+    const tags = (q: Awaited<ReturnType<typeof sheet>>) => q.s.annotations.flatMap((a) => (a.type === "callout" && a.tag ? [a.lines[0]] : []));
+    const only = await make([]);
+    expect(only.all.filter((x) => /rovnoměrně/.test(x))).toHaveLength(2);
+    expect(tags(only)).toEqual([]);
+    const both = await make(loose);
+    expect(tags(both).some((x) => /rovnoměrně/.test(x))).toBe(false);
+    expect(tags(both).length).toBeGreaterThan(1);
+  }, 120000);
+
+  it("náhradní popis pole děr zmizí, když Chytré kóty mají vlastní na jiné díře téže roztečné kružnice", () => {
+    const hole = (x: number, y: number) => ({ t: "arc", c: [x, y], r: 5, a0: 0, da: 2 * Math.PI });
+    const v = { key: "top", s: 1, x0: -60, y0: -60, w: 120, h: 120, cam: { d: [0, 0, 1], x: [1, 0, 0] }, ents: [hole(50, 0), hole(-50, 0), hole(0, 30)] } as unknown as PlacedView;
+    const call = (id: string, tip: number[], line: string, more = {}) => ({ id, type: "callout", view: "top", tip, at: [70, 70], lines: [line], ...more }) as unknown as DrawingAnnotation;
+    const pcd = call("p", [50, 0], "Ø100", { auto: "pcd:100", circle: { c: [0, 0], r: 50 } });
+    const auto = call("g", [55, 0], "6× Ø10 ↧22 rovnoměrně", { auto: "hole:x" });
+    const mine = new Set(["m"]);
+    expect([...filledTwice([v], [call("m", [-55, 0], "6× Ø10 rovnoměrně"), auto, pcd], mine)]).toEqual(["m"]);
+    expect([...filledTwice([v], [call("m", [0, 35], "6× Ø10 rovnoměrně"), auto, pcd], mine)]).toEqual([]); // jiná kružnice
+    expect([...filledTwice([v], [call("m", [-55, 0], "4× Ø10 rovnoměrně"), auto, pcd], mine)]).toEqual([]); // jiný počet
+  });
 
   it("věnec šablonovaných zubů: jeden popis s počtem, boky ani hřbety zubů se nekótují jednotlivě", async () => {
     const tooth = (x: number, w: number, z: number, top: number) => `skica YZ odsazení ${x}: čára -${w} ${z} ${w} ${z} 0.9 ${top} -0.9 ${top} uzavřít`;

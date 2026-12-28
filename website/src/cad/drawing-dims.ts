@@ -1148,10 +1148,21 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
   if (positions) choosePositionMode(c, [...groups.values()]);
   // souřadnicové kóty s více druhy děr v pohledu: značka skupiny (A, B …) u každé díry i v popisu – jinak by z kót nebylo
   // poznat, který popis patří ke které díře (popis má jeden odkaz)
+  const ringOf = (grp: HoleGroup, v: PV) => {
+    const pts = grp.inst.map((h) => P(v, h.line.p));
+    const mid = mainAx && Math.abs(Math.abs(dot(mainAx.dir, grp.dir)) - 1) < 1e-4 ? P(v, mainAx.p) : null;
+    const on = pts.length >= 3 ? circleThrough(pts) : null;
+    const pattern = c.doc.features.some((p) => p.type === "pattern" && !p.suppressed && p.kind === "circular" && (p.featureIds?.length ? p.featureIds : [p.featureId]).includes(grp.f.id));
+    const circ = on && (pattern || evenRing(pts, on.c) || (mid && Math.hypot(mid[0] - on.c[0], mid[1] - on.c[1]) < 1e-3)) ? on : null;
+    const angs = circ ? pts.map((q) => Math.atan2(q[1] - circ.c[1], q[0] - circ.c[0])).sort((a, b) => a - b) : [];
+    const gaps = angs.map((a, i) => (i ? a - angs[i - 1] : a + 2 * Math.PI - angs[angs.length - 1]));
+    return { circ, mid, angs, gaps, equal: !!circ && gaps.every((x) => Math.abs(x - (2 * Math.PI) / pts.length) < 1e-3) };
+  };
   const inView = new Map<string, HoleGroup[]>();
   for (const grp of groups.values()) {
     const v = positions ? groupView(c, grp) : null;
-    if (v && c.holeMode[v.key] === "ordinate") inView.set(v.key, [...(inView.get(v.key) ?? []), grp]);
+    // „20× Ø18 rovnoměrně“ souřadnicové kóty nemá: místo děr určí popis s roztečnou kružnicí, písmena by jen ležela na ose
+    if (v && c.holeMode[v.key] === "ordinate" && !ringOf(grp, v).equal) inView.set(v.key, [...(inView.get(v.key) ?? []), grp]);
   }
   for (const grp of groups.values()) {
     const n = grp.inst.length;
@@ -1198,12 +1209,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     }
     // kruhové pole: středy na kružnici kolem společného středu
     const pts2 = grp.inst.map((h) => P(fv!, h.line.p));
-    let mainCenter: Vec2 | null = null;
-    if (mainAx && Math.abs(Math.abs(dot(mainAx.dir, grp.dir)) - 1) < 1e-4) mainCenter = P(fv, mainAx.p);
     // kruhové rozmístění: prvek opakuje kruhové pole, nebo díry leží na kružnici kolem osy rotačního dílu
-    const onCircle = n >= 3 ? circleThrough(pts2) : null;
-    const circPattern = c.doc.features.some((p) => p.type === "pattern" && !p.suppressed && p.kind === "circular" && (p.featureIds?.length ? p.featureIds : [p.featureId]).includes(grp.f.id));
-    const circ = onCircle && (circPattern || evenRing(pts2, onCircle.c) || (mainCenter && Math.hypot(mainCenter[0] - onCircle.c[0], mainCenter[1] - onCircle.c[1]) < 1e-3)) ? onCircle : null;
+    const { circ, mid: mainCenter, angs, gaps, equal } = ringOf(grp, fv);
     // odkaz na závit ukazuje na velký průměr (ISO 6410-1), ne na kružnici vrtáku
     const major = holeKindOf(grp.f) === "tapped" ? (threadByName(grp.f.thread)?.d ?? 0) / 2 : 0;
     const rings = grp.inst.map((h) => ({ c: P(fv!, h.line.p), r: Math.max(grp.head, major) }));
@@ -1216,10 +1223,6 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     }
     if (circ) {
       // rovnoměrně po celém obvodu?
-      const angs = pts2.map((q) => Math.atan2(q[1] - circ.c[1], q[0] - circ.c[0])).sort((a, b) => a - b);
-      const gaps = angs.map((a, i) => (i ? a - angs[i - 1] : a + 2 * Math.PI - angs[angs.length - 1]));
-      const step = (2 * Math.PI) / n;
-      const equal = gaps.every((x) => Math.abs(x - step) < 1e-3);
       callLines[0] += ` ${equal ? tr("rovnoměrně") : ""}`.trimEnd();
       const pcdKey = `pcd:${fmtDim(2 * circ.r)}`;
       if (!c.seen.has(pcdKey)) {

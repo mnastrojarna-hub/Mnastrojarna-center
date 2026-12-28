@@ -44,6 +44,7 @@ import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, shee
 import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
+import { filledTwice } from "./w27vykres/fill-twice";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
 import { othersText, relayoutEdited } from "./w25drwm16/tol-relayout";
@@ -1496,6 +1497,18 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           f.anns = sheet().annotations;
           for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
           laid = laidText(l);
+        }
+        // víc místa kolem pohledů: popis, který se předtím nevešel, vygenerovaly Chytré kóty samy – doplněná náhrada je druhá
+        const twice = filledTwice(res.views, sheet().annotations, new Set(f.added.map((x) => x.ann.id)));
+        if (twice.size) {
+          const left = sheet().annotations.filter((a) => !twice.has(a.id));
+          const chk = sheetDimCheck(doc, withAnnotations(res, left), left, sheetOptions(sheet()));
+          if (chk && missingItems(chk).length <= (f.after ? missingItems(f.after).length : 0)) {
+            put({ ...sheet(), annotations: left });
+            f.anns = left;
+            f.added = f.added.filter((x) => !twice.has(x.ann.id));
+            if (f.moved) f.moved = f.moved.filter((x) => !twice.has(x.id));
+          }
         }
         // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo
         const clear = clearHits(res, sheet().annotations);
