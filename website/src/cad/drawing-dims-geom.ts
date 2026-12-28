@@ -34,7 +34,11 @@ export type PartGeom = {
    * nich) – RES-INT4-SEDLO: R8 a Chytré kóty kótují desku, rozměry pružiny nese pružina (tabulka pružiny)
    */
   springFree?: string[];
+  /** anuloidy a válce z oblouků, kterými se staví křivka (spline) skici – přesunuté mezi `others` (w27vykres/curve-faces.ts) */
+  curve?: { tori: GTorus[]; cyls: GCyl[]; seams: CurveSeam[] };
 };
+/** spoj dvou oblouků křivky na tělese: kružnice (střed, osa, poloměr) z rotace, nebo přímka (bod, směr) z vysunutí */
+export type CurveSeam = { p: Vec3; dir: Vec3; r?: number; /** body křivky těsně před spojem a za ním – poznají obrys (bod obratu křivky v pohledu) */ nb?: Vec3[] };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

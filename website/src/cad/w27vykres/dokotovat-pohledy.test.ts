@@ -5,7 +5,12 @@ import { withAnnotations, type DrawingResult } from "../drawing";
 import { annLabel } from "../drawing-marks";
 import { recomputeGate } from "../drawing-recompute";
 import { noteStyle, trimNoteDots } from "../drawing-notes-rules";
-import { overlapsAll } from "../w26vykres/frame-gap";
+import type { DimReq } from "../dim-complete";
+import type { PlacedView } from "../drawing";
+import type { PartGeom } from "../drawing-dims-geom";
+import { shaftCut } from "./shaft-cut";
+import { clearHits } from "./clear-hits";
+import { crossedCallouts, overlapsAll } from "../w26vykres/frame-gap";
 import { testKit } from "../w26vykres/testkit";
 import type { DrawingAnnotation } from "../types";
 
@@ -18,7 +23,8 @@ const SHEET = "na šířku pohledy přední,horní,iso řez XZ skryté ne osy an
 async function sheet(lines: string[]) {
   const r = await run(lines);
   const doc = r.ws.present();
-  const s = doc.drawings![0];
+  if (!doc.drawings?.length) throw new Error(r.txt);
+  const s = doc.drawings[0];
   const base = (await run.kernel.drawing(doc, sheetMeta(doc, s, 0), sheetOptions(s))) as DrawingResult;
   const res = withAnnotations(base, s.annotations);
   return { r, doc, s, res, all: s.annotations.map((a) => `${annLabel(res.views, a)} @${a.view}`), txt: r.txt };
@@ -49,6 +55,40 @@ describe("dokótovat: co na listu chybí, si program přidá", () => {
     expect(q.txt).toMatch(/přidán vynesený průřez B–B osazením Ø40/);
     expect(q.all.filter((x) => /^35 .*@cut:B$/.test(x))).toHaveLength(1);
   });
+
+  it("vynesený průřez jen pro drážku v hřídeli: ne skříní s dutinou, ne pro plochu vyčnívající z osazení", () => {
+    const view = { key: "front", x0: -50, y0: 0, w: 100, h: 60, cam: { d: [0, -1, 0], x: [1, 0, 0] } } as unknown as PlacedView;
+    const item = { id: "p", kind: "pos", status: "missing", label: "", axis: 0, point: [30, 0, 30], entity: { t: "plane" } } as unknown as DimReq;
+    const cyl = (r: number, ext: boolean) => ({ p: [0, 0, 0], dir: [0, 0, 1], r, t0: 0, t1: 60, ext, sweep: 2 * Math.PI });
+    const cut = (inner: number, half: number) =>
+      shaftCut([item], { cyls: [cyl(50, true), ...(inner ? [cyl(inner, false)] : [])], planes: [{ n: [1, 0, 0], c: [30, 0, 30], box: [[30, -half, 20], [30, half, 40]] }] } as unknown as PartGeom, [view]);
+    expect(cut(0, 10)?.d).toBe(100);
+    expect(cut(20, 10)?.d).toBe(100); // hřídel s vrtáním: mezi dnem a dutinou je materiál
+    expect(cut(45, 10)).toBeNull(); // skříň: dno leží v dutině
+    expect(cut(0, 60)).toBeNull(); // plocha sahá přes površku ven
+  });
+
+  it("popis díry uprostřed velkého kotouče přeťatý kótou se odsune o kousek za obrysem, ne zpátky mezi kružnice", async () => {
+    const steps = Array.from({ length: 20 }, (_, i) => `válec ${290 - 14 * i} 3 v 0 0 ${10 + 3 * i} přidat`);
+    const q = await sheet(['nový díl "Kotouč"', "materiál ocel", "válec 300 10", ...steps, "výkres A1 měřítko 1:1 pohledy horní"]);
+    const v = q.res.views.find((x) => x.key === "top")!;
+    const anns = [
+      { id: "d", type: "dim", kind: "vertical", view: "top", a: [0, -150], b: [0, 150], offset: -170 },
+      { id: "c", type: "callout", view: "top", tip: [-5, 0], at: [-158, 20], lines: ["4× Ø10 skrz rovnoměrně"] },
+    ] as unknown as DrawingAnnotation[];
+    expect(v.s).toBe(1);
+    expect(crossedCallouts(withAnnotations(q.res, anns))).toEqual(["c"]);
+    const out = clearHits(q.res, anns);
+    expect(overlapsAll(withAnnotations(q.res, out))).toBe(0);
+  }, 120000);
+
+  it("průchozí díra kroužku se sražením na obou ústích je „skrz“, slepá díra ne", async () => {
+    const ring = await sheet(['nový díl "Kroužek"', "materiál ocel", "válec 90 20", "válec 50 20 odebrat", "srazit 1", `výkres A3 ${SHEET}`, "výkres dokótovat"]);
+    expect(ring.all.filter((x) => /^Ø50 skrz @/.test(x))).toHaveLength(1);
+    expect(ring.r.errors.map((e) => e.text)).toEqual([]);
+    const cup = await sheet(['nový díl "Pouzdro"', "materiál ocel", "válec 90 30", "válec 50 20 v 0 0 10 odebrat", `výkres A3 ${SHEET}`, "výkres dokótovat"]);
+    expect(cup.all.join()).not.toMatch(/Ø50 skrz/);
+  }, 120000);
 
   it("věnec šablonovaných zubů: jeden popis s počtem, boky ani hřbety zubů se nekótují jednotlivě", async () => {
     const tooth = (x: number, w: number, z: number, top: number) => `skica YZ odsazení ${x}: čára -${w} ${z} ${w} ${z} 0.9 ${top} -0.9 ${top} uzavřít`;

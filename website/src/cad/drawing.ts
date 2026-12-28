@@ -42,6 +42,7 @@ import { tagUnit } from "./drawing-units";
 import { arcSamples, arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
 import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
 import { fastBounds } from "./fastbox";
+import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
@@ -1385,8 +1386,8 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
     projectionStats.hlr++;
     const p = splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
     const clip = viewClip(shape, cam);
-    const g = clipGeometry(pathsToGeometry(p.visible, false), clip);
-    const tan = offOutline(clipGeometry(pathsToGeometry(p.tangent, false), clip), g.lines);
+    const g = dropSeams(clipGeometry(pathsToGeometry(p.visible, false), clip), cam);
+    const tan = offOutline(dropSeams(clipGeometry(pathsToGeometry(p.tangent, false), clip), cam), g.lines);
     v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: boxWith(g, tan), x: cam.x, up: upOf(cam), turned: new Map(), clip, split, tan };
     m.set(ck, v);
   }
@@ -1394,7 +1395,7 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
     projectionStats.hlr++;
     const p = projected(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
     const clip = viewClip(shape, cam);
-    const g = clipGeometry(pathsToGeometry(drawingPaths(p.visible), false), clip);
+    const g = dropSeams(clipGeometry(pathsToGeometry(drawingPaths(p.visible), false), clip), cam);
     v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map(), clip };
     m.set(ck, v);
   }
@@ -1460,8 +1461,9 @@ function viewGeom(raw: RawView, cam: Cam): ViewGeom {
 /** skryté hrany pohledu – až při prvním použití */
 function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   if (raw.hid) return;
-  const big = raw.big ? bigView(shape, { d: cross(raw.up, raw.x).map((q) => -q || 0) as Vec3, x: raw.x }, raw.split ? partSharp : partView, true)?.hid : null;
-  const g = big ?? (raw.hiddenSrc ? clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true), raw.clip) : { lines: [], arcs: [], ents: [] });
+  const cam: Cam = { d: cross(raw.up, raw.x).map((q) => -q || 0) as Vec3, x: raw.x };
+  const big = raw.big ? bigView(shape, cam, raw.split ? partSharp : partView, true)?.hid : null;
+  const g = big ?? (raw.hiddenSrc ? dropSeams(clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true), raw.clip), cam) : { lines: [], arcs: [], ents: [] });
   raw.hid = g.lines;
   raw.hidArcs = g.arcs;
   raw.hidEnts = g.ents;
@@ -3037,7 +3039,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
     for (const p of ortho) {
       const n0 = polys.length;
-      centerLines(p, circles, polys, frame, !!meta.gears?.length, weldInView(p.cam, meta.weldArcs), p === sec || big || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big);
+      centerLines(p, circles, polys, frame, !!meta.gears?.length, [...weldInView(p.cam, meta.weldArcs), ...curveArcs2d(p.cam)], p === sec || big || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big);
       if (full.has(p.key)) polys.push(...polys.splice(n0).flatMap((pl) => clipPolyRect(pl.pts, [p.px - 3, p.py - 3, p.px + p.w * p.s + 3, p.py + p.h * p.s + 3]).map((pts) => ({ ...pl, pts, arc: undefined }))));
     }
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
@@ -6506,5 +6508,20 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
     if (w) warnings = [...warnings, w];
   }
   const dimView = Object.fromEntries(annotations.flatMap((a) => (a.type === "dim" || a.type === "callout" ? [[a.id, a.view]] : [])));
-  return { ...d, polys, texts, warnings, marks: markBodies(d, annotations), dimView, svg: toSvg(d.sheet.w, d.sheet.h, polys, texts), dxf: toDxf(d.sheet.h, polys, texts, d.dimLook) };
+  // SVG a DXF až při prvním čtení (vlna 27): rozmístění kót kreslí list i stokrát a soubor z něj nepotřebuje
+  let svg: string | undefined, dxf: string | undefined;
+  return {
+    ...d,
+    polys,
+    texts,
+    warnings,
+    marks: markBodies(d, annotations),
+    dimView,
+    get svg() {
+      return (svg ??= toSvg(d.sheet.w, d.sheet.h, polys, texts));
+    },
+    get dxf() {
+      return (dxf ??= toDxf(d.sheet.h, polys, texts, d.dimLook));
+    },
+  };
 }

@@ -973,7 +973,10 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     done.add(k);
     // díru z prvku Díra popíše modul děr (hladkou souosou díru dílu v řezu kótuje řez – V26-07)
     if (!(mainSec && plainBores.has(k)) && c.doc.features.some((f) => f.type === "hole" && !f.suppressed && Math.abs(holeR(f) - b.r) < 1e-3 && featureInstances(c.doc, f).some((p) => onAxis(ax, p).rad < 1e-3))) continue;
-    const through = Math.abs(b.t0 - tMin) < 1e-3 && Math.abs(b.t1 - tMax) < 1e-3;
+    // sražené ústí: válec díry končí o sražení dřív, díra přesto jde skrz („Ø60 ↧20“ u kroužku 22 by se četlo jako slepá)
+    const mouth = (t: number, end: number) =>
+      Math.abs(t - end) < 1e-3 || g.cones.some((x) => co(x) && !x.ext && Math.abs(x.t1 - x.t0) <= b.r / 2 && [[x.t0, x.r0, x.t1, x.r1], [x.t1, x.r1, x.t0, x.r0]].some(([p, rp, q, rq]) => Math.abs(p - t) < 1e-3 && Math.abs(q - end) < 1e-3 && Math.abs(rp - b.r) < 1e-3 && rq > rp));
+    const through = mouth(b.t0, tMin) && mouth(b.t1, tMax);
     const depth = Math.abs(b.t1 - b.t0);
     const lines = [`Ø${fmtDim(2 * b.r)}${through ? ` ${tr("skrz")}` : ` ↧${fmtDim(depth)}`}`];
     const fv = mainSec ? null : viewAlong(c, ax.dir).find((v) => visibleArc(v, P(v, ax.p), b.r));

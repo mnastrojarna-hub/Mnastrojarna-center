@@ -2950,6 +2950,8 @@ pixely v 3D okně:
   **Chybějící pohled přidá sám** (díry v přírubě hrdla ze strany: \`✓ přidán pohled pravý – …\`), hloubku drážky pera na hřídeli
   okótuje ve vyneseném průřezu (\`✓ přidán vynesený průřez B–B …\`). Rozměr určený úhlem i délkami dostane závorku
   (\`do závorky …\`). Řady kót srovná po 7 mm uvnitř rámu; nevejdou-li se a měřítko není zadané, zmenší měřítko nebo zvětší formát.
+  Plochu z křivky skici (spline – náboj oběžného kola) nekótuje po úsecích: tvar určí poznámka \`Tvar dle 3D modelu\`. U prvků
+  kruhového pole s popisem \`6× … rovnoměrně\` (lopatky) stačí poloha jednoho výskytu.
   Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis \`✓ pomocný pohled B ve směru
   osy šikmé díry Díra 1 (směr -0,5 0 0,87) – Ø díry se kótuje v něm\`), a doplní Ø v něm, úhel osy (rameno na čerchované ose,
   mimo šipku pohledu), úhel šikmé plochy (ostrý, od rohu), sklon kužele (oblouk mezi osou a površkou, číslo mimo osu) a polohy.

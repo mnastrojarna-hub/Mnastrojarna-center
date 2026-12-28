@@ -34,7 +34,10 @@ function idsAt(r: DrawingResult, at: Box): string[] {
 /** posuny jedné kóty / popisu od nejmenšího zásahu */
 function moves(a: DrawingAnnotation, s: number): DrawingAnnotation[] {
   if (a.type === "callout") {
+    // nejdřív jen kousek vedle dosavadního místa: popis díry uprostřed velkého pohledu stojí až za obrysem, daleko od šipky
     const out: DrawingAnnotation[] = [];
+    for (const d of [4, 8, 13, 19, 26, 34])
+      for (const [x, y] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]]) out.push({ ...a, at: [r3(a.at[0] + x / s), r3(a.at[1] + y / s)] as Vec2 });
     for (const d of [10, 16, 24, 34, 46, 60, 76, 95])
       for (const deg of [-45, 45, -135, 135, -20, 20, -160, 160, -70, 70, -110, 110]) {
         const t = (deg * Math.PI) / 180;

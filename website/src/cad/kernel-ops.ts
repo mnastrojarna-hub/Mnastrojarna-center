@@ -15,6 +15,8 @@ import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
 import { drawingMeta } from "./drawing-meta";
 import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
+import { curveFaces } from "./w27vykres/curve-faces";
+import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
@@ -554,9 +556,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           }
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
-        const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
+        const geom0 = smart ? curveFaces(await realPartGeom(m.doc, springs, shapeOfDoc), m.doc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
-        let brep = dd.kind !== "assembly" ? (geom0 ?? brepOf(body)) : undefined;
+        let brep = dd.kind !== "assembly" ? (geom0 ?? curveFaces(brepOf(body), m.doc)) : undefined;
+        setCurve(m.opts?.models?.length ? undefined : brep?.curve); // spoje oblouků křivky se nekreslí
         // RES-INT4-SEDLO (vlna 24, kolo 8): těleso pružiny vedle desky („pružina … nové těleso“) – R8 i Chytré kóty berou obálku
         // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
         const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
