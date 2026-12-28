@@ -15,28 +15,34 @@ export function turnOwn(anns: DrawingAnnotation[], from: ViewRotation, to: ViewR
   return anns.map((a) => {
     if (a.auto || (a.type !== "dim" && a.type !== "callout") || !KEYS.includes(a.view as ViewKey)) return a;
     const old = camOf(a.view as ViewKey, from);
-    const key = [a.view as ViewKey, ...KEYS].find((k) => views?.[k] && dot(camOf(k, to).d, old.d) > 0.999);
+    // tatáž strana dílu, jinak pohled na ni zezadu (zrcadlený obraz týchž hran)
+    const seen = (g: number) => [a.view as ViewKey, ...KEYS].find((k) => views?.[k] && dot(camOf(k, to).d, old.d) * g > 0.999);
+    const key = seen(1) ?? seen(-1);
     if (!key) return a;
     const now = camOf(key, to);
-    // obraz otočený v rovině: násobek 90° (svislá osa listu míří dolů)
-    const c = Math.round(dot(old.x, now.x));
-    const s = Math.round(-dot(old.x, up(now)));
-    if (Math.abs(c) + Math.abs(s) !== 1) return a;
-    const at = (p: Vec2): Vec2 => [c * p[0] - s * p[1], s * p[0] + c * p[1]];
+    // obraz otočený v rovině o násobek 90°, popř. zrcadlený (svislá osa listu míří dolů)
+    const [ou, nu] = [up(old), up(now)];
+    const M = [dot(old.x, now.x), -dot(ou, now.x), -dot(old.x, nu), dot(ou, nu)].map((v) => Math.round(v) || 0);
+    if (Math.abs(M[0]) + Math.abs(M[1]) !== 1) return a;
+    const at = (p: Vec2): Vec2 => [M[0] * p[0] + M[1] * p[1], M[2] * p[0] + M[3] * p[1]];
+    /** směr odkazu / polohy oblouku ve stupních */
+    const turn = (ang: number) => {
+      const [x, y] = at([Math.cos((ang * Math.PI) / 180), Math.sin((ang * Math.PI) / 180)]);
+      return (Math.atan2(y, x) * 180) / Math.PI;
+    };
     const view = key as DrawingAnnotation["view"];
     if (a.type === "callout") return { ...a, view, tip: at(a.tip), at: at(a.at) } as DrawingAnnotation;
-    const deg = (Math.atan2(s, c) * 180) / Math.PI;
-    if (a.kind === "diameter" || a.kind === "radius") return { ...a, view, c: at(a.c), ang: a.ang + deg } as DrawingAnnotation;
+    if (a.kind === "diameter" || a.kind === "radius") return { ...a, view, c: at(a.c), ang: turn(a.ang) } as DrawingAnnotation;
     if (a.kind === "angle") {
       const q = a as unknown as Record<"a" | "b" | "a2" | "b2", Vec2> & { ang: number };
-      return { ...a, view, a: at(q.a), b: at(q.b), a2: at(q.a2), b2: at(q.b2), ang: q.ang + deg } as DrawingAnnotation;
+      return { ...a, view, a: at(q.a), b: at(q.b), a2: at(q.a2), b2: at(q.b2), ang: turn(q.ang) } as DrawingAnnotation;
     }
     const l = a as unknown as { a: Vec2; b: Vec2; offset: number };
     const p = { ...a, view, a: at(l.a), b: at(l.b) } as Extract<DrawingAnnotation, { type: "dim"; kind: "aligned" | "horizontal" | "vertical" }>;
     if (a.kind === "aligned") return p;
     // odsazení míří kolmo ke kótě: vodorovná dolů (+y), svislá doprava (+x)
     const [ox, oy] = at(a.kind === "horizontal" ? [0, l.offset] : [l.offset, 0]);
-    const flip = s !== 0;
+    const flip = M[0] === 0;
     return { ...p, kind: flip ? (a.kind === "horizontal" ? "vertical" : "horizontal") : a.kind, offset: Math.abs(ox) > Math.abs(oy) ? ox : oy } as DrawingAnnotation;
   });
 }

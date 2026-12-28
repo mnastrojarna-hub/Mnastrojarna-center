@@ -25,6 +25,15 @@ describe("turnOwn", () => {
       expect(Math.abs(b.a[along] - b.b[along])).toBeCloseTo(35, 6);
       expect(Math.abs(b.offset)).toBe(10);
     });
+  it("strana vidět jen zezadu: body se zrcadlí", () => {
+    const P: Vec3 = [12, 7, 5];
+    const Q: Vec3 = [12, 7, 40];
+    const a = { id: "x", view: "front", type: "dim", kind: "vertical", a: put("front", 0, P), b: put("front", 0, Q), offset: 10 } as DrawingAnnotation;
+    const [b] = turnOwn([a], 0, 90, { ...all, front: false } as DrawingOptions["views"]) as (DrawingAnnotation & { a: Vec2; b: Vec2 })[];
+    expect(b.view).not.toBe("front");
+    const p = put(b.view, 90, P);
+    expect([b.a[0] - p[0], b.a[1] - p[1]].every((v) => Math.abs(v) < 1e-9)).toBe(true);
+  });
   it("beze změny otočení se nic nemění", () => {
     const l: DrawingAnnotation[] = [];
     expect(turnOwn(l, 90, 90, all)).toBe(l);

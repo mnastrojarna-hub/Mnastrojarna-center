@@ -16,6 +16,7 @@ import type { PartGeom } from "../drawing-dims-geom";
 import type { Vec3 } from "../types";
 import { arcExplained } from "../drawing-free-arcs";
 import { isFreeform } from "../dim-freeform";
+import { viewArcs } from "../drawing-centers";
 
 const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /**
@@ -29,9 +30,47 @@ function ballCut(cam: { d: Vec3; x: Vec3 }, e: { c: readonly number[]; r: number
   return !arcExplained(cam, { c: [e.c[0], e.c[1]], r: e.r }, { ...g, others: [], planes: [] });
 }
 
-export function markCurveArcs(views: PlacedView[], g: PartGeom | undefined): PlacedView[] {
+type A = { c: readonly number[]; r: number; a0: number; da: number };
+/** průmět bodu do pohledu */
+const flat = (cam: { d: Vec3; x: Vec3 }, p: Vec3): [number, number] => {
+  const up = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
+  return [dot(p, cam.x), -dot(p, up)];
+};
+const at = (q: [number, number], c: readonly number[], tol = 0.02) => Math.hypot(q[0] - c[0], q[1] - c[1]) <= tol;
+
+/**
+ * KT28-10: oříznuté oblouky, jejichž střed určuje sám tvar a ne kóta:
+ * - zaoblení hrany mezi dvěma stěnami, které kus oblouku ztratilo pod dírou nebo kapsou (válcová plocha tečná ke dvěma rovinám),
+ * - další kuličky / kolíčky téhož věnce (kulové plochy stejného poloměru na společné kružnici) – polohu nese první z nich,
+ * - boční zaoblení zubů řetězového kola (`sides`; norma, tabulka ozubení).
+ */
+function shapeArc(cam: { d: Vec3; x: Vec3 }, e: A, g: PartGeom): boolean {
+  for (const c of g.cyls) {
+    if (!c.ext || Math.abs(c.r - e.r) > 0.01 || Math.abs(dot(c.dir, cam.d)) < 0.999 || !at(flat(cam, c.p), e.c)) continue;
+    const ns = g.planes.filter((p) => Math.abs(dot(p.n, c.dir)) < 1e-4 && Math.abs(dot(p.n, [p.c[0] - c.p[0], p.c[1] - c.p[1], p.c[2] - c.p[2]]) - c.r) < 0.01).map((p) => p.n);
+    if (ns.some((a) => ns.some((b) => Math.abs(dot(a, b)) < 0.999))) return true;
+  }
+  const balls = (g.others ?? []).flatMap((o) => (o.ball && Math.abs(o.ball.r - e.r) < 0.01 ? [o.ball.c] : [])).filter((c, i, l) => l.findIndex((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 0.01) === i);
+  if (balls.length < 3) return false;
+  const m = [0, 1, 2].map((k) => balls.reduce((s, b) => s + b[k], 0) / balls.length);
+  const d = balls.map((b) => Math.hypot(b[0] - m[0], b[1] - m[1], b[2] - m[2]));
+  if (Math.max(...d) - Math.min(...d) > 0.02) return false;
+  // první kulička = ta, která leží na ose modelu z těžiště věnce (výchozí prvek pole), jinak první v pořadí
+  const off = (b: Vec3) => Math.min(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].filter((j) => j !== k).map((j) => b[j] - m[j]))));
+  const lead = balls.reduce((x, b) => (off(b) < off(x) - 0.01 ? b : x));
+  return balls.some((b) => b !== lead && at(flat(cam, b), e.c)) && !at(flat(cam, lead), e.c);
+}
+
+export function markCurveArcs(views: PlacedView[], g: PartGeom | undefined, sides: readonly number[] = []): PlacedView[] {
   if (!g || (g.others ?? []).some(isFreeform)) return views;
-  return views.map((v) => {
+  return views.map((v0) => {
+    const cam = v0.cam;
+    let v = v0;
+    if (cam && v0.ents?.some((e) => e.t === "arc" && !e.free)) {
+      const open = viewArcs(v0.ents, 0).filter((a) => a.kind !== "fillet" && shapeArc(cam, a, g));
+      const tooth = (r: number) => sides.some((q) => Math.abs(q - r) <= 1e-3 * q);
+      if (open.length || sides.length) v = { ...v0, ents: v0.ents.map((e) => (e.t === "arc" && !e.free && ((Math.abs(e.da) < 6.28 && tooth(e.r)) || open.some((a) => a.r === e.r && at(a.c as [number, number], e.c, 1e-6) && a.a0 === e.a0)) ? { ...e, free: true as const, xcurve: true as const } : e)) };
+    }
     if (!v.cam || !v.ents?.some((e) => e.t === "arc" && !e.free && (e.fit || g.others?.some((o) => o.ball)))) return v;
     let hit = false;
     const ents = v.ents.map((e) => {

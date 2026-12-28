@@ -6056,7 +6056,8 @@ function angularDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Extra
   // (stejné kritérium jako kontrola listu „text kóty × vlastní vynášecí čára“). Čistý text zůstává, kde byl.
   const label = dimLabel(a, g.angle);
   const own = polys.slice(p0).filter((p) => !p.fill).map((p) => ({ ...p, u: "dim:_" }));
-  const at = (k: number): DText => ({ x: X[0] + mx * (R + 2 + k), y: X[1] + my * (R + 2.6 + k) + 1.2, s: label, size: dimTextSize(), anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
+  const [jx, jy] = a.jog ? [-my * a.jog, mx * a.jog] : [0, 0]; // KT28-10: hodnota vedle úzkého úhlu
+  const at = (k: number): DText => ({ x: X[0] + mx * (R + 2 + k) + jx, y: X[1] + my * (R + 2.6 + k) + 1.2 + jy, s: label, size: dimTextSize(), anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
   const clear = (t: DText) => !allElementOverlaps({ polys: own, texts: [{ ...t, u: "dim:_" }] }).some((h) => h.kind === "text-ext");
   const k = [0, 1, 2, 3, 4, 5, 6].find((q) => clear(at(q))) ?? 0;
   texts.push(at(k));
@@ -6159,6 +6160,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
   if (d.dimLook !== undefined) setDimLook(d.dimLook);
   annotations = bindDetailDims(d, annotations); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const polys: Poly[] = [];
+  const holeTags: { t: DText; segs: readonly [Vec2, Vec2][]; c: Vec2; r: number }[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];
   const fits: AnnGeometry["fits"] = [];
@@ -6454,7 +6456,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
               { x: q[0] - rr, y: q[1] - rr, s: a.tag, size: 2.5, layer: "dim", anchor: "end" },
               { x: q[0] - rr, y: q[1] + rr + 2, s: a.tag, size: 2.5, layer: "dim", anchor: "end" },
             ];
-            texts.push(cands.find((t) => !boxHitsSegs(textBox(t), segs)) ?? cands[0]);
+            const t = { ...(cands.find((x) => !boxHitsSegs(textBox(x), segs)) ?? cands[0]) };
+            texts.push(t);
+            holeTags.push({ t, segs, c: q, r: g.r * (pv?.s ?? 1) });
           }
         }
         const first = texts[t0];
@@ -6500,6 +6504,23 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
     // jednotka listu (R19 – kontrola výstupu zpětným čtením): čáry, šipky, texty i náhradní polohy úchylek
     tagUnit(`${a.type}:${a.id}`, polys, p0, texts, t0);
     for (const dv of devs) if (dv.at >= t0) for (const alt of dv.alts) tagUnit(`${a.type}:${a.id}`, [], 0, alt, 0);
+  }
+  // KT28-10: písmeno skupiny děr mimo hrany pohledu, čáry kót i ostatní texty – kde nestačí roh u díry, o kus dál
+  if (holeTags.length) {
+    const lines = polys.filter((l) => !l.img).flatMap((l) => l.pts.slice(1).map((q, i): [Vec2, Vec2] => [l.pts[i], q]));
+    for (const { t, segs, c, r } of holeTags) {
+      const bad = (x: DText) => {
+        const b = textBox(x);
+        return boxHitsSegs(b, segs) || boxHitsSegs(b, lines) || texts.some((o) => o !== t && !!o.s.trim() && ((k) => k[0] < b[2] && b[0] < k[2] && k[1] < b[3] && b[1] < k[3])(textBox(o)));
+      };
+      if (!bad(t)) continue;
+      const at = (d: number, deg: number): DText => {
+        const [x, y] = [c[0] + Math.cos((deg * Math.PI) / 180) * d, c[1] + Math.sin((deg * Math.PI) / 180) * d];
+        return { ...t, x, y: y + 0.9, anchor: "middle" };
+      };
+      const q = [1.8, 2.6, 3.6, 5].flatMap((d) => [-45, 45, -135, 135, -20, 20, 160, -160, -70, 70, 110, -110].map((a) => at(r + d, a))).find((x) => !bad(x));
+      if (q) Object.assign(t, q);
+    }
   }
   return { polys, texts, marks, fits, devs };
 }

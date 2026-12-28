@@ -26,7 +26,7 @@ import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
 import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
-import { withoutFaces } from "./dim-brep";
+import { featureNames, withoutFaces } from "./dim-brep";
 import { onDrawStep } from "./w27velky/progress";
 import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
@@ -634,7 +634,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
-        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
+        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep, featureNames(m.doc).teeth.flatMap((t) => t.side ?? [])) }; // vlna 25 kolo 6: i průsečnice ploch
         const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
         reply(post, m, brep ? { ...full, brep } : full);
         break;

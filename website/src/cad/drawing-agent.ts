@@ -32,7 +32,7 @@ import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
-import { freeMark, shapeClashes, tidyMarks } from "./w27vykres/spread";
+import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { angleRoom } from "./w28motor/angle-room";
 import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
 import { overlapsAll } from "./w26vykres/frame-gap";
@@ -1041,7 +1041,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   /** náhled, který dřív umístil `výkres auto`, uhne novému pohledu, řezu nebo rozvržení */
   const isoAway = async (): Promise<boolean> => {
     const o0 = sheetOptions(sheet());
-    if (!o0.isoAt || !shapeClashes(await computeSheet()).some((k) => k.includes("iso"))) return false;
+    if (!o0.isoAt) return false;
+    const r0 = await computeSheet();
+    if (!shapeClashes(r0).some((k) => k.includes("iso")) && !dimsOverIso(withAnnotations(r0, sheet().annotations))) return false;
     put({ ...sheet(), options: { ...o0, isoAt: undefined } as unknown as Record<string, unknown> });
     log.push(tr("ℹ názorný pohled přesunut na volné místo"));
     return true;

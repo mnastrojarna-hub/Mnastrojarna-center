@@ -208,6 +208,17 @@ export function shapeClashes(d: Sheet): [string, string][] {
   return s.flatMap((a, i) => s.slice(i + 1).flatMap((b): [string, string][] => (clash(a.hull, b.hull) ? [[a.key, b.key]] : [])));
 }
 
+/** KT28-10: kóta některého pohledu vede přes názorný pohled (izometrii) */
+export function dimsOverIso(d: Sheet): boolean {
+  const c = context(d);
+  const iso = c.shapes.find((x) => x.key === "iso");
+  if (!iso) return false;
+  return c.dims.some((g) => {
+    const v = d.dimView?.[g.u.slice(g.u.indexOf(":") + 1)];
+    return !!v && v !== "sheet" && v !== "iso" && cuts(g.a, g.b, iso.hull);
+  });
+}
+
 /** překryvy, které kontrola textů a kót nevidí (pohledy přes sebe, značky přes cokoli) */
 export function spreadHits(d: Sheet, known: readonly OverlapHit[] = []): OverlapHit[] {
   const c = context(d);

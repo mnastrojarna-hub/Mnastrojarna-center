@@ -1696,15 +1696,15 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     if (!pts.some((x) => Math.abs(x[0] - q[0]) < 1e-6 && Math.abs(x[1] - q[1]) < 1e-6)) pts.push(q);
   };
   const arcs = new Map<string, { r: number; c: Vec2; n: number }>();
-  let tip: Vec2 | null = null;
+  const tips: Vec2[] = [];
   for (const e of ents) {
     if (e.type === "line") {
       add(at(e.a));
       add(at(e.b));
-      tip ??= at([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]);
+      tips.push(at([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]));
     } else if (e.type === "polyline") {
       e.points.forEach((p) => add(at(p)));
-      if (e.points.length > 1) tip ??= at([(e.points[0][0] + e.points[1][0]) / 2, (e.points[0][1] + e.points[1][1]) / 2]);
+      e.points.slice(1).forEach((p, i) => tips.push(at([(e.points[i][0] + p[0]) / 2, (e.points[i][1] + p[1]) / 2])));
     } else {
       add(at(e.a));
       add(at(e.c));
@@ -1724,6 +1724,8 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     if (arc) callQ(c, { key: `ext:${f.id}:arc:${k}`, view: v.key, tip: arc.mid, lines, prefer: arc.out }, lines[0]);
     else c.skipped.push(tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0]));
   }
+  // KT28-10: kapsa skicou přesahující díl – odkaz jen na hranu, která na dílu opravdu je
+  const tip = tips.find((q) => onVisibleLine(v, q)) ?? tips.find((q) => (v.ents ?? []).some((e) => e.t === "line" && onVisibleLine({ ...v, ents: [{ ...e, hidden: undefined }] }, q))) ?? tips.find((q) => q[0] >= v.x0 && q[0] <= v.x0 + v.w && q[1] >= v.y0 && q[1] <= v.y0 + v.h);
   if (depthTxt && tip) callQ(c, { key: `ext:${f.id}:gd`, view: v.key, tip, lines: [depthTxt.trim()], prefer: [0.7, -0.7] }, `${f.name} ${depthTxt.trim()}`);
 }
 /**
