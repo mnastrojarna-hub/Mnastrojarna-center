@@ -80,6 +80,9 @@ function classOf(designation: string): string | null {
   if (/^cuzn/.test(c) || /^cw[5-7]\d{2}[a-z]?$/.test(c) || /^2\.0[2-5]\d{2}$/.test(c) || /^ms\d{2}$/.test(c)) return "mosaz";
   if (/^cw0\d{2}[a-z]?$/.test(c) || /^(cuetp|cuofe?|cuphc|secu|ecu)/.test(c) || /^2\.00\d{2}$/.test(c)) return "med";
   if (/^3\.7\d{3}$/.test(c) || /^ti(al|6al|gr|\d|$)/.test(c)) return "titan";
+  // MO28-09: niklové slitiny jen podle přesného označení; ostatní (Hastelloy, Nimonic, Monel…) mají jinou hustotu → nepoznané
+  if (/^(inconel|in|alloy)?718$|^2\.4668$|^nicr19fe19nb5mo3$|^(uns)?n07718$/.test(c) && c !== "718") return "in718";
+  if (/^(inconel|in|alloy)?625$|^2\.4856$|^nicr22mo9nb$|^(uns)?n06625$/.test(c) && c !== "625") return "in625";
   // Q26-14d: rychlořezná ocel – HSS, HSS-E, HSS-E-PM, HSS-PM, HSS-Co5, HSSE, PM-HSS, HS6-5-2(-5), 1.32xx / 1.33xx (hustota 8,1)
   if (/^(pm)?hss(e|pm|g|r|co\d*|\d)*$/.test(c) || /^hs\d+(\d|c)*$/.test(c) || /^1\.3[23]\d{2}$/.test(c)) return "hss";
   // vlna 27 (UK27-05)

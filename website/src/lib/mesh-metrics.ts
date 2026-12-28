@@ -112,6 +112,9 @@ export const MATERIALS = [
   { id: "pryz", get label() { return tr("Pryž"); }, density: 1.2 },
   { id: "eps", get label() { return tr("EPS (pěnový polystyren)"); }, density: 0.02 },
   { id: "vata", get label() { return tr("Vata (minerální rohož)"); }, density: 0.05 },
+  // MO28-09: niklové slitiny leteckých a energetických dílů – datové listy výrobce slitin (718: 8,19; 625: 8,44 g/cm³)
+  { id: "in718", label: "Inconel 718 (2.4668)", density: 8.19 },
+  { id: "in625", label: "Inconel 625 (2.4856)", density: 8.44 },
 ] as const;
 
 /** výchozí třída – bez jiné volby; díl s ní a s nepoznaným označením má hustotu neznámou (cad/mass-model.ts) */

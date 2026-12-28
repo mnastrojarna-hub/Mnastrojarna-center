@@ -308,7 +308,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
 | MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
 | MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
-| MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | nález |
+| MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
 | MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
@@ -353,9 +353,9 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-05 | Trubka v těsné díře hodnocená jako šroub | dutý hřídel = skutečná kolize | **opraveno** |
 | KT28-06 | Příčná díra pro čep: chybějící kóta polohy, přestože leží na ose | kóta X = 0 se nevyžaduje | **opraveno** |
 | KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | |
-| KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | |
-| KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | |
-| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | |
+| KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | **opraveno** (v rámci jednoho běhu programu) |
+| KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | **opraveno** (strom, názvy, barvy; pohyb v GLB zůstává) |
+| KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | kóta úhlu daleko mimo list **opravena**; automatická oprava výkresu zbývá |
 | KT28-11 | Soubor zapsaný i u výkresu, který kontrolou neprošel | jednotné pravidlo pro všechny cesty | |
 | KT28-12 | Šířka sestavy ve stavu 1 140, ve STEP 1 144,93 mm | přesná obálka, nebo zřetelně „přibližně“ | |
 | KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | částečně (skok a energie) |

@@ -519,7 +519,7 @@ const KIND_NAME: Record<ManualDim["kind"], string> = { horizontal: "vodorovně",
  * = kóta hrany (sleduje hranu), kružnice se dohledá podle středu a poloměru, úhel dvou hran. `offset` [mm listu]:
  * kladné = vně pohledu (dál od jeho středu), záporné = na druhou stranu.
  */
-export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
+export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string, /** odsazení je jen výchozí (automatické kótování): vzdálený vrchol úhlu ho smí změnit */ auto = offset === undefined): { ann: DimAnn; where: string } {
   if (dim.view.startsWith("detail:")) return detailDim(res, o, dim, offset, text);
   const v = findView(res, o, dim.view);
   const name = NAME(v.key, o);
@@ -579,7 +579,8 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     // R4O1-19 (kolo 6, A6): vrchol ramen daleko mimo jejich úsečky (osa šikmé díry × hrana dílu) – oblouk 12 mm kolem
     // vzdáleného vrcholu vyjel za rám (⚠ překryv, ✗ výstup neodpovídá listu); bez zadaného odsazení se oblouk položí přes
     // úsečky ramen (sektor, ve kterém úsečky leží, poloměr v jejich společném rozsahu) – kóta zůstane u dílu uvnitř listu
-    if (offset === undefined) {
+    // KT28-10: totéž u automatické kóty (`auto`) – vrchol téměř rovnoběžných hran leží i metr mimo papír
+    if (auto) {
       const P = [S(a), S(b), S(a2), S(b2)];
       const g = angleGeom(P[0], P[1], P[2], P[3], angDeg);
       const span = (p: Vec2, q: Vec2) => {

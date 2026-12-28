@@ -14,7 +14,7 @@ import { noteBug, quiet, watched } from "../w28hlaseni/quiet";
  * Verze uloženého zobrazení. NENÍ to verze programu: ta se mění s každým nasazením a uložené sestavy by pokaždé zahodila.
  * Zvýšit, když se změní síť nebo míry dílu ze souboru STEP nebo rozdělení sestavy – hlídá to lite-version.test.ts.
  */
-export const LITE_VERSION = "lite-1";
+export const LITE_VERSION = "lite-2";
 export const LITE_DB = "mn-cad-lite-v1";
 const FLAG = "mn-cad-lite-cache-v1";
 /** strop velikosti; nad ním se odstraní nejdéle nepoužité díly */

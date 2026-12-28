@@ -67,7 +67,7 @@ describe("sada A (trénovací, ověření kola 15): otevřený bod nezastaví v 
     for (const p of perms(["T", "M", "X"])) expectOpen(await run(["přísně", ...A_BASE, ...seq(p), A_END], false), "handover.pending", `S${p.join("")}`);
   }, 900_000);
   it("5 materiálů jen označením s --strict → bez STOP", async () => {
-    for (const m of ["materiál Inconel 718", "materiál PEEK", "materiál Hardox 500", "materiál Monel 400", "materiál wolfram"]) {
+    for (const m of ["materiál Hastelloy X", "materiál PEEK", "materiál Hardox 500", "materiál Monel 400", "materiál wolfram"]) {
       const r = await run([...A_BASE, A_E.T!, A_E.M!, m, A_END], true);
       expectOpen(r, "material.density-assumed", m);
     }
@@ -104,7 +104,7 @@ const SCEN: Scenario[] = [
   { id: "B08 BLOKOVÁNO agentem", code: "handover.blocked", parts: ["materiál S235", "výkres tolerance a5 ±0,1", "výkres tolerance a6 ±0,1"], build: (p) => post(p, 'předat blokováno "čeká na odpověď zákazníka"') },
   { id: "B09 TZM jen označením", code: "material.density-assumed", parts: ["materiál TZM", "výkres tolerance a5 ±0,1", "kóta a4 doplní zákazník"], build: (p) => post(p) },
   { id: "B10 Hardox jen označením", code: "material.density-assumed", parts: ["materiál Hardox 500", "výkres tolerance a5 ±0,1", "výkres tolerance a6 ±0,1"], build: (p) => post(p) },
-  { id: "B11 změna zadání + Inconel + „?“", code: "kit.brief-changed", parts: ['zadání "Kostka 90 × 50 × 8, díra Ø10 skrz v 40; 25"', "materiál Inconel 718", "kvádr 90 50 8"], build: (p) => [...K_PRE.slice(0, 3), ...p, "díra 10 skrz v 40 25", ...K_DRW, "kóta a4 doplní zákazník", "předat pdf step"] },
+  { id: "B11 změna zadání + Hastelloy + „?“", code: "kit.brief-changed", parts: ['zadání "Kostka 90 × 50 × 8, díra Ø10 skrz v 40; 25"', "materiál Hastelloy X", "kvádr 90 50 8"], build: (p) => [...K_PRE.slice(0, 3), ...p, "díra 10 skrz v 40 25", ...K_DRW, "kóta a4 doplní zákazník", "předat pdf step"] },
 ];
 
 /** 4 pořadí: první, poslední a dvě prostřední permutace; sudá s --strict, lichá s `přísně` na 1. řádku */

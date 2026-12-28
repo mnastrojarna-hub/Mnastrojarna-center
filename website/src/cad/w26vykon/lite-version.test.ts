@@ -16,7 +16,8 @@ import { LITE_VERSION } from "./lite-idb";
 
 const WASM = fileURLToPath(new URL("../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm", import.meta.url));
 const sha = (v: unknown) => createHash("sha256").update(JSON.stringify(v, (k, x) => (k === "ms" ? 0 : ArrayBuffer.isView(x) ? [...(x as Float32Array)] : x))).digest("hex").slice(0, 16);
-const KNOWN: Record<string, { part: string; split: string }> = { "lite-1": { part: "4f549a0594e4e382", split: "3b4177d37a878099" } };
+// lite-2: přibyla setrvačnost z jádra (`metrics.inertia`), síť a ostatní míry beze změny
+const KNOWN: Record<string, { part: string; split: string }> = { "lite-1": { part: "4f549a0594e4e382", split: "3b4177d37a878099" }, "lite-2": { part: "da944ae85c092449", split: "3b4177d37a878099" } };
 
 it("uložené zobrazení odpovídá tomu, co by se spočítalo dnes", async () => {
   const k = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
