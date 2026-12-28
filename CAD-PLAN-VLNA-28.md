@@ -368,7 +368,7 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
 | KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |
 | KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
-| KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | |
+| KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | **hotovo** (motorka 191 dílů, 656 kusů, 0 kolizí) |
 | KT28-24 | STEP uzlu, kde se potkají tři trubky, byl po znovunačtení neplatný | křivky průniku se přepočítají i s výchozí tolerancí, hustší kontrola | **opraveno** |
 
 ## Stavební výkres z GPT (ST28, 28. 12. 2026)
