@@ -1,10 +1,10 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
-> **28. 12. 2026 – kde navázat:** na webu je první část úplného hlášení chyb. Větev `claude/w28-projekt` přidává šifrování neodeslaných
-> hlášení, hlídání pracovních vláken, **Exportovat celý projekt** a **Sdílet jen vybrané**. Kontroluje se jako `claude/w27-nasazeni-k`.
-> Po nasazení: načíst veřejný klíč z `/cad/report/?klic` do `src/cad/w28hlaseni/seal-key.ts`, živě vyzkoušet umělé chyby, nasadit znovu.
-> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`.
-> Výkresy podle auditu jsou na `claude/w27-vt430` (nesloučeno). Dál podle `CAD-PLAN-VLNA-28.md` na větvi `claude/w27-tarify`:
+> **28. 12. 2026 – kde navázat:** na webu (`94d3207f`) je úplné hlášení chyb včetně šifrování v projektech, **Exportovat celý projekt**,
+> **Sdílet jen vybrané** a opravené výkresy. Na `claude/w27-tarify` je připravené další nasazení: účty a licence (vypnuté, správa
+> v CRM), chyby téhož běhu uvnitř projektu a samohlášení databáze licencí. Detaily hustých kót dělá `claude/w27-vt430`.
+> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Dál podle `CAD-PLAN-VLNA-28.md`.
+> Plán obsahuje:
 > hlášení ze 100 %, export projektu, účty a tarify (správa a hlavní vypínač v CRM, záložka MNCAD), server, trubky, pneumatika, elektro.
 > Plná verze se na npm nevydává. Noční oprava hlášení běží obden ve 23:17.
 
