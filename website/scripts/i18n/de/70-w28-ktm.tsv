@@ -9,3 +9,23 @@ výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji zn
 síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu	Kräfte und Geschwindigkeiten sind unzuverlässig: Dynamikschritt verringern und Studie neu starten
 volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede	freie Verschiebung ohne Antrieb und ohne Begrenzung: {0} – die Berechnung lässt das Teil an seinem Platz, in Wirklichkeit würde es wegrutschen
 doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti	ergänze eine Verknüpfung oder Grenze (min … max …) oder einen Antrieb; alle Freiheitsgrade listet baugruppe freiheitsgrade
+Ohýbaná trubka	Gebogenes Rohr
+trubka nebo plná tyč s ohyby podle bodů ve 3D a poloměru ohybu – výfuk, potrubí, zábradlí, rám	Rohr oder Vollstab mit Biegungen entlang von 3D-Punkten und Biegeradius – Auspuff, Rohrleitung, Geländer, Rahmen
+0 = plná tyč	0 = Vollstab
+na ose trubky; platí pro ohyby bez vlastního poloměru	auf der Rohrachse; gilt für Biegungen ohne eigenen Radius
+Body dráhy	Bahnpunkte
+body oddělené středníkem: x y z; x y z; x y z – vlastní poloměr ohybu za bodem: x y z r60	Punkte durch Semikolon getrennt: x y z; x y z; x y z – eigener Biegeradius nach dem Punkt: x y z r60
+Bod {0} dráhy „{1}“ nejde přečíst – {2}	Bahnpunkt {0} „{1}“ ist nicht lesbar – {2}
+Dráha trubky potřebuje aspoň dva body – {0}	Die Rohrbahn braucht mindestens zwei Punkte – {0}
+Body {0} a {1} dráhy jsou totožné.	Die Bahnpunkte {0} und {1} sind identisch.
+V bodě {0} se dráha vrací sama po sobě – posuňte bod.	Am Punkt {0} läuft die Bahn auf sich selbst zurück – Punkt verschieben.
+Poloměr ohybu {0} v bodě {1} musí být větší než polovina vnějšího průměru ({2}).	Der Biegeradius {0} am Punkt {1} muss größer als der halbe Außendurchmesser sein ({2}).
+Mezi body {0} a {1} ({2} mm) se ohyby nevejdou – potřebují {3} mm. Zmenšete poloměr, nebo body oddalte.	Die Biegungen passen nicht zwischen die Punkte {0} und {1} ({2} mm) – sie brauchen {3} mm. Radius verkleinern oder Punkte auseinanderziehen.
+Vnější průměr trubky musí být větší než 0.	Der Rohraußendurchmesser muss größer als 0 sein.
+Vnitřní průměr {0} musí být menší než vnější {1} (0 = plná tyč).	Der Innendurchmesser {0} muss kleiner als der äußere {1} sein (0 = Vollstab).
+rozvinutá délka {0} mm, ohybů {1}	gestreckte Länge {0} mm, Biegungen {1}
+trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] [název "…"]	biegerohr D d r R punkte x y z; x y z; x y z [r eigener] [abziehen|schnittmenge|neu] [name "…"]
+trubka ohýbaná: chybí rozměry nebo body – {0}	biegerohr: Maße oder Punkte fehlen – {0}
+trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku	Rohr mit Biegungen entlang von 3D-Punkten (Schnittpunkte der geraden Achsen), R = Biegeradius auf der Achse, d 0 = Vollstab; gibt die gestreckte Länge aus
+Poloměr ohybu	Biegeradius
+trubka ohýbaná: neznámé slovo „{0}“ – {1}	biegerohr: unbekanntes Wort „{0}“ – {1}

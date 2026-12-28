@@ -146,6 +146,7 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   "prim.pyramid": ["jehlan"],
   "prim.wedge": ["klin"],
   "prim.torus": ["prstenec"],
+  "tube.bent": ["trubka-ohybana"],
   hole: ["dira", "dira-zavit"],
   holeCircle: "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts",
   thread: ["zavit"],

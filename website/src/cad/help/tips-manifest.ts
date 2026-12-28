@@ -34,6 +34,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["prim.pyramid", "Jehlan", "Tvorba › Primitiva"],
     ["prim.wedge", "Klín", "Tvorba › Primitiva"],
     ["prim.torus", "Prstenec", "Tvorba › Primitiva"],
+    ["tube.bent", "Ohýbaná trubka", "Tvorba › Primitiva"],
     ["body.insert", "Vložit díl", "Tělesa › Vložit"],
     ["menu:body.insert/body-file", "Ze souboru (.mncad, STEP, IGES, STL)…", "Tělesa › Vložit › Vložit díl ▼"],
     ["menu:body.insert/body-library", "Šroub, čep a další normálie…", "Tělesa › Vložit › Vložit díl ▼"],

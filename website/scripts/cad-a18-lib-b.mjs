@@ -353,6 +353,13 @@ export const SCENARIOS_B = [
     gui: "Tvorba › Primitiva ▾ › Klín: Délka dole 40, Šířka 20, Výška 15, Délka nahoře 10, OK",
   },
   {
+    id: "trubka-ohybana", title: "ohýbaná trubka podle bodů", heads: ["trubka ohýbaná"], setup: "",
+    cmd: { cs: "trubka ohýbaná 30 26 r 50 body 0 0 0; 0 0 200; 150 0 200; 150 120 200", en: "bent-tube 30 26 r 50 points 0 0 0; 0 0 200; 150 0 200; 150 120 200", de: "biegerohr 30 26 r 50 punkte 0 0 0; 0 0 200; 150 0 200; 150 120 200" },
+    human: [{ kind: "čárka mezi body", line: "ohýbaná trubka Ø30 Ø26 r50 body 0 0 0, 0 0 200, 150 0 200, 150 120 200" }],
+    typo: [{ kind: "chybí poloměr", line: "trubka ohýbaná 30 26 body 0 0 0" }],
+    gui: "Tvorba › Primitiva ▾ › Ohýbaná trubka: Vnější průměr 30, Vnitřní průměr 26, Poloměr ohybu 50, Body dráhy, OK",
+  },
+  {
     id: "prstenec", title: "prstenec", heads: ["prstenec"], setup: "",
     cmd: { cs: "prstenec 40 5", en: "torus 40 5", de: "torus 40 5" },
     human: [{ kind: "Ø a jednotky", line: "prstenec Ø40 5mm" }],

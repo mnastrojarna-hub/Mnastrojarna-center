@@ -9,3 +9,23 @@ výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji zn
 síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu	forces and speeds are unreliable: reduce the dynamics step and run the study again
 volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede	free translation neither driven by a motor nor limited: {0} – the calculation leaves the part in place, in reality it would slide away
 doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti	add a mate or a limit (assembly mate distance limit … min … max …) or a motor; assembly freedom lists all degrees of freedom
+Ohýbaná trubka	Bent tube
+trubka nebo plná tyč s ohyby podle bodů ve 3D a poloměru ohybu – výfuk, potrubí, zábradlí, rám	tube or solid bar with bends along 3D points and a bend radius – exhaust, piping, handrail, frame
+0 = plná tyč	0 = solid bar
+na ose trubky; platí pro ohyby bez vlastního poloměru	on the tube axis; applies to bends without their own radius
+Body dráhy	Path points
+body oddělené středníkem: x y z; x y z; x y z – vlastní poloměr ohybu za bodem: x y z r60	points separated by semicolons: x y z; x y z; x y z – own bend radius after a point: x y z r60
+Bod {0} dráhy „{1}“ nejde přečíst – {2}	Path point {0} “{1}” cannot be read – {2}
+Dráha trubky potřebuje aspoň dva body – {0}	The tube path needs at least two points – {0}
+Body {0} a {1} dráhy jsou totožné.	Path points {0} and {1} are identical.
+V bodě {0} se dráha vrací sama po sobě – posuňte bod.	At point {0} the path runs back along itself – move the point.
+Poloměr ohybu {0} v bodě {1} musí být větší než polovina vnějšího průměru ({2}).	The bend radius {0} at point {1} must be greater than half the outer diameter ({2}).
+Mezi body {0} a {1} ({2} mm) se ohyby nevejdou – potřebují {3} mm. Zmenšete poloměr, nebo body oddalte.	The bends do not fit between points {0} and {1} ({2} mm) – they need {3} mm. Reduce the radius or move the points apart.
+Vnější průměr trubky musí být větší než 0.	The outer tube diameter must be greater than 0.
+Vnitřní průměr {0} musí být menší než vnější {1} (0 = plná tyč).	The inner diameter {0} must be smaller than the outer {1} (0 = solid bar).
+rozvinutá délka {0} mm, ohybů {1}	developed length {0} mm, bends {1}
+trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] [název "…"]	bent-tube D d r R points x y z; x y z; x y z [r own] [cut|intersect|new] [name "…"]
+trubka ohýbaná: chybí rozměry nebo body – {0}	bent-tube: dimensions or points are missing – {0}
+trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku	tube with bends along 3D points (intersections of the straight axes), R = bend radius on the axis, d 0 = solid bar; prints the developed length
+Poloměr ohybu	Bend radius
+trubka ohýbaná: neznámé slovo „{0}“ – {1}	bent-tube: unknown word “{0}” – {1}

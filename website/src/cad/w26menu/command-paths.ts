@@ -29,6 +29,7 @@ nhranol => g:prim.prism
 jehlan => g:prim.pyramid
 klín => g:prim.wedge
 prstenec => g:prim.torus
+trubka ohýbaná => g:tube.bent
 trubka => g:tube
 pružina, pružina tlačná, pružina tažná, pružina zkrutná, pružina talířová => g:spring
 pružina tabulka => u:springs/spring-wizard.tsx#Pružina – tabulka s výpočtem

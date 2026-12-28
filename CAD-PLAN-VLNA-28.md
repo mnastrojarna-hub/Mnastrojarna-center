@@ -164,7 +164,7 @@ příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | |
+| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | **část hotová**: kruhová trubka i plná tyč z bodů, poloměr společný i vlastní, příkaz cs/en/de i formulář (text = klik); zbývá klikání bodů ve 3D, jiné průřezy, telefon |
 | TR28-02 | Údaje pro ohýbačku: tabulka **XYZ** (body) ↔ **LRA** (posuv, natočení, úhel) oběma směry, rozvinutá délka, přídavek na upnutí, odpružení a prodloužení podle materiálu nebo z vlastní zkoušky | XYZ → LRA → XYZ se vrátí na 0,001 mm; ručně spočtené příklady | |
 | TR28-03 | Kontrola vyrobitelnosti: nejmenší poloměr podle průměru, stěny a materiálu (D, s, R/D), rovný kus mezi ohyby pro čelist, ztenčení a ovalita, kolize trubky se sebou a s ohýbačkou, délka tyče | u každé chyby rada, úmyslně špatné případy se poznají; hodnoty mají uvedený zdroj | |
 | TR28-04 | Ohýbací nástroje: databáze firmy (segment, poloměr, čelist, trn), výběr z toho, co firma opravdu má; rolny pro zakružování velkých poloměrů a šroubovice | AI i člověk dostane jen vyrobitelné poloměry, jinak upozornění | |

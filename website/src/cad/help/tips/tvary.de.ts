@@ -30,6 +30,13 @@ export default {
     cmd: "torus 40 5",
     note: "Der Außendurchmesser muss größer als der doppelte Querschnitt sein.",
   },
+  "tube.bent": {
+    what: "Fügt ein Rohr oder einen Vollstab mit Biegungen entlang von 3D-Punkten ein.",
+    when: "Auspuff, Rohrleitung, Geländer, Griff oder Rohrrahmen.",
+    steps: ["Außen- und Innendurchmesser (0 = Vollstab) und Biegeradius eingeben.", "In Bahnpunkte die Punkte x y z durch Semikolon getrennt eingeben.", "Operation wählen und mit OK bestätigen."],
+    cmd: "biegerohr 30 26 r 60 punkte 0 0 0; 0 0 200; 200 0 200",
+    note: "Die Punkte sind Schnittpunkte der geraden Achsen; eigener Radius nach dem Punkt: r 40.",
+  },
   "body.insert": {
     what: "Fügt ein anderes Teil als weiteren eigenen Körper in das geöffnete Teil ein.",
     when: "Sie wollen ein anderes Teil abziehen, zwei Teile vereinigen oder eine Schraube ohne Baugruppe im Teil haben.",

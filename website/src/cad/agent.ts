@@ -91,6 +91,7 @@ import { parseXformLine } from "./agent-xform";
 import { splitCutFeature } from "./w25a18/split-cut";
 import { textOddWords } from "./w25a18/text-words";
 import { loftSweepLine, curvePatternLine } from "./agent-loft";
+import { bentTubeLine } from "./w28trubky/text";
 import { noteBug } from "./w28hlaseni/quiet";
 
 export const AGENT_API_VERSION = 1;
@@ -638,7 +639,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
       const prm = params.find((x) => fold(x.key) === fk || fold(x.label) === fk);
       const key = prm?.key ?? (k in data || k.includes(".") ? k : undefined);
       if (!key) throw new Error(tr("prvek {0}: neznámý parametr „{1}“ – parametry: {2}", ext.ext, k, [...new Set([...params.map((x) => x.key), ...Object.keys(data)])].join(", ")));
-      let v = parseValue(raw);
+      // textový parametr se středníky zůstává textem (dráha trubky „0 0 0; 0 0 200“), jinak by z něj byl seznam
+      let v = prm?.kind === "text" && /[^\d;.,+\-\s]|\d\s+[+-]?[\d.]/.test(raw) && raw.includes(";") ? raw.trim() : parseValue(raw);
       if (prm?.kind === "edges") v = sheetAllEdges(ext.ext, key, v); // kolo 17 (S17-09): all u ohybu = hrany obrysu horní plochy
       if ((prm?.kind === "faces" || prm?.kind === "edges") && !(Array.isArray(v) && !v.length)) v = pick(`data.${key}`, prm.kind, v);
       else if (prm?.kind === "enum" && typeof v === "string") {
@@ -857,6 +859,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, synWords())));
         if (ls) line = ls;
       }
+      // trubka ohýbaná D d r R body x y z; … = prvek tube.bent (TR28-01, w28trubky/text.ts)
+      line = bentTubeLine(line) ?? line;
       // pole po křivce "Skica 1" 5 [rozteč P] [pevně] = prvek pattern kind=curve (vlna 25, agent-loft.ts)
       {
         const cp = curvePatternLine(line, canon);
@@ -1955,6 +1959,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]", en: "sphere", de: "kugel", desc: tr("koule průměr; poloha = střed koule") },
   { cmd: "kužel D1 D2 H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "cone", de: "kegel", desc: tr("kužel / komolý kužel: D1 = průměr podstavy v poloze, D2 = průměr ve výšce H po ose (0 = špička); „odebrat“ = kuželový otvor, zahloubení, sedlo hrotu (v ústí díry na výkrese ⌵ Ø × úhel)") },
   { cmd: "trubka D d H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "tube", de: "rohr", desc: tr("trubka vnější / vnitřní průměr × délka; poloha = střed podstavy") },
+  { cmd: "trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [přidat|odebrat|průnik|nové] [název …]", en: "bent-tube", de: "biegerohr", desc: tr("trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku") },
   { cmd: "nhranol N S H [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "prism", de: "prisma", desc: tr("hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)") },
   { cmd: "jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "pyramid", de: "pyramide", desc: tr("jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)") },
   { cmd: "klín X Y Z [nahoře T] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "wedge", de: "keil", desc: tr("klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)") },

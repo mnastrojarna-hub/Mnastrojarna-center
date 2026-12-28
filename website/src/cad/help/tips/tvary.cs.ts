@@ -30,6 +30,13 @@ export default {
     cmd: "prstenec 40 5",
     note: "Vnější průměr musí být větší než dvojnásobek průřezu.",
   },
+  "tube.bent": {
+    what: "Vloží trubku nebo plnou tyč s ohyby podle bodů ve 3D.",
+    when: "Výfuk, potrubí, zábradlí, madlo nebo trubkový rám.",
+    steps: ["Zadejte vnější a vnitřní průměr (0 = plná tyč) a Poloměr ohybu.", "Do Body dráhy napište body x y z oddělené středníkem.", "Zvolte Operace a potvrďte OK."],
+    cmd: "trubka ohýbaná 30 26 r 60 body 0 0 0; 0 0 200; 200 0 200",
+    note: "Body jsou průsečíky os rovných kusů; vlastní poloměr za bodem: r 40.",
+  },
   "body.insert": {
     what: "Vloží jiný díl do otevřeného dílu jako další samostatné těleso.",
     when: "Chcete od dílu odečíst jiný díl, sloučit dva díly, nebo mít šroub přímo v dílu bez sestavy.",
