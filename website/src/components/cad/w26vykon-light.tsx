@@ -14,6 +14,7 @@ import type { AsmComponent } from "@/cad/types";
 import { isCancelled } from "@/cad/kernel-client";
 import { reportGuiError } from "./gui-error-report";
 import type { RMenuEntry } from "./ribbon";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 const EMPTY: ReadonlySet<string> = new Set();
 const useLight = () => useSyncExternalStore(cad.onLight, cad.lightParts, () => EMPTY);
@@ -112,7 +113,7 @@ export function LiteCacheSetting() {
   const [size, setSize] = useState<{ count: number; bytes: number } | null>(null);
   const [free, setFree] = useState<number | null>(null);
   useEffect(() => setOn(liteEnabled()), []);
-  useEffect(() => void navigator.storage?.estimate?.().then((e) => setFree(e.quota === undefined ? null : Math.max(0, e.quota - (e.usage ?? 0))), () => undefined), []);
+  useEffect(() => void navigator.storage?.estimate?.().then((e) => setFree(e.quota === undefined ? null : Math.max(0, e.quota - (e.usage ?? 0))), (bug0) => quiet(bug0, "w26vykon-light.LiteCacheSetting", undefined)), []);
   useEffect(() => {
     if (on) void liteCache()?.size().then(setSize, () => setSize(null));
     else setSize(null);

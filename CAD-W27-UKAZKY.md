@@ -133,26 +133,43 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
 21. Koutový svar přes víc hran končil u rohu bez obtočení a housenky ukázky přečnívaly přes hrany. Teď se v rohu spojí.
 22. Stejné slepé závity z obou čel měly popis jen v jednom pohledu, zadní čelo zůstalo bez kóty.
 23. První otevření výkresu velké ukázky trvalo minuty (viz hotové pohledy v kap. 4 a časy v kap. 6).
+24. **Ohyb podle čáry zaplnil díru vyvrtanou předtím** v pásu ohybu, bez hlášení. Díry a zářezy se teď ohnou s plechem, model,
+    STEP i rozvin souhlasí (objem i počet děr po zpětném načtení). Slepá, šikmá nebo zahloubená díra a materiál mimo tloušťku
+    plechu ohyb zastaví s radou.
+25. **Úleva ohybu nebyla v rozvinu.** Teď je jako zářez stejného tvaru v rozvinu, v DXF i na výkresu. Úleva, která zasáhne
+    vedlejší ohyb nebo otvor, rozvin zastaví.
+26. **Závit šneku sjednocený s válcem měl špatný objem.** Závit je z ploch po třetině otáčky, objem je přesný (Ø20 od z = 25:
+    20 786 mm³, dřív 20 341) a těleso platné i po další drážce.
+27. Patní válec ozubení shodný s válcem hřídele dal po dalším řezu neplatné těleso.
+28. `svar … kolem` pokračoval i po hranách mimo obvod. Jde jen po obvodu dosedací plochy, hranu schovanou v jiném dílu vynechá s ⚠.
+29. **Drážkování DIN 5480** chybělo. `kolo drážkování W 30 × 1,25 × 30 × 22 b 36` (náboj `N …`), v průvodci Kola a ozubení skupina
+    Spojení hřídele s nábojem. Počet zubů, korekci i vůli bere z označení, tabulka nese rozměr přes zuby a přes válečky.
+    Jen úhel 30°; toleranční třídu (`8f`) do výpočtu nebere a řekne to. Hřídel ukázky ho používá místo přibližné náhrady.
+30. **Koule, jejíž pól leží na okraji plochy** (kroužky, kapsa s rohem v ose, díra s hranou v ose), se ze STEP načetla jako
+    doplněk: Ø15 s kroužkem 569 místo 2 336 mm³, se dvěma jako dvě tělesa. Vydá se s natočenou osou koule, geometrie se nemění.
+31. **List sestavy bez výkresů dílů**: opravené už dřív (MG27-12), tabulka byla zastaralá. `výkres přehled ano` (v okně Kontrola
+    kót „Přehledový list“) vydá PDF s poznámkou, že nenahrazuje výkresy dílů. Listy obou ukázkových sestav ho mají zapnutý.
+32. **Meze paměti a času v CLI.** Bez voleb: paměť polovina stroje (2 až 6 GB, nejvýš 70 % volné), čas 300 s bez známky postupu,
+    nejdéle hodina. Zadané `--max-mem` a `--timeout` platí přesně, `mncad serve` má meze jako dřív.
+33. **Šroub v knihovní matici** hlásila kontrola kolizí jako „nelze vyhodnotit, díra bez závitu“ (⚠ u každé dvojice). Matice
+    v knihovně měla závit zapsaný jako vnější; teď je vnitřní a zadaná délka závitu zahrnuje i sražení na koncích díry.
+    Matice vložená před opravou zůstane, jak je uložená; stačí ji vložit znovu.
+34. **Kalhotový kus z `rozvin`** neprošel přísnou kontrolou (2 ze 7 ploch) a STEP se zadržel. Křivky průniku nohou se teď zpřesní.
+
+Testy 33 a 34: `w27ukazky/matice`, `w27rozvin/solid`.
+Testy 29 až 32: `gears/spline`, `ext/gears-spline`, `formats/step-poles`, `w26vykres/asm-sheet`, `w27limity/auto-limits`, `cli/watchdog`.
+
+Testy 24 až 28: `sheetmetal-w27p1`, `gears-kernel`, `weld-groove` v `src/cad/ext/`; klikáním `e2e/cad-w26-klik-dily.e2e.cjs`.
 
 Neopravené, seřazené podle dopadu na výrobu. **P1 = může vzniknout špatný díl**, P2 = výstup chybí nebo je nutné obejít,
 P3 = zdržení:
 
 | # | Priorita | Chyba | Co se stane a co s tím do opravy |
 | --- | --- | --- | --- |
-| 1 | **P1** | Ohyb podle čáry (`sheet.bend`) zaplní ve 3D díru vyvrtanou předtím v pásu ohybu | Rozvin je správně, model a STEP díru nemají. Bez hlášení (ověřeno: Ø3 v pásu ohybu zmizí celá). Díru vrtat až po ohybu |
-| 2 | **P1** | Úleva ohybu se nekreslí do rozvinu | Pálicí DXF je bez zářezů, plech se u ohybu trhá. Hlásí se ⚠, výstup se nezastaví. Doplnit výřezem |
-| 3 | **P1** | Závit šneku sjednocený s válcem, který do něj zasahuje, má špatný objem | Zpětná kontrola STEP hlásí ⚠ rozdíl objemu, soubor se ale vydá. Válec ukončit na čele šneku |
-| 4 | P2 | Patní válec ozubení shodný s válcem hřídele dá po dalším řezu neplatné těleso | Hlásí se ⚠. Nastalo u hřídele převodovky, v jednoduchém pokusu ne. Obchází se `výstup zuby` |
-| 5 | P2 | Drážkování podle DIN 5480 MNCAD nemá, náhradní ozubení má přibližný profil | Pro obrábění odvalem stačí údaje v tabulce, podle modelu se nesmí řezat ani tisknout |
-| 6 | P2 | `svar … kolem` pokračuje i po hranách mimo obvod | Svar navíc v modelu i hmotnosti, je vidět. Vybrat hrany ručně |
-| 7 | P2 | Koule sjednocená se dvěma kroužky: STEP má po načtení jiný objem | Export soubor zadrží. Koule z rotace |
-| 8 | P2 | List sestavy vyžaduje výkres každého vyráběného dílu | PDF se bez nich nevydá, list je PRACOVNÍ |
-| 9 | P2 | Nástroj v CLI překročí mez paměti 2048 MB | `--max-mem 6000` |
-| 10 | P2 | Limit CLI 300 s nestačí na STEP nástroje | `--timeout 900` |
-| 11 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
-| 12 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
-| 13 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
-| 14 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
+| 1 | P3 | Výkres hřídele hlásí „vynecháno 5, 102, 204“, i když kontrola kót je úplná | Matoucí hláška, list je v pořádku |
+| 2 | P3 | Každý `pohyb motor` přepočítá celou studii | Nejdřív nastavit 2 kroky, plný počet až na konci |
+| 3 | P3 | Přepnutí na velký díl v sestavě nemá průběh | Jen čekání |
+| 4 | P3 | Výkres sestavy do 100 těles po změně modelu trvá minuty (převodovka 387 s) | Počítá se vcelku, ne po dílech; ukazuje pohled a procenta |
 
 ## 6. Ověření
 
@@ -170,7 +187,7 @@ Kolize nástroje byly spočítané při otevření 0, 2, 4, 12, 16, 27 a 60 mm n
 Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (26 těles) a kryt: STEP věrný.
 
 Listy sestav nemají překryvy a jejich vlastní kontrola projde. Výkresy jednotlivých vyráběných dílů (nástroj 82,
-převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje, list je PRACOVNÍ a PDF z příkazové řádky se bez nich nevydá.
+převodovka 22) v ukázkách nejsou. Oba listy jsou proto přehledové (`výkres přehled ano`): PDF se vydá, k výrobě dílů neslouží.
 
 **Otevření** (klik na úvodní stránce → první obraz, místní server, software kreslení bez grafické karty):
 

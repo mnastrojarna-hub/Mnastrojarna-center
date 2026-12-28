@@ -3,7 +3,7 @@
  * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví hlášení bez tajemství a kontaktů a odešle ho.
  *
  * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, vypnutí a oznámení v localStorage.
- * * Skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč (navigator.webdriver); místní stránka a e2e
+ * * Skutečný příjem jen na mnastrojarna.cz (i v prohlížeči ovládaném asistentem); místní stránka a e2e
  *   bez náhrady jen ukládají do fronty. Náhrada příjmu (e2e) = localStorage `mncad.report.url`, jen 127.0.0.1 / localhost.
  * * Odeslání čeká nejvýš `WAIT_MS` – běh se nikdy nezdrží déle a chyba sítě ho nezastaví (fronta, příště).
  */
@@ -13,6 +13,8 @@ import type { RunReport } from "@/cad/engine/protocol-types";
 import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "@/cad/issue-report";
 import { isCancelled } from "@/cad/kernel-client";
 import { getLang } from "@/cad/i18n";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
+import { deliverSealed, type SealedReport } from "@/cad/w28hlaseni/sealed";
 
 const KEY = "mncad.auto-report.v1";
 export const REPORT_URL_KEY = "mncad.report.url";
@@ -21,7 +23,8 @@ const WAIT_MS = 5_000;
 function ls(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "auto-report-browser.ls");
     return null;
   }
 }
@@ -34,14 +37,16 @@ const browserStore: AutoReportStore = {
       if (!raw) return null;
       const p = JSON.parse(raw) as Partial<AutoReportState>;
       return { v: 1, seen: {}, failures: [], bypassed: [], runs: 0, queue: Array.isArray(p.queue) ? p.queue : [], ...(p.disabled ? { disabled: true } : {}), ...(p.noticeShown ? { noticeShown: true } : {}) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report-browser.load");
       return null;
     }
   },
   save(s) {
     try {
       ls()?.setItem(KEY, JSON.stringify({ v: 1, queue: s.queue, ...(s.disabled ? { disabled: true } : {}), ...(s.noticeShown ? { noticeShown: true } : {}) }));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report-browser.save");
       /* úložiště plné nebo zakázané – stav zůstane v paměti stránky */
     }
   },
@@ -57,11 +62,42 @@ export function setBrowserJobLock(job: string | null): void {
   browserReporter().setLocked(job ? { job } : null);
 }
 
+/** adresa příjmu pro tuto stránku; null = odsud se neposílá (místní stránka, zkouška bez náhrady) */
+function pageTarget(): ReturnType<typeof browserReportTarget> {
+  const override = ls()?.getItem(REPORT_URL_KEY) ?? null;
+  return typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, override, CAD_ISSUE_ENDPOINT);
+}
+
+const SEALED_KEY = "mncad.sealed-reports.v1";
+/** zašifrovaná hlášení z projektu (HL28-02) předá příjmu tak, jak jsou; bez sítě počkají v úložišti prohlížeče */
+export function deliverSealedHere(fresh: readonly SealedReport[]): Promise<{ sent: number; left: number }> {
+  let mem: unknown = null; // zakázané úložiště: aspoň tahle stránka
+  const store = {
+    read() {
+      try {
+        return JSON.parse(ls()?.getItem(SEALED_KEY) ?? "null") ?? mem;
+      } catch (e) {
+        return quiet(e, "auto-report-browser.sealed-read", mem);
+      }
+    },
+    write(v: unknown) {
+      mem = v;
+      try {
+        ls()?.setItem(SEALED_KEY, JSON.stringify(v));
+      } catch (e) {
+        noteBug(e, "auto-report-browser.sealed-write");
+      }
+    },
+  };
+  const { url } = pageTarget();
+  const post = url && (async (r: SealedReport) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_sealed: r }), credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, signal: AbortSignal.timeout(15_000) })).status);
+  return deliverSealed(fresh, store, post || null);
+}
+
 /** zpravodaj stránky (jeden na kartu) */
 export function browserReporter(): AutoReporter {
   if (reporter) return reporter;
-  const override = ls()?.getItem(REPORT_URL_KEY) ?? null;
-  const target = typeof window === "undefined" ? { url: null, reason: "no window" } : browserReportTarget(window.location, typeof navigator === "undefined" ? undefined : navigator, override, CAD_ISSUE_ENDPOINT);
+  const target = pageTarget();
   const url = target.url;
   reporter = new AutoReporter({
     source: "browser",
@@ -79,7 +115,7 @@ export function browserReporter(): AutoReporter {
  * řádky pro textový protokol. Čeká nejvýš `WAIT_MS`; odeslání pak doběhne na pozadí.
  */
 export async function browserAutoReport(report: RunReport, script: string, path: AutoPath): Promise<string[]> {
-  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
+  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped || !!report.kernelFails?.length;
   const rep = browserReporter();
   // kolo 7: zakázka z hlavičky stavu běhu (otevřená / začatá v tomto běhu) zamkne hlášení ještě před vyhodnocením řádků
   const job = report.agent?.job;
@@ -116,5 +152,5 @@ export function browserCrashReport(e: unknown, script: string, path: AutoPath): 
   };
   void browserReporter()
     .observe(report, { script, path })
-    .catch(() => undefined);
+    .catch((bug0) => quiet(bug0, "auto-report-browser.browserCrashReport", undefined));
 }

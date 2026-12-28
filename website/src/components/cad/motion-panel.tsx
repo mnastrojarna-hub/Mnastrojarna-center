@@ -58,7 +58,8 @@ import type { MotionGraphKey } from "@/cad/agent-motion-ui";
 import { appRuns, runAwaitsMedia } from "./run-host";
 import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /* ───────────────────────── sdílený stav zobrazení (poloha kroku, stopa) a pokyny z textových příkazů ───────────────────────── */
 
@@ -136,7 +137,8 @@ const COMPACT_KEY = "mncad.motion.compact";
 const readCompact = () => {
   try {
     return localStorage.getItem(COMPACT_KEY) === "1";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-panel.readCompact");
     return false;
   }
 };
@@ -229,7 +231,8 @@ export function MotionPanel({
     setCompactState(on);
     try {
       localStorage.setItem(COMPACT_KEY, on ? "1" : "0");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-panel.setCompact");
       /* bez úložiště jen pro tuto relaci */
     }
   };

@@ -5,6 +5,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { internBlobs } from "@/cad/blobs";
 import { partOfSource } from "@/cad/assembly";
 import { stripModelRev } from "@/cad/engine/project-json";
+import { offerUnsent } from "../w28hlaseni/unsent-card";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
 import { tr } from "@/cad/i18n";
 import { uid, type BuildResult, type CadDoc, type Feature } from "@/cad/types";
@@ -86,7 +87,9 @@ export function useBodies(h: Host) {
       if (ext === "mncad" || ext === "json") {
         let d: CadDoc;
         try {
-          d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc));
+          const raw = JSON.parse(await file.text()) as CadDoc;
+          offerUnsent(raw);
+          d = internBlobs(stripModelRev(raw));
           if (d.app !== "mnastrojarna-cad") throw new Error();
         } catch {
           return flash(tr("Soubor není platný projekt Mnástrojárna CAD."));
@@ -227,7 +230,7 @@ export function BodyRow({ name, items, onClose }: { name: string; items: RItem[]
       <div className="px-1.5 pb-0.5 text-[11px] text-[#5b6776]">
         {tr("Celé těleso")} <b className="text-[#1f2933]">{name}</b>
       </div>
-      <div className="flex flex-wrap gap-0.5">
+      <div className="flex flex-wrap gap-0.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[&>button]:shrink-0">
         {items.map((it) => (
           <button
             key={it.id}

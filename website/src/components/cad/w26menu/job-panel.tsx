@@ -21,6 +21,7 @@ import { CadIcon } from "../cad-icons";
 import { reportGuiError } from "../gui-error-report";
 import { Btn, Toggle } from "../ui";
 import { closeJobPanel, openJobPanel, type JobTab } from "./store";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Props = { doc: CadDoc; tab: JobTab; run: (text: string) => Promise<string> };
 type Do = (cmd: string, o?: { quiet?: boolean }) => Promise<PanelResult>;
@@ -43,7 +44,8 @@ export function JobPanel({ doc, tab, run }: Props) {
   const [strict, setStrict] = useState(() => {
     try {
       return localStorage.getItem(STRICT_KEY) === "1";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "job-panel.JobPanel");
       return false;
     }
   });
@@ -107,7 +109,8 @@ export function JobPanel({ doc, tab, run }: Props) {
               setStrict(v);
               try {
                 localStorage.setItem(STRICT_KEY, v ? "1" : "0");
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "job-panel.JobPanel.2");
                 /* soukromé okno */
               }
             }}

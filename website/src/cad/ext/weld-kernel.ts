@@ -42,6 +42,7 @@ import {
   type WeldAnchor,
   type WeldInfo,
 } from "./weld-calc";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -166,7 +167,8 @@ async function rayDepth(solid: Shape, p: Vec3, dir: Vec3, max = 2000): Promise<n
   let res: Shape;
   try {
     res = (solid.clone() as unknown as { intersect(s: unknown): Shape }).intersect(r.makeLine(p, q));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "weld-kernel.rayDepth");
     return 0;
   }
   let best = 0;
@@ -640,7 +642,8 @@ function aroundLoop(o: OC, be: BeadEdge, others: Shape[], label: number): { edge
   let first: Corner | null = null;
   try {
     first = cornerAt(o, be, ...mid(be.edge), others);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "weld-kernel.aroundLoop");
     /* hrana sama není kout → hláška níže */
   }
   const seat = first?.seat;
@@ -654,7 +657,8 @@ function aroundLoop(o: OC, be: BeadEdge, others: Shape[], label: number): { edge
       const ok = edges.every((x) => {
         try {
           return !!cornerAt(o, { ...be, edge: x, seat: way.seat }, ...mid(x), others).seat === !!way.seat;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "weld-kernel.ok");
           return false;
         }
       });
@@ -690,7 +694,8 @@ function partnerEdge(o: OC, be: BeadEdge, others: Shape[]): R.Edge | null {
         const kx = cornerAt(o, { ...be, edge: x }, xm, ex, others);
         const mA = mul(A, -1);
         if (!((close(kx.l1, mA) && close(kx.l2, B)) || (close(kx.l2, mA) && close(kx.l1, B)))) continue;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "weld-kernel.partnerEdge");
         continue;
       }
       best = { edge: x, d: across };
@@ -723,7 +728,8 @@ async function cornerFill(V: Vec3, ki: Corner, kj: Corner, z: number): Promise<S
   try {
     const sk = r.draw(tri[0]).lineTo(tri[1]).lineTo(tri[2]).close().sketchOnPlane(new r.Plane(V, axis, e));
     return sk.revolve(mul(axis, sgn), { origin: V, angle: ang }) as unknown as Shape;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "weld-kernel.cornerFill");
     return null;
   }
 }

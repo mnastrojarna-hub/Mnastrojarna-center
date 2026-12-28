@@ -12,6 +12,7 @@
  */
 import type { BuildResult, MeshData } from "../types";
 import { decodeArray, deflate, encodeArray, encodedBytes, inflate, type Enc, type NumArray } from "./lite-codec";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const LITE_VERSION = 2;
 const MAGIC = 0x324c4e4d; // "MNL2"
@@ -92,7 +93,8 @@ export async function liteHeader(b: Uint8Array): Promise<{ head: LiteHeader; dat
   try {
     const head = JSON.parse(new TextDecoder().decode(await inflate(b.subarray(8, data)))) as LiteHeader;
     return head.v === LITE_VERSION && Array.isArray(head.arrays) && Array.isArray(head.levels) ? { head, data } : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "lite.liteHeader");
     return null;
   }
 }
@@ -127,7 +129,8 @@ export async function unpackPart(b: Uint8Array, upTo: "lod" | "full" = "full"): 
         got.set(a.n, out);
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "lite.unpackPart");
     return null; // poškozený blok
   }
   const all = ready === head.levels.length;

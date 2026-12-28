@@ -606,13 +606,26 @@ export default {
     when: "A joint of a weldment or a welded-on part in the drawing.",
     steps: ["Click the edge where the parts are welded.", "Click the symbol position – a window opens to pick the weld type and sizes."],
     cmd: "drawing symbol weld fillet a5 view front at 40 0",
-    note: "Click an existing symbol to open its settings again.",
+    note: "Click an existing symbol to open its settings again. Brazed joint: pick Brazed surface or Brazed inclined, no size needed.",
   },
   "drawing-ws/ann-edge": {
     what: "Edge condition per ISO 13715: undercut (−), burr (+) or sharp edge (±).",
     when: "An edge that differs from the general edge note in the title block.",
     steps: ["Click the edge in the view.", "Click the symbol position and pick the value in the window."],
     cmd: "drawing symbol edge -0.3 view front at 40 0",
+  },
+  "drawing-ws/ann-arclen": {
+    what: "Developed arc length with the arc symbol (ISO 129-1).",
+    when: "Bent sheet or strip where the length along the arc matters.",
+    steps: ["Click the arc in the view.", "Set offset, tolerance and text in the dimension window."],
+    cmd: "drawing dimension arc view front center 80 -110",
+    note: "Back to a radius: delete it and place a radius dimension.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revision cloud around the changed spot with the revision letter.",
+    when: "Colleagues should see at once what changed in the new revision.",
+    steps: ["Click one corner of the area.", "Click the opposite corner.", "Change the revision letter in the window if needed."],
+    cmd: "drawing cloud on a3 revision B",
   },
   "drawing-ws/vt-project": {
     what: "Projects another view from a view – left, right, up or down, following the sheet projection method (E or A).",
@@ -641,6 +654,13 @@ export default {
     steps: ["Click Isometric view – it goes to a free place.", "Pick orientation, rotation, look and scale in the window."],
     cmd: "drawing view iso direction front-left-top style shaded",
     note: "The orientation can also be taken from the 3D window.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Exploded view of the assembly: parts moved along the assembly axis, joined by centre lines and numbered as in the BOM.",
+    when: "Assembly sheet or manual: show what goes where.",
+    steps: ["Click Exploded view – the pictorial view comes apart.", "Set gaps, direction and rotation in the window."],
+    cmd: "drawing view iso explode 100",
+    note: "The other views of the sheet stay assembled.",
   },
   "drawing-ws/dw-section": {
     what: "Full section A–A through the middle of the part; the cutting line, arrows and letter are marked automatically.",

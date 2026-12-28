@@ -2,8 +2,10 @@
 /** Čtení mezipaměti teselací mimo hlavní vlákno (vlna 26, A6): IndexedDB → rozšifrování → díly, po dávkách s přenosem polí. */
 import { makeLiteCache, type LiteSecret } from "./lite-cache";
 import { idbLiteBackend, type LiteWorkerMsg } from "./lite-idb";
+import { sendBugsToPage } from "../w28hlaseni/quiet";
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
+sendBugsToPage();
 ctx.onmessage = async (e: MessageEvent<{ version: string; list: LiteSecret[] }>) => {
   const send = (m: LiteWorkerMsg, t: Transferable[] = []) => ctx.postMessage(m, t);
   try {

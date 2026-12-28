@@ -11,6 +11,7 @@ import type { AsmEnvOptions } from "./asm-env";
 import { ensureLeaves } from "./asm-status";
 import type { KernelApi } from "./kernel";
 import type { Workspace } from "./workspace";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type ModelSolids = SolidStats & { parts?: SolidParts };
 
@@ -26,7 +27,8 @@ export async function modelSolids(kernel: KernelApi, ws: Workspace | null, d: Ca
     const m = (await kernel.build(d)).metrics;
     if (!m || m.solids === undefined) return null;
     return { solids: m.solids, free: m.free ?? 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "solid-check.modelSolids");
     return null;
   }
 }

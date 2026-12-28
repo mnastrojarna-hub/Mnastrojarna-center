@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { main, type Io } from "./cli/main";
-import { CAD_ISSUE_ENDPOINT, parseCadIssue, submitCadIssue, type CadIssueRequest } from "./issue-report";
+import { CAD_ISSUE_DIRECT, CAD_ISSUE_ENDPOINT, parseCadIssue, submitCadIssue, type CadIssueRequest } from "./issue-report";
 
 const report: CadIssueRequest = {
   p_request_id: "8db971e0-b525-40aa-90b6-ae873b2f6e96",
@@ -50,6 +50,7 @@ describe("CAD issue reporting", () => {
   it("keeps the request ID for retry and never prints an unconfirmed receipt", async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(Response.json({ message: "private server details" }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ message: "private server details" }, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ id: report.p_request_id }));
     vi.stubGlobal("fetch", fetch);
     const io = cliInput(report);
@@ -58,7 +59,18 @@ describe("CAD issue reporting", () => {
     expect(io.stderr).toHaveBeenCalledWith(expect.stringContaining(report.p_request_id));
     expect(io.stderr).not.toHaveBeenCalledWith(expect.stringContaining("private server details"));
     expect(await main(["report", "--input", "-", "--lang", "en"], io)).toBe(0);
-    expect(fetch.mock.calls.map((call) => call[1].body)).toEqual([JSON.stringify(report), JSON.stringify(report)]);
+    expect(fetch.mock.calls.map((call) => call[1].body)).toEqual([JSON.stringify(report), JSON.stringify(report), JSON.stringify(report)]);
+    expect(fetch.mock.calls.map((call) => call[0])).toEqual([CAD_ISSUE_ENDPOINT, CAD_ISSUE_DIRECT, CAD_ISSUE_ENDPOINT]);
+  });
+
+  it("the web relay is used first; a refusal by the intake itself is final, an unreachable web keeps the report queued", async () => {
+    expect(CAD_ISSUE_ENDPOINT).toBe("https://www.mnastrojarna.cz/cad/report/");
+    const refused = vi.fn(async () => Response.json({ error: "intake", code: "22023" }, { status: 400 }));
+    await expect(submitCadIssue(report, { fetch: refused as unknown as typeof fetch })).rejects.toThrow(/HTTP 400/);
+    expect(refused).toHaveBeenCalledOnce();
+    const offline = vi.fn(async () => Promise.reject(new TypeError("fetch failed")));
+    await expect(submitCadIssue(report, { fetch: offline as unknown as typeof fetch })).rejects.toThrow(/fetch failed/);
+    expect(offline).toHaveBeenCalledOnce();
   });
 
   it("rejects extra attachments and private links before making a request", async () => {

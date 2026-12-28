@@ -5,6 +5,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { perfMark } from "@/cad/perf-log";
 import { noteFrame } from "@/cad/render-stats";
+import { wholeSeen } from "./w28mobil/whole-view";
 import { tipSpot } from "@/cad/w27okna/tip-place";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -39,6 +40,7 @@ import { enableBvhRaycast } from "./ray-bvh";
 import { sideOf } from "@/cad/w27okna/cube";
 import { cubeCam, setCamUp } from "./w27okna/cube-cam";
 import { ViewCube, type ViewCubeHandle } from "./w27okna/view-cube";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
 function refMeshPoint(h: THREE.Intersection): Vec3 {
@@ -986,6 +988,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
+      // celý díl zůstane celý i v nižším obraze nad otevřeným oknem
+      const whole = (w < 640 || h < 440) && !!S.current && wholeSeen(S.current.camera, seenBox.current);
+      // telefon: spodní list a pás mění výšku obrazu – model si drží velikost podle užší strany, jinak by po zavření listu přerostl přes okraje
+      const keep = w < 640 && size.w > 0 && size.h > 0 && S.current ? h / Math.min(w, h) / (size.h / Math.min(size.w, size.h)) : 1;
+      if (keep !== 1) {
+        const { target } = controls;
+        for (const c of [persp, orthoCam]) c.position.sub(target).multiplyScalar(keep).add(target);
+      }
       size.w = w;
       size.h = h;
       dpr = window.devicePixelRatio;
@@ -995,6 +1005,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       persp.aspect = w / h;
       persp.updateProjectionMatrix();
       updateOrthoFrustum();
+      if (whole && S.current && !wholeSeen(S.current.camera, seenBox.current)) fitKeepDir();
       render();
     };
 
@@ -1012,7 +1023,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     resize();
     // když velké sestavy kreslí procesor, není na co WebGL zahřívat
-    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
+    const warm = cpu ? 0 : setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch((bug0) => quiet(bug0, "viewport.warm", undefined)), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)
@@ -2218,6 +2229,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
   // ---------- model dílu ----------
   const firstFit = useRef(true);
+  /** obálka zobrazeného modelu (w28mobil/whole-view.ts) */
+  const seenBox = useRef(new THREE.Box3());
   const fcKey = JSON.stringify(props.faceColors ?? {});
   useEffect(() => {
     const s = S.current;
@@ -2288,7 +2301,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
 
       const bs = gi.geo.boundingSphere!;
-      const changed = Math.abs(bs.radius - s.radius) / s.radius > 0.6 || movedAway(bs.center, bs.radius, s.center, s.radius);
+      if (!gi.geo.boundingBox) gi.geo.computeBoundingBox();
+      const grown = (s.renderer.domElement.clientWidth < 640 || s.renderer.domElement.clientHeight < 440) && wholeSeen(s.camera, seenBox.current) && !wholeSeen(s.camera, gi.geo.boundingBox!);
+      seenBox.current.copy(gi.geo.boundingBox!);
+      const changed = grown || Math.abs(bs.radius - s.radius) / s.radius > 0.6 || movedAway(bs.center, bs.radius, s.center, s.radius);
       s.radius = bs.radius || 100;
       s.center.copy(bs.center);
       if (firstFit.current || changed) {
@@ -2671,6 +2687,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         box.expandByPoint(sp.center.clone().addScalar(-sp.radius));
       }
       const sp = box.getBoundingSphere(new THREE.Sphere());
+      seenBox.current.copy(box);
       const changed = Math.abs(sp.radius - s.radius) / s.radius > 0.6 || movedAway(sp.center, sp.radius * 0.8, s.center, s.radius);
       s.radius = sp.radius * 0.8 || 100;
       s.center.copy(sp.center);

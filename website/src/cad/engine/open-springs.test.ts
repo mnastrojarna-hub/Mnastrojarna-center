@@ -2,7 +2,7 @@
  * Vlna 22, bod 7 – pružina po načtení dokumentu (skutečné jádro in-process, jako engine/acceptance-kernel.test.ts).
  * Repro: sestava s pružinou 25 mm mezi Přidržovačem a Deskou A; externí úprava JSON posune Desku A o 10 mm níž (ZDVIH 47,5) a
  * `spring.length` nechá 25. Dřív: `stav` „„Pružina“ 25 mm … ✓“, `kolize` ⚠ clash.real „Deska A“ × „Pružina“ 445,6 mm³, exit 0.
- * Nyní: po načtení (řádek JSON i CLI `--open` = `preloaded`) ⚠ spring.stale „uložená délka 25 mm … (15 mm)“, `stav` 15 mm
+ * Nyní: po načtení (řádek JSON i CLI `--open` = `preloaded`) ℹ spring.stale „Pružina 25 → 15 mm“, `stav` 15 mm
  * „délka odvozená z dosedacích ploch“, kolize bez průniku pružiny do desky.
  */
 import fs from "node:fs";
@@ -66,13 +66,14 @@ describe("bod 7: pružina po načtení dokumentu – délka z dosedacích ploch 
     expect(built.components!.find((c) => c.name === "Pružina")!.spring!.length).toBeCloseTo(25, 3);
   }, 240_000);
 
-  it("řádek JSON: ⚠ spring.stale (25 × 15 mm), stav 15 mm z ploch, kolize bez průniku pružiny", async () => {
+  it("řádek JSON: ℹ spring.stale (25 → 15 mm), žádné varování, stav 15 mm z ploch, kolize bez průniku pružiny", async () => {
     const ws = new MemoryWorkspace();
     const r = await runScript(ws, `${JSON.stringify(edited(built))}\nstav\nkolize`, hostOf());
     const stale = r.entries.filter((e) => e.code === "spring.stale");
     expect(stale).toHaveLength(1);
     expect(stale[0].line).toBe(1);
-    expect(stale[0].text).toMatch(/pružina „Pružina“: uložená délka 25 mm neodpovídá dosedacím plochám \(15 mm\)/);
+    expect(stale[0].level).toBe("note");
+    expect(stale[0].text).toMatch(/délka pružin srovnána podle dosedacích ploch: „Pružina“ 25 → 15 mm/);
     const con = formatConsole(r);
     expect(con).toMatch(/Pružiny: „Pružina“ 15 mm \(L0 32 · Ln 14\) · F 340 N ✓ – délka odvozená z dosedacích ploch/);
     expect(con).not.toMatch(/Pružiny: „Pružina“ 25 mm/);
@@ -143,7 +144,7 @@ describe("bod 7: pružina po načtení dokumentu – délka z dosedacích ploch 
     expect(hit?.text).toMatch(/pružina „Pružina“ v neověřené délce \(ztracená dosedací plocha – spring\.lost\)/);
   }, 300_000);
 
-  it("dokument, jehož délka plochám odpovídá: žádné ⚠ spring.stale", async () => {
+  it("dokument, jehož délka plochám odpovídá: žádné spring.stale", async () => {
     const ws = new MemoryWorkspace();
     const r = await runScript(ws, `${JSON.stringify(built)}\nstav`, hostOf());
     expect(r.entries.filter((e) => e.code === "spring.stale")).toEqual([]);

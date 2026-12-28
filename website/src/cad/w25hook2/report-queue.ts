@@ -9,6 +9,7 @@ import { fingerprint } from "../auto-report";
 import { cliReporter } from "../cli/auto-report-cli";
 import { tr } from "../i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Env = Record<string, string | undefined>;
 
@@ -48,7 +49,8 @@ export async function queueIssue(o: { env: Env; version: string; dir: string; is
   if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "report-queue.queueIssue");
     /* uložení níže selže */
   }
   const st = rep.snapshot();

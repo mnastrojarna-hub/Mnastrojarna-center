@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { JobMarker } from "../cli/job-marker";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const JOB_MARKER_BACKUP = ".mncad-zakazka.zaloha.json";
 const LEDGER = ".mncad-vystupy.json";
@@ -47,7 +48,8 @@ export function writeMarkerBackup(m: JobMarker): void {
     const tmp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(m, null, 2) + "\n");
     fs.renameSync(tmp, file);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-evidence.writeMarkerBackup");
     /* záloha je pojistka */
   }
 }
@@ -57,7 +59,8 @@ export function removeMarkerBackup(out: string | undefined): void {
   if (!out) return;
   try {
     fs.rmSync(path.join(out, JOB_MARKER_BACKUP), { force: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-evidence.removeMarkerBackup");
     /* nic */
   }
 }
@@ -66,7 +69,8 @@ export function readMarkerBackup(dir: string): JobMarker | null {
   try {
     const m = JSON.parse(fs.readFileSync(path.join(dir, JOB_MARKER_BACKUP), "utf8")) as JobMarker;
     return m && m.v === 1 && typeof m.job === "string" && m.job ? m : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-evidence.readMarkerBackup");
     return null;
   }
 }
@@ -87,7 +91,8 @@ export function jobEvidence(dir: string | null | undefined): JobEvidence | null 
   let names: string[];
   try {
     names = fs.readdirSync(dir);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-evidence.jobEvidence");
     return null;
   }
   const backup = readMarkerBackup(dir);
@@ -107,7 +112,8 @@ export function jobEvidence(dir: string | null | undefined): JobEvidence | null 
       const before = active.size;
       jobsInDoc(JSON.parse(fs.readFileSync(f, "utf8")), active, ended);
       if (active.size > before) docSignals.push(n === SESSION ? "session" : "journal");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "job-evidence.jobEvidence.2");
       continue;
     }
   }

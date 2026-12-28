@@ -49,7 +49,8 @@ import { BODY_MAX, checkBody, checkRequest, loadOrCreateToken, validateBind, typ
 import { httpStatusFor, JobThread, scriptLines, type Outcome } from "./watchdog";
 import { isFinal, RunTracker } from "../engine/run-queue";
 import { cliReporter, reportRun } from "./auto-report-cli";
-import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
+import { guardedShareStore } from "./share-guard";
+import { quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -227,7 +228,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
     const thread = new JobThread({ entry: io.entry, init: { ...init0, lang }, maxMemMB: a.maxMem, rssGuard: false });
     const slot: Slot = { thread, lang, session: null, busy: false, lastUsed: Date.now() };
     slots.push(slot);
-    void thread.ready.catch(() => undefined);
+    void thread.ready.catch((bug0) => quiet(bug0, "serve.spawn", undefined));
     thread.worker.once("exit", () => drop(slot));
     return slot;
   };
@@ -244,7 +245,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   };
   const retire = async (slot: Slot) => {
     drop(slot);
-    await slot.thread.close().catch(() => undefined);
+    await slot.thread.close().catch((bug0) => quiet(bug0, "serve.retire", undefined));
   };
 
   /** volné vlákno pro relaci (připnuté), nebo nové; čeká, když je dosaženo `--jobs` a žádné vlákno nejde uvolnit */
@@ -371,8 +372,8 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       return { outcome, outDir };
     };
     const p = session ? session.chain.then(work, work) : work();
-    if (session) session.chain = p.catch(() => undefined);
-    void p.catch(() => undefined); // zrušená čekající úloha: odpověď odešla dřív, práce jen doběhne naprázdno
+    if (session) session.chain = p.catch((bug0) => quiet(bug0, "serve.handleRun", undefined));
+    void p.catch((bug0) => quiet(bug0, "serve.handleRun.2", undefined)); // zrušená čekající úloha: odpověď odešla dřív, práce jen doběhne naprázdno
     const runHeader = { "x-mncad-run": job.id };
     try {
       let got: Awaited<typeof p> | "cancelled";
@@ -542,7 +543,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       await Promise.race([settle, new Promise((r) => setTimeout(r, 3000).unref?.())]);
       server.closeAllConnections?.();
       await closed;
-      await Promise.all(slots.slice().map((s) => s.thread.close().catch(() => undefined)));
+      await Promise.all(slots.slice().map((s) => s.thread.close().catch((bug0) => quiet(bug0, "serve.close", undefined))));
     },
   };
 }

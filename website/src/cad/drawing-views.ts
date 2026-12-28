@@ -17,6 +17,7 @@ import type { SpringMark } from "./drawing-doc";
 import { inSpringEnvelope } from "./drawing-springs";
 import { ribHatch, type RibPlane, type Ribs } from "./w26vykres/ribs";
 import type { CutPlane, Uncut } from "./w26vykres/uncut";
+import { noteBug } from "./w28hlaseni/quiet";
 
 // ---------------------------------------------------------------- volby (uložené v DrawingOptions)
 
@@ -426,7 +427,8 @@ export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect"
     try {
       const res = run(s);
       if (res.faces.length) out.push(res);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-views.booleanEach");
       /* těleso, které operace nezvládla, v řezu chybí (dřív chyběl celý řez) */
     }
   }
@@ -482,7 +484,8 @@ function planeLoops(shape: Shape3, n: Vec3, c: number, cam: Cam, keep?: (center:
       if (springs.length && inSpringEnvelope(face.flat(), springs, tol)) continue;
       if (face.length) loops.push(face.map((pts) => pts.map((q) => projQ(cam, q))));
       if (face.length) found?.push(f);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-views.planeLoops");
       /* plocha bez geometrie */
     }
   }

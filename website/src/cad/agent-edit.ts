@@ -33,6 +33,7 @@ import { spacingModeEdit, spacingModeOf } from "./pattern-spacing";
 import { chainOf, offsetChain, projectModelLines, type ChainSeg } from "./sketch-tools";
 import { applySketchTool, parseSketchToolLine, type SketchToolCmd, type SketchToolEnv } from "./agent-sketch-tools";
 import { uid, type CadDoc, type Config, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type Vec2, type Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 
@@ -866,7 +867,8 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     if (bindings[bindKey] !== undefined)
       try {
         old = evalExpr(bindings[bindKey], scope());
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "agent-edit.editFeature");
         /* chyba výrazu – ukáže se uložené číslo */
       }
     // vazba na proměnné: klíč==výraz (hodnota začíná „=“)

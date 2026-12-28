@@ -15,6 +15,7 @@ import { thruSections } from "../feat/sweep-loft";
 import { sewSolid } from "./gears-shell";
 import type { Shape } from "./registry";
 import { facesOn } from "./sheetmetal-flat-kernel";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -25,7 +26,8 @@ const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 const volOf = (s: Shape) => {
   try {
     return Math.abs(r.measureVolume(s));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal-bend-cut.volOf");
     return 0;
   }
 };

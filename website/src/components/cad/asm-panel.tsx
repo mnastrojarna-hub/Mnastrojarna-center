@@ -53,7 +53,8 @@ import { DirVecField } from "./dir-vec-field";
 import { ExactVec, Num, Vec } from "./props";
 import type { RMenuEntry } from "./ribbon";
 import type { SelItem } from "./selection";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 export type { MateMode, PendingMate } from "@/cad/mates";
 
@@ -445,13 +446,13 @@ function loadPartFaces(key: string, source: ComponentSource): Promise<PartFaces>
     const faces: PartFaces["faces"] = [];
     for (let start = 0; start < n; start += 25) {
       const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
-      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch(() => null)));
+      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch((bug0) => quiet(bug0, "asm-panel.infos", null))));
       const cones = await Promise.all(
         infos.map((f, k) =>
           f?.kind === "cylinder"
             ? cad.inspect({ kind: "comp", key, matrix: IDENT }, { kind: "face", index: idx[k] }).then(
                 (e) => e.surface === "CONE",
-                () => false,
+                (bug0) => quiet(bug0, "asm-panel.cones", false),
               )
             : false,
         ),

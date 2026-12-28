@@ -13,6 +13,7 @@ import { applySpringStates, instanceLines, springComps, springDriftBetween, spri
 import { tr } from "./i18n";
 import { ensureMateRefs } from "./mate-geo";
 import type { AsmComponent, CadDoc, MateRef, SpringDef, Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 const withoutSpring = (c: AsmComponent): AsmComponent => {
   const out = { ...c };
@@ -118,7 +119,7 @@ function inTri(p: Vec3, a: Vec3, b: Vec3, c: Vec3, eps = 1e-6): boolean {
 
 /** Síť plochy dílu (souřadnice dílu): jemná síť z jádra (mateEnt), jinak trojúhelníky plochy ze sítě stavby dílu. */
 async function faceTris(env: AsmEnv, leaf: FlatComponent, face: number): Promise<{ pts: Vec3[]; tris: number[] } | null> {
-  const m = env.mateEnt ? await env.mateEnt(leaf.key, face, "mesh").catch(() => null) : null;
+  const m = env.mateEnt ? await env.mateEnt(leaf.key, face, "mesh").catch((bug0) => quiet(bug0, "asm-spring-agent.m", null)) : null;
   if (m?.pts?.length && m.tris?.length) return { pts: m.pts, tris: m.tris };
   const mesh = (await ensureBuilt(env, [leaf])).get(leaf.key)?.mesh;
   if (!mesh) return null;

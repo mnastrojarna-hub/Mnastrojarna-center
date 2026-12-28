@@ -9,6 +9,7 @@ import type { PathCmd, PlotItem, PlotPage, RGB } from "./plot";
 import { parseTtf, type TtfFont } from "./ttf";
 import { SYMBOL_EM, glyphLines } from "../../drawing-symbols";
 import { hostPdfFontBytes } from "../../w25vykres19/plot-font";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 const PT = 72 / 25.4;
 
@@ -57,7 +58,8 @@ async function deflate(data: Uint8Array): Promise<Uint8Array | null> {
     const cs = new CS("deflate");
     const stream = new Blob([data as BlobPart]).stream().pipeThrough(cs);
     return new Uint8Array(await new Response(stream).arrayBuffer());
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pdf.deflate");
     return null;
   }
 }

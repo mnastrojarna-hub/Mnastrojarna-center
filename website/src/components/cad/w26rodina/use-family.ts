@@ -36,6 +36,7 @@ import { sheetMemory } from "./view-memory";
 import { OpCancelled, queueOp, type OpAction } from "@/cad/w27oznameni/ops";
 import { fileButtons } from "../w27oznameni/save-op";
 import { discardEmptyTarget } from "../export-discard";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Tab = { id: string; kind: CardTab["kind"]; title: string; docId: string; hist: { present: CadDoc }; srcTabId?: string };
 type Stack = { asm: CadDoc; key: string }[];
@@ -151,7 +152,8 @@ export function useFamily(env: FamilyEnv) {
         const { lostDims } = await import("./drawing-file");
         const list = await lostDims(d, E.current.extras());
         if (live) setLost((o) => (o.doc === docId && !o.list.length && !list.length ? o : { doc: docId, list }));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "use-family.t");
         // list nejde spočítat (prázdný model) – o kótách se nic netvrdí, chybu ukáže otevřený výkres
       }
     }, 1200);

@@ -9,6 +9,7 @@ import { dimTextSize } from "../w27vykres/dim-look";
 import { dimLabel, nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
 import { uid, type DrawingAnnotation, type Vec2 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** délka kóty na listu, pod kterou se text ani šipky nevejdou mezi pomocné čáry [mm listu] */
 export const TIGHT_MM = 4.5;
@@ -106,7 +107,8 @@ export function moveDims(res: DrawingResult, o: DrawingOptions, anns: readonly D
         const keep = { ...ann, ...(a.tolerance ? { tolerance: a.tolerance } : {}), ...(a.suffix && a.prefix !== "(" ? { suffix: a.suffix } : {}), filled: true, by: "agent" } as DrawingAnnotation;
         out = out.map((x) => (x.id === a.id ? keep : x));
         if (a.auto) off.push(a.auto);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "details.moveDims");
         /* bod mimo kruh detailu – kóta zůstane v pohledu */
       }
     }

@@ -15,6 +15,7 @@ import { attachAgentState } from "../engine/agent-state";
 import type { AgentOp } from "../agent";
 import type { CadDoc } from "../types";
 import type { Entry, RunReport } from "../engine/protocol-types";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** nejkratší odstup snímků (ms) – snímek je JSON relace, u velkého dílu desítky ms */
 export const SNAP_MS = 1000;
@@ -47,7 +48,7 @@ export function snapshotter(ws: MemoryWorkspace, script: string, entries: () => 
     busy = true;
     last = now();
     void snapshotSession(ws, cur, done, entries(), script, startedAt)
-      .then(post, () => undefined)
+      .then(post, (bug0) => quiet(bug0, "run-snapshot.snapshotter", undefined))
       .finally(() => {
         busy = false;
       });
@@ -61,12 +62,14 @@ const linesOf = (text: string): number => (text ? text.replace(/\r?\n$/, "").spl
  * Protokol zásahu hlídače: hlavička J ze snímku (jinak bez dokumentu) a P s pokračováním; ℹ `run.resume` s řádky.
  * `session` = cesta relace pro radu (`--resume`).
  */
-export function interruptedState(report: RunReport, snap: RunSnap | undefined, script: string, resumed: boolean, session: string): RunReport {
+export function interruptedState(report: RunReport, snap: RunSnap | undefined, script: string, resumed: boolean, session: string, crash = false): RunReport {
   const total = linesOf(script);
   const r = attachAgentState(report, snap?.doc ?? null);
   const next = snap ? snap.line + 1 : 1;
   const p = snap
-    ? next <= total
+    ? crash && next <= total
+      ? tr("jádro CAD spadlo – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3}, nebo celým skriptem s --continue (stejný --out); hotové části výpočtu zůstaly ve výstupní složce; nic nepředávej, výstupy běhu nejsou hotové", snap.line, next, total, session)
+      : next <= total
       ? tr("běh nedokončen – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3} (nic nepředávej, výstupy běhu nejsou hotové); limit zvyš --timeout / --max-mem", snap.line, next, total, session)
       : tr("běh nedokončen v závěru (výstupy) – relace uložena po posledním řádku: spusť prázdný skript s --resume {0}, nebo zvyš --timeout / --max-mem; nic nepředávej", session)
     : resumed

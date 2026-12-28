@@ -17,7 +17,8 @@ import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
 import { ContinueRunButton } from "./w26pohyb/continue-run";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** poslední text a protokol přežijí zavření konzole (v rámci karty) */
 let lastText = "";
@@ -37,7 +38,8 @@ const SHORT_KEY = "mn-cad-console-short";
 const loadShort = () => {
   try {
     return localStorage.getItem(SHORT_KEY) !== "0";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent-console.loadShort");
     return true;
   }
 };
@@ -352,7 +354,8 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
                 setView(e.target.checked ? "summary" : "detail");
                 try {
                   localStorage.setItem(SHORT_KEY, e.target.checked ? "1" : "0");
-                } catch {
+                } catch (bug0) {
+                  noteBug(bug0, "agent-console.AgentConsole");
                   /* soukromé okno – přepínač platí jen do zavření */
                 }
               }}

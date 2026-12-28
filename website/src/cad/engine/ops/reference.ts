@@ -15,6 +15,7 @@ import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { drawExtras } from "../asm-status";
 import { asmHooks, coded, say, sayCoded, type OpHandler } from "./util";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 
 /** soubor vstupů hostitele podle názvu (přesně, bez přípony, začátkem názvu – jako logo razítka), jen jednoznačná shoda */
@@ -24,7 +25,8 @@ export async function inputFile(inputs: FileSource, name: string): Promise<{ nam
   try {
     const f = await inputs.read(hit[0]);
     return { name: f.name, bytes: f.data };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "reference.inputFile");
     return null;
   }
 }

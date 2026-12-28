@@ -16,6 +16,7 @@ import { tr } from "../i18n";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type Placement } from "../types";
 import { deflate, inflate } from "../w26vykon/lite-codec";
 import { packPart, unpackPart } from "../w26vykon/lite";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const CLOUD_V = 1;
 /** iv (12) + ověření (16) */
@@ -134,7 +135,8 @@ export async function openManifest(key: Uint8Array, first: Uint8Array, n: number
   let m: Manifest | null = null;
   try {
     m = b ? (JSON.parse(new TextDecoder().decode(await inflate(b))) as Manifest) : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "format.openManifest");
     /* není to náš popis */
   }
   if (!m || m.v !== CLOUD_V || m.files !== n - 1 || !Array.isArray(m.parts) || !Array.isArray(m.tree)) throw new CloudDamaged();

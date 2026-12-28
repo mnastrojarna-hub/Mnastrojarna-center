@@ -46,7 +46,7 @@ const settle = async (p) => {
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
 async function newDrawing(p, tap) {
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
   await p.waitForTimeout(400);
   const btn = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
   if (tap) await btn.tap(); else await btn.click();
@@ -80,7 +80,7 @@ const done = (p) => p.waitForFunction(() => { const b = document.querySelector('
 const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score').then(Number);
 
 const hit = async (p, sel, tap) => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); if (tap) await l.tap(); else await l.click(); await p.waitForTimeout(300); };
-const tab = async (p, name) => { await p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => x.innerText.trim() === n).click(); }, name); await p.waitForTimeout(400); };
+const tab = async (p, name) => { await p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => x.innerText.trim() === n).click(); }, name); await p.waitForTimeout(400); };
 /** soubor uložený po kliknutí */
 async function saved(p, click) {
   const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), click()]);

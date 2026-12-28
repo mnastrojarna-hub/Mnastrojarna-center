@@ -792,7 +792,7 @@
   "výkres kóta": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "výkres doplnit": {
    "cat": "výkres",
@@ -862,7 +862,7 @@
   "výkres značka": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 3
+   "rows": 5
   },
   "výkres skryté": {
    "cat": "výkres",
@@ -872,7 +872,7 @@
   "výkres upravit": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 3
+   "rows": 6
   },
   "výkres smazat": {
    "cat": "výkres",
@@ -912,7 +912,12 @@
   "výkres pohled": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 4
+   "rows": 6
+  },
+  "výkres rozmístění": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
   },
   "výkres uspořádat": {
    "cat": "výkres",
@@ -930,6 +935,16 @@
    "rows": 1
   },
   "výkres najít": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres kóty": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres obláček": {
    "cat": "výkres",
    "scenarios": [],
    "rows": 1
@@ -1884,6 +1899,11 @@
    "cat": "soubor",
    "scenarios": [],
    "rows": 2
+  },
+  "export celý": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
   },
   "export skript": {
    "cat": "soubor",
@@ -2952,6 +2972,11 @@
    "where": "Data › Export 3D › Export ▼",
    "cmd": "export skript"
   },
+  "menu:export/project": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼",
+   "cmd": "export celý projekt"
+  },
   "menu:asm/na": {
    "cat": "soubor",
    "where": "Data › Sestava › Sestava ▼",
@@ -3574,6 +3599,16 @@
    "where": "pracovní plocha výkresu",
    "cmd": "výkres značka hrana -0,3 pohled přední v 40 0"
   },
+  "drawing-ws/ann-arclen": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres kóta oblouk pohled přední střed 80 -110"
+  },
+  "drawing-ws/ann-cloud": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres obláček na a3 revize B"
+  },
   "drawing-ws/vt-project": {
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
@@ -3593,6 +3628,11 @@
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
    "cmd": "výkres pohled iso směr přední-levý-horní styl stínovaný"
+  },
+  "drawing-ws/dw-explode": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled iso rozložit 100"
   },
   "drawing-ws/dw-section": {
    "cat": "výkres",

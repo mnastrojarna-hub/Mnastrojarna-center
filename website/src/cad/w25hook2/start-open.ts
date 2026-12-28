@@ -23,6 +23,7 @@ import { prepareOutDir, isInside } from "../cli/file-sink";
 import type { StartResult } from "../cli/start";
 import { recordOutput, sha256 } from "./out-ledger";
 import { markStartFile } from "../cli/out-revisions";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type OpenMode = "continue" | "reopen" | "new";
 
@@ -71,7 +72,8 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
     let real = src;
     try {
       real = fs.realpathSync(src);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "start-open.startOpenFile");
       /* níže */
     }
     if (isInside(dir, real)) {

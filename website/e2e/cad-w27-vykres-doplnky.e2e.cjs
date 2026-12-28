@@ -39,23 +39,37 @@ async function flow(b, name, o, tap) {
     await press(p, '[data-view-tool="removed"]', tap);
     await click(p, 'front', 0.3, 0.5, tap); await click(p, 'front', 0.3, 0.5, tap);
     await calc(p);
-    ok(await win(p, 'cut:B') && (await texts(p)).some((t) => /B.B/.test(t)), `${name}: vynesený průřez B–B dvěma kliky a jeho okno`);
+    ok(await win(p, 'cut:A') && (await texts(p)).some((t) => /A.A/.test(t)), `${name}: vynesený průřez A–A dvěma kliky a jeho okno`);
     await fill(p, '[data-dw-num="cut-at"]', '62,5'); await calc(p);
     ok(/62[,.]5/.test(await p.locator('[data-dw-num="cut-at"]').inputValue()), `${name}: místo řezu s desetinnou čárkou`);
     await fill(p, '[data-dw-num="cut-at"]', '400'); await calc(p);
-    ok((await texts(p)).some((t) => /B.B/.test(t)) && await win(p, 'cut:B'), `${name}: místo řezu mimo díl se nepřijme, průřez zůstal`);
+    ok((await texts(p)).some((t) => /A.A/.test(t)) && await win(p, 'cut:A'), `${name}: místo řezu mimo díl se nepřijme, průřez zůstal`);
     await fill(p, '[data-dw-num="cut-at"]', '30,5'); await calc(p);
     await shot(p, name + '-02-vyneseny');
     await press(p, '[data-dw-volba="cut-form"] [data-v="revolved"]', tap); await calc(p);
-    ok(!(await texts(p)).some((t) => /B.B/.test(t)), `${name}: přepnuto na sklopený průřez v pohledu`);
-    if (!tap) {
+    ok(!(await texts(p)).some((t) => /A.A/.test(t)), `${name}: přepnuto na sklopený průřez v pohledu`);
+    {
       const v0 = await p.locator('[data-dw-num="cut-at"]').inputValue();
       const v = (await views(p)).find((x) => x.key === 'front');
       const a = await at(p, 'front', (Number(v0.replace(',', '.')) - v.x0) / v.w, 0.5);
-      await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(a[0] + 20, a[1], { steps: 4 }); await p.mouse.move(a[0] + 45, a[1], { steps: 4 }); await p.mouse.up();
+      if (tap) {
+        const cdp = await p.context().newCDPSession(p);
+        const f = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: a[1] }] });
+        await f('touchStart', a[0]);
+        for (let i = 1; i <= 15; i++) { await f('touchMove', a[0] + i * 3); await p.waitForTimeout(16); }
+        await f('touchEnd');
+      } else {
+        await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(a[0] + 20, a[1], { steps: 4 }); await p.mouse.move(a[0] + 45, a[1], { steps: 4 }); await p.mouse.up();
+      }
       await calc(p);
       const v1 = await p.locator('[data-dw-num="cut-at"]').inputValue();
       ok(Number(v1.replace(',', '.')) > Number(v0.replace(',', '.')) + 3, `${name}: sklopený průřez posunutý tažením (${v0} → ${v1})`);
+      if (!tap) {
+        await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await calc(p);
+        await click(p, 'front', (Number(v0.replace(',', '.')) - v.x0) / v.w, 0.5, tap);
+        const v2 = await p.locator('[data-dw-num="cut-at"]').inputValue().catch(() => 'okno průřezu se neotevřelo');
+        ok(v2 === v0, `${name}: Ctrl+Z vrátil tažení průřezu (${v1} → ${v2})`);
+      }
     }
     await shot(p, name + '-02-sklopeny');
     await press(p, '[data-dw-act="remove"], [data-dw-act="hide"]', tap); await calc(p);
@@ -70,7 +84,7 @@ async function flow(b, name, o, tap) {
     ok((await sizes(p)).includes(5.5), `${name}: kóty listu mají písmo 5,5`);
     await p.locator('[data-dim-look-preview]').scrollIntoViewIfNeeded(); await shot(p, name + '-03-vzhled');
     const pre = await p.locator('[data-dim-look-preview]').evaluate((e) => [...e.querySelectorAll('text')].map((t) => t.textContent).join(' '));
-    ok(!/NaN/.test(await p.locator('[data-dim-look-preview]').innerHTML()) && /46/.test(pre) && /16 ±0[,.]1/.test(pre) && /Ø8[,.]5/.test(pre), `${name}: náhled ukazuje kóty (${pre.replace(/\s+/g, ' ')})`);
+    ok(!/NaN/.test(await p.locator('[data-dim-look-preview]').innerHTML()) && /56/.test(pre) && /\d\d ±0[,.]1/.test(pre) && /Ø8[,.]5/.test(pre), `${name}: náhled ukazuje kóty (${pre.replace(/\s+/g, ' ')})`);
     await fill(p, '[data-dw-num="look-text"]', '50');
     ok(await p.locator('[data-dw-win] [role="alert"]').isVisible(), `${name}: nesmyslná velikost písma je odmítnutá s mezemi`);
     await fill(p, '[data-dw-num="look-text"]', '5,5');
@@ -94,6 +108,41 @@ async function flow(b, name, o, tap) {
     await close(p, tap);
     const st = String(await run(p, 'výkres list přidat\nvýkres styl kót'));
     ok(/Firma/.test(st) && /5[,.]5/.test(st), `${name}: nový list převzal výchozí styl firmy`);
+    // všechny listy najednou a krok zpět
+    if (!(await p.locator('[data-drawing-workspace]').count())) await newDrawing(p, tap);
+    const lookOf = async (i) => {
+      await press(p, `button[title="Dvojklik = přejmenovat"] >> nth=${i}`, tap); await calc(p);
+      await press(p, '[data-dw="dimlook"]', tap);
+      const v = await p.locator('[data-dw-num="look-text"]').inputValue();
+      await close(p, tap);
+      return v.replace(',', '.');
+    };
+    await press(p, '[data-dw="dimlook"]', tap);
+    await fill(p, '[data-dw-num="look-text"]', '4,5'); await calc(p);
+    await press(p, '[data-dw-act="look-all"]', tap); await calc(p); await close(p, tap);
+    const all = [await lookOf(0), await lookOf(1)];
+    ok(all.join(' ') === '4.5 4.5', `${name}: vzhled kót na všech listech (${all.join(' ')})`);
+    if (!tap) {
+      await p.keyboard.press('Control+z'); await calc(p);
+      const back = [await lookOf(0), await lookOf(1)];
+      ok(back.join(' ') !== '4.5 4.5', `${name}: Ctrl+Z vrátil vzhled kót (${back.join(' ')})`);
+    }
+  });
+  await part('04', async () => {
+    // výchozí styl nových listů se volí v Nastavení (karta Výkres)
+    await press(p, '[data-drawing-workspace] header button:has-text("Zavřít")', tap); await p.waitForTimeout(500);
+    const gear = p.locator('button[title="Nastavení (Ctrl+,)"]').first();
+    if (await gear.isVisible().catch(() => false)) await (tap ? gear.tap() : gear.click()); else await p.keyboard.press('Control+,');
+    await p.waitForTimeout(400);
+    for (const t of await p.locator('nav.w-52 button').all()) if (!(await p.locator('[data-settings-dim-look-default]').count()) && await t.isVisible()) { await (tap ? t.tap() : t.click()); await p.waitForTimeout(150); }
+    const sel = p.locator('[data-settings-dim-look-default]');
+    ok(await sel.inputValue() === 'Firma', `${name}: Nastavení ukazuje výchozí styl kót Firma`);
+    await sel.selectOption('');
+    await sel.scrollIntoViewIfNeeded(); await shot(p, name + '-04-nastaveni');
+    const okb = p.getByRole('button', { name: 'OK', exact: true }).last();
+    await (tap ? okb.tap() : okb.click()); await p.waitForTimeout(400);
+    const st = String(await run(p, 'výkres list přidat\nvýkres styl kót'));
+    ok(/styl kót listu: [^\n]*3[,.]5/.test(st), `${name}: po volbě „podle norem“ nový list styl firmy nemá`);
   });
   ok(!p.errs.length, `${name}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();

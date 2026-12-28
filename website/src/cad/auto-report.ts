@@ -27,13 +27,15 @@ import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
+import { kernelIssue } from "./w28hlaseni/kernel-fails"; // HL28-03: chyby jádra, které okolní kód zahodil
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
 import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
-import { splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
+import { SUMMARY_CODES, splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
-import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
+import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state";
+import { noteBug, quiet } from "./w28hlaseni/quiet"; // kolo 16 (hlas): fronta bez ztráty
 
 export type AutoSource = "cli" | "browser" | "http";
 /** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
@@ -94,7 +96,11 @@ export type AutoReporterInit = {
   notices?: string[];
   /** vlna 26 (Q26-09): dnešní den `RRRR-MM-DD` (UTC) pro denní souhrn stavů verdiktu; výchozí podle hodin */
   today?: () => string;
+  /** vlna 27: kniha denních souhrnů stroje (w27hlaseni31/day-ledger.ts) – souhrn odejde jednou denně i z různých výstupních složek */
+  ledger?: DayLedger;
 };
+/** otisk denního souhrnu → potvrzené ID z fronty */
+export type DayLedger = { get(fp: string): string | null; set(fp: string, id: string): void };
 
 export type AutoRunInfo = {
   script: string;
@@ -244,6 +250,8 @@ function modelState(run: RunReport): string {
     .join(" ");
 }
 
+const OUTSIDE_CAUSE: ReadonlySet<string> = new Set(["share.fallback-link", "share.store-unavailable"]);
+
 export type Candidate = { fp: string; report: CadIssueReport; trigger: "error" | "warn" | "stop" | "interrupt" | "friction" | "bypass" };
 
 /** hlášení z jednoho běhu (bez deduplikace); `vocab` jen pro testy */
@@ -252,6 +260,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const lines = info.script.split(/\r?\n/);
   const out: Candidate[] = [];
   const base = (e: Entry) => {
+    // vlna 27: příčina mimo model (nedostupné úložiště odkazů) je jedna, ať ji potká „sdílet“, --share nebo jiné znění řádku
+    if (e.code && OUTSIDE_CAUSE.has(e.code)) return { op: "sdílet", feature: "sdilet" };
     const raw = e.line ? (lines[e.line - 1] ?? "") : "";
     const op = raw.trim() ? maskCommand(raw, vocab) : `(${info.path})`;
     const feature = raw.trim() ? featureOf(raw, vocab) : "-";
@@ -299,6 +309,10 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
       duration_ms: Math.max(0, Math.min(Math.round(run.ms), CAD_ISSUE_LIMITS.duration_ms)),
     };
     out.push({ fp: fingerprint(code, feature, info.version, op), report, trigger: interrupt ? "interrupt" : stopped ? "stop" : e.level === "error" ? "error" : "warn" });
+  }
+  for (const f of run.kernelFails ?? []) {
+    const { key, report } = kernelIssue(f, info);
+    out.push({ fp: fingerprint(report.code ?? "kernel.swallowed", f.op, info.version, key), report, trigger: "friction" });
   }
   // kolo 18 (obejit, AG1-17): opakované ⚠ téhož kódu v jednom běhu = jedno hlášení s počtem a všemi odlišnými popisy
   return groupRepeatedWarnings(out, (code, steps) => fingerprint(code, "run-group", info.version, `${code} ${steps}`));
@@ -373,6 +387,20 @@ export class AutoReporter {
     return !!q;
   }
 
+  /** hlášení převzatá ze souboru projektu (w28hlaseni/unsent.ts), která odtud ještě neodešla */
+  undelivered(list: readonly CadIssueRequest[]): CadIssueRequest[] {
+    return list.filter((r) => !this.state.seen[`file:${r.p_request_id}`]?.id);
+  }
+  /** zařadí převzatá hlášení a hned je odešle; vrací, kolik jich zůstalo ve frontě */
+  async adopt(list: readonly CadIssueRequest[]): Promise<number> {
+    const fresh = this.undelivered(list).filter((r) => !this.state.queue.some((q) => q.request.p_request_id === r.p_request_id));
+    for (const request of fresh) this.state.queue.push({ fp: `file:${request.p_request_id}`, request, tries: 0 });
+    capQueue(this.state, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+    this.save();
+    await this.flush(list.length + 10);
+    return list.filter((r) => this.state.queue.some((q) => q.request.p_request_id === r.p_request_id)).length;
+  }
+
   get enabled(): boolean {
     return !this.o.optOut && !this.state.disabled;
   }
@@ -413,7 +441,8 @@ export class AutoReporter {
       Object.assign(this.state, merged);
       this.base = JSON.parse(JSON.stringify(merged)) as AutoReportState;
       return true;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report.save");
       /* úložiště nedostupné – práce pokračuje, stav zůstane v paměti */
       return false;
     }
@@ -463,7 +492,7 @@ export class AutoReporter {
   /** pokus odeslat frontu (nejvýš `limit` položek); vrací počet potvrzených. Souběžná volání se řadí za sebe (vlna 25 kolo 3:
    *  dvě hlášení GUI krátce po sobě poslala tutéž položku fronty dvakrát). */
   async flush(limit = 10): Promise<number> {
-    while (this.flushing) await this.flushing.catch(() => 0);
+    while (this.flushing) await this.flushing.catch((bug0) => quiet(bug0, "auto-report.flush", 0));
     this.flushing = this.flushInner(limit);
     try {
       return await this.flushing;
@@ -492,6 +521,7 @@ export class AutoReporter {
           const r = await t(q.request);
           if (q.dropped) overflowDelivered(this.state, q);
           else (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
+          if (SUMMARY_CODES.has(q.request.p_report.code ?? "")) this.o.ledger?.set(q.fp, r.id);
           this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
           ok++;
         } catch (e) {
@@ -560,7 +590,12 @@ export class AutoReporter {
     const all0 = verdicts.rest.filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
     // kolo 19 (hlaseni, N19-24 + N19-12): příčina × následek, seskupení klíče, náhradní cesta, fáze/rozsah/změna; ⚠ předpokladů na zakázku
     const all: Candidate[] = chainRun(all0, { run, script: info.script, version: this.o.version, source: this.o.source, job: this.lock?.job ?? null, earlierFailures: [...this.state.failures] }, { featureOf: (l) => featureOf(l), maskCommand: (l) => maskCommand(l), fingerprint });
-    if (verdicts.summary) all.push(verdicts.summary);
+    for (const s of [verdicts.summary, verdicts.results]) {
+      if (!s) continue;
+      all.push(s);
+      const id = st.seen[s.fp] ? null : this.o.ledger?.get(s.fp); // odesláno dnes z jiné složky téhož stroje
+      if (id) st.seen[s.fp] = { count: 0, id };
+    }
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);
@@ -659,7 +694,8 @@ export function isLoopbackUrl(u: string): boolean {
   try {
     const x = new URL(u);
     return (x.protocol === "http:" || x.protocol === "https:") && ["127.0.0.1", "localhost", "[::1]", "::1"].includes(x.hostname);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "auto-report.isLoopbackUrl");
     return false;
   }
 }
@@ -683,10 +719,10 @@ export function nodeReportTarget(env: Record<string, string | undefined>, o: { n
   return { url: o.defaultUrl };
 }
 
-/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč; jinak místní náhrada nebo fronta */
-export function browserReportTarget(loc: { hostname: string }, nav: { webdriver?: boolean } | undefined, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
+/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz, i když stránku ovládá asistent (GPT v prohlížeči – HL28-04);
+ *  zkoušky mají vždy náhradu a ven nejdou; jinak místní náhrada nebo fronta */
+export function browserReportTarget(loc: { hostname: string }, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
   if (override) return isLoopbackUrl(override) ? { url: override } : { url: null, reason: "override is not a loopback address" };
-  if (nav?.webdriver) return { url: null, reason: "automated browser" };
   if (!/(^|\.)mnastrojarna\.cz$/i.test(loc.hostname)) return { url: null, reason: "local page" };
   return { url: defaultUrl };
 }

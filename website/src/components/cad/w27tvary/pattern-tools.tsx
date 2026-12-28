@@ -78,7 +78,7 @@ export function PatternTools({ f, doc, result, vp, box, update }: { f: PatternF;
     const max = f.kind === "linear" ? c * Math.max(1, Math.round(f.count2 ?? 1)) : f.kind === "circular" && f.symmetric ? 2 * c - 1 : c;
     update({ count: c, ...(skip.length ? { skip: skip.filter((i) => i < max) } : {}) } as Partial<Feature>);
   };
-  const handles: DragHandle[] = lin && spots.length > 1 ? [{ id: "spacing", label: total ? tr("Celková délka") : tr("Rozteč"), at: (total ? spots.find((s) => s.i === (n1 - 1) * Math.max(1, Math.round((f as { count2?: number }).count2 ?? 1)))! : spots.find((s) => s.i === Math.max(1, Math.round((f as { count2?: number }).count2 ?? 1)))!).p, dir: lin.dir, value: (f as { spacing: number }).spacing, min: 0.01, locked: !!doc.bindings?.[`${f.id}:spacing`] }] : [];
+  const handles: DragHandle[] = lin && spots.length > 1 ? [{ id: "spacing", aside: true, label: total ? tr("Celková délka") : tr("Rozteč"), at: (total ? spots.find((s) => s.i === (n1 - 1) * Math.max(1, Math.round((f as { count2?: number }).count2 ?? 1)))! : spots.find((s) => s.i === Math.max(1, Math.round((f as { count2?: number }).count2 ?? 1)))!).p, dir: lin.dir, value: (f as { spacing: number }).spacing, min: 0.01, locked: !!doc.bindings?.[`${f.id}:spacing`] }] : [];
   const drag = (v: number | null) => {
     setLive(v);
     const b = v !== null && isBodyPattern(f) && result?.mesh ? result.bodies?.find((x) => x.name === (f.body ?? bodiesAt(doc, doc.features.indexOf(f)).active)) : null;

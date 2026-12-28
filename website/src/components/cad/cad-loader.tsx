@@ -3,6 +3,7 @@
 import { setLang, tr, type CadLang } from "@/cad/i18n";
 import dynamic from "next/dynamic";
 import { NumKeysBar } from "./w26pohyb/num-keys";
+import { PageBoundary, PageWatch } from "./w28hlaseni/page-watch";
 
 const CadApp = dynamic(() => import("./cad-app").then((m) => m.CadApp), {
   ssr: false,
@@ -18,7 +19,10 @@ export function CadLoader({ lang = "cs" }: { lang?: CadLang }) {
   setLang(lang);
   return (
     <>
-      <CadApp />
+      <PageWatch />
+      <PageBoundary>
+        <CadApp />
+      </PageBoundary>
       <NumKeysBar />
       <noscript>{tr("Mnástrojárna CAD vyžaduje JavaScript.")}</noscript>
     </>

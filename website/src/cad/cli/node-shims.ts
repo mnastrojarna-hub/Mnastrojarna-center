@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as r from "replicad";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const DEFAULT_ORIGIN = "https://www.mnastrojarna.cz";
 
@@ -42,7 +43,8 @@ export function sharePageFor(store: string | undefined): { origin: string; pathn
     const u = new URL(store);
     const m = /^(.*\/cad)\/share\/?$/i.exec(u.pathname);
     return { origin: u.origin, pathname: m ? m[1] : "/cad" };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "node-shims.sharePageFor");
     return null;
   }
 }
@@ -133,7 +135,8 @@ export function wasmHeapMB(): number {
     const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
     const bytes = oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0;
     return bytes / 1048576;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "node-shims.wasmHeapMB");
     return 0;
   }
 }
@@ -155,7 +158,8 @@ export function installWasmGrowHook(sab: SharedArrayBuffer | undefined): void {
     const r = orig.call(this, delta);
     try {
       storeMax(view, Math.ceil(this.buffer.byteLength / 1048576));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "node-shims.installWasmGrowHook");
       /* sdílená paměť nedostupná */
     }
     return r;

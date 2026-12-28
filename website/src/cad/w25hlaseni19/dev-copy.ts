@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const has = (d: string) => fs.existsSync(path.join(d, "scripts", "netguard.mjs")) && fs.existsSync(path.join(d, "src", "cad", "issue-report.ts"));
 
@@ -16,7 +17,8 @@ export function checkoutAbove(entry: string): string | null {
   let d: string;
   try {
     d = path.resolve(path.dirname(entry.startsWith("file:") ? fileURLToPath(entry) : entry));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dev-copy.checkoutAbove");
     return null;
   }
   for (let i = 0; i < 12; i++) {

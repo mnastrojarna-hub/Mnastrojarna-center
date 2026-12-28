@@ -11,7 +11,8 @@ import { DXF_UNIT_MM, dxfForSketch, dxfImportMessage, fmtMm as fmt, type DxfUnit
 import { tr } from "@/cad/i18n";
 import type { SketchEntity } from "@/cad/types";
 import { Btn, Field, Modal, Segmented, Toggle, inputCls } from "./ui";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** Výběr souboru .dxf přímo z kliknutí (bez skrytého pole v aplikaci); null = zrušeno. */
 export function pickDxfFile(): Promise<{ name: string; text: string } | null> {
@@ -73,7 +74,8 @@ export function SketchDxfImportDialog({ file, sketchName, onClose, onImport }: {
     if (!info.r) return null;
     try {
       return dxfForSketch(file.text, { unit, toOrigin, offset: [dx, dy], layers: used });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch-dxf-import.res");
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

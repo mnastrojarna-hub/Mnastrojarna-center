@@ -10,6 +10,7 @@ import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { GEAR_KINDS, KINDS, PAIR_ROWS, gearDataRows, gearKeyValues, gearValidate, pairDefaults, pairScript, solvePair, type GearData, type GearDataRow, type GearKind, type GearRow, type Issue, type PairKind, type PairResult } from "@/cad/gears";
 import { tr } from "@/cad/i18n";
 import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type View = "gallery" | "table" | "pair";
 export type OutMode = "wheel" | "blank" | "teeth";
@@ -58,6 +59,7 @@ export function pairKindOf(kind: GearKind): PairKind {
     case "wormwheel":
       return "worm";
     case "ratchet":
+    case "spline":
       return "spur";
     default:
       return kind;
@@ -89,7 +91,7 @@ export const currentPair = (s: WizardState): GearData => s.pairValues[s.pairKind
 /** soukolí předvyplněné z kola, na kterém uživatel právě je (modul, počet zubů pastorku, šířka, úhly) */
 export function seedPair(pk: PairKind, kind: GearKind, d: GearData | undefined): GearData {
   const out = pairDefaults(pk);
-  if (!d || pairKindOf(kind) !== pk) return out;
+  if (!d || kind === "spline" || pairKindOf(kind) !== pk) return out; // drážkování není soukolí – modul a zuby nepředvyplňuje
   const has = (k: string) => PAIR_ROWS[pk].some((r) => r.key === k);
   for (const k of ["m", "alpha", "beta", "hand", "b", "chain", "profile", "rows", "w", "q", "N", "pinCircle", "pinD", "e"]) if (has(k) && d[k] !== undefined) out[k] = d[k];
   if (has("z1") && typeof d.z === "number" && kind !== "wormwheel" && kind !== "internal") out.z1 = d.z;
@@ -336,14 +338,16 @@ export function loadLast(kind: GearKind): GearData | undefined {
     if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
     const keys = new Set(Object.keys(defaultsOf(kind)));
     return Object.fromEntries(Object.entries(v as GearData).filter(([k]) => keys.has(k) && !(PLACE_KEYS as readonly string[]).includes(k)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "wizard-state.loadLast");
     return undefined;
   }
 }
 export function saveLast(kind: GearKind, d: GearData) {
   try {
     globalThis.localStorage?.setItem(STORE(kind), JSON.stringify(storable(kind, d)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "wizard-state.saveLast");
     /* úložiště prohlížeče nedostupné – nic se neděje */
   }
 }
@@ -404,6 +408,7 @@ export const GALLERY: { label: () => string; kinds: GearKind[] }[] = [
   { label: () => tr("Kuželová a šneková"), kinds: ["bevel", "hypoid", "worm", "wormwheel"] },
   { label: () => tr("Cykloidní"), kinds: ["cycloid", "cyclodisc"] },
   { label: () => tr("Řetěz, řemen, rohatka"), kinds: ["sprocket", "pulley", "ratchet"] },
+  { label: () => tr("Spojení hřídele s nábojem"), kinds: ["spline"] },
 ];
 /** kontrola úplnosti galerie (test) */
 export const galleryKinds = () => GALLERY.flatMap((g) => g.kinds);

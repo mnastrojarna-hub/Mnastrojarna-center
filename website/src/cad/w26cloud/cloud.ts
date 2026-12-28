@@ -10,6 +10,7 @@ import type { BuildResult, CadDoc } from "../types";
 import { asmFind, CloudDamaged, FILE_MAX, openManifest, openParts, randomToken, readToken, sealSet, sha256, type CloudPart, type Manifest } from "./format";
 import { clampDays, type CloudRecord } from "./state";
 import { CloudError, getFile, putFile, rpc } from "./net";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** strop jedné sestavy (stejný je na serveru) */
 export const SET_MAX = 40 * 1048576;
@@ -61,7 +62,7 @@ export async function saveSet(doc: CadDoc, parts: CloudPart[], app: string, o: {
     return { id, key: b64u(key), del, at: Date.now(), exp: Date.parse(String(c.expires_at)), parts: parts.length, bytes, find: await asmFind([...parts.map((p) => p.sha), ...(o.missing ?? [])]), app };
   } catch (e) {
     // nedokončené nahrávání hned uklidit (kdyby to nešlo, server ho smaže sám do hodiny)
-    await rpc("cad_cloud_delete", { p_id: id, p_delete: del }).catch(() => undefined);
+    await rpc("cad_cloud_delete", { p_id: id, p_delete: del }).catch((bug0) => quiet(bug0, "cloud.saveSet", undefined));
     throw e;
   }
 }
@@ -80,7 +81,7 @@ export async function openSet(id: string, key: string, o: { signal?: AbortSignal
     let p = jobs.get(i);
     if (!p) {
       p = getFile(files[i].name, files[i].size, o.signal).then((b) => (o.onProgress?.((done += b.length), total), b));
-      p.catch(() => undefined); // chybu ohlásí ten, kdo na soubor čeká
+      p.catch((bug0) => quiet(bug0, "cloud.fetchFile", undefined)); // chybu ohlásí ten, kdo na soubor čeká
       jobs.set(i, p);
     }
     return p;
@@ -95,7 +96,7 @@ export async function openSet(id: string, key: string, o: { signal?: AbortSignal
       yield* openParts(raw, manifest, (i) => {
         for (let k = i; k < Math.min(files.length, i + LANES); k++) void fetchFile(k);
         const p = fetchFile(i);
-        void p.finally(() => jobs.delete(i)).catch(() => undefined);
+        void p.finally(() => jobs.delete(i)).catch((bug0) => quiet(bug0, "cloud.parts", undefined));
         return p;
       });
     } catch (e) {

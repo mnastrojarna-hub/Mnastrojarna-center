@@ -23,6 +23,7 @@ import { countSub, exactCheck } from "../check";
 import { solidFromClosedFace } from "../surf-geom";
 import type { BoolMode, CadDoc, PlaneName, Vec3 } from "../types";
 import { registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -126,7 +127,8 @@ function fixSolid(shape: r.AnyShape): Shape {
       const fixed = r.cast(fix.Solid());
       fix.delete();
       if (r.isShape3D(fixed)) s = fixed;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "surface.fixSolid");
       /* zkusit otočení níže */
     }
     if (r.measureVolume(s) < 0) {
@@ -806,7 +808,8 @@ export function exactPatch(face: r.Face, why?: () => string): r.Face {
     o.BRepLib.UpdateEdgeTolerance(copy.wrapped, 1e-7, 0.05);
     o.BRepLib.UpdateTolerances(copy.wrapped, false);
     if (exactCheck(copy).valid) return copy;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surface.exactPatch");
     /* odmítnutí níže */
   } finally {
     b.delete();
@@ -1092,7 +1095,8 @@ registerExt({
               crosses = r.measureDistanceBetween(face as never, probe as never) < 1e-6;
               probe.delete();
             }
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "surface.build");
             /* profil bez plochy – rozhodne samotné tažení */
           }
         }

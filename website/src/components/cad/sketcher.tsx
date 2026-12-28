@@ -83,7 +83,8 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { ContextMenu, type RGroup, type RItem, type RMenuEntry } from "./ribbon";
 import { UNDERLAY_ACCEPT, UnderlayImage, UnderlayPanel, imageUnderlay, isImageFile, isPdfFile, pdfEntitiesSummary, pdfOf, pdfPageEntities, pdfUnderlay, rememberPdf, type UnderlayMode } from "./sketch-underlay";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ======================= typy a nastavení =======================
 
@@ -208,7 +209,8 @@ export function setSketchSnap(k: keyof SnapSettings, v: boolean) {
   snapStore = { ...snapStore, [k]: v };
   try {
     localStorage.setItem(SNAP_KEY, JSON.stringify(snapStore));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sketcher.setSketchSnap");
     /* soukromý režim */
   }
   snapListeners.forEach((l) => l());
@@ -465,7 +467,8 @@ export function setSketchDrawOpt<K extends keyof DrawOpts>(k: K, v: DrawOpts[K])
   const n = { ...loadOpts(), [k]: v };
   try {
     localStorage.setItem(OPTS_KEY, JSON.stringify(n));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sketcher.setSketchDrawOpt");
     /* soukromý režim */
   }
   optListeners.forEach((l) => l(n));
@@ -799,7 +802,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       const n = { ...o, [k]: v };
       try {
         localStorage.setItem(OPTS_KEY, JSON.stringify(n));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sketcher.setOpt");
         /* soukromý režim */
       }
       return n;
@@ -2291,7 +2295,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     // zachycení na plátně: tažení pokračuje i mimo něj (syntetická událost bez aktivního ukazatele zachytit nejde)
     try {
       ev.currentTarget.setPointerCapture?.(ev.pointerId);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketcher.onPointerDown");
       /* ukazatel není aktivní */
     }
     const fine = ev.pointerType !== "touch" && ev.pointerType !== "pen"; // myš (a syntetické události)
@@ -3256,7 +3261,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* panel uchopení */}
       {/* kolo 16 (drwm, GUI16-03): pod 1024 px je vlevo nahoře tlačítko Správce historie a vpravo lišta Dokončit – lišta uchopení o řádek níž */}
-      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px]" onPointerDown={(e) => e.stopPropagation()}>
+      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px] max-sm:top-[64px] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0" onPointerDown={(e) => e.stopPropagation()}>
         {SNAP_ORDER.map((k) => (
           <button
             key={k}

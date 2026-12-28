@@ -7,6 +7,7 @@ import path from "node:path";
 import type { KernelClient } from "../kernel-client";
 import type { ByteSource } from "./byte-source";
 import { makeLiteCache, type LiteBackend, type LiteCache } from "./lite-cache";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** velký soubor na disku čtený po blocích (A5); popisovač se zavře s koncem běhu */
 export function fsSource(file: string): ByteSource {
@@ -44,11 +45,13 @@ export function fsLiteBackend(dir: string, maxBytes = 4 * 1024 * 1048576): LiteB
           const now = new Date();
           try {
             utimesSync(file(id), now, now); // poslední použití pro úklid
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "lite-fs.getMany.2");
             /* složka jen ke čtení */
           }
           return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "lite-fs.getMany");
           return undefined;
         }
       });
@@ -96,7 +99,7 @@ export function withLiteCache<K extends Pick<KernelClient, "asmParts" | "asmKnow
       if (hits.size) await kernel.asmKnow(parts.filter((p) => hits.has(p.key)));
       if (rest.length) {
         for (const r of await build(rest, (offset ?? 0) + hits.size, total ?? parts.length, lod)) got.set(r.key, r);
-        await lite.put(rest, (k) => got.get(k)?.result).catch(() => 0);
+        await lite.put(rest, (k) => got.get(k)?.result).catch((bug0) => quiet(bug0, "lite-fs.asmParts", 0));
       }
       return parts.map((p) => got.get(p.key)).filter((r): r is NonNullable<typeof r> => !!r);
     },

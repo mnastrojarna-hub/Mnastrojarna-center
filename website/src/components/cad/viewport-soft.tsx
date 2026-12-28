@@ -24,6 +24,7 @@ import { boxPreviewText, boxSpecFor, buildBoxScene, dragAction, queryBox, type B
 import type { AsmView, DisplayMode, Section } from "./viewport";
 import { bodyOpacity, capModule, softCapStyles } from "@/cad/section-cap";
 import { useListHint } from "./list-hint";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /** Co se má vykreslit – stejná data, jaká dostává 3D okno. */
 export type SoftScene = {
@@ -899,7 +900,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       downAt = pts.size === 1 ? { x: e.clientX, y: e.clientY, button: e.button } : null;
       try {
         cv.setPointerCapture?.(e.pointerId);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "viewport-soft.onDown");
         /* syntetická událost (klik na popisek) nemá aktivní ukazatel */
       }
       cancelLongPress();
@@ -970,7 +972,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       pts.delete(e.pointerId);
       try {
         if (cv.hasPointerCapture?.(e.pointerId)) cv.releasePointerCapture(e.pointerId);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "viewport-soft.onUp");
         /* bez zachycení */
       }
       const d = downAt;
@@ -1048,7 +1051,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
         draw();
         try {
           return cv.toDataURL("image/png");
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "viewport-soft.snapshot");
           return null;
         }
       },

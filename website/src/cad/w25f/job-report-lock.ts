@@ -22,6 +22,7 @@ import { sealOk } from "../w25jobfix/job-seal";
 import { extraReportAttempts } from "../w25drw6/report-attempts";
 import { guardDefaultTarget } from "../w25hlaseni19/dev-copy-state";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** snímek nastavení hlášení při startu zakázky (ukládá se do značky – agent ji během zakázky nesmí měnit, hlídá hák) */
 export type ReportSnapshot = {
@@ -46,7 +47,8 @@ const readMarker = (dir: string): JobMarker | null => {
   try {
     const m = JSON.parse(fs.readFileSync(path.join(dir, JOB_MARKER), "utf8")) as JobMarker;
     return m && m.v === 1 && typeof m.job === "string" ? m : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-report-lock.readMarker");
     return null;
   }
 };

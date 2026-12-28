@@ -15,6 +15,7 @@ import { MARKER_MISSING_CODE, markerMissingIssue } from "../w25jobfix/report-loc
 import { endVault } from "./end-vault";
 import { vaultNote } from "./report-vault";
 import { readVault, vaultDir } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const inside = (root: string, p: string) => {
   const r = path.relative(root, p);
@@ -26,13 +27,15 @@ export function lostJobIn(cwd: string): { job: string; out: string } | null {
   let idx: Record<string, string> = {};
   try {
     idx = JSON.parse(fs.readFileSync(path.join(vaultDir(), "index.json"), "utf8")) as Record<string, string>;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "end-lost.lostJobIn");
     return null;
   }
   let root = path.resolve(cwd);
   try {
     root = fs.realpathSync(root);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "end-lost.lostJobIn.2");
     /* složka neexistuje */
   }
   for (const [out, job] of Object.entries(idx)) {

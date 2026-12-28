@@ -16,6 +16,7 @@ import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { Entry } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/util";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type QrSub = (text: string) => Promise<{ ok: boolean; codes: string[]; texts: string[]; errors: string[] }>;
 export type QrGateRow = { sheet: string; url: string; decoded: string | null; ok: boolean; why?: string };
@@ -29,7 +30,8 @@ export async function decodeSheetQr(polys: readonly Fill[], box: { x: number; y:
   const fills = polys.filter((p) => p.fill).map((p) => p.pts);
   try {
     return decodeQrMatrix(matrixFromFills(fills, { x: box.x - 0.5, y: box.y - 0.5, w: box.w + 1, h: box.h + 1 })).text;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheet-qr-gate.decodeSheetQr");
     return null;
   }
 }

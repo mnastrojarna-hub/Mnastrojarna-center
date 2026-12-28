@@ -45,7 +45,9 @@ import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
 import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
-import { memoryFailure } from "./w25step19/kernel-memory";
+import { kernelHeapMB, memoryFailure } from "./w25step19/kernel-memory";
+import { gcFunction } from "./w25gui18/mem-relief";
+import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
@@ -53,6 +55,7 @@ import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
 export type KernelInit = {
@@ -93,22 +96,51 @@ function init() {
  * mohl znovu spadnout). Web Worker to nepotřebuje – nová instance je nový worker s novými moduly.
  */
 export function resetKernel(): void {
-  ready = null;
   body = null;
+  bodyDoc = null;
+  lostBody = false;
   fatal = null;
-  clearBuildCache();
-  clearPartCache();
   clearInterferenceCache();
   clearClashDetailCache();
   clearClearanceCache();
+  dropInstance();
+}
+
+/** zapomene instanci OCCT a všechno, co drží její tvary; spočtené výsledky (čísla) zůstávají */
+function dropInstance(keepKnown = false): void {
+  ready = null;
+  clearBuildCache();
+  clearPartCache(keepKnown);
   clearProcessCache();
   clearDrawingModels();
   freeGeoms.clear();
   try {
     clearCompareCache();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-ops.dropInstance");
     /* reference staré instance OCCT */
   }
+}
+
+/** dokument posledního postaveného tělesa `body`; po výměně jádra se těleso postaví znovu, až ho něco bude potřebovat */
+let bodyDoc: CadDoc | null = null;
+let lostBody = false;
+/** právě obsluhované požadavky */
+let active = 0;
+/** operace, které těleso `body` nečtou */
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process"]);
+
+/** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
+async function renewKernel(): Promise<void> {
+  lostBody ||= !!body;
+  body = null;
+  dropInstance(true);
+  r.setOC(null as never);
+  renewal.done();
+  // stará halda se uvolní až úklidem V8 – dřív, než poroste nová
+  await new Promise<void>((ok) => setTimeout(ok, 0));
+  gcFunction()?.();
+  await new Promise<void>((ok) => setTimeout(ok, 0));
 }
 
 /** Kontext řešení odkazů nad posledním postaveným tělesem a aktuálním dokumentem. */
@@ -136,8 +168,16 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
+  active++;
   try {
+    if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
+    const own = (m as { doc?: CadDoc }).doc;
+    if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
+    else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
+      lostBody = false;
+      body = (await buildDoc(bodyDoc)).body;
+    }
     asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
@@ -156,7 +196,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!plain.vertices && body) {
           try {
             plain.vertices = vertexPositions(body);
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-ops.handleKernel");
             /* bez vrcholů */
           }
         }
@@ -188,7 +229,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           try {
             const g = datumDisplay(rc, f);
             if (g) out.push({ id: f.id, gfx: g });
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-ops.handleKernel.2");
             /* přeskočit */
           }
         }
@@ -261,7 +303,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (!e.result.vertices && e.body) {
             try {
               e.result.vertices = vertexPositions(e.body);
-            } catch {
+            } catch (bug0) {
+              noteBug(bug0, "kernel-ops.handleKernel.3");
               /* bez vrcholů */
             }
           }
@@ -547,7 +590,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
         const bare = m.opts?.section || m.opts?.cuts?.length || m.opts?.brokenOut?.length ? withoutRibs(dd) : null;
         if (bare) {
-          const b = await shapeOfDoc(bare).catch(() => null);
+          const b = await shapeOfDoc(bare).catch((bug0) => quiet(bug0, "kernel-ops.b", null));
           if (b) {
             extra[RIBLESS] = b;
             meta = { ...meta, ribT: ribThickness(dd) };
@@ -597,6 +640,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
   } finally {
+    active--;
     offStep?.();
   }
 }
@@ -641,7 +685,8 @@ async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeo
 function brepOf(body: Parameters<typeof partGeom>[0]): ReturnType<typeof partGeom> | undefined {
   try {
     return partGeom(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-ops.brepOf");
     return undefined;
   }
 }

@@ -19,6 +19,7 @@
 import * as r from "replicad";
 import { exactCheck, solidsVolume } from "../check";
 import { edRecords, refinePcurves, splitCurve2ds } from "./step-pcurves";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type V3 = [number, number, number];
 type UV = [number, number];
@@ -138,7 +139,8 @@ export function exactFilletTori(shape: r.AnyShape, dbg?: (m: string) => void): T
     const isId = (x: any): boolean => {
       try {
         return x.Location().IsIdentity() as boolean;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-tori.isId");
         return false;
       }
     };
@@ -558,7 +560,8 @@ export function exactFilletTori(shape: r.AnyShape, dbg?: (m: string) => void): T
     for (const x of trash) {
       try {
         x.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-tori.exactFilletTori");
         /* už uvolněno */
       }
     }

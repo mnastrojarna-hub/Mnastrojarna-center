@@ -34,6 +34,7 @@ import { CodedError } from "./engine/codes";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingDoc, SheetChange } from "./types";
 import { diffViews, viewSigs, withViews } from "./w27vykres/view-changes";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type SheetBasis = NonNullable<DrawingDoc["basis"]>;
 
@@ -190,7 +191,8 @@ export const modelChanges = {
     for (const f of [...subs]) {
       try {
         f(e);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing-recompute.emit");
         /* posluchač nesmí shodit aplikaci */
       }
     }

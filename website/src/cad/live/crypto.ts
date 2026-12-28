@@ -12,6 +12,7 @@
  * Služba Supabase vidí jen názvy kanálů a šifrované zprávy; obsah ani jména účastníků ne.
  */
 import { SHARE_CODE_ALPHABET, SHARE_CODE_LEN } from "../share-code";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -112,7 +113,8 @@ export async function unseal(key: CryptoKey, data: Uint8Array, aad: string): Pro
   if (data.length < 28) return null;
   try {
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.subarray(0, 12) as BufferSource, additionalData: enc.encode(aad) as BufferSource }, key, data.subarray(12) as BufferSource));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "crypto.unseal");
     return null;
   }
 }
@@ -121,14 +123,16 @@ export async function unsealJson<T>(key: CryptoKey, s: string, aad: string): Pro
   let bytes: Uint8Array;
   try {
     bytes = unb64u(s);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "crypto.unsealJson");
     return null;
   }
   const p = await unseal(key, bytes, aad);
   if (!p) return null;
   try {
     return JSON.parse(dec.decode(p)) as T;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "crypto.unsealJson.2");
     return null;
   }
 }
@@ -137,8 +141,8 @@ export async function unsealJson<T>(key: CryptoKey, s: string, aad: string): Pro
 const hasCompression = () => typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
 async function pipeBytes(bytes: Uint8Array, stream: { readable: ReadableStream; writable: WritableStream }): Promise<Uint8Array> {
   const w = stream.writable.getWriter();
-  w.write(bytes).catch(() => undefined);
-  w.close().catch(() => undefined);
+  w.write(bytes).catch((bug0) => quiet(bug0, "crypto.pipeBytes", undefined));
+  w.close().catch((bug0) => quiet(bug0, "crypto.pipeBytes.2", undefined));
   return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 }
 /** 1. bajt: 0 = bez komprese, 1 = deflate-raw */
@@ -147,7 +151,8 @@ export async function pack(bytes: Uint8Array): Promise<Uint8Array> {
     try {
       const z = await pipeBytes(bytes, new CompressionStream("deflate-raw"));
       if (z.length < bytes.length) return concatBytes(new Uint8Array([1]), z);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "crypto.pack");
       /* bez komprese */
     }
   }
@@ -176,7 +181,8 @@ export async function signBytes(priv: CryptoKey, data: Uint8Array): Promise<stri
 export async function verifyBytes(pub: CryptoKey, sig: string, data: Uint8Array): Promise<boolean> {
   try {
     return await crypto.subtle.verify(SIG, pub, unb64u(sig) as BufferSource, data as BufferSource);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "crypto.verifyBytes");
     return false;
   }
 }
@@ -219,7 +225,8 @@ export async function sealFor(eph: DhPair, toPubRaw: string, v: unknown, info: s
 export async function openFrom<T>(myPriv: CryptoKey, ephPubRaw: string, sealed: string, info: string): Promise<T | null> {
   try {
     return await unsealJson<T>(await wrapKey(myPriv, ephPubRaw, info), sealed, `wrap|${info}`);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "crypto.openFrom");
     return null;
   }
 }

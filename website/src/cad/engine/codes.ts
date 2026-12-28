@@ -56,6 +56,7 @@ export const CODES = [
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
   // vlna 22, bod 16: vypnuté úložiště je vidět (ℹ, ne tichý dlouhý odkaz) a ověření odkazu textem (`odkaz ověřit`)
+  { code: "share.picked", level: "warn", key: "ve sdíleném výběru chybí část projektu, nebo zmiňuje nevybranou položku" },
   { code: "share.store-off", level: "note", short: true, key: "úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)" },
   { code: "share.link-broken", level: "error", key: "odkaz se neotevře ({0}): {1}" },
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště ≠ poškozený odkaz – obsah se neověřil, nic nesvědčí o poškození
@@ -164,6 +165,7 @@ export const CODES = [
   { code: "clash.work", level: "note", key: "pracovní kontakt „{0}“ × „{1}“ podle pravidla kolizí" },
   // vlna 22, bod 6 (motion-clearance.ts): vůle pod limitem v pohybu, kolize mezi polohami nepotvrzené, kontrola jen v polohách
   { code: "clash.clearance", level: "warn", key: "vůle „{0}“ × „{1}“ {2} mm < {3} mm" },
+  { code: "clash.resumed", level: "note", key: "kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek" },
   { code: "clash.uncertain", level: "warn", key: "kolize mezi polohami nepotvrzeny v {0} úsecích – tam jen v polohách" },
   { code: "clash.guide", level: "note", key: "„{0}“ × „{1}“ po sobě kloužou podle vazby „{2}“ – vůle 0 je zadaná vazbou, limit se na ni nepoužije" },
   { code: "clash.discrete", level: "note", key: "kolize kontrolovány jen v {0} polohách (diskrétně) – mezi polohami nekontrolováno" },
@@ -204,7 +206,8 @@ export const CODES = [
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
   // VER6-PRUZINA-MATERIAL (vlna 24, kolo 10): pružina v dílu s prvky si materiál nepřevezme – nesoulad tříd s návrhem (springs/material-check.ts)
   { code: "spring.material-mismatch", level: "warn", key: "pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}" },
-  { code: "spring.stale", level: "warn", key: "pružina „{0}“: uložená délka {1} neodpovídá dosedacím plochám ({2}) – délka odvozena z ploch" },
+  // vlna 27: délku určují plochy a program ji srovná sám → jeden ℹ za celé načtení (dřív ⚠ za každou pružinu při každém běhu)
+  { code: "spring.stale", level: "note", short: true, key: "délka pružin srovnána podle dosedacích ploch: {0}" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)
   { code: "spring.lost", level: "warn", key: "pružina „{0}“: ztracená dosedací plocha {1} – délka a síla nezkontrolovány; oprava: {2}" },
   // výsledek studie jen pro stav sestavy, pro který vznikl (vlna 22, bod 1); motory: rozsah × rychlost a začátek (body 9, 11) – cad/motor-model.ts
@@ -212,6 +215,9 @@ export const CODES = [
   // export snímků / videa studie bez prohlížeče (kolo 7b, bod 13 – cad/motion-frames.ts): APNG místo WebM, nebo nic
   { code: "motion.video-format", level: "warn", key: "video studie: {0}" },
   { code: "motion.video-failed", level: "error", key: "video studie neuloženo: {0}" },
+  // vlna 27: dynamika s gravitací – díl bez opory padá volným pádem; opustil obálku sestavy (w27hlaseni31/unsupported.ts)
+  { code: "motion.unsupported", level: "warn", key: "díl „{0}“ nic nedrží ve směru gravitace (vazby, motory, meze ani pružiny) – v dynamice padá volným pádem; doplňte oporu: {1}" },
+  { code: "motion.left-envelope", level: "warn", key: "díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {2})" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },
   { code: "motion.motor-short", level: "warn", key: "motor {0} nedojede na konec: jízda trvá {1} s, studie má {2} s" },

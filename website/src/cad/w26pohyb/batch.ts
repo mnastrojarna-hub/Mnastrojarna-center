@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { tr } from "../i18n";
 import type { RunReport } from "../engine/protocol-types";
 import { CONTINUE_FILE } from "./continue-store";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type BatchArgs = { cmd: "davka"; items: string[]; out: string; cont: boolean; json: boolean; pass: string[]; lang: "cs" | "en" | "de"; reportStore?: string };
 export type BatchStatus = "ok" | "warn" | "error" | "dead";
@@ -101,7 +102,8 @@ function reportIds(dir: string, text: string): string[] {
   let q = "";
   try {
     q = (JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, "mncad-reports.json"), "utf8"))).match(/"p_request_id":"[^"]+"/g) ?? []).join(" ");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "batch.reportIds");
     /* bez fronty */
   }
   return [...new Set(`${text} ${q}`.match(UUID) ?? [])];
@@ -123,7 +125,8 @@ function runChild(io: BatchIo, argv: string[]): Promise<{ code: number; out: str
 const parse = (s: string): RunReport | null => {
   try {
     return JSON.parse(s.trim().split("\n").at(-1) ?? "") as RunReport;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "batch.parse");
     return null;
   }
 };
@@ -141,7 +144,8 @@ export async function cmdBatch(a: BatchArgs, io: BatchIo, run: typeof runChild =
   let before: BatchItem[] = [];
   try {
     if (a.cont) before = (JSON.parse(fs.readFileSync(path.join(outDir, BATCH_JSON), "utf8")) as { items: BatchItem[] }).items;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "batch.cmdBatch");
     /* první dávka – počítá se vše */
   }
   const dirs = itemDirs(scripts);

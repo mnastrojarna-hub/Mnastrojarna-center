@@ -7,9 +7,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildShape } from "../build";
-import { exactCheck } from "../check";
+import { exactCheck, isValidShape } from "../check";
 import { newExtFeature } from "../defaults";
 import { emptyDoc, type CadDoc, type Feature, type SketchEntity, type Vec3 } from "../types";
+import { dxfForSketch } from "../sketch-dxf-import";
 import "./index";
 import { bendAllowance, flatToDxf, polygonArea, segsPolygon, type FlatLayout } from "./sheetmetal-flat";
 import { kernelLayout } from "./sheetmetal-flat-kernel";
@@ -152,6 +153,54 @@ describe("ohyb podle čáry a otvor vyvrtaný před ním", () => {
   }, 120_000);
 });
 
+/** počet průchozích otvorů tělesa z topologie (Eulerův vztah; platí i pro stěny, které nejsou válcové) */
+function through(body: r.Shape3D): number {
+  const seen = new Set<string>();
+  for (const e of body.edges) for (const p of [e.startPoint, e.endPoint]) seen.add([p.x, p.y, p.z].map((v) => Math.round(v * 1e4)).join());
+  const inner = body.faces.reduce((n, f) => n + (f.clone() as r.Face).innerWires().length, 0);
+  return 1 - (seen.size - body.edges.length + body.faces.length - inner) / 2;
+}
+/** obrysy vrstvy OBRYS z DXF načteného stejným čtením jako „Vložit DXF“: počet uzavřených smyček a otevřených konců */
+function dxfLoops(dxf: string) {
+  const { entities } = dxfForSketch(dxf, { layers: ["OBRYS"] });
+  const key = (p: number[]) => p.map((v) => Math.round(v * 100)).join();
+  const links = new Map<string, string[]>();
+  let loops = 0;
+  for (const e of entities) {
+    if (e.type === "circle") loops++;
+    else if (e.type === "line" || e.type === "arc") {
+      const end = e.type === "arc" ? e.c : e.b;
+      for (const [a, b] of [[e.a, end], [end, e.a]]) links.set(key(a), [...(links.get(key(a)) ?? []), key(b)]);
+    }
+  }
+  const open = [...links.values()].filter((l) => l.length !== 2).length;
+  const left = new Set(links.keys());
+  while (left.size) {
+    loops++;
+    const todo = [[...left][0]];
+    while (todo.length) {
+      const k = todo.pop()!;
+      if (left.delete(k)) todo.push(...links.get(k)!);
+    }
+  }
+  return { loops, open };
+}
+
+describe("soubory po zpětném načtení", () => {
+  it("ohnutý plech se třemi dírami v ohybu a jednou v ploše: počet děr a objem ze STEP i počet obrysů z DXF", async () => {
+    const doc = plate();
+    doc.features.push(hole("d", [BA / 2, 15, 2], 3), hole("e", [BA / 2, 0, 2], 2), hole("f", [1, -15, 2], 8), hole("g", [-25, 0, 2], 10));
+    bend(doc);
+    const body = await ok(doc);
+    const back = (await r.importSTEP(body.blobSTEP())) as r.Shape3D;
+    expect(through(body)).toBe(4);
+    expect(through(back)).toBe(4);
+    expect(isValidShape(back)).toBe(true);
+    expect(r.measureVolume(back)).toBeCloseTo(r.measureVolume(body), 2);
+    expect(dxfLoops(flatToDxf(await kernelLayout(doc)))).toEqual({ loops: 5, open: 0 });
+  }, 120_000);
+});
+
 describe("úleva ohybu z hrany v rozvinu", () => {
   /** deska s ohybem z hrany y = +30 (a volitelně i z x = +50) s úlevou */
   async function flanged(data: object, second?: object) {
@@ -200,6 +249,19 @@ describe("úleva ohybu z hrany v rozvinu", () => {
           expect(bentV).toBeCloseTo(cut * T, 1);
         }
       }, 180_000);
+
+  it("zářezy zůstanou i po zpětném načtení DXF a STEP plochého dílu", async () => {
+    const plain = await flanged({});
+    for (const [d, cut, arcs] of [[RECT, 40, 0], [OVAL, 40 + 4 * Math.PI, 2]] as const) {
+      const doc = await flanged(d);
+      const dxf = flatToDxf(await kernelLayout(doc));
+      expect(dxfLoops(dxf)).toEqual({ loops: 1, open: 0 });
+      expect(dxfForSketch(dxf, { layers: ["OBRYS"] }).entities.filter((e) => e.type === "arc")).toHaveLength(arcs);
+      const un = structuredClone(doc);
+      un.features.push(newExtFeature(un, "sheet.unfold", {}));
+      expect((await unfoldedVolume(plain)) - (await stepVolume(await ok(un)))).toBeCloseTo(cut * T, 1);
+    }
+  }, 120_000);
 
   it("výchozí hloubka = tloušťka plechu; druhá příruba vedle první se dál najde a rozvin sedí s modelem", async () => {
     const doc = await flanged({ relief: "rect", reliefWidth: 3 });

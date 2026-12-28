@@ -39,6 +39,11 @@ function out($status, $data)
 }
 function fail($error, $detail = '')
 {
+    $f = dirname(__DIR__) . '/cad/report/hlas.php'; // porucha aktualizace webu se sama nahlásí
+    if (@is_file($f)) {
+        require_once $f;
+        mncad_hlas('nasazeni', $error, $detail);
+    }
     out(500, array('ok' => false, 'error' => $error, 'detail' => $detail));
 }
 function time_left()

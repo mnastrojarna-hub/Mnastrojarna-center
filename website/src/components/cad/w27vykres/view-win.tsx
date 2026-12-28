@@ -3,7 +3,9 @@
 import { scaleLabel, type DrawingOptions, type DrawingResult, type ViewKey } from "@/cad/drawing";
 import { tr } from "@/cad/i18n";
 import type { Vec2, Vec3 } from "@/cad/types";
-import { dropViewOpt, projectFrom, viewTitle, withCutForm, withCutShift, withEdges, withEdgesAll, withFlip, withIso, withViewOpt } from "@/cad/w27vykres/view-cmd";
+import { dropViewOpt, hasHatch, projectFrom, viewTitle, withCutForm, withCutShift, withEdges, withEdgesAll, withFlip, withIso, withViewOpt } from "@/cad/w27vykres/view-cmd";
+import { checkHatch } from "@/cad/w27vykres/view-cmd-parse";
+import { EXPLODE_LIM } from "@/cad/w27vykres/explode";
 import { ISO_PRESETS, isoCam, isoPresetOf, type IsoOpt, type IsoStyle } from "@/cad/w27vykres/view-geom";
 import type { CadIconName } from "../cad-icons";
 import { NumField } from "../w25gui18/num-field";
@@ -111,7 +113,7 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
     else if (k === "section") patch({ section: null, sectionIn: undefined });
     else if (cut) patch({ cuts: opts.cuts!.filter((c) => c !== cut), ...dropViewOpt(opts, k) });
     else if (aux) patch({ aux: opts.aux!.filter((c) => c !== aux), ...dropViewOpt(opts, k) });
-    else patch({ views: { ...opts.views, [k]: false }, ...withViewOpt(opts, k, { scale: null, move: null, crop: null, hidden: null, tangent: null }) });
+    else patch({ views: { ...opts.views, [k]: false }, ...withViewOpt(opts, k, { scale: null, move: null, crop: null, hidden: null, tangent: null, hatch: null }) });
     onClose();
   };
   const hidden = vo.hidden ?? (k !== "section" && opts.hidden && (opts.hiddenInSections === true || (!cut && !opts.brokenOut?.some((b) => b.view === k))));
@@ -150,6 +152,28 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
           <Field label={tr("Vzhled")} stack>
             <Tiles<IsoStyle> data="iso-style" value={i?.style ?? "edges"} onChange={(s) => patch(withIso(opts, { style: s }))} list={(["edges", "shaded", "hidden"] as IsoStyle[]).map((s) => ({ v: s, l: s === "edges" ? tr("Hrany") : s === "shaded" ? tr("Stínovaný") : tr("Skryté hrany"), draw: <IsoCube o={{ dir: i?.dir, up: i?.up, rot: i?.rot }} style={s} /> }))} />
           </Field>
+        </>
+      )}
+      {iso && !!res.asmParts && (
+        <>
+          <Field label={tr("Sestava")} stack>
+            <Tiles<"off" | "on">
+              data="explode"
+              value={i?.explode ? "on" : "off"}
+              onChange={(s) => patch(withIso(opts, { explode: s === "on" ? (i?.explode ?? { pct: 100 }) : undefined }))}
+              list={[{ v: "off", l: tr("Složená"), icon: "asm" }, { v: "on", l: tr("Rozložená"), icon: "explodeAsm", hint: tr("díly odsunuté po ose montáže, s pozicemi") }]}
+            />
+          </Field>
+          {i?.explode && (
+            <>
+              <Field label={tr("Mezery mezi díly [%]")}>
+                <NumField data-dw-num="explode" aria-label={tr("Mezery mezi díly [%]")} min={EXPLODE_LIM.min} max={EXPLODE_LIM.max} className="cad-dw-pole w-20" value={i.explode.pct} live={false} onValue={(pct) => patch(withIso(opts, { explode: { ...i.explode!, pct } }))} />
+              </Field>
+              <Field label={tr("Směr rozložení")} stack>
+                <Tiles<"auto" | "X" | "Y" | "Z"> data="explode-axis" cols={4} value={i.explode.axis ?? "auto"} onChange={(a) => patch(withIso(opts, { explode: { pct: i.explode!.pct, ...(a === "auto" ? {} : { axis: a }) } }))} list={[{ v: "auto", l: tr("Sám"), hint: tr("podle toho, jak do sebe díly zapadají") }, { v: "X", l: "X" }, { v: "Y", l: "Y" }, { v: "Z", l: "Z" }]} />
+              </Field>
+            </>
+          )}
         </>
       )}
       {k === "section" && opts.section && (
@@ -237,6 +261,21 @@ export function ViewWin({ k, narrow, opts, res, patch, onClose, onTool, onSelect
             {tr("Hrany stejně ve všech pohledech")}
           </Act>
         </>
+      )}
+      {hasHatch(opts, k) && (
+        <Field label={tr("Šrafy: úhel [°] a rozteč [mm]")} stack>
+          <span className="flex items-center gap-1">
+            <NumField data-dw-num="hatch-angle" aria-label={tr("Úhel šraf [°]")} className="cad-dw-pole w-20" value={vo.hatch?.angle ?? 135} live={false} onValue={(angle) => patch(withViewOpt(opts, k, { hatch: checkHatch({ ...vo.hatch, angle }) }))} />
+            <NumField data-dw-num="hatch-step" aria-label={tr("Rozteč šraf [mm]")} min={0.7} max={20} className="cad-dw-pole w-20" value={vo.hatch?.step ?? 2.5} live={false} onValue={(step) => patch(withViewOpt(opts, k, { hatch: checkHatch({ ...vo.hatch, step }) }))} />
+            {vo.hatch ? (
+              <button type="button" data-dw-act="hatch-auto" onClick={() => patch(withViewOpt(opts, k, { hatch: null }))} className="cad-dw-sipka flex-1">
+                {tr("Podle listu")}
+              </button>
+            ) : (
+              <span className="cad-tise">{tr("podle listu")}</span>
+            )}
+          </span>
+        </Field>
       )}
       {cut?.form === "revolved" ? (
         <p className="cad-tise">{tr("Průřez jde po pohledu i táhnout.")}</p>

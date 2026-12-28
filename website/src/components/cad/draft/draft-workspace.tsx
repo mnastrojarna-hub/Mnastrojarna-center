@@ -6,6 +6,7 @@
  * (souřadnice, MŘÍŽKA F7, KROK F9, ORTHO F8, POLÁRNÍ F10, UCHOP F3, TLOUŠŤKY). Psaní kamkoli jde do příkazového řádku.
  * Každý dokončený příkaz = jeden krok historie (Ctrl+Z / Ctrl+Y). Balíky fáze B přidávají své prvky přes UI_EXTS.
  */
+import { BarMore, BarTools, useBar } from "../w28mobil/phone-bar";
 import { filesUi } from "@/cad/draft/w27vykres2d/attach-files";
 import { attachImage, fileToJpeg, imageUi } from "@/cad/draft/w27vykres2d/image";
 import { DraftTx } from "@/cad/draft/tx";
@@ -95,6 +96,7 @@ const TABS: [DraftRibbonTab, string][] = [
 ];
 
 export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash, models, onPart }: Props) {
+  const bar = useBar();
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -836,14 +838,14 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   return (
     <div data-draft-workspace className="fixed inset-x-0 bottom-0 top-[var(--cad-top,76px)] z-30 flex flex-col bg-[#e9edf1] text-[12.5px] text-[#1f2933]">
       {/* karty pásu */}
-      <div className="flex h-8 shrink-0 items-stretch bg-[#dfe5eb] max-sm:h-11">
+      <div className={cn("flex h-8 shrink-0 items-stretch bg-[#dfe5eb] max-sm:h-11", !bar.tabs && "hidden")}>
       <div className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none]" data-draft-tabs>
         <button type="button" data-draft-file-menu aria-haspopup="menu" aria-expanded={!!fileMenu} onClick={(e) => { const el = e.currentTarget; setFileMenu((v) => (v ? null : el)); }} className="mr-1 flex shrink-0 items-center gap-1 self-stretch rounded-sm bg-[#1f2933] px-3 text-[13px] font-semibold text-white hover:bg-[#3a3738] max-sm:px-2.5">
           {tr("Soubor")}
           <CadIcon name="chevronDown" className="h-3 w-3" />
         </button>
         {TABS.map(([t, l]) => (
-          <button key={t} type="button" data-draft-tab={t} onClick={() => setTab(t)} className={cn("mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[12px] font-medium", tab === t ? "border-b-[#fbfcfd] border-x-[#d5dbe2] border-t-[#d5dbe2] bg-[#fbfcfd]" : "border-x-transparent border-t-transparent border-b-[#d5dbe2] text-[#4a5664] hover:bg-white/50")}>
+          <button key={t} type="button" data-draft-tab={t} onClick={() => { setTab(t); if (!bar.shown) bar.show(); }} className={cn("mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[12px] font-medium", tab === t ? "border-b-[#fbfcfd] border-x-[#d5dbe2] border-t-[#d5dbe2] bg-[#fbfcfd]" : "border-x-transparent border-t-transparent border-b-[#d5dbe2] text-[#4a5664] hover:bg-white/50")}>
             {l}
           </button>
         ))}
@@ -852,7 +854,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         <button type="button" data-draft-pdf onClick={() => openWin("pdf")} title={tr("Uložit výkres jako PDF s náhledem")} className="m-0.5 flex shrink-0 items-center gap-1.5 rounded-md bg-[#c92e26] px-4 text-[13px] font-bold text-white hover:bg-[#b3271f]">
           PDF
         </button>
+        <BarMore bar={bar} undo={onUndo} canUndo={canUndo} />
       </div>
+      <BarTools bar={bar}>
       <Ribbon
         ctx="draft"
         families={`draft:${tab}`}
@@ -884,6 +888,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           </div>
         }
       />
+      </BarTools>
       <DraftOpened />
       <div className="relative flex min-h-0 flex-1">
         <main className="relative min-w-0 flex-1 overflow-hidden" data-draft-main>

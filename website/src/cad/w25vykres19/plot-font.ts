@@ -6,11 +6,12 @@
  */
 import { hostFont } from "../host-assets";
 import { tr } from "../i18n";
+import { quiet } from "../w28hlaseni/quiet";
 
 /** bajty Roboto od hostitele enginu (CLI), nebo null (prohlížeč – pak `fetch` z webu jako dřív) */
 export function hostPdfFontBytes(): Promise<Uint8Array | null> | null {
   const p = hostFont("Roboto-Regular.ttf");
-  return p ? p.then((b) => new Uint8Array(b)).catch(() => null) : null;
+  return p ? p.then((b) => new Uint8Array(b)).catch((bug0) => quiet(bug0, "plot-font.hostPdfFontBytes", null)) : null;
 }
 
 /** text, jehož znaky by náhradní Helvetica ztratila (diakritika a znaky mimo Latin-1) */

@@ -14,6 +14,7 @@ import { setTextIdTag } from "../agent-sketch";
 import { LiveJoinError, LiveSession, liveTextTag } from "./session";
 import type { LiveTransport } from "./transport";
 import { rebaseDoc, type LiveWorkspace, type WsTab } from "./workspace";
+import { quiet } from "../w28hlaseni/quiet";
 
 export type LiveAgentOptions = {
   transport: LiveTransport;
@@ -51,7 +52,7 @@ export class LiveAgent {
     const t0 = Date.now();
     while (!(s.hasState && isWs(s.workspace())) && Date.now() - t0 < (o.syncMs ?? 15_000)) await sleep(40);
     if (!(s.hasState && isWs(s.workspace()))) {
-      await s.leave().catch(() => undefined);
+      await s.leave().catch((bug0) => quiet(bug0, "agent-live.connect", undefined));
       throw new Error("live: společný stav relace nedorazil");
     }
     // presence ostatních (kdo je v relaci) – nejvýš 2 s, ať protokol vypíše účastníky
@@ -114,8 +115,8 @@ export class LiveAgent {
   }
   /** dořeší odeslání a odpojí se (relace běží dál) */
   async finish(): Promise<void> {
-    await this.s.flush().catch(() => undefined);
+    await this.s.flush().catch((bug0) => quiet(bug0, "agent-live.finish", undefined));
     await sleep(150);
-    await this.s.leave().catch(() => undefined);
+    await this.s.leave().catch((bug0) => quiet(bug0, "agent-live.finish.2", undefined));
   }
 }

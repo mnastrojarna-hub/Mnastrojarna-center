@@ -21,7 +21,8 @@ import { controlSheetOf } from "./print";
 import { refSource, refState } from "./gate";
 import type { RefCompare, RefDimCheck, RefDocInfo, RefView } from "./types";
 import { docSection, pairName, unpairedLine, ViewPairer, type PairView, type Unpaired, type ViewPair } from "../w26pohyb/view-pairs"; // vlna 26 N21-01
-import { annIndexOf, annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
+import { annIndexOf, annRef } from "../w25e/ann-ids";
+import { quiet } from "../w28hlaseni/quiet"; // vlna 25 kolo 5: stálá id kót
 
 type DrawingLike = { views: { key: string; ents?: ModelEnt[] }[] };
 export type RefEnv = {
@@ -541,14 +542,14 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc0: Cad
   // vlna 26 N21-01: protokol bez kontrolního výkresu – nejdřív párování pohledů, ať nespárovaný pohled není „chybí“
   const auto = doc.refList?.items.filter((x) => x.src === "auto" && x.kind === "dim" && x.refDim) ?? [];
   if (docRef(doc) && doc.kind !== "draft" && doc.features.length && auto.length && auto.every((x) => !x.bind && !x.mview && !x.unpaired)) {
-    const st = await current(doc, env).catch(() => null);
-    const un = st ? await dimChecks(st, doc, env, { sheet: auto[0].sheet, soft: true }).catch(() => null) : null;
+    const st = await current(doc, env).catch((bug0) => quiet(bug0, "run.st", null));
+    const un = st ? await dimChecks(st, doc, env, { sheet: auto[0].sheet, soft: true }).catch((bug0) => quiet(bug0, "run.un", null)) : null;
     if (un) doc = { ...doc, refList: markUnpaired(doc.refList!, un.unpaired) };
   }
   const inv0 = doc.refList;
   if (!inv0?.items.length) throw new Error(tr("soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken); pak předloha kontrolní výkres"));
   const s = controlSheetOf(doc);
-  const extras = env.extras && doc.kind !== "draft" ? await env.extras(doc).catch(() => ({})) : {};
+  const extras = env.extras && doc.kind !== "draft" ? await env.extras(doc).catch((bug0) => quiet(bug0, "run.extras", {})) : {};
   // týž výpočet jako přepočet protokolu v bráně exportu (proto-doc.ts – kolo 4, OPP2-8)
   const { docProtocol } = await import("./proto-doc");
   const { p, sheetOut, title } = await docProtocol(doc, env.drawing as never, extras, stamp());

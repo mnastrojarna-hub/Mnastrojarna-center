@@ -24,6 +24,7 @@ import path from "node:path";
 import type { CadIssueRequest } from "../issue-report";
 import { sealKeyFile } from "../w25jobfix/job-seal";
 import { withFileLock } from "../w25hlas16/file-lock";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type VaultItem = {
   id: string;
@@ -76,7 +77,8 @@ const real = (p: string): string => {
 function readJson<T>(file: string): T | null {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8")) as T;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.readJson");
     return null;
   }
 }
@@ -112,7 +114,8 @@ export function updateVault(job: string, fn: (v: Vault) => void): Vault | null {
       writeJson(file, v);
       return v;
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.updateVault");
     return null;
   }
 }
@@ -133,7 +136,8 @@ export function initVault(o: { job: string; out: string; started: string; ownUrl
       });
       return v;
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.initVault");
     return null;
   }
 }
@@ -161,7 +165,8 @@ export function closeVault(job: string, at: string): void {
       for (const k of Object.keys(idx)) if (idx[k] === job || (v && k === v.out)) delete idx[k];
       writeJson(indexFile(), idx);
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.closeVault");
     /* index je jen zkratka */
   }
 }
@@ -171,7 +176,8 @@ export function pendingVaults(): Vault[] {
   let names: string[] = [];
   try {
     names = fs.readdirSync(vaultDir()).filter((n) => n.endsWith(".json") && n !== "index.json");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.pendingVaults");
     return [];
   }
   const out: Vault[] = [];

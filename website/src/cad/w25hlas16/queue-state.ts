@@ -13,6 +13,7 @@
  */
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "../issue-report";
 import { cutCodePoints, scrubSensitive, wellFormed } from "./redact";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** jedno hlášení ve frontě (shodný tvar jako auto-report.ts `QueuedReport`) */
 export type QItem = { fp: string; request: CadIssueRequest; tries: number; /** souhrn přetečení: zahozené počty podle kódu */ dropped?: Record<string, number> };
@@ -60,7 +61,8 @@ export function safeIssue(r: CadIssueReport): CadIssueReport {
 export function safeRequest(id: string, r: CadIssueReport): CadIssueRequest | null {
   try {
     return parseCadIssue({ p_request_id: id, p_report: safeIssue(r) });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "queue-state.safeRequest");
     return null;
   }
 }

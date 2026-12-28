@@ -13,6 +13,7 @@ import { fileStore } from "../cli/auto-report-cli";
 import { bypassSummaryIssue, BYPASS_SUMMARY } from "./bypass-count";
 import { auditQueue, codesOf, deliverVault, QUEUE_TAMPERED, queueTamperedIssue, vaultNote } from "./report-vault";
 import { closeVault, readVault } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type EndVaultResult = { lines: string[]; rc: number };
 
@@ -46,12 +47,13 @@ export async function endVault(o: { env: Record<string, string | undefined>; ver
           cur.queue = cur.queue.filter((q) => !done.has(q.request.p_request_id));
           return cur;
         });
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "end-vault.endVault");
         /* fronta složky je jen kopie */
       }
   }
   if (d.sent) lines.push(tr("ℹ mncad end: doručeno {0} hlášení zakázky {1}", d.sent, o.job));
-  if (d.pending.length) lines.push(tr("⚠ mncad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mncad/jobs a odešle je mncad report --flush", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
+  if (d.pending.length) lines.push(tr("⚠ mncad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mncad/jobs a odešle je mncad report --flush; počet napiš člověku, uložený projekt .mncad je nese s sebou a po otevření v MNCADu na webu se odešlou samy", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
   closeVault(o.job, new Date().toISOString());
   return { lines, rc };
 }

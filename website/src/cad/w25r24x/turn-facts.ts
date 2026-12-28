@@ -18,7 +18,8 @@ import { materialClass } from "../agent-strict";
 import { sealKey } from "../w25jobfix/job-seal";
 import { jFields } from "../w25r24m/handover-seal";
 import { sentences } from "./assertion-patterns";
-import { materialValue } from "../w25r24v/material-word"; // kolo 14 (r24v)
+import { materialValue } from "../w25r24v/material-word";
+import { noteBug } from "../w28hlaseni/quiet"; // kolo 14 (r24v)
 
 export const FACTS_FILE = ".mncad-fakta.json";
 
@@ -34,7 +35,8 @@ function materialOf(report: Pick<RunReport, "files">, doc: string | undefined): 
   try {
     const m = (JSON.parse(fs.readFileSync(f.path, "utf8")) as { material?: unknown }).material;
     return typeof m === "string" && m.trim() ? m.trim() : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "turn-facts.materialOf");
     return null;
   }
 }
@@ -75,7 +77,8 @@ export function readFacts(dir: string, key: Buffer | null = sealKey(false)): Job
     const { sig, ...base } = f;
     const want = sign(base, key);
     return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want)) ? f : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "turn-facts.readFacts");
     return null;
   }
 }

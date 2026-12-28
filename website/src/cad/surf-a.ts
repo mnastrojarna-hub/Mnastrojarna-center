@@ -15,6 +15,7 @@ import type { Vec3 } from "./types";
 import { exactCheck } from "./check";
 import { coonsFace, coonsSurface, edgePiece, evalSurface, orderLoop, type Piece } from "./feat/coons";
 import { planeStrip } from "./surf-plane-strip";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -317,7 +318,8 @@ function flatFace(f: r.Face): boolean {
         if (V3.len(V3.cross(a, [n.x, n.y, n.z])) > 1e-7) return false;
       }
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-a.flatFace");
     return false;
   }
 }
@@ -386,7 +388,8 @@ function coonsFill(edges: r.Edge[]): r.Face | null {
       }
     const face = coonsFace(res);
     return exactCheck(face).valid ? face : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-a.coonsFill");
     return null;
   }
 }
@@ -618,7 +621,8 @@ function cylinderBand(face: r.Face, edge: r.Edge, w: Vec3, length: number): r.Fa
     const d = along > 0 ? dir : V3.mul(dir, -1);
     const solid = r.makeCylinder(cyl.Radius(), length, center, d);
     return solid.faces.find((f) => f.geomType === "CYLINDRE") ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-a.cylinderBand");
     return null;
   } finally {
     ad.delete();
@@ -748,13 +752,15 @@ export function retrimFace(origIn: r.Face, surf: OC, natural: r.Face): r.Face | 
     o.BRepLib.SameParameter(out.wrapped, 1e-7, false);
     o.BRepLib.UpdateTolerances(out.wrapped, false);
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-a.retrimFace");
     return null;
   } finally {
     for (const g of garbage) {
       try {
         g.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "surf-a.retrimFace.2");
         /* uvolněno */
       }
     }

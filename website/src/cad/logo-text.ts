@@ -4,6 +4,7 @@
  * u loga agenta nepustí (✗ drawing.note-style), u člověka je to ℹ. Bez OCR: rastr se posuzuje podle tvaru (řádky písma).
  */
 import type { LogoTrace, TitleLogo } from "./title-block";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** nejvýš tolik řádků písma v logu (název firmy + heslo); víc = blok textu */
 export const LOGO_TEXT_LINES_MAX = 3;
@@ -79,7 +80,8 @@ const svgOf = (logo: TitleLogo): string | null => {
       return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
     }
     return decodeURIComponent(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "logo-text.svgOf");
     return null;
   }
 };

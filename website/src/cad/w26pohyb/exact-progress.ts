@@ -8,6 +8,7 @@
  * `null` a volající pustí původní přesnou kontrolu celku (čísla vadných ploch a hran).
  */
 import * as r from "replicad";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Analyzer = { IsValid(s?: unknown): boolean; delete(): void };
 type Explorer = { Init(s: unknown, find: unknown, avoid: unknown): void; More(): boolean; Next(): void; Current(): { delete?: () => void }; delete(): void };
@@ -71,7 +72,8 @@ export function validByFaces(shape: r.AnyShape, faces: number): true | null {
     }
     say(n, true);
     return valid(shape.wrapped, false) ? true : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "exact-progress.validByFaces");
     return null;
   } finally {
     ex.delete();

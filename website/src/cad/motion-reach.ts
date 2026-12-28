@@ -19,6 +19,7 @@ import { motorCurrent, motorStartTime } from "./motor-model";
 import { runMotion, type MotionResult } from "./motion";
 import { plusParts, rigidMotionGroups } from "./motion-groups";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type MotorReach = {
   /** pořadí motoru ve studii (od 0) */
@@ -55,7 +56,8 @@ async function probe(doc: CadDoc, geo: GeoProvider, motors: MotionMotor[]): Prom
   const study: MotionStudy = { motors, duration: 1, steps: 1, mode: "kinematic" };
   try {
     return await runMotion({ ...doc, motion: study }, geo, study);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-reach.probe");
     return null;
   }
 }

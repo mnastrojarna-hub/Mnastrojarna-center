@@ -85,6 +85,9 @@ const SAME: Record<string, string[]> = {
   terminal: ['"p.agent"', '"agent"', '"agent-run"'],
   hintTags: ['"p.hints"', '"hints"'],
   new2d: ['"new2d"', '"draft"'],
+  // vlna 27: totéž na listu výkresu (rozložená sestava, délka oblouku)
+  explodeAsm: ['"exp"', '"explode"'],
+  "dim-arc": ['"alen"', '"arclen"'],
   rotate: ['"rotate"', '"rot"'],
   "s-mirror": ['"mirror"', '"mir"'],
   "s-scale": ['"scale"', '"sc"'],

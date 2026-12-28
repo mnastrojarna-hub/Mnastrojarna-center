@@ -25,6 +25,7 @@ import type { MateStatus } from "../mates";
 import type { CadDoc } from "../types";
 import type { DocKey, Workspace } from "./workspace";
 import { shapeMemo } from "../doc-shape";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** druh uloženého výsledku */
 export type ResultKind = "clash" | "mates" | "measure" | "compare" | "motion" | "inspect" | "overlay";
@@ -318,7 +319,8 @@ export function staleResults(ws: Workspace, key: DocKey, doc: CadDoc): ResultKin
   for (const [kind, probe] of probes) {
     try {
       if (probe(ws, key, doc)) out.add(kind);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "result-key.staleResults");
       /* sonda cizího balíku nesmí shodit stav dokumentu */
     }
   }

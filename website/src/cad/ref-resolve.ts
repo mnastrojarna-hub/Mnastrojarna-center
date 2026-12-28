@@ -10,6 +10,7 @@ import { entityInfo, vertexPositions } from "./inspect";
 import { keyPoints } from "./sketch";
 import type { AxisDef, Direction, Geo, PlaneDef, Ref, ResolvedPlane, Sig } from "./refs";
 import type { Axis, Feature, SketchPlane, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -93,7 +94,8 @@ function radiusOf(read: () => OcRadius): number | undefined {
     const rad = g.Radius();
     g.delete?.();
     return Number.isFinite(rad) ? rad : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ref-resolve.radiusOf");
     return undefined;
   }
 }
@@ -138,7 +140,8 @@ export function sigOf(body: Shape, kind: "face" | "edge" | "vertex", index: numb
     const v = vertexPositions(body);
     if (index * 3 + 2 >= v.length) return null;
     return { t: "V", c: [v[index * 3], v[index * 3 + 1], v[index * 3 + 2]], s: 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ref-resolve.sigOf");
     return null;
   }
 }
@@ -335,7 +338,8 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
           const nrm = vt(face.normalAt(q));
           const radial = V.sub(q, V.add(p0, V.mul(d, V.dot(V.sub(q, p0), d))));
           if (V.len(radial) > 1e-9) inner = V.dot(nrm, radial) < 0;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "ref-resolve.resolveRef");
           /* rozsah nelze určit */
         }
         return { point: p0, dir: d, plane: { origin: p0, normal: d, xDir: V.perp(d) }, radius: info.radius, kindLabel: info.surface === "CONE" ? tr("kuželová plocha") : tr("válcová plocha"), ...(span ? { span } : {}), ...(inner !== undefined ? { inner } : {}) };

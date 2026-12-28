@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
 import { changedLine, changedText, continuedText, prefixOf, type RunPoint } from "./continue-run";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const CONTINUE_FILE = ".mncad-pokracovani.json";
 type Stored = { v: 1; line: number; next: number; errorLine: number | null; prefix: string[]; session: string };
@@ -19,7 +20,8 @@ export function savePoint(dir: string, text: string, p: RunPoint<Uint8Array>, er
   try {
     fs.writeFileSync(`${fileIn(dir)}.tmp`, JSON.stringify({ ...s, h: seal(s) }), { mode: 0o600 });
     fs.renameSync(`${fileIn(dir)}.tmp`, fileIn(dir));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "continue-store.savePoint");
     /* bez bodu se příště počítá od začátku */
   }
 }
@@ -29,7 +31,8 @@ function read(dir: string): Stored | null {
   try {
     const { h, ...s } = JSON.parse(fs.readFileSync(fileIn(dir), "utf8")) as Stored & { h: string };
     return s.v === 1 && h === seal(s) ? s : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "continue-store.read");
     return null;
   }
 }
@@ -38,7 +41,9 @@ export function continueHint(dir: string, script: string): string | null {
   const s = read(dir);
   if (!s) return null;
   const fix = s.errorLine !== null ? tr("opravte řádek {0} a ", s.errorLine) : "";
-  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1);
+  const text = (s.prefix[s.line - 1] ?? "").trim();
+  const last = text ? tr(" (poslední dokončený: L{0} {1})", s.line, text.length > 60 ? `${text.slice(0, 59)}…` : text) : "";
+  return tr("→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou", s.next, fix, script, s.next - 1) + last;
 }
 
 export type Continued = { script: string; point: RunPoint<Uint8Array> };

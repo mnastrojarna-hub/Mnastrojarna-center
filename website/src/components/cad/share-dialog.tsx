@@ -1,18 +1,22 @@
 "use client";
 
 import { cadLocale, tr } from "@/cad/i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DAYS, SHARE_DEFAULT_DAYS, shareMessage, shareStores, type ShareMode, type ShareResult, type ShareView } from "@/cad/share";
 import type { CadDoc } from "@/cad/types";
 import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
+import { projectItems } from "@/cad/w28projekt/inventory";
+import { leakText, pickNotes, sharePick, type SharePick } from "@/cad/w28projekt/share-pick";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
+import { Check, ItemPicker } from "./w28projekt/picker";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
-import { rememberQrTarget } from "@/cad/share-file-verify"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
+import { rememberQrTarget } from "@/cad/share-file-verify";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
 
@@ -29,7 +33,7 @@ const ONE_LINE_CHARS = 40;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
+export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
@@ -38,7 +42,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   const [from, setFrom] = useState(() => {
     try {
       return localStorage.getItem(FROM_KEY) ?? "";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share-dialog.ShareDialog");
       return "";
     }
   });
@@ -51,8 +56,31 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   const [stores, setStores] = useState<{ supabase: boolean; self: boolean } | null>(null);
   const [revoked, setRevoked] = useState(false);
   // R20: dřív odeslaný odkaz tohoto dokumentu ukazuje starší stav → nejdřív otázka „vytvořit nový?“, odkaz se nevytváří sám
-  const [stale] = useState(() => staleSentLink(doc));
-  const [hold, setHold] = useState(() => !!stale);
+  const [stale] = useState(() => staleSentLink(whole));
+  const [held, setHold] = useState(() => !!stale);
+  // vlna 28 (PR28-03): jen vybrané položky projektu – nevybraná v odeslaných datech není ani jménem
+  const items = useMemo(() => projectItems(whole), [whole]);
+  const [picking, setPicking] = useState(false);
+  const [offKeys, setOffKeys] = useState<ReadonlySet<string>>(new Set());
+  const [agreed, setAgreed] = useState(false);
+  const pick = useMemo<SharePick | null>(() => {
+    const on = new Set(items.map((x) => x.key).filter((k) => !offKeys.has(k)));
+    return on.size ? sharePick(whole, on, items) : null;
+  }, [whole, items, offKeys]);
+  const doc = pick?.doc ?? whole;
+  const part = doc !== whole;
+  const view: ShareView = wantView === "drawing" && doc.drawings?.length ? "drawing" : "model";
+  const ask = !pick ? tr("Vyberte aspoň jednu položku.") : pick.leaks.length && !agreed ? tr("Odkaz se vytvoří po potvrzení výše.") : "";
+  const hold = held || !!ask;
+  const choose = (ks: readonly string[], on: boolean) => {
+    setAgreed(false);
+    setOffKeys((o) => {
+      const n = new Set(o);
+      for (const k of ks) if (on) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+  };
   /** dokument, ze kterého je odkaz `res` (po odeslání se zapamatuje jeho snímek) */
   const resDoc = useRef<CadDoc>(doc);
   const seq = useRef(0);
@@ -120,7 +148,7 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   /** odkaz opustil dialog (kopie, zpráva) – už se nesmí mazat */
   const used = () => {
     if (unused.current === res) unused.current = null;
-    if (res) rememberSentLink(resDoc.current, res.url); // R20: příště dialog pozná, že odeslaný odkaz ukazuje starší stav
+    if (res && !part) rememberSentLink(resDoc.current, res.url); // R20: příště dialog pozná, že odeslaný odkaz ukazuje starší stav
   };
   const copy = async (kind: "url" | "msg") => {
     if (!res) return;
@@ -155,7 +183,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
     used();
     try {
       await navigator.share({ title: tr("Mnástrojárna CAD – {0}", doc.name), text: msg });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share-dialog.native");
       /* zrušeno uživatelem */
     }
   };
@@ -163,7 +192,7 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   const short = !!res && res.url.length <= SHORT_CHARS;
   /** odkaz s kódem (≤ 40 znaků) – vždy na jeden řádek, i na telefonu */
   const oneLine = !busy && !revoked && !hold && !!res && res.url.length <= ONE_LINE_CHARS;
-  const shown = hold ? tr("Odkaz se vytvoří po potvrzení výše.") : busy ? (progress !== null ? tr("Šifruji a nahrávám… {0} %", progress) : tr("Připravuji odkaz…")) : revoked ? tr("Odkaz byl zneplatněn – změňte volby pro nový.") : (res?.url ?? "");
+  const shown = hold ? ask || tr("Odkaz se vytvoří po potvrzení výše.") : busy ? (progress !== null ? tr("Šifruji a nahrávám… {0} %", progress) : tr("Připravuji odkaz…")) : revoked ? tr("Odkaz byl zneplatněn – změňte volby pro nový.") : (res?.url ?? "");
   const off = !res || revoked || hold;
 
   return (
@@ -175,14 +204,14 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
             <button type="button" role="radio" aria-checked="true" className="rounded-full border border-brand bg-brand px-3 py-1.5 text-[12.5px] font-semibold text-white">
               {tr("Odkaz (snímek)")}
             </button>
-            <button type="button" role="radio" aria-checked="false" onClick={onLive} data-share-live className="inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
+            <button type="button" role="radio" aria-checked="false" onClick={onLive} disabled={picking} data-share-live className="disabled:opacity-50 inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand" />
               {tr("Živě")}
             </button>
-            <span className="text-[11.5px] text-[#6b7785]">{tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
+            <span className="text-[11.5px] text-[#6b7785]">{picking ? tr("Živě se posílá vždy celý projekt, výběr jde jen odkazem.") : tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
           </div>
         )}
-        {stale && hold && (
+        {stale && held && (
           // R20: odeslaný odkaz je snímek – po změně dokumentu ukazuje starší stav; nový odkaz jedním klepnutím
           <div className="rounded-md border-2 border-[#e9b949] bg-[#fffaf0] p-3 leading-relaxed" role="alert" data-share-stale>
             <p className="font-semibold text-[#8a5a00]">{tr("Odkaz ukazuje starší stav – vytvořit nový?")}</p>
@@ -202,6 +231,35 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
           <strong>{tr("Sdílíte:")}</strong> {what}
           {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat, prohlédnout výkresy a uložit si kopii. Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
         </p>
+
+        {items.length > 1 && (
+          <div className="flex flex-col gap-2" data-share-pick>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{tr("Co se pošle:")}</span>
+              <button type="button" aria-pressed={!picking} onClick={() => (setPicking(false), setAgreed(false), setOffKeys(new Set()))} data-share-all className={cn("rounded-full border px-2.5 py-1 text-[12px] max-sm:min-h-[40px]", !picking ? "border-brand bg-brand text-white" : "border-[#cfd6de] bg-white hover:border-brand/50")}>
+                {tr("celý projekt")}
+              </button>
+              <button type="button" aria-pressed={picking} onClick={() => setPicking(true)} data-share-some className={cn("rounded-full border px-2.5 py-1 text-[12px] max-sm:min-h-[40px]", picking ? "border-brand bg-brand text-white" : "border-[#cfd6de] bg-white hover:border-brand/50")}>
+                {tr("jen vybrané")}
+              </button>
+            </div>
+            {picking && <ItemPicker items={items} off={offKeys} onPick={choose} />}
+            {pick && pickNotes(pick).map((t) => (
+              <p key={t} data-share-pick-note className="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-900">
+                {t}
+              </p>
+            ))}
+            {!!pick?.leaks.length && (
+              <div role="alert" data-share-leak className="rounded border-2 border-[#e9b949] bg-[#fffaf0] p-2 text-[12px] text-[#6b5a2a]">
+                <p>{leakText(pick)}</p>
+                <label className="mt-1.5 flex cursor-pointer items-center gap-2 font-semibold max-sm:min-h-[40px]">
+                  <Check mark="agree" label={tr("Vím o tom, přesto poslat")} on={agreed} onChange={setAgreed} />
+                  {tr("Vím o tom, přesto poslat")}
+                </label>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -243,7 +301,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
                   setFrom(e.target.value);
                   try {
                     localStorage.setItem(FROM_KEY, e.target.value);
-                  } catch {
+                  } catch (bug0) {
+                    noteBug(bug0, "share-dialog.ShareDialog.2");
                     /* ignore */
                   }
                 }}

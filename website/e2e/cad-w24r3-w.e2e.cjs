@@ -64,7 +64,7 @@ async function open(b, o = {}) {
     let { ctx, p, errs } = await open(b);
     const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
     const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
-    const tab = (n) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n).then(() => p.waitForTimeout(300));
+    const tab = (n) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n).then(() => p.waitForTimeout(300));
     const rib = (l) => p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l).then(() => p.waitForTimeout(500));
     const gl = env.id === 'gl';
     const CANVAS = gl ? '[data-gl-host] canvas' : '[data-soft-canvas]';

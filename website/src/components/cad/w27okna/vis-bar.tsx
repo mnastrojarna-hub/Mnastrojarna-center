@@ -11,6 +11,7 @@ import { Dropdown, type RGroup, type RItem, type RMenuEntry } from "../ribbon";
 import { FilterLock } from "./filter-pick";
 import { useRootFlag } from "./root-flag";
 import type { PickFilterCtl } from "./use-pick-filter";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const KEY = "mncad.w27.visbar";
 const STYLES = ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"];
@@ -52,16 +53,17 @@ export function VisBar({ groups, hasBody, color, transparent, onTransparent, hid
   useEffect(() => {
     try {
       const v = localStorage.getItem(KEY);
-      setOpen(v ? v === "1" : window.innerWidth >= 640);
+      setOpen(v ? v === "1" : window.innerWidth >= 640 && window.innerHeight > 520);
     } catch {
-      setOpen(window.innerWidth >= 640);
+      setOpen(window.innerWidth >= 640 && window.innerHeight > 520);
     }
   }, []);
   const flip = () => {
     setOpen(!open);
     try {
       localStorage.setItem(KEY, open ? "0" : "1");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "vis-bar.flip");
       /* bez úložiště se stav jen nezapamatuje */
     }
   };

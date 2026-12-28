@@ -41,7 +41,7 @@ const settle = async (p) => {
   await p.waitForTimeout(1800);
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
-const tab = async (p, name) => { await p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => x.innerText.trim() === n).click(); }, name); await p.waitForTimeout(400); };
+const tab = async (p, name) => { await p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => x.innerText.trim() === n).click(); }, name); await p.waitForTimeout(400); };
 async function hit(p, sel, tap) {
   const l = p.locator(sel).first();
   await l.scrollIntoViewIfNeeded();

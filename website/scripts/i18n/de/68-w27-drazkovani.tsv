@@ -1,0 +1,40 @@
+# Vlna 27 – evolventní drážkování DIN 5480
+Drážkování DIN 5480	Passverzahnung DIN 5480
+Drážkování DIN 5480 má úhel záběru 30°, v označení je {0}°.	Eine Passverzahnung DIN 5480 hat 30° Eingriffswinkel, in der Bezeichnung steht {0}°.
+Drážkování DIN 5480 – {0}	Passverzahnung DIN 5480 – {0}
+Drážkování Ø{0} s modulem {1} má jen {2} zubů (nejméně 6) – zvolte menší modul.	Eine Verzahnung Ø{0} mit Modul {1} hat nur {2} Zähne (mindestens 6) – kleineren Modul wählen.
+Evolventní drážkování DIN 5480	Passverzahnung DIN 5480 (Evolvente)
+Hřídel (W)	Welle (W)
+K POTVRZENÍ (A21): zadání jmenuje drážkování („{0}“), v modelu chybí prvek Drážkování DIN 5480 – přidejte ho: kolo drážkování W 30 × 1,25 × 30 × 22 (hřídel) nebo N… (náboj), zuby do tělesa přidáním slova zuby.	ZU BESTÄTIGEN (A21): Die Aufgabe nennt eine Verzahnung („{0}“), im Modell fehlt das Element Passverzahnung DIN 5480 – hinzufügen: rad passverzahnung W 30 × 1,25 × 30 × 22 (Welle) oder N… (Nabe); mit dem Wort verzahnung in den Körper schneiden.
+Náboj (N)	Nabe (N)
+Obrážení	Wälzstoßen
+Odvalování	Wälzfräsen
+Označení drážkování DIN 5480 má čtyři čísla: vztažný průměr × modul × 30 × počet zubů, např. W 30 × 1,25 × 30 × 22.	Eine Bezeichnung nach DIN 5480 hat vier Zahlen: Bezugsdurchmesser × Modul × 30 × Zähnezahl, z. B. W 30 × 1,25 × 30 × 22.
+Posunutí profilu x = {0} je mimo řadu DIN 5480 (−0,05 až 0,45); norma má pro {1} × {2} {3} zubů.	Profilverschiebung x = {0} liegt außerhalb der Reihe DIN 5480 (−0,05 bis 0,45); für {1} × {2} hat die Norm {3} Zähne.
+Pro vztažný průměr {0} a modul {1} nejde drážkování s {2} zuby vyrobit – podle DIN 5480 má {3} zubů.	Für Bezugsdurchmesser {0} und Modul {1} ist eine Verzahnung mit {2} Zähnen nicht herstellbar – nach DIN 5480 sind es {3} Zähne.
+Protahování	Räumen
+Průměr měřicího válečku D_M	Messrollendurchmesser D_M
+Přesně: evolventa 30°, hlavový a patní průměr, posunutí a tloušťka zubu podle DIN 5480, středění na bocích. Přibližně: zaoblení paty náboje (oblouk 0,16·m). Nemodeluje se: toleranční třídy boků (zadejte úchylku tloušťky zubu) a výběh nástroje.	Genau: Evolvente 30°, Kopf- und Fußkreis, Profilverschiebung und Zahndicke nach DIN 5480, Flankenzentrierung. Angenähert: Fußausrundung der Nabe (Bogen 0,16·m). Nicht modelliert: Toleranzklassen der Flanken (Zahndickenabmaß eingeben) und Werkzeugauslauf.
+Rozměr mezi válečky	Maß zwischen Messrollen
+Spojení hřídele s nábojem	Welle-Nabe-Verbindung
+Toleranční třídu „{0}“ MNCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MNCAD rechnet die Toleranzklasse „{0}“ nicht in ein Abmaß um – weglassen und abmaß <mm> eingeben (dünnerer Wellenzahn oder weitere Nabenlücke).
+Vnější průměr náboje	Außendurchmesser der Nabe
+Vnější průměr náboje Ø{0} musí být větší než patní průměr drážkování Ø{1} aspoň o 1·m.	Der Außendurchmesser der Nabe Ø{0} muss mindestens 1·m größer sein als der Fußkreis Ø{1}.
+Vztažný průměr	Bezugsdurchmesser
+Vztažný průměr d_B	Bezugsdurchmesser d_B
+Váleček Ø{0} nedosedne na boky zubů nebo nepřečnívá hlavy – pro toto drážkování se hodí Ø{1}.	Eine Messrolle Ø{0} liegt nicht an den Flanken an oder steht nicht über die Köpfe vor – für diese Verzahnung passt Ø{1}.
+Výroba hřídele	Fertigung der Welle
+druhé číslo označení DIN 5480; norma má moduly 0,5 až 10	zweite Zahl der Bezeichnung DIN 5480; die Norm hat Moduln 0,5 bis 10
+drážkování	Passverzahnung
+délka drážkování	Länge der Verzahnung
+hřídel (vnější zuby, W) nebo náboj (vnitřní zuby, N)	Welle (Außenverzahnung, W) oder Nabe (Innenverzahnung, N)
+jen náboj; 0 = automaticky	nur Nabe; 0 = automatisch
+náboj Ø{0}	Nabe Ø{0}
+o kolik je zub hřídele tenčí nebo mezera náboje širší než jmenovitá, v mm (z toleranční třídy boků, např. 8f nebo 9H – zadá konstruktér); 0 = jmenovité drážkování	um wie viel der Wellenzahn dünner oder die Nabenlücke weiter als das Nennmaß ist, in mm (aus der Toleranzklasse der Flanken, z. B. 8f oder 9H – gibt der Konstrukteur ein); 0 = Nennverzahnung
+poslední číslo označení DIN 5480; 0 = podle řady normy ze vztažného průměru a modulu	letzte Zahl der Bezeichnung DIN 5480; 0 = nach der Normreihe aus Bezugsdurchmesser und Modul
+první číslo označení DIN 5480 (obvykle průměr hřídele nebo ložiska); patní průměr náboje	erste Zahl der Bezeichnung DIN 5480 (meist Wellen- oder Lagerdurchmesser); Fußkreis der Nabe
+určuje patní průměr hřídele: protahování d_B − 2,2·m, odvalování d_B − 2,3·m, obrážení d_B − 2,4·m	bestimmt den Fußkreis der Welle: Räumen d_B − 2,2·m, Wälzfräsen d_B − 2,3·m, Wälzstoßen d_B − 2,4·m
+váleček pro rozměr M; 0 = vybere se tak, aby seděl na bocích zubů	Messrolle für das Maß M; 0 = wird so gewählt, dass sie an den Flanken anliegt
+Úchylka tloušťky zubu	Zahndickenabmaß
+Úchylka tloušťky zubu {0} mm je větší než 0,2·m – zub by byl příliš tenký.	Das Zahndickenabmaß {0} mm ist größer als 0,2·m – der Zahn würde zu dünn.
+Šířka zubové mezery	Lückenweite

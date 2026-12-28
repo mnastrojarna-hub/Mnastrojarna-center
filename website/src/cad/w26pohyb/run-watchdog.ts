@@ -6,6 +6,7 @@
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const KILLED_CMD = "__beh-ukoncen";
 
@@ -38,7 +39,8 @@ export function startWatchdog(o: { entry: string; out: string; env: Record<strin
     return () => {
       try {
         c.kill("SIGTERM");
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "run-watchdog.startWatchdog");
         /* už skončil */
       }
     };

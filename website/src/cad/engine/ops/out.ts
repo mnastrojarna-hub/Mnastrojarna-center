@@ -42,7 +42,8 @@ import { staleCopyText } from "../../asm-refresh";
 import { staleIn } from "../../w25asm17/stale-guard";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
-import { refusedSheetPoints } from "../../w26menu/refused-sheet"; // AU26-03
+import { refusedSheetPoints } from "../../w26menu/refused-sheet";
+import { noteBug } from "../../w28hlaseni/quiet"; // AU26-03
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -135,7 +136,10 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   // kolo 19 (pravda, N19-17): deník zakázky v souboru až po tento řádek (w25pravda19/save-journal.ts) – ne starší než model
   const d = (await import("../../w25pravda19/save-journal")).docWithRunJournal(ctx.report, runOf(ctx).doc, ctx.line ?? null);
   await (await import("../../blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
-  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
+  const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
+  const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent);
+  if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
@@ -539,7 +543,8 @@ async function exportedSheetIds(d: CadDoc, scope: number | string | "all" | "doc
   try {
     const { exportSheets } = await import("../../drawing-export");
     return exportSheets(d, scope).map((i) => list[i]?.id).filter((x): x is string => !!x);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out.exportedSheetIds");
     return [];
   }
 }
@@ -600,7 +605,10 @@ async function linkLines(ctx: OpCtx, l: LastLink, head: string, content?: ShareC
 }
 
 async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share" }>): Promise<void> {
-  const d = runOf(ctx).doc;
+  const all = runOf(ctx).doc;
+  const pick = cmd.pick ? await (await import("../../w28projekt/op")).pickedToShare(all, cmd.pick, !!cmd.agreed) : null;
+  for (const n of pick?.notes ?? []) e.code("share.picked", { text: n });
+  const d = pick?.doc ?? all;
   if (isEmptyDoc(d)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
   const view = cmd.view ?? "model";
   if (view === "drawing" && !d.drawings?.length) throw new Error(tr("sdílet výkres: dokument zatím nemá výkres – nejdřív „výkres A3 …“, nebo sdílejte model"));
@@ -626,7 +634,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const content = shareContent(d);
   // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
   const { shareSnap } = await import("../../share-stale");
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(d) }), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
   (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
@@ -823,6 +831,11 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return exportSketch(ctx, e, cmd);
     case "share":
       return shareCmd(ctx, e, cmd);
+    case "project": {
+      const { projectCmd } = await import("../../w28projekt/op");
+      const say = (level: "error" | "warn") => (text: string) => e.code(level === "error" ? "out.check-failed" : "drawing.warning", { text, level });
+      return projectCmd(ctx, cmd, { console: (l) => e.console(l), item: (p) => void ctx.report.measure(ctx.line, "project", p, { doc: runOf(ctx).doc.name }), ok: (t) => e.ok(t), warn: say("warn"), error: say("error"), deliver: (f, what) => deliver(ctx, e, { ...f, format: f.format as Out["format"] }, what, "ZIP", "file") });
+    }
     case "script":
       return exportScript(ctx, e, cmd);
     case "link":

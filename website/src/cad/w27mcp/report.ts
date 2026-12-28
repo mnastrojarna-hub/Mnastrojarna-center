@@ -12,6 +12,7 @@ import { commandVocabulary, fingerprint, maskProse } from "../auto-report";
 import { SHARE_CODE_CLASS } from "../share-code";
 import type { CadIssueReport, CadIssueRequest } from "../issue-report";
 import type { CheckResult } from "./check";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type Submit = (r: CadIssueRequest) => Promise<{ id: string }>;
 type Pending = { fp: string; req: CadIssueRequest; tries: number };
@@ -83,7 +84,8 @@ export class RemoteReporter {
       if (this.queue.length >= QUEUE) this.queue.shift();
       this.queue.push({ fp, tries: 0, req: this.request({ kind, code: clip(code, 120), operation: op, expected: mask(expected) || "-", actual: mask(actual) || "-" }) });
       this.o.later(this.flush());
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "report.auto");
       /* hlášení nesmí shodit nástroj */
     }
   }

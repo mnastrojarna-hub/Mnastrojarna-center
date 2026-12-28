@@ -4,12 +4,14 @@
  */
 import { activeJobFor } from "../w25f/job-report-lock";
 import { jobForOut } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** běží v pracovní / výstupní složce zakázka? */
 export function answerInJob(cwd: string, outDir: string, ledgerDir: string): boolean {
   try {
     return !!(activeJobFor(cwd, outDir) || jobForOut(outDir) || jobForOut(ledgerDir));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-job.answerInJob");
     return false;
   }
 }

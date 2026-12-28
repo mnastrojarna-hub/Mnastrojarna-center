@@ -14,6 +14,7 @@ import { getLang } from "../i18n";
 import { activeJobFor } from "../w25f/job-report-lock";
 import { latestHandover } from "../w25r24m/handover-seal";
 import { truthOfMessage } from "../w25r24y/turn-claims";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** otisk háků kitu v projektu (`k:<8 hex>`), `none` = kit v projektu není */
 export function kitVersion(...roots: (string | undefined)[]): string {
@@ -23,7 +24,8 @@ export function kitVersion(...roots: (string | undefined)[]): string {
     let files: string[] = [];
     try {
       files = fs.readdirSync(dir).filter((f) => /^mncad-.*\.(?:mjs|js|cjs|sh)$/.test(f)).sort();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "repro-context.kitVersion");
       continue;
     }
     if (!files.length) continue;
@@ -31,7 +33,8 @@ export function kitVersion(...roots: (string | undefined)[]): string {
     for (const f of files) {
       try {
         h.update(f).update("\0").update(fs.readFileSync(path.join(dir, f)));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "repro-context.kitVersion.2");
         /* nečitelný hák – otisk bez něj */
       }
     }
@@ -53,13 +56,15 @@ export function jobNames(dir: string, cwd?: string): string[] {
   };
   try {
     for (const f of fs.readdirSync(dir)) if (/\.mncad$/i.test(f)) add(f);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobNames");
     /* složka chybí */
   }
   try {
     const m = activeJobFor(cwd, dir);
     add(m?.file);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobNames.2");
     /* bez značky */
   }
   return [...out];
@@ -79,7 +84,8 @@ export function jobState(dir: string): string {
     if (!v.ok) return "none";
     if (v.stale) return "stale";
     return truthOfMessage(v.entry.text).state ?? "none";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobState");
     return "none";
   }
 }

@@ -7,6 +7,7 @@ import type { Vec2 } from "../types";
 import { box2, curvePoints, d2, fitCurve, fitsSheet, flattenStrip, foldAngles, minRect, offsetLeft, poseStrip, polyArea, polyLen2, stripArea, v3, type Curve } from "./geom";
 import { buildShape, type Built, type Piece } from "./shapes";
 import { clean, fmt, isRound, type Clean } from "./spec";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** přesnost obrysu (nahrazení úsečkami a oblouky) [mm] */
 export const OUTLINE_TOL = 0.01;
@@ -202,7 +203,8 @@ function tryFit(data: Record<string, unknown>): boolean {
   try {
     const c = clean(data);
     return buildShape(c).pieces.every((p) => flatPart(c, p).fits);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "develop.tryFit");
     return false;
   }
 }

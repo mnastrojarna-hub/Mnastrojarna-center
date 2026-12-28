@@ -30,7 +30,7 @@ async function dwgToDxf(name: string, data: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Přečte `name` ze vstupů hostitele a vrátí dokument. Chybějící soubor = `MissingInputError` (✗ `file.missing`). */
-export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, name: string, as?: "sketch"): Promise<OpenedDoc> {
+export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel" | "projectReports">, name: string, as?: "sketch"): Promise<OpenedDoc> {
   // vlna 26 (M26-01 doplněk): sdílený odkaz / kód, nebo obrázek s QR kódem odkazu (w26gui/open-share.ts)
   const sh = await import("../w26gui/open-share");
   const shared = async (link: string, file: string): Promise<OpenedDoc> => {
@@ -70,6 +70,7 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
       throw new Error(tr("„{0}“ není platný JSON dokumentu: {1}", name, errText(e)));
     }
     if (!isDocJson(raw)) throw new Error(tr("„{0}“ není dokument MN CAD (chybí název nebo prvky)", name));
+    host.projectReports?.(raw);
     // revize modelu patří souboru (engine/project-json.ts); dokument otevřený ze souboru z disku (otevřít, CLI --open, HTTP
     // open) nese text, který agent v tomto běhu nevytvořil – původ „loaded“ (vlna 23, D1: ⚠, ne ✗; co agent změní, je jeho),
     // ať JSON tvrdí cokoli („by":"user" v souboru nekoupí víc než ⚠)

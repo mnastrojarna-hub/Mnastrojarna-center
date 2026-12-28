@@ -3,6 +3,7 @@ import { vaultGet, vaultRemove, vaultSet } from "./vault";
 import { emptyDoc, type CadDoc } from "./types";
 /** Uživatelské nastavení CAD – uložené v prohlížeči (localStorage), s exportem/importem JSON. */
 import type { DisplayMode, MouseScheme } from "@/components/cad/viewport";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type Settings = {
   /** revize výchozích hodnot (migrace uložených nastavení) */
@@ -307,7 +308,8 @@ function readStored(): Settings | null {
       const s = JSON.parse(legacy) as Partial<Settings>;
       return { ...DEFAULT_SETTINGS, ...s, shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.readStored");
     /* poškozená data */
   }
   return null;
@@ -328,7 +330,8 @@ export function saveSettings(s: Settings) {
   current = s;
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.saveSettings");
     /* soukromý režim */
   }
 }
@@ -415,7 +418,8 @@ export async function loadRecent(): Promise<RecentDoc[]> {
   try {
     const t = await vaultGet(RECENT);
     return t ? (JSON.parse(t) as RecentDoc[]) : [];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.loadRecent");
     return [];
   }
 }
@@ -434,7 +438,8 @@ export async function pushRecent(r: RecentDoc, limit = 12) {
     const next = list.filter((x) => x.id !== r.id);
     next.unshift({ ...r, thumb: r.thumb ?? prev?.thumb });
     await writeRecent(next, limit);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.pushRecent");
     /* ignore */
   }
 }
@@ -454,7 +459,8 @@ export async function trimRecent(limit: number): Promise<number> {
     const list = await loadRecent();
     if (list.length > recentLimitOf(limit)) await writeRecent(list, limit);
     return Math.min(list.length, recentLimitOf(limit));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.trimRecent");
     return 0;
   }
 }
@@ -463,7 +469,8 @@ export async function removeRecent(id: string) {
   try {
     await vaultSet(RECENT, JSON.stringify((await loadRecent()).filter((x) => x.id !== id)));
     vaultRemove(`mn-cad-doc-${id}`);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.removeRecent");
     /* ignore */
   }
 }

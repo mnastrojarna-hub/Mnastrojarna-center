@@ -160,6 +160,8 @@ export type DimReq = {
    * (průměry konců kužele) splněné; stačí jedna sada
    */
   angAlt?: { coords: { k: number; c: number }[]; reqs?: string[] }[];
+  /** úhel je odvozený (30,96°) a rohy stopy mají okrouhlé délky – kótují se délky (cad/w27vykres/angle-or-length.ts) */
+  byLen?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
   /** úhel je určen délkami (R4O1-11) – je-li na listu i úhlová kóta bez závorky, je rozměr předurčen (R18b ⚠) */
   byLengths?: boolean;
   /**

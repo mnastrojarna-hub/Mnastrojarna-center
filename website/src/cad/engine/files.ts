@@ -27,6 +27,7 @@ import { getLang, tr } from "../i18n";
 import { materialConflictLines } from "../material-designation";
 import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { staleIn } from "../w25asm17/stale-guard";
+import type { CadIssueRequest } from "../issue-report";
 import type { PdfFonts } from "../pdf";
 import { CodedError } from "./codes";
 import { isControlSheet } from "../reference/print";
@@ -42,6 +43,7 @@ import { projectJson } from "./project-json";
 import type { Workspace } from "./workspace";
 import { exactBeforeExport } from "./validity-store";
 import { refusedSheetPoints } from "../w26menu/refused-sheet";
+import { quiet } from "../w28hlaseni/quiet";
 
 /* ───────────────────────── formáty a názvy ───────────────────────── */
 
@@ -119,10 +121,10 @@ export type Produced = {
 /* ───────────────────────── projekt .mncad ───────────────────────── */
 
 /** projekt .mncad: data, kontrola zpětného čtení (počet prvků / komponent) a importy bez dat */
-export function projectFile(d: CadDoc, name: string): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
+export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRequest[] | import("../w28hlaseni/sealed").SealedBox = []): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
   const lost = missingBlobFiles(d);
   // revize modelu v souboru (vlna 22, bod 12 – engine/project-json.ts)
-  const { json, modelRev } = projectJson(d);
+  const { json, modelRev } = projectJson(d, 1, unsent);
   const data = new TextEncoder().encode(json);
   const back = JSON.parse(json) as CadDoc;
   const asm = back.kind === "assembly";
@@ -615,7 +617,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     // složení modelu (22c): bez tělesa → STL ✗ out.no-solid, u STEP to řekne kontrola souboru; jména komponent sestavy
     const ms = await modelSolids(host.kernel, ws, d, o.hooks ?? {});
     // STEP: přesná kontrola platnosti před exportem (do 400 ploch, vlna 22 bod 22a) – nález ⚠, neproběhlá ℹ; model bez tělesa ne
-    const pre = fmt === "step" && ms?.solids !== 0 && "validity" in host.kernel ? await exactBeforeExport(host.kernel, null, undefined, d).catch(() => null) : null;
+    const pre = fmt === "step" && ms?.solids !== 0 && "validity" in host.kernel ? await exactBeforeExport(host.kernel, null, undefined, d).catch((bug0) => quiet(bug0, "files.pre", null)) : null;
     // export jako úloha s fázemi (vlna 22, bod 22h): přestavba, převod, zápis, kontrola STEP zpětným načtením; přísný běh
     // (`o.strict`) kontroluje platnost souboru bez meze ploch jako výslovný `export step` (22c kolo 7 – oponentura: dřív jen tam)
     const { runExportJob } = await import("./export-job");

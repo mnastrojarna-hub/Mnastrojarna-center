@@ -10,6 +10,7 @@ import { textBox } from "../drawing-symbols";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { annRef } from "../w25e/ann-ids";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type Collision = { /** id kót / popisů na místě kolize (a1…), nejvýš dva */ ids: string[]; what: string; /** ověřený příkaz a počet překryvů po něm */ fix?: { cmd: string; after: number } };
 
@@ -60,7 +61,8 @@ export function collisions(res: DrawingResult, anns: readonly DrawingAnnotation[
         let next: DrawingAnnotation;
         try {
           next = patchAnn(a, t.p, s);
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "collisions.collisions");
           break;
         }
         const after = sheetOverlaps(withAnnotations(res, anns.map((x) => (x === a ? next : x)))).total;

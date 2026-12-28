@@ -25,6 +25,7 @@ import dynamic from "next/dynamic";
 import { loadMe } from "@/cad/w28tarify/api";
 import { billingConfig } from "@/cad/w28tarify/config";
 import { hasBillingTab, useBilling } from "./w28tarify/parts";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const BillingTab = dynamic(() => import("./w28tarify/billing-tab").then((m) => m.BillingTab), { ssr: false });
 
@@ -142,7 +143,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                     if (persistMode() === "none" && !onLangHandoff?.() && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
                     try {
                       localStorage.setItem("mn-cad-lang", v);
-                    } catch {
+                    } catch (bug0) {
+                      noteBug(bug0, "settings-dialog.SettingsDialog");
                       /* bez úložiště */
                     }
                     if (v !== getLang()) window.location.assign(langMeta(v).path + window.location.search); // ?agent=1 zůstane

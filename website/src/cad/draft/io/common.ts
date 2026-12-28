@@ -4,6 +4,7 @@
 import { hexRgb } from "../colors";
 import type { DraftColor, DraftEntity, DraftLw, TextHAlign, TextVAlign, Vec2 } from "../model";
 import { snapLineweight } from "../model";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export const rad = (d: number) => (d * Math.PI) / 180;
 export const deg = (r: number) => (r * 180) / Math.PI;
@@ -111,7 +112,8 @@ export function cp1250Map(): Map<number, number> {
       const ch = dec.decode(new Uint8Array([b]));
       if (ch && ch !== "\ufffd") cp1250.set(ch.charCodeAt(0), b);
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "common.cp1250Map");
     /* bez dekodéru – vše mimo ASCII jako \U+ */
   }
   return cp1250;

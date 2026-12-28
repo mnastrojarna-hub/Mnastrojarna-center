@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
 import { uniqueFileName } from "../engine/host";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const OUT_MANIFEST = ".mncad-out.json";
 export type ManifestRow = {
@@ -43,7 +44,8 @@ export function readManifest(root: string): Manifest {
     if (!fs.lstatSync(p).isFile()) return {}; // odkaz mimo složku se nečte
     const j = JSON.parse(fs.readFileSync(p, "utf8")) as unknown;
     return j && typeof j === "object" && !Array.isArray(j) ? (j as Manifest) : {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-revisions.readManifest");
     return {};
   }
 }
@@ -52,7 +54,8 @@ const exists = (root: string) => (n: string) => {
   try {
     fs.lstatSync(path.join(root, n));
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-revisions.exists");
     return false;
   }
 };
@@ -86,7 +89,8 @@ export function recoverPrev(root: string, man: Manifest): { from: string; to: st
     try {
       fs.renameSync(path.join(root, f), path.join(root, to));
       out.push({ from: m[1], to });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "out-revisions.recoverPrev");
       /* nechá se na příště */
     }
   }
@@ -107,13 +111,15 @@ export function markStartFile(root: string, file: string, sha256: string, doc: s
     const p = path.join(root, OUT_MANIFEST);
     try {
       if (!fs.lstatSync(p).isFile()) return; // odkaz se nepřepisuje
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "out-revisions.markStartFile.2");
       /* neexistuje */
     }
     const tmp = path.join(root, `.${OUT_MANIFEST}.${process.pid}.tmp`);
     fs.writeFileSync(tmp, JSON.stringify(man, null, 1));
     fs.renameSync(tmp, p);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-revisions.markStartFile");
     /* evidence je pomůcka */
   }
 }
@@ -136,7 +142,8 @@ export function supersedeSiblings(root: string, man: Manifest, written: readonly
       try {
         if (!fs.lstatSync(path.join(root, name)).isFile()) continue;
         fs.renameSync(path.join(root, name), path.join(root, to));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "out-revisions.supersedeSiblings");
         continue;
       }
       delete man[name];

@@ -15,6 +15,7 @@ import type { LiveHostSaved } from "../live/session";
 import type { LiveConnState } from "../live/transport";
 import type { WsTab } from "../live/workspace";
 import type { CadDoc } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const LIVE_DIR = ".mncad-live";
 /** tep starší než tolik ms = držitel neběží */
@@ -52,7 +53,8 @@ export const liveDir = (cwd: string) => path.join(cwd, LIVE_DIR);
 const read = <T>(f: string): T | null => {
   try {
     return JSON.parse(fs.readFileSync(f, "utf8")) as T;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "live-dir.read");
     return null;
   }
 };
@@ -101,7 +103,8 @@ export function putBox(dir: string, m: BoxMsg): void {
 export function boxFiles(dir: string, run?: string): string[] {
   try {
     return fs.readdirSync(path.join(dir, "box")).filter((f) => f.endsWith(".json") && (!run || f.startsWith(`${run}-`))).sort();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "live-dir.boxFiles");
     return [];
   }
 }

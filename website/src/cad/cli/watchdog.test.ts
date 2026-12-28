@@ -32,7 +32,9 @@ parentPort.on("message", (m) => {
   if (mode === "throw") throw new Error("boom");
   if (mode === "exit") process.exit(9);
   if (mode === "mem") { parentPort.postMessage({ t: "op-end", id, line: 7, op: "clash", ms: 1, entries: [], files: [], mem: mem(900, 300) }); const t = Date.now(); while (Date.now() - t < 60000) {} }
-  if (mode === "done") {
+  // W27: postupující výpočet – průběh každých 100 ms, konec po 1,5 s
+  if (mode === "steps") { const t = Date.now(); let i = 0; while (Date.now() - t < 1500) { const n = Date.now(); while (Date.now() - n < 100) {} parentPort.postMessage({ t: "progress", id, op: "build", index: i++, total: 20 }); } }
+  if (mode === "done" || mode === "steps") {
     parentPort.postMessage({ t: "op-end", id, line: 7, op: "clash", ms: 1, entries: [], files: [], mem: mem() });
     const report = { v: 1, ok: true, strict: false, ms: 3, lang: "cs", counts: { lines: 7, ops: 2, ok: 0, notes: 0, warnings: 1, errors: 0 }, entries: [{ line: 3, level: "warn", code: "select.ambiguous", text: "více ploch" }], docs: [], files: [], timing: [], peakMB: 200, protocol: "" };
     parentPort.postMessage({ t: "done", id, report, files: [], session: new Uint8Array([1, 2]), mem: mem() });
@@ -117,6 +119,18 @@ describe("hlídač vlákna běhu", () => {
     expect(report(o).entries.at(-1)).toMatchObject({ line: 7, code: "run.memory", data: { op: "clash", detail: "wasm 900 MB + js 10 MB" } });
     expect(report(o).peakMB).toBeGreaterThanOrEqual(900);
     expect(t.interruption).toBe("memory");
+  });
+  it("mez bez --timeout se posouvá, dokud výpočet postupuje; stojící výpočet a zadaná mez skončí (W27)", async () => {
+    const t0 = Date.now();
+    const go = (fault: string, extend: number | null) => {
+      const t = thread(fault);
+      return t.ready.then(() => t.run(req(), { deadline: Date.now() + 600, timeoutSec: 0.6, ...(extend ? { extendTo: Date.now() + extend } : {}), lang: "cs" }));
+    };
+    expect((await go("steps", 20_000)).kind).toBe("done"); // 1,5 s práce s mezí 0,6 s
+    expect((await go("steps", null)).kind).toBe("timeout"); // zadaná mez je pevná
+    expect((await go("steps", 900)).kind).toBe("timeout"); // strop celého běhu
+    expect((await go("grow", 20_000)).kind).toBe("timeout"); // bez postupu
+    expect(Date.now() - t0).toBeLessThan(15_000);
   });
   it("selftest: limit času = zásah hlídače (interruption timeout → kód 5)", async () => {
     const t = thread("done");

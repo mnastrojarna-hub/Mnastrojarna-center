@@ -18,6 +18,7 @@ import type { GearData, GearDataRow, GearRow, Issue } from "@/cad/gears";
 import { cn } from "@/lib/cn";
 import { ParamContext } from "../props";
 import { tableRows, type GroupId } from "./wizard-state";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export const cellIn = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-2 py-1 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
 
@@ -38,7 +39,8 @@ export function parseNum(t: string): number | null {
   try {
     const v = evalExpr(s.replace(/(\d),(\d)/g, "$1.$2"), getNumScope()); // kolo 18 gui: proměnné aktivního modelu
     return Number.isFinite(v) ? v : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "gear-table.parseNum");
     return null;
   }
 }

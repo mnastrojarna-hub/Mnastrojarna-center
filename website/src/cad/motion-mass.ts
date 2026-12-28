@@ -23,7 +23,7 @@ export type M3 = [number, number, number, number, number, number, number, number
 export type MassProps = { mass: number; com: Vec3; I: M3 };
 /** odkud je hmotnost: z objemu × hustoty, zadaná ručně, náhradní (díl nešel změřit) */
 export type MassSource = "volume" | "manual" | "default";
-export type CompInertia = MassProps & { source: MassSource };
+export type CompInertia = MassProps & { source: MassSource; /** obálka komponenty v jejích souřadnicích (opuštění obálky sestavy – w27hlaseni31/unsupported.ts) */ box?: [Vec3, Vec3] };
 
 const ZERO3: M3 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 

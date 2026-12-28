@@ -58,37 +58,57 @@ const H = 7;
 const cellW = (s: string, min: number) => Math.max(min, [...s].reduce((n, c) => n + (RING[c] ? 4.6 : 3.5 * CW), 0) + 3);
 /** základny rámečku: „A|B-C“ → buňky */
 export const datumCells = (d: string | undefined): string[] => (d ? d.split("|").map((x) => x.trim()).filter(Boolean) : []);
-export const gdtWidth = (value: string, datum?: string): number => H + cellW(value, 9) + datumCells(datum).reduce((n, d) => n + cellW(d, H), 0);
+type FrameRow = { symbol?: string; value: string; datum?: string };
+export const gdtWidth = (value: string, datum?: string, rows: readonly FrameRow[] = []): number => {
+  const all: FrameRow[] = [{ value, datum }, ...rows];
+  return H + Math.max(...all.map((r) => cellW(r.value, 9))) + Math.max(...all.map((r) => datumCells(r.datum).reduce((n, d) => n + cellW(d, H), 0)));
+};
+/** výška rámečku tolerance [mm listu] */
+export const gdtHeight = (rows?: readonly FrameRow[]): number => H * (1 + (rows?.length ?? 0));
 /** rámeček tolerance s levým horním rohem v 0,0; značku charakteristiky kreslí volající do středu první buňky (3,5; 3,5) */
-export function gdtFrame(value: string, datum?: string): Marks {
+/** rámeček tolerance; `rows` = další řádky, `syms` = středy polí charakteristiky (řádek bez vlastní značky sdílí pole s předchozím) */
+export function gdtFrame(value: string, datum?: string, rows: readonly FrameRow[] = []): Marks & { syms: { row: number; y: number }[] } {
+  const all: FrameRow[] = [{ value, datum }, ...rows];
+  const syms: { row: number; y: number }[] = [];
+  let y = 0;
   const lines: MLine[] = [];
   const texts: MText[] = [];
   let x = 0;
-  const cell = (w: number) => lines.push({ pts: [[x, 0], [x + w, 0], [x + w, H], [x, H], [x, 0]] });
+  const cell = (w: number, h = H) => lines.push({ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]] });
   const put = (s: string, w: number, bold?: true) => {
     cell(w);
-    if (![...s].some((c) => RING[c])) texts.push({ x: x + w / 2, y: H / 2 + 1.25, s, size: 3.5, anchor: "middle", ...(bold ? { bold } : {}) });
+    if (![...s].some((c) => RING[c])) texts.push({ x: x + w / 2, y: y + H / 2 + 1.25, s, size: 3.5, anchor: "middle", ...(bold ? { bold } : {}) });
     else {
       let at = x + 1.5;
       for (const part of s.split(/([ⓂⓁⒺⒻⓅⓇ])/)) {
         if (!part) continue;
         if (RING[part]) {
-          lines.push({ pts: circle([at + 2.3, H / 2], 2) });
-          texts.push({ x: at + 2.3, y: H / 2 + 0.95, s: RING[part], size: 2.6, anchor: "middle" });
+          lines.push({ pts: circle([at + 2.3, y + H / 2], 2) });
+          texts.push({ x: at + 2.3, y: y + H / 2 + 0.95, s: RING[part], size: 2.6, anchor: "middle" });
           at += 4.6;
         } else {
-          texts.push({ x: at, y: H / 2 + 1.25, s: part, size: 3.5, ...(bold ? { bold } : {}) });
+          texts.push({ x: at, y: y + H / 2 + 1.25, s: part, size: 3.5, ...(bold ? { bold } : {}) });
           at += part.length * 3.5 * CW;
         }
       }
     }
     x += w;
   };
-  cell(H);
-  x = H;
-  put(value, cellW(value, 9));
-  for (const d of datumCells(datum)) put(d, cellW(d, H), true);
-  return { lines, texts, w: x };
+  const vw = Math.max(...all.map((r) => cellW(r.value, 9)));
+  all.forEach((r, k) => {
+    x = 0;
+    y = k * H;
+    if (!k || r.symbol) {
+      let n = 1;
+      while (all[k + n] && !all[k + n].symbol) n++;
+      cell(H, n * H);
+      syms.push({ row: k, y: y + (n * H) / 2 });
+    }
+    x = H;
+    put(r.value, vw);
+    for (const d of datumCells(r.datum)) put(d, cellW(d, H), true);
+  });
+  return { lines, texts, syms, w: gdtWidth(value, datum, rows) };
 }
 
 /** stav hrany ISO 13715: roh značky v 0,0; hodnota +0,3 = otřep / přechod, −0,3 = úběr, ±0,05 = ostrá */

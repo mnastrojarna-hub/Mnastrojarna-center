@@ -15,6 +15,7 @@ import { tr } from "../i18n";
 import type { DrawingAnnotation } from "../types";
 import type { DrawingResult } from "../drawing";
 import type { SheetOverlaps } from "../drawing-overlaps";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Ann = DrawingAnnotation;
 
@@ -77,7 +78,8 @@ export async function overlapFixCommand(res: DrawingResult, anns: readonly Ann[]
         let next: Ann;
         try {
           next = patchAnn(a, { offset: off });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "overlap-fix.overlapFixCommand");
           break;
         }
         const trial = list.map((x, k) => (k === i ? next : x));

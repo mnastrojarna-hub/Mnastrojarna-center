@@ -29,6 +29,8 @@ import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
 import { retryMemoryHint } from "../w25vykres19/mem-budget";
 import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
 import { stallDetail } from "../w25pravda19/timeout-detail";
+import { nextDeadline } from "../w27limity/auto-limits";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
@@ -99,6 +101,7 @@ export type ThreadEvent =
   | { t: "op-start"; line: number | null; op: string; at: number }
   | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
   | { t: "progress"; op: string; index?: number; total?: number; name?: string; phase?: string }
+  | { t: "note"; text: string }
   | { t: "dead"; reason: string };
 
 export type ThreadOptions = {
@@ -126,6 +129,8 @@ export type RunCall = {
   deadline: number | null;
   /** limit v sekundách pro text hlášky */
   timeoutSec: number;
+  /** W27: mez bez volby `--timeout` se posouvá, dokud výpočet postupuje (poslední posun < timeoutSec); nejpozdější konec (ms od epochy) */
+  extendTo?: number;
   /** jazyk hlášek hlídače */
   lang: CadLang;
 };
@@ -146,6 +151,8 @@ export type Current = {
   progress?: { op: string; index?: number; total?: number; name?: string; mesh?: boolean };
   /** kolo 19 (N19-05): čas posledního posunu průběhu – do ✗ zásahu „od posledního posunu průběhu N s“ */
   progressAt?: number;
+  /** W27: poslední známka postupu (začátek nebo konec operace, posun průběhu) – řídí prodloužení meze */
+  movedAt?: number;
   peak: number;
   t0: number;
   /** identita běhu z vlákna (id + revize vstupu) – i do protokolu přerušeného běhu */
@@ -167,6 +174,8 @@ export function trackProgress(c: Pick<Current, "phase" | "progress">, m: { op: s
     return;
   }
   if (!c.phase) c.phase = { op: m.op, phase: "model" };
+  // vlna 27: dvojice jedné polohy nepřepíšou, kolikátá poloha pohybu se počítá
+  if (c.progress?.op === "asm:motion" && /^(?:interference|clearance|clashDetail|process)$/.test(m.op)) return;
   c.progress = { op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase === "mesh" ? { mesh: true } : {}) };
 }
 
@@ -180,6 +189,7 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   const p = c.progress;
   const count = p?.total ? `${Math.min((p.index ?? 0) + 1, p.total)}/${p.total}` : "";
   const progress = p ? (p.mesh ? `${p.op}: mesh` : count ? `${p.op} ${count}${p.name ? ` ${p.name}` : ""}` : "") : "";
+  if (p?.op === "asm:motion") return { phase: c.phase.phase, progress, text: tr(" ({0} {1})", p.name ?? "", count) };
   // vlna 26 N20-08: přesná kontrola tělesa hlásí prověřené plochy
   const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
   if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
@@ -216,7 +226,7 @@ export class JobThread {
       this.readyResolve = res;
       this.readyReject = rej;
     });
-    this.ready.catch(() => undefined);
+    this.ready.catch((bug0) => quiet(bug0, "watchdog", undefined));
     const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
     this.worker = new Worker(o.entry instanceof URL ? o.entry : new URL(o.entry), {
       workerData: init,
@@ -300,6 +310,7 @@ export class JobThread {
       if (m.t === "failed") this.selftestWait.get(m.id)?.(new Error(m.error));
       return;
     }
+    if (m.t === "op-start" || m.t === "op-end" || m.t === "progress") c.movedAt = Date.now();
     switch (m.t) {
       case "op-start":
         c.inFlight = { line: m.line, op: m.op, at: Date.now() };
@@ -321,6 +332,7 @@ export class JobThread {
       case "progress":
         trackProgress(c, m);
         c.progressAt = Date.now();
+        if (m.note) this.o.onEvent?.({ t: "note", text: m.note });
         this.o.onEvent?.({ t: "progress", op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase ? { phase: m.phase } : {}) });
         break;
       case "snap":
@@ -386,7 +398,7 @@ export class JobThread {
     const files = c.files.map((f) => ({ ...f, run: "fail" as const }));
     // kolo 16 (CLI16-03): J a P i po zásahu (dokument ze snímku), Σ docs = dokument snímku, P = jak pokračovat (--resume)
     const docs = c.snap ? [{ ref: "d0", name: c.snap.doc.name, kind: c.snap.doc.kind ?? "part", main: true }] : [];
-    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess);
+    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess, kind === "crash");
   }
 
   /** zásah hlídače: ukončí vlákno (přeruší i běžící volání WASM) a uzavře běžící požadavek */
@@ -399,7 +411,7 @@ export class JobThread {
     // čekající selftest se dozví důvod zásahu (ne „exit code 1“ z terminate)
     for (const w of this.selftestWait.values()) w(new Error(`${INTERRUPTION_CODE[kind]}: ${detail}`));
     this.selftestWait.clear();
-    await this.worker.terminate().catch(() => undefined);
+    await this.worker.terminate().catch((bug0) => quiet(bug0, "watchdog.kill", undefined));
   }
 
   private die(kind: Interruption, detail: string) {
@@ -426,7 +438,14 @@ export class JobThread {
         this.finish({ kind: this.terminating ?? "crash", report: report!, detail: this.deadReason });
         return;
       }
-      if (call.deadline !== null) c.timer = setTimeout(() => void this.kill("timeout", `${call.timeoutSec} s`), Math.max(0, call.deadline - Date.now()));
+      const arm = (at: number) => {
+        c.timer = setTimeout(() => {
+          const next = nextDeadline(call, Math.max(c.t0, c.movedAt ?? 0), Date.now());
+          if (next !== null && this.cur === c) return arm(next);
+          void this.kill("timeout", `${call.timeoutSec} s`);
+        }, Math.max(0, at - Date.now()));
+      };
+      if (call.deadline !== null) arm(call.deadline);
       this.ready.then(
         () => {
           if (this.cur !== c) return;
@@ -434,7 +453,7 @@ export class JobThread {
           const msg: ToJob = { t: "run", id: c.id, req };
           this.worker.postMessage(msg);
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "watchdog.run", undefined),
       );
     });
   }
@@ -474,7 +493,8 @@ export class JobThread {
     try {
       const msg: ToJob = { t: "close" };
       this.worker.postMessage(msg);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "watchdog.close");
       /* vlákno už neběží */
     }
     const t = setTimeout(() => void this.worker.terminate(), 2000);

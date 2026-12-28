@@ -29,7 +29,8 @@ import { briefForDeliver, briefOp } from "../../w25gui/brief-op"; // vlna 25 kol
 import { briefLines } from "../../w25gui/brief-check";
 import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, handoverState, isDimAnn, markQ, pendingDims, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
 import { annIndexOf, annMaxNo } from "../../w25e/ann-ids";
-import { clearPart, markPart, partLabel, partName } from "../../w25a21e/dim-part"; // vlna 25 kolo 8 (a21e): „?“ jen u části kóty
+import { clearPart, markPart, partLabel, partName } from "../../w25a21e/dim-part";
+import { quiet } from "../../w28hlaseni/quiet"; // vlna 25 kolo 8 (a21e): „?“ jen u části kóty
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
@@ -279,13 +280,13 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   const rot = r.doc.features.some((f) => f.type === "cylinder" || f.type === "revolve" || f.type === "tube");
   const section = cmd.section ?? rot;
   // kolo 18 (fronta, AG1-04): řez osou rotačního prvku / středem tělesa, ne vždy Y = 0 (dřív ✗ drawing.section-miss a STOP)
-  const pick = section ? (await import("../../w25fronta18/section-pick")).pickSection(r.doc.features, (await ctx.host.kernel.build(r.doc).catch(() => null))?.metrics?.bbox) : null;
+  const pick = section ? (await import("../../w25fronta18/section-pick")).pickSection(r.doc.features, (await ctx.host.kernel.build(r.doc).catch((bug0) => quiet(bug0, "handover.pick", null)))?.metrics?.bbox) : null;
   const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? (pick ? (await import("../../w25fronta18/section-pick")).sectionPart(pick) : "řez XZ") : "řez ne", "osy ano"];
   // vlna 26 (V26-10): bez zadaného formátu a řezu volí list `výkres auto` (pohledy, nejmenší formát, měřítko, řez, detaily, drsnost)
   const auto = cmd.sheet === undefined && cmd.section === undefined;
   if (auto) {
     // díra, která těleso nezměnila (druhá na stejném místě): řez s jedním Ø by ji zamlčel – list z rozporného modelu nevzniká
-    const dead = deadHole(r.doc, (await ctx.host.kernel.build(r.doc).catch(() => null))?.status);
+    const dead = deadHole(r.doc, (await ctx.host.kernel.build(r.doc).catch((bug0) => quiet(bug0, "handover.dead", null)))?.status);
     if (dead) throw new Error(tr("výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu", dead));
   }
   const steps = auto ? ["výkres auto", "výkres nepředepsané ISO 2768-mK", "výkres stav"] : [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
@@ -356,7 +357,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   let solid: string = v.solid;
   const deadOpen: string[] = [];
   if ((doc.kind ?? "part") === "part" && doc.features.length) {
-    const b = await ctx.host.kernel.build(doc).catch(() => null);
+    const b = await ctx.host.kernel.build(doc).catch((bug0) => quiet(bug0, "handover.b", null));
     const dead = deadHole(doc, b?.status);
     if (dead) deadOpen.push(tr("díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu", dead));
     solid = !b?.metrics ? "invalid" : b.metrics.valid === true ? "valid" : b.metrics.valid === false ? "invalid" : "unchecked";

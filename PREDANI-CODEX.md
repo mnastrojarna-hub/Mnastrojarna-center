@@ -8,6 +8,14 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 > **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotová je databáze (TA28-01), nic není nasazené ani zapnuté. Server se neobjednává.
 >
+> **28. 12. 2026 – kde navázat:** na webu je první část úplného hlášení chyb. Větev `claude/w28-projekt` přidává šifrování neodeslaných
+> hlášení, hlídání pracovních vláken, **Exportovat celý projekt** a **Sdílet jen vybrané**. Kontroluje se jako `claude/w27-nasazeni-k`.
+> Po nasazení: načíst veřejný klíč z `/cad/report/?klic` do `src/cad/w28hlaseni/seal-key.ts`, živě vyzkoušet umělé chyby, nasadit znovu.
+> Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`.
+> Výkresy podle auditu jsou na `claude/w27-vt430` (nesloučeno). Dál podle `CAD-PLAN-VLNA-28.md` na větvi `claude/w27-tarify`:
+> hlášení ze 100 %, export projektu, účty a tarify (správa a hlavní vypínač v CRM, záložka MNCAD), server, trubky, pneumatika, elektro.
+> Plná verze se na npm nevydává. Noční oprava hlášení běží obden ve 23:17.
+
 > **20. 12. 2026 – další plán (vlna 26: rychlost a velké sestavy až GB, web × Supabase × server, testy, co zbývá z kola 19) je v [CAD-PLAN-VLNA-26.md](CAD-PLAN-VLNA-26.md).** První krok: dotestovat nasazenou verzi kola 19.
 >
 > **20. 12. 2026 – rozdělaná práce kol 18 a 19 je v [CAD-VLNA25-KOLO18-19.md](CAD-VLNA25-KOLO18-19.md)** (zadání stop kola 18, průzkum OB18/NS18, všechny nové chyby N19-01..24 od agentů a z fronty, přejímací testy, rozdělení do stop). Kdo přebírá, pokračuje podle něj.

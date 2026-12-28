@@ -20,6 +20,7 @@ import { springRunNote } from "../asm-spring-props";
 import type { Leaf } from "../asm-flatten";
 import { FloatPanel } from "../ui";
 import { DecimalInput } from "./decimal-input";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** díl s prvkem pružiny (Pružina nebo tabulková pružina balíku part) – ne deska s válcovou dírou */
 const isSpringPart = (d: CadDoc) => d.features.some((f) => !f.suppressed && (f.type === "spring" || (f.type === "ext" && f.ext.startsWith("spring."))));
@@ -65,7 +66,7 @@ export function useSpringBetween(o: { doc: CadDoc; isAsm: boolean; leaves: Leaf[
     if (!pick || face < 0) return;
     const leaf = o.leaves.find((l) => l.id === leafId);
     if (!leaf) return;
-    const info = await o.faceInfo(leaf.key, face).catch(() => null);
+    const info = await o.faceInfo(leaf.key, face).catch((bug0) => quiet(bug0, "spring-between.info", null));
     if (!info || (info.kind !== "plane" && info.kind !== "cylinder")) return o.flash(tr("Pružina dosedá na rovinnou plochu nebo do díry (válcová plocha) – klikněte na jinou plochu."));
     const p: Picked = { compId: leaf.topId, leafId, face, kind: info.kind, origin: tp(leaf.matrix, info.origin), normal: td(leaf.matrix, info.normal), ...(info.radius ? { radius: info.radius } : {}), ...(info.extent ? { extent: info.extent } : {}), ...(point ? { point } : {}), ...(leaf.id !== leaf.topId ? { part: leaf.comp.name } : {}) };
     choose(p);

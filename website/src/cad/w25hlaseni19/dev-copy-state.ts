@@ -1,3 +1,5 @@
+import { noteBug } from "../w28hlaseni/quiet";
+
 /**
  * Vlna 25 kolo 19 (stopa hlaseni, N19-01 P0): pojistka „vývojová kopie“.
  *
@@ -31,7 +33,8 @@ export function isRealFetch(f: unknown): boolean {
   if ((f as unknown as Record<symbol, unknown>)[NETGUARD]) return true;
   try {
     return /^(?:async\s+)?function fetch\s*\(/.test(Function.prototype.toString.call(f));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dev-copy-state.isRealFetch");
     return false;
   }
 }
@@ -39,7 +42,8 @@ export function isRealFetch(f: unknown): boolean {
 const underVitest = (): boolean => {
   try {
     return typeof process !== "undefined" && !!process.env?.VITEST;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dev-copy-state.underVitest");
     return false;
   }
 };

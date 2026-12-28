@@ -10,6 +10,7 @@
  * druhý díl, vzájemná poloha) se pamatuje – opakovaná `kolize` a kroky pohybu se stejnou vzájemnou polohou nic nepočítají.
  * Všechny objekty OCCT se hned mažou (booleovské operace s `Clear()`, jako `pairVolume`).
  */
+import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import * as r from "replicad";
 import { flattenAssembly } from "./assembly";
 import { pairIntersection, partEntry, relOf, rtOf } from "./asm-kernel";
@@ -17,6 +18,7 @@ import { CLASH_RULE, axisAngle, decideBand, lineDist, matchTapHoles, tapFeatureO
 import { subShapes } from "./fastbox";
 import { measureCylinders } from "./measure";
 import type { CadDoc, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,7 +76,8 @@ function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clash-detail.boolOp");
     return null;
   } finally {
     op.Clear();
@@ -122,8 +125,9 @@ function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
 /** mezikruží pásma závitu díry `h` (jmenovitý průměr D): [r − ε, D/2 + ε] × [vstup − ε, vstup + délka + ε] */
 function bandTube(h: TapHole, D: number): Shape | null {
   const eps = CLASH_RULE.eps;
-  const start = sub(h.entry, mul(h.drill, eps));
-  const len = h.length + 2 * eps;
+  const [e0, e1] = h.ext ?? [0, 0];
+  const start = sub(h.entry, mul(h.drill, eps + e0));
+  const len = h.length + 2 * eps + e0 + e1;
   const outer = r.makeCylinder(D / 2 + eps, len, start as never, h.drill as never) as Shape;
   const inner = r.makeCylinder(Math.max(0.01, h.r - eps), len, start as never, h.drill as never) as Shape;
   try {
@@ -437,12 +441,7 @@ export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Pro
   return out;
 }
 
-/** QA3-U155: normálie, která není šroub (vedení, vyhazovač, kolík, pružina) – podle názvu a označení dílu */
-export function notScrewDoc(d: CadDoc | null): boolean {
-  if (!d) return false;
-  const t = `${d.name ?? ""} ${d.props?.number ?? ""}`;
-  return /vodicí sloupek|vodicí pouzdro|vyhazovač|kolík|pružina|ISO 8694|ISO 8734|guide pillar|guide bush|ejector|dowel|Führungs|Auswerfer|Zylinderstift/i.test(t);
-}
+export { notScrewDoc };
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 /** jmenovitý průměr šroubu z pláště dříku (12 → „12“, 11,98 → „12“, 7,94 → „7,94“) */

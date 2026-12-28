@@ -10,6 +10,7 @@ import { browserCrashReport, browserReporter } from "./auto-report-browser";
 import { appRuns } from "./run-host";
 import { buildWatchNow, crashText } from "./build-watch";
 import { GuiReportMemory } from "@/cad/w25a15/gui-report";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 const seen = new Set<string>();
 /** otisky prvků z běhů enginu (konzole, window.mncad) – ty hlásí běh sám, ani po 5 s je GUI znovu nehlásí (vlna 25 a15) */
@@ -34,7 +35,7 @@ export function guiBuildDone(d: CadDoc, res: BuildResult, docKey: string): void 
   if (!g) return;
   void browserReporter()
     .observe(g.report, { script: g.script, path: "gui" })
-    .catch(() => undefined);
+    .catch((bug0) => quiet(bug0, "gui-auto-report-browser.guiBuildDone", undefined));
 }
 
 /** stavba z GUI skončila výjimkou: zrušení uživatelem se nehlásí, pád jádra ano */

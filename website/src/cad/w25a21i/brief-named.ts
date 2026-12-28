@@ -12,9 +12,12 @@
  * a rozměry náhrady potvrdí zákazník (R23), nebo agent předá blokováno. Zápor („bez rýhování“, „no knurl“, „ohne Hirth“)
  * se nepočítá; věta, ve které uživatel zjednodušenou náhradu výslovně připustil („Hirth 36 zubů – zjednodušená náhrada drážkami
  * stačí“, „simplified“, „vereinfacht“), otevřený bod nedává.
+ * Evolventní drážkování DIN 5480 MNCAD od vlny 27 nativně má (`kolo drážkování …`, prvek `gear.spline`): když je v modelu,
+ * otevřený bod se nedá; když v něm chybí, bod poradí příkaz.
  * Čisté funkce bez jádra; napojení jedním řádkem v w25gui/brief-op.ts (`namedVerdict` po pojistkách kola 11).
  */
 import { tr } from "../i18n";
+import type { CadDoc } from "../types";
 import type { BriefVerdict } from "../w25gui/brief-check";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -54,9 +57,21 @@ export function namedFeatures(briefs: readonly string[]): string[] {
   return out;
 }
 
-/** otevřený bod K POTVRZENÍ za každý pojmenovaný prvek, který MNCAD nativně nemá */
-export function namedVerdict(v: BriefVerdict, briefs: readonly string[]): void {
+/** pojmenování evolventního drážkování, které MNCAD umí (rovnoboké drážkování, Kerbverzahnung a DIN 5482 ne) */
+const SPLINE = /^(?:drazkovan\w*|evolventn\w*\s+drazk\w*|(?:involute\s+)?splines?|splined|zahnwell\w*|din\s*5480)$/u;
+const OTHER_SPLINE = /(?<![\p{L}])(?:rovnobok\w*|keilwell\w*|vielkeil\w*|straight[- ]sided|din\s*5482|iso\s*14\b)/u;
+
+/** otevřený bod K POTVRZENÍ za každý pojmenovaný prvek, který MNCAD nativně nemá (nebo ho má a v modelu chybí) */
+export function namedVerdict(v: BriefVerdict, briefs: readonly string[], doc?: Pick<CadDoc, "features"> | null): void {
+  const hasSpline = !!doc?.features.some((f) => f.type === "ext" && f.ext === "gear.spline" && !f.suppressed);
+  const other = briefs.some((t) => OTHER_SPLINE.test(fold(t)));
   for (const w of namedFeatures(briefs)) {
+    if (!other && SPLINE.test(fold(w))) {
+      if (hasSpline) continue;
+      v.open.push(tr("K POTVRZENÍ (A21): zadání jmenuje drážkování („{0}“), v modelu chybí prvek Drážkování DIN 5480 – přidejte ho: kolo drážkování W 30 × 1,25 × 30 × 22 (hřídel) nebo N… (náboj), zuby do tělesa přidáním slova zuby.", w));
+      v.pending += 1;
+      continue;
+    }
     v.open.push(tr("K POTVRZENÍ (A21): zadání jmenuje prvek „{0}“, který MNCAD nativně nemá – model je nanejvýš zjednodušená náhrada z obecných prvků (drážka, pole…), ne tvar podle normy; tvar a rozměry náhrady potvrdí zákazník (R23), nebo předat blokováno \"…\"", w));
     v.pending += 1;
   }

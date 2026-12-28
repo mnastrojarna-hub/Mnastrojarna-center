@@ -1,0 +1,56 @@
+  pokračuji: hotovo už {0} z {1}	  resuming: {0} of {1} already done
+ – archiv je poškozený	 – the archive is damaged
+, nepovedlo se {0}	, failed: {0}
+Balík projektu je větší než 4 GB – vyberte méně položek nebo formátů.	The project package is larger than 4 GB – select fewer items or formats.
+Balík projektu má víc než 65 535 souborů – vyberte méně položek nebo formátů.	The project package has more than 65,535 files – select fewer items or formats.
+celý projekt, souborů {0}{1}	whole project, files: {0}{1}
+Celý projekt…	Whole project…
+Číslo	Number
+export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mncad,pdf,dxf,dwg,csv] ["soubor"]	export whole project [list] [only drawings|parts|assemblies|"Name"|#3|#5-#9 …] [formats step,stl,mncad,pdf,dxf,dwg,csv] ["file"]
+export celý projekt: nečekané slovo „{0}“ – {1}	export whole project: unexpected word “{0}” – {1}
+export celý projekt: neznámý formát „{0}“ – {1}	export whole project: unknown format “{0}” – {1}
+export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	export whole project: no file matches the selection – change the selection or the formats
+export celý projekt: za „jen“ chybí, co vybrat – {0}	export whole project: “only” is missing what to select – {0}
+Exportovat celý projekt	Export whole project
+Exportovat ZIP	Export ZIP
+Exportuji…	Exporting…
+Hledat název nebo číslo	Search by name or number
+Hotovo: {0}	Done: {0}
+kontrola ZIP: znovu přečteno souborů {0}{1}	ZIP check: files read back: {0}{1}
+listů {0}	sheets: {0}
+Nic neodpovídá hledání.	Nothing matches the search.
+Podle čísla	By number
+Podle data změny	By date changed
+Podle druhu	By type
+Podle názvu	By name
+Podle stromu	By tree
+Projekt .mncad	.mncad project
+Řadit podle	Sort by
+sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty	assembly, parts and drawings in one ZIP – you choose the items and formats
+sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	assembly, subassemblies, parts and their drawings in one ZIP with folders by subassembly and a list of contents (default STEP, PDF, CSV bill of materials); “list” prints the project with numbers; selection: only drawings | parts | assemblies | "Name" (with its whole branch) | #3 | #5-#9; formats step, stl, mncad, pdf, dxf, dwg, csv; an item that fails does not stop the others; an interrupted export continues with the same command
+soubor nevznikl	the file was not created
+soupis projektu	project list
+soupis projektu: položek {0}	project list: {0} items
+starší než model	older than the model
+výkres je starší než model – před vydáním ho přepočítejte	the drawing is older than the model – recalculate it before release
+Zastaveno, hotovo {0} z {1}. Hotové soubory zůstaly připravené.	Stopped, {0} of {1} done. The finished files stay ready.
+Zobrazit nebo skrýt v seznamu	Show or hide in the list
+Zrušit export	Cancel export
+„{0}“ v projektu není – vypište ho: export celý projekt seznam	“{0}” is not in the project – list it with: export whole project list
+{0} (v položce {1})	{0} (in item {1})
+{0}. Nic se neodeslalo – upravte texty, nebo sdílení potvrďte slovem „souhlasím“.	{0}. Nothing was sent – edit the texts, or confirm sharing with the word “agreed”.
+Položka #{0} v soupisu projektu není (položek {1})	Item #{0} is not in the project list (items: {1})
+celý projekt	whole project
+Co se pošle:	What will be sent:
+Není vybráno nic ke sdílení.	Nothing is selected for sharing.
+S výkresem se pošle i model dílu: {0}	The part model is sent along with the drawing: {0}
+sdílet [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	share [model|drawing] [only drawings|parts|assemblies|"Name"|#3|#5-#9] [days N|unlimited] [password X] [from "Name"]
+sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, "Název", #číslo) – {1}	share: after “{0}” say what to share (drawings, parts, assemblies, "Name", #number) – {1}
+Sestava „{0}“ i její výkres se pošlou bez: {1}	Assembly “{0}” and its drawing will be sent without: {1}
+Sestava „{0}“ se pošle bez: {1}	Assembly “{0}” will be sent without: {1}
+Skupina {0}	Group {0}
+Texty vybraných položek zmiňují i nevybrané: {0}	Texts of the selected items also mention unselected ones: {0}
+Vím o tom, přesto poslat	I know, send anyway
+Výběr z projektu	Project selection
+Vyberte aspoň jednu položku.	Select at least one item.
+Živě se posílá vždy celý projekt, výběr jde jen odkazem.	Live sharing always sends the whole project; a selection goes by link only.

@@ -8,6 +8,7 @@ import { packPart } from "./lite";
 import { canDeflate } from "./lite-codec";
 import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache, type LitePart } from "./lite-cache";
 import { meshBytes } from "./view-budget";
+import { noteBug, quiet, watched } from "../w28hlaseni/quiet";
 
 /**
  * Verze uloženého zobrazení. NENÍ to verze programu: ta se mění s každým nasazením a uložené sestavy by pokaždé zahodila.
@@ -128,7 +129,8 @@ export async function trimLite(max = LITE_MAX): Promise<number> {
 export const liteEnabled = (): boolean => {
   try {
     return canDeflate && typeof indexedDB !== "undefined" && !!globalThis.crypto?.subtle && localStorage.getItem(FLAG) === "1";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "lite-idb.liteEnabled");
     return false;
   }
 };
@@ -143,7 +145,7 @@ export async function setLiteEnabled(on: boolean): Promise<void> {
 export async function wipeLite(): Promise<void> {
   cache = null;
   if (typeof indexedDB === "undefined") return;
-  await idbLiteBackend.clear().catch(() => undefined);
+  await idbLiteBackend.clear().catch((bug0) => quiet(bug0, "lite-idb.wipeLite", undefined));
 }
 
 let cache: LiteCache | null = null;
@@ -166,7 +168,7 @@ export async function diskRoom(parts: LitePart[], resultOf: (key: string) => Bui
     raw += meshBytes(list[i]);
     packed += (await packPart(list[i], { part: "", quality: "", kernel: "" })).length;
   }
-  const est = await navigator.storage?.estimate?.().catch(() => null);
+  const est = await navigator.storage?.estimate?.().catch((bug0) => quiet(bug0, "lite-idb.est", null));
   return { need: Math.ceil(raw ? (all / raw) * packed : 0), free: est?.quota === undefined ? null : Math.max(0, est.quota - (est.usage ?? 0)), saved: await idbLiteBackend.size().catch(() => ({ count: 0, bytes: 0 })) };
 }
 
@@ -179,7 +181,7 @@ export async function saveLiteNow(parts: LitePart[], resultOf: (key: string) => 
   const was = liteEnabled();
   await setLiteEnabled(true);
   // uložené vyklízí prohlížeč při nedostatku místa sám; trvalost se dá jen požádat (odmítnutí nevadí)
-  void navigator.storage?.persist?.().catch(() => false);
+  void navigator.storage?.persist?.().catch((bug0) => quiet(bug0, "lite-idb.saveLiteNow", false));
   const c = liteCache();
   if (!c) throw new Error(tr("tento prohlížeč ukládání nepovoluje (soukromé okno?)"));
   c.forget();
@@ -198,7 +200,7 @@ export async function saveLiteNow(parts: LitePart[], resultOf: (key: string) => 
       c.forget();
       await write();
     } catch (e2) {
-      if (!was) await setLiteEnabled(false).catch(() => undefined);
+      if (!was) await setLiteEnabled(false).catch((bug0) => quiet(bug0, "lite-idb.saveLiteNow.2", undefined));
       throw isFull(e2) ? new Error(tr("na disku není dost místa")) : e2;
     }
   }
@@ -215,7 +217,7 @@ function inWorker(c: LiteCache): LiteCache {
       if (!list.length) return new Set(); // první otevření velkého souboru: otisky dílů ještě nejsou, není co hledat ani kvůli čemu spouštět worker
       let w: Worker | null = null;
       try {
-        w = new Worker(new URL("./lite.worker.ts", import.meta.url), { type: "module" });
+        w = watched(new Worker(new URL("./lite.worker.ts", import.meta.url), { type: "module" }), "lite");
         const wk = w;
         const hits = await new Promise<Set<string>>((resolve, reject) => {
           const got = new Set<string>();

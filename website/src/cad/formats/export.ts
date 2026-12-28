@@ -10,6 +10,7 @@ import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -121,6 +122,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   let ref: ReturnType<typeof refinePcurves> = null;
   let surf: ReturnType<typeof exactStepSurfaces> = null;
   let seam: ReturnType<typeof reseamSpheres> = null;
+  let again: ReturnType<typeof refinePcurves> = null;
   let cusp: ReturnType<typeof conditionCusps> = null;
   let tori: ReturnType<typeof exactFilletTori> = null;
   let trim: ReturnType<typeof trimEdgePcurves> = null;
@@ -147,23 +149,30 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
       seam = null;
     }
     try {
-      cusp = conditionCusps(seam?.shape ?? ref?.shape ?? base);
+      // W27: průsečnice, která vedla pólem koule, jde zpřesnit až s natočenou osou
+      if (seam?.turned) again = refinePcurves(seam.shape);
+    } catch {
+      again = null;
+    }
+    try {
+      cusp = conditionCusps(again?.shape ?? seam?.shape ?? ref?.shape ?? base);
     } catch {
       cusp = null;
     }
     try {
       // N19-03 (vlna 25 kolo 19): sdílená p-křivka delší než hrana → oříznout, jinak ji čtečka nahradí hrubým průmětem
-      trim = trimEdgePcurves(cusp?.shape ?? seam?.shape ?? ref?.shape ?? base);
+      trim = trimEdgePcurves(cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? base);
     } catch {
       trim = null;
     }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
-    return ref ? markStepRefine(bytes, ref) : bytes;
+    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    return (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes;
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();
     (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (again?.shape as { delete?: () => void } | undefined)?.delete?.();
     (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
     (tori?.shape as { delete?: () => void } | undefined)?.delete?.();
@@ -186,7 +195,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
       } finally {
         chk.delete();
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "export.fail");
       /* nulový tvar – analyzátor ho nepřijme */
     }
     const parts = [
@@ -232,7 +242,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
     } finally {
       try {
         oc.FS.unlink(`/${file}`);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "export.writeStepRaw");
         /* soubor nevznikl */
       }
     }

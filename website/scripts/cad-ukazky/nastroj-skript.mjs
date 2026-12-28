@@ -128,6 +128,7 @@ export function vykres() {
   return [
     "výkres A0 na šířku měřítko 1:2 pohledy přední,horní,pravý řez XZ odsazení 0 místo přední",
     `výkres model "Pás s výlisky" pohled horní měřítko 1:1`,
+    "výkres přehled ano", // celek pro prohlížení; výkresy vyráběných dílů v ukázce nejsou
     "výkres kusovník ano",
     "výkres kusovník podsestavy", // 102 různých dílů v jednom řezu by pozice zahltily; díly podsestav vypíše kusovník sestavy
     "výkres balónky ano",

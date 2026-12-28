@@ -48,8 +48,8 @@ Z modelu: Z1 F3 „62+2 HRC“ → přední (tlustá čerchovaná 04.2 + kóta r
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
-  přední (x = X, y = Z): x 0…100, y 0…12 mm · 1:1 · na listu x 44…144, y 251…263
-  horní (x = X, y = Y): x 0…100, y 0…60 mm · 1:1 · na listu x 44…144, y 157…217
+  přední (x = X, y = Z): x 0…100, y 0…12 mm · 1:1 · na listu x 70,89…170,89, y 223,67…235,67
+  horní (x = X, y = Y): x 0…100, y 0…60 mm · 1:1 · na listu x 70,89…170,89, y 129,67…189,67
 Varování výkresu: oblastní úprava Z2 „cernit“ (F4): rozsah 0–400 mm přesahuje plochu dlouhou 100 mm – na listu oříznuto; opravte rozsah v modelu (úprava F4 … od a do b)
 ⚠ řádek 27: list List 1: oblastní úprava Z2 „cernit“ (F4): rozsah 0–400 mm přesahuje plochu dlouhou 100 mm – na listu oříznuto; opravte rozsah v modelu (úprava F4 … od a do b)
 ✗ řádek 27: list List 1: hlavička bez obecné tolerance délek a úhlů (ISO 2768-1), obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081) (R9) – doplňte: výkres nepředepsané ISO 2768-mK · obecná tolerance úhlů chybí (výkres razítko úhly="±0°30′")

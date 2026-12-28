@@ -124,7 +124,7 @@ export function useViewTools(p: Params) {
     const slanted = !same && Math.min(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) > 1e-6;
     const r = (n: number) => Math.round(n * 100) / 100;
     const list: Vec2[] = slanted ? [a, b] : down ? [[r(a[0]), v.y0], [r(a[0]), v.y0 + v.h]] : [[v.x0, r(a[1])], [v.x0 + v.w, r(a[1])]];
-    const label = form === "revolved" ? nextRevolvedLabel(p.opts) : nextViewLetter(p.opts);
+    const label = form === "revolved" ? nextRevolvedLabel(p.opts) : nextViewLetter(p.opts, true);
     p.set("cuts", [...(p.opts.cuts ?? []), { id: uid(), label, parent: v.key, kind: "stepped", pts: list, form }]);
     done(form === "revolved" ? tr("Průřez sklopen do pohledu – jde po něm táhnout.") : tr("Průřez {0}–{0} vložen.", label));
     p.onMade?.(`cut:${label}`);

@@ -117,7 +117,9 @@ const card = (multi) => {
       at[1] = c.y + at[1] * c.height;
       if (phone) await p.touchscreen.tap(...at); else await p.mouse.click(...at);
       await rest();
-      const picked = differs(whole, await picture());
+      // na pomalém stroji se výběr vykreslí až po klidovém okně `rest` (naměřeno: 0 bodů v 0,5 s, celý hned potom) – čekat na něj, ne číst jednou
+      let picked = 0;
+      for (const t = Date.now(); (picked = differs(whole, await picture())) <= 20 && Date.now() - t < 15000; ) await p.waitForTimeout(300);
       ok(picked > 20, `${who}: vybraný díl je vidět (${picked} bodů)`);
       few(await orbit(), 'otáčení s vybraným dílem');
       await still('výběr');

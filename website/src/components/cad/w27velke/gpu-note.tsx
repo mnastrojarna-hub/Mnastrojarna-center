@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { tr } from "@/cad/i18n";
 import { cpuDrawing, onCpuDrawing } from "@/cad/w27cpu/cpu-use";
 import { CadIcon } from "../cad-icons";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const KEY = "mncad.gpu-note-v1";
 /** menší sestava běží plynule i bez karty – nemá cenu uživatele vyrušovat */
@@ -21,7 +22,8 @@ export function GpuNote({ parts, active }: { parts: number; active: boolean }) {
     if (!want || open) return;
     try {
       if (localStorage.getItem(KEY)) return;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "gpu-note.GpuNote");
       return; // bez úložiště by vyskakovalo pokaždé
     }
     const t = setInterval(() => {

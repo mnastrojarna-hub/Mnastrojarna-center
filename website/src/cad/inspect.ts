@@ -8,6 +8,7 @@ import * as r from "replicad";
 import { eulerXYZ, type Mat3 } from "./assembly";
 import { placed } from "./asm-kernel";
 import type { Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -170,7 +171,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
         const n = vt(face.normalAt(face.center));
         info.normal = n;
         info.rows.push([tr("Normála"), fv(n, 4)]);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "inspect.entityInfo");
         /* normálu nelze určit */
       }
     }
@@ -198,7 +200,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
         info.rows.push([tr("Poloměry"), `${f(t.MajorRadius())} / ${f(t.MinorRadius())} mm`]);
       }
       (ad as unknown as { delete(): void }).delete();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "inspect.entityInfo.2");
       /* typ nepodporuje dotaz */
     }
     return info;
@@ -225,7 +228,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
       const full = edge.isClosed;
       info.rows.push([tr("Poloměr"), `${f(info.radius)} mm`], [tr("Průměr"), `Ø ${f(info.radius * 2)} mm`], [tr("Střed"), fv(c, 2)]);
       if (!full) info.rows.push([tr("Úhel oblouku"), `${f(((length / info.radius) * 180) / Math.PI, 2)}°`]);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "inspect.entityInfo.3");
       /* bez kružnice */
     }
   }

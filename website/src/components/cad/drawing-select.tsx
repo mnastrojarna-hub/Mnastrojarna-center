@@ -34,7 +34,9 @@ export function useDrawingSelection(o: {
   ann: DrawingAnnotation[];
   setAnn: (f: (a: DrawingAnnotation[]) => DrawingAnnotation[]) => void;
   /** smazané vygenerované kóty (klíče) – Chytré kóty je nevrátí */
-  onSmartOff: (keys: string[]) => void;
+  onSmartOff: (keys: string[], back: string[]) => void;
+  /** kóty a značky posunuté tažením nebo šipkami */
+  onMoved: (list: DrawingAnnotation[], ids: readonly string[]) => void;
   /** úprava vygenerovaných kót celkových rozměrů a pozic (skrytí, posun) – DrawingOptions.genEdit */
   onGenEdit: (f: (e: GenEdit | undefined) => GenEdit | undefined) => void;
   markDirty: () => void;
@@ -45,7 +47,7 @@ export function useDrawingSelection(o: {
   /** dlouhý stisk prstem: zrušit rozjetý posun listu */
   cancelPan: () => void;
 }) {
-  const { res, ann, setAnn, onSmartOff, onGenEdit, markDirty, view, host, enabled, cancelPan } = o;
+  const { res, ann, setAnn, onMoved, onSmartOff, onGenEdit, markDirty, view, host, enabled, cancelPan } = o;
   const [sel, setSel] = useState<string[]>([]);
   const coarse = useCoarsePointer();
   const [g, setG] = useState<Gesture | null>(null);
@@ -155,7 +157,7 @@ export function useDrawingSelection(o: {
   /** posun vybraných: poznámky přímo, vygenerované kóty a pozice přes volby listu (přepočet výkresu) */
   const shiftSel = (ids: readonly string[], d: Vec2) => {
     if (!res) return;
-    if (ids.some((id) => !isGenId(id))) setAnn((l) => moveAnnotations(res.views, l, ids, d));
+    if (ids.some((id) => !isGenId(id))) onMoved(moveAnnotations(res.views, ann, ids, d), ids);
     if (ids.some(isGenId)) onGenEdit((e) => moveGenerated(e, ids, d));
     markDirty();
   };
@@ -164,7 +166,7 @@ export function useDrawingSelection(o: {
     if (!sel.length) return 0;
     const r = deleteAnnotations(ann, sel);
     if (r.removed) setAnn(() => r.anns);
-    if (r.smartOff.length) onSmartOff(r.smartOff);
+    if (r.smartOff.length || r.back) onSmartOff(r.smartOff, r.back ?? []);
     // vygenerované kóty celkových rozměrů a pozice se skryjí (Obnovit vygenerované je vrátí)
     const gen = sel.filter(isGenId);
     if (gen.length) onGenEdit((e) => hideGenerated(e, gen));

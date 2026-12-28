@@ -1,3 +1,5 @@
+import { noteBug } from "../w28hlaseni/quiet";
+
 /**
  * Malý klient Supabase Realtime (vlna 24, kolo 5 – živý sdílený odkaz, balík K13) BEZ knihovny @supabase/realtime-js:
  * majitel nasazuje `git pull; cd website; npm run build:ftp` bez `npm install`, takže žádná nová závislost.
@@ -326,7 +328,8 @@ export class RealtimeSocket {
       let m: Msg;
       try {
         m = JSON.parse(text) as Msg;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "realtime.connect");
         return;
       }
       this.onMsg(m);
@@ -388,7 +391,8 @@ export class RealtimeSocket {
     if (!ws) return;
     try {
       ws.close(4000, "drop");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "realtime.dropSocket");
       /* ignore */
     }
     // některé implementace onclose po close() nevolají hned – stav uklidit sami
@@ -461,7 +465,8 @@ export class RealtimeSocket {
     this.ws = null;
     try {
       ws?.close(1000, "bye");
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "realtime.disconnect");
       /* ignore */
     }
     this.setStatus("closed");

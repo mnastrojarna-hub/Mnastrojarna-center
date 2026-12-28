@@ -34,14 +34,16 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
   const j = report.agent?.header?.[0] ?? null;
   try {
     recordFacts(outDir, report, j); // kolo 12 (r24x): objem, hmotnost, materiál zakázky pro kontrolu textu v tahu (R24)
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun");
     /* bez fakt kontrola tahu čísla nepřijme – nikdy tiché ✓ */
   }
   if (!d) {
     // vlna 25 kolo 9 (r24m, V8-2): zpráva se nemaže – deník předání si zapíše stav modelu; změna revize = zpráva zastaralá
     try {
       noteRunState(outDir, j);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "answer-check.handoverAfterRun.2");
       /* nic */
     }
     return null;
@@ -51,12 +53,14 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
   try {
     if (sink) sink.writeFixed(HANDOVER_FILE, text);
     else fs.writeFileSync(file, text);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun.3");
     /* zpráva zůstane jen na stdout */
   }
   try {
     sealHandover(outDir, text, j); // vlna 25 kolo 9 (r24m, V8-1): podpis zprávy do deníku předání
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun.4");
     /* bez deníku kontrola odpovědi zprávu nepřijme (✗) – nikdy tiché ✓ */
   }
   return messageBlock(text, rel(file));
@@ -72,6 +76,7 @@ export function answerReport(r: AnswerResult, file: string): string {
 
 export type { AnswerArgs } from "../cli/args";
 import type { AnswerArgs } from "../cli/args";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json] [--stop]` – vzor je podepsaná zpráva (w25r24m/answer-gate.ts) */
 export async function cmdAnswer(a: AnswerArgs, io: { cwd: string; env?: Record<string, string | undefined>; version?: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> }): Promise<number> {

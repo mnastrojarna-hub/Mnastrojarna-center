@@ -389,6 +389,13 @@ export default {
     cmd: "export skript",
     note: "Erzeugte Zeichnungsmaße erstellt der Befehl bemaßen neu; manuelle Maße werden nicht übernommen.",
   },
+  "menu:export/project": {
+    what: "Speichert Baugruppe, Unterbaugruppen, Teile und ihre Zeichnungen in einer ZIP-Datei mit Ordnern und Inhaltsliste.",
+    when: "Übergabe eines Auftrags an Werkstatt, Kunden oder Lohnfertiger – komplett oder nur ausgewählte Elemente.",
+    steps: ["Auf Ganzes Projekt klicken.", "Elemente und Formate ankreuzen, dann ZIP exportieren."],
+    cmd: "exportieren ganzes projekt",
+    note: "Ein abgebrochener Export läuft dort weiter, wo er aufgehört hat. Fehlgeschlagene Elemente halten die anderen nicht auf und werden im Fenster aufgeführt.",
+  },
 
   // ── Daten › Baugruppe, Beispiele ──
   asm: {

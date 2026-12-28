@@ -22,6 +22,7 @@ import { tr } from "../i18n";
 import { isOutOfMemory } from "../kernel-errors";
 import { CadCancelled, type CadProgress, type KernelClient } from "../kernel-client";
 import type { AsmComponent, CadDoc, ComponentSource, Vec3 } from "../types";
+import { fileStatsKey, modelStatsKey, type StatsStore } from "../w27hlaseni31/part-stats";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, type ValidityResult } from "../validity";
 import { mergePart, mergeStep, type MergeChild, type MergeNode, type MergePart } from "./step-merge";
 
@@ -35,6 +36,8 @@ export type AsmWorkers = {
   recycle?: number;
   /** i otevření velké sestavy ve více jádrech a v odlehčeném režimu (CLI; prohlížeč to dělá v import-watch.ts) */
   open?: boolean;
+  /** míry dílů z dřívějšího běhu (CLI: výstupní složka) – přerušený export a jeho kontrola pokračují */
+  stats?: StatsStore;
   /** pustí mezi krátkými kousky práce rozhraní ke slovu */
   pause?(): Promise<void>;
 };
@@ -277,7 +280,10 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const items = split.parts.map((p) => ({ name: p.name, pd: p.pd, part: p, bytes: p.slices ? p.slices.size : p.bytes.length }));
     await run("exportStats", items, async (k, x) => {
       const bytes = x.part.slices ? joinSlices(x.part.slices as ProductSlices, (s, e) => data.subarray(s, e)) : x.part.bytes;
-      read.set(x.pd, await k.stepStats(bytes, full, exactMax));
+      const key = h.stats ? fileStatsKey(bytes, exactMax, full) : "";
+      const st = h.stats?.get(key) ?? (await k.stepStats(bytes, full, exactMax));
+      read.set(x.pd, st);
+      h.stats?.put(key, st);
     });
     /** míry výrobku ze souboru; díl z více těles je v souboru malá podsestava */
     const memo = new Map<number, KernelShapeStats | null>();
@@ -340,11 +346,19 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
   }
 
   async function modelStats(leaves: Leaf[], exactMax: number, full: boolean, op: string) {
+    if (h.stats)
+      for (const l of leaves) {
+        const key = enough(known.get(l.key), exactMax, full) ? null : modelStatsKey(l.source, exactMax, full);
+        const st = key ? h.stats.get(key) : undefined;
+        if (st) known.set(l.key, { stats: st, exactMax, full });
+      }
     const need = leaves.filter((l) => !enough(known.get(l.key), exactMax, full)).map((l) => ({ ...l, bytes: sizeOf(l.source) }));
     if (!need.length) return;
     await run(op, need, async (k, l) => {
       const r = await k.asmPartJob(l.source, { full, exactMax });
       known.set(l.key, r ? { stats: r.stats, exactMax, full } : null);
+      const key = r && h.stats ? modelStatsKey(l.source, exactMax, full) : null;
+      if (key) h.stats!.put(key, r!.stats);
     });
   }
 

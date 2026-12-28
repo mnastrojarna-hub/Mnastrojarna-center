@@ -24,6 +24,7 @@ import { meshArrays } from "./build";
 import { PROC_MAX_OPS, PROC_MAX_SUB, procKey, type ProcReq, type ProcRes, type ProcState, type ProcStep } from "./process-types";
 import type { MeshData, Vec3 } from "./types";
 import { compositionOf } from "./check";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -94,7 +95,8 @@ function volumeOf(s: Shape | null): number {
   if (!s) return 0;
   try {
     return r.measureVolume(s);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "process-kernel.volumeOf");
     return 0;
   }
 }
@@ -109,7 +111,8 @@ function meshOf(s: Shape | null): MeshData | null {
   try {
     const m = meshArrays(s, MESH_TOL, MESH_ANG);
     return { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups: m.faceGroups, lines: m.lines, edgeGroups: m.edgeGroups, ...(compositionOf(s).free ? { open: true } : {}) };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "process-kernel.meshOf");
     return null;
   }
 }

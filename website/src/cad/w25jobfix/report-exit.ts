@@ -13,6 +13,7 @@ import type { AutoOutcome, AutoReporter } from "../auto-report";
 import { tr } from "../i18n";
 import type { Io } from "../cli/main";
 import { REPORT_STATE_FILE } from "../cli/auto-report-cli";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** počet hlášení ve frontě souboru složky (null = soubor fronty chybí nebo je nečitelný) */
 export function queuedOnDisk(dir: string | null): number | null {
@@ -20,7 +21,8 @@ export function queuedOnDisk(dir: string | null): number | null {
   try {
     const st = JSON.parse(fs.readFileSync(path.join(dir, REPORT_STATE_FILE), "utf8")) as { queue?: unknown[] };
     return Array.isArray(st.queue) ? st.queue.length : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "report-exit.queuedOnDisk");
     return null;
   }
 }

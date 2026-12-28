@@ -12,6 +12,7 @@
  */
 import * as r from "replicad";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** strop haldy 32bitové WebAssembly (MB) */
 export const WASM_MAX_MB = 4096;
@@ -30,7 +31,8 @@ export function kernelHeapMB(): number {
   try {
     const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
     return (oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0) / 1048576;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-memory.kernelHeapMB");
     return 0;
   }
 }
@@ -47,7 +49,7 @@ export function kernelMemoryText(raw: string, heapMB: number): string {
   const head = heap
     ? tr("out of memory – jádru CAD došla paměť (halda {0} MB z {1} MB); nejde o vadu topologie modelu", heap, WASM_MAX_MB)
     : tr("out of memory – jádru CAD došla paměť; nejde o vadu topologie modelu");
-  const what = tr("Exportujte po podsestavách nebo dílech (otevřít podsestavu / díl a `export step` v něm), zavřete ostatní dokumenty a opakujte; limit procesu hlídá `--max-mem`.");
+  const what = tr("Exportujte po podsestavách nebo dílech (otevřít podsestavu / díl a `export step` v něm), zavřete ostatní dokumenty a opakujte. Strop jádra je pevný (32bitová WebAssembly) – `--max-mem` hlídá paměť celého procesu a nezvýší ho.");
   return `${head}. ${what} (${raw.slice(0, 100)})`;
 }
 

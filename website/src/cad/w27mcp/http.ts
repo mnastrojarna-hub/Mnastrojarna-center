@@ -9,6 +9,7 @@
  * Bez závislostí a bez Deno API: tatáž funkce běží v Supabase Edge Functions, v testech i v Node.
  */
 import type { Json } from "./tools";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export const MODERN = "2026-07-28";
 export const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -50,7 +51,8 @@ export function headerValue(v: string): string | null {
   if (!m) return v.trim();
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "http.headerValue");
     return null;
   }
 }
@@ -67,7 +69,7 @@ export async function readBody(req: Request, max = BODY_MAX): Promise<string | n
     if (done) break;
     n += value.length;
     if (n > max) {
-      await rd.cancel().catch(() => undefined);
+      await rd.cancel().catch((bug0) => quiet(bug0, "http.readBody", undefined));
       return null;
     }
     parts.push(value);

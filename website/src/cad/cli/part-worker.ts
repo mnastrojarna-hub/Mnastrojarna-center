@@ -9,6 +9,7 @@ import { setLang, type CadLang } from "../i18n";
 import { makeKernelClient, type KernelClient, type KernelTransport } from "../kernel-client";
 import type { KernelEnvelope } from "../kernel-protocol";
 import type { AsmWorkers } from "../w26vykon/asm-jobs";
+import { onKernelFail } from "../w28hlaseni/kernel-fails";
 
 export const PART_TAG = "mncad-part";
 /** co pomocné vlákno potřebuje z `workerData` vlákna běhu */
@@ -28,7 +29,7 @@ export function partBudget(maxMemMB: number, cores = availableParallelism()): { 
   return { count, recycle: Math.round(mb * 1048576) };
 }
 
-export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): AsmWorkers {
+export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stats?: AsmWorkers["stats"]): AsmWorkers {
   const b = partBudget(maxMemMB);
   const transport: KernelTransport = {
     cancellable: true,
@@ -37,6 +38,8 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): Asm
       let alive = true;
       w.on("message", (m) => alive && on.message(m));
       w.on("error", (e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` }));
+      // konec vlákna bez chyby i bez odpovědi: bez toho by běh čekal navždy a nic by se nenahlásilo
+      w.on("exit", (code) => alive && on.message({ fatal: true, error: `kernel worker exited (${code})` }));
       return {
         post: (m) => w.postMessage(m),
         terminate: () => {
@@ -46,7 +49,7 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): Asm
       };
     },
   };
-  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true };
+  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */
@@ -56,5 +59,6 @@ export async function partMain(): Promise<void> {
   const [{ installNodeShims }, { installHostAssets, wasmLocator }, { configureKernel, handleKernel }] = await Promise.all([import("./node-shims"), import("./job"), import("../kernel-ops")]);
   installHostAssets(installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version }));
   if (init.wasm) configureKernel({ locateFile: wasmLocator(init.wasm) });
+  onKernelFail((f) => parentPort!.postMessage({ note: f }));
   parentPort!.on("message", (m: KernelEnvelope) => void handleKernel(m, (r, t) => parentPort!.postMessage(r, (t ?? []) as never)));
 }

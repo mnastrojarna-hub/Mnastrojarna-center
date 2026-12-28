@@ -35,6 +35,7 @@
  * Slučují se jen opravdu stejné hlášky (úroveň, kód, dokument, text a data; s řádkem / bez řádku zvlášť), takže se nic
  * neztratí: dvě různé kolize, dva různé neznámé příkazy nebo `L-` a `L5` zůstanou samostatnými řádky.
  */
+import { kernelFailMark, kernelFailsSince, swallowed } from "../w28hlaseni/kernel-fails";
 import type { StrictState } from "./strict";
 import type { CadLang } from "../i18n";
 import { CODE_RE, codeArgs, codeDef, codeEntry, fallbackCode, type Code, type CodeEntryInit } from "./codes";
@@ -44,6 +45,7 @@ import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
 import { groupAssumed } from "../w25hlaseni19/group-assumed";
 import { shortWithHeader } from "../w25cli16/header-budget";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
@@ -182,7 +184,8 @@ function dataKey(d: unknown): string | null {
   try {
     const s = JSON.stringify(d);
     return s === undefined ? null : `j${s}`;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "protocol.dataKey");
     return null;
   }
 }
@@ -750,8 +753,9 @@ export type FinalizeOptions = ShortOptions & { full?: boolean };
 
 /** Report s vyplněným stručným protokolem (`protocol`, `overflow`), sloučenými záznamy a na vyžádání plným protokolem. */
 export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport {
-  const { console: _console, ...rest } = r; // text konzole prohlížeče se do JSON / HTTP nepřenáší
+  const { console: _console, kernelFails: _fails, ...rest } = r; // text konzole prohlížeče a podklad hlášení se do JSON / HTTP nepřenáší
   void _console;
+  void _fails;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
   // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
   // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
@@ -776,6 +780,7 @@ export const toJson = (r: RunReport, o: FinalizeOptions = {}): string => JSON.st
  * se sloučenými záznamy a počty (počty počítají výskyty před sloučením).
  */
 export class ReportBuilder {
+  private readonly failMark = kernelFailMark();
   private readonly list: Entry[] = [];
   private readonly times: OpTiming[] = [];
   private ops = 0;
@@ -866,6 +871,8 @@ export class ReportBuilder {
       protocol: "",
     };
     if (this.stoppedAt) r.stopped = this.stoppedAt;
+    const lost = swallowed(kernelFailsSince(this.failMark), this.list.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.text));
+    if (lost.length) r.kernelFails = lost;
     if (this.run) r.run = { ...this.run };
     const share = o.share ?? this.sharedLink;
     if (share) r.share = share;

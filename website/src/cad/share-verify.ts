@@ -14,6 +14,7 @@ import { tr } from "./i18n";
 import { openErrorText, openShareLink, parseShareInput, SELF_STORE_PATH, shareCodeProblem, type OpenResult, type ParsedShare, type ShareDamage, type ShareMode, type ShareView } from "./share";
 import { shareContent, type ShareContent } from "./engine/share-content";
 import { shareSnap, type ShareSnap } from "./share-stale";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type VerifyReason = Extract<OpenResult, { ok: false }>["reason"] | ShareDamage | "unrecognized";
 export type VerifyResult =
@@ -28,7 +29,8 @@ export function storeForLink(text: string): string | undefined {
   if (!m) return undefined;
   try {
     return new URL(m[0]).origin + SELF_STORE_PATH;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-verify.storeForLink");
     return undefined;
   }
 }

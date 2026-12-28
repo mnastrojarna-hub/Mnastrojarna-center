@@ -17,6 +17,7 @@ import { holeDrillD } from "../hole-spec";
 import { rollIndex } from "../rollback";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
 import { flatLayout, loopSegs, polygonArea, segsPolygon, type EdgeGeom, type FlatCutter, type FlatLayout, type FlatPanel, type FlatZone } from "./sheetmetal-flat";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = R.Shape3D;
 const EPS = 1e-6;
@@ -29,7 +30,8 @@ const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const volOf = (r: typeof R, s: Shape | null) => {
   try {
     return s ? Math.abs(r.measureVolume(s)) : 0;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal-flat-kernel.volOf");
     return 0;
   }
 };

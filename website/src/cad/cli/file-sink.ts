@@ -19,6 +19,7 @@ import { recordOutput, sha256 as ledgerSha } from "../w25hook2/out-ledger";
 import { matchInputName, MissingInputError, OutPathError, safeFileName, sha256Hex, uniqueFileName, type FileSink, type FileSource, type OutFile, type OutWrite } from "../engine/host";
 import { OUT_MANIFEST, prevName, readManifest, recoverPrev, staleName, supersedeSiblings, type Manifest } from "./out-revisions";
 import { supersedeOlderDocOutputs, type StaleDocRename } from "../w25cli16/doc-stale";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export { OutPathError, MissingInputError };
 
@@ -97,7 +98,8 @@ export class CliFileSink implements FileSink {
         fs.renameSync(first.path, hidden);
         this.prev.set(name, hidden);
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "file-sink.write");
       /* neexistuje */
     }
     for (let attempt = 0; ; attempt++) {
@@ -111,7 +113,8 @@ export class CliFileSink implements FileSink {
           try {
             fs.lstatSync(path.join(this.root, n));
             return true;
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "file-sink.write.2");
             return false;
           }
         });
@@ -145,7 +148,8 @@ export class CliFileSink implements FileSink {
       if (!old) {
         try {
           oldSha = createHash("sha256").update(fs.readFileSync(hidden)).digest("hex");
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "file-sink.settle");
           /* nečitelný – neznámá revize */
         }
       }
@@ -161,7 +165,8 @@ export class CliFileSink implements FileSink {
           man[to] = { ...(old ?? { rev: null, sha256: oldSha, doc: cur?.doc ?? "", format: cur?.format ?? "" }), superseded: true };
           this.superseded.push({ name, to, rev: old?.rev ?? null, newRev: cur?.rev ?? null });
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-sink.settle.2");
         /* zůstane odložený – příští běh ho přejmenuje (recoverPrev) */
       }
     }
@@ -172,7 +177,8 @@ export class CliFileSink implements FileSink {
     try {
       // skrytý název přímo (confinedPath by úvodní tečku odstranil a příští běh by evidenci nenašel)
       this.writeAt(path.join(this.root, OUT_MANIFEST), JSON.stringify(man, null, 1));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "file-sink.settle.3");
       /* evidence je pomůcka – bez ní platí porovnání obsahu */
     }
   }
@@ -220,7 +226,8 @@ export class CliFileSource implements FileSource {
       try {
         const real = fs.realpathSync(r);
         if (fs.statSync(real).isDirectory() && !this.roots.includes(real)) this.roots.push(real);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-sink");
         /* neexistující složka – nic z ní */
       }
     }
@@ -239,7 +246,8 @@ export class CliFileSource implements FileSource {
     for (const r of this.roots) {
       try {
         for (const d of fs.readdirSync(r, { withFileTypes: true })) if (d.isFile()) out.add(d.name);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-sink.list");
         /* nečitelná složka */
       }
     }
@@ -247,7 +255,8 @@ export class CliFileSource implements FileSource {
     for (const [abs, real] of this.explicit) {
       try {
         if (fs.statSync(real).isFile()) out.add(path.basename(abs));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-sink.list.2");
         /* neexistuje */
       }
     }
@@ -294,7 +303,8 @@ export class CliFileSource implements FileSource {
     try {
       const real = fs.realpathSync(p);
       return isInside(root, real) && fs.statSync(real).isFile() ? real : null;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "file-sink.real");
       return null;
     }
   }

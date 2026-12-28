@@ -16,6 +16,7 @@
  * Při čemkoli nečekaném (text se nerozdělí na záznamy, nenačte se) se vrátí null a zapíše se původní tvar.
  */
 import * as r from "replicad";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** Záznamy 3D křivky (formát GeomTools_CurveSet, kompaktní) – počet čísel od pozice `i`; −1 = neznámý typ. */
 function curve3dLen(tok: string[], i: number): number {
@@ -197,7 +198,8 @@ export function exactStepSurfaces(shape: r.AnyShape): StepSurfaceFix | null {
   let text: string;
   try {
     text = o.BRepToolsWrapper.Write(shape.wrapped);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "step-surfaces.exactStepSurfaces");
     return null;
   }
   const lines = text.split("\n");
@@ -223,7 +225,8 @@ export function exactStepSurfaces(shape: r.AnyShape): StepSurfaceFix | null {
     const raw = o.BRepToolsWrapper.Read(out.join("\n"));
     if (!raw || raw.IsNull()) return null;
     return { shape: r.cast(raw as never) as r.AnyShape, tori, spheres };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "step-surfaces.exactStepSurfaces.2");
     return null;
   }
 }

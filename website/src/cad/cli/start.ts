@@ -19,6 +19,7 @@ import { UsageError, type StartArgs } from "./args";
 import { prepareOutDir } from "./file-sink";
 import { recordOutput, sha256 } from "../w25hook2/out-ledger";
 import { markStartFile } from "./out-revisions";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type StartResult = { job: string; kind: string; title?: string; rules: string; docs: string; short: string; url: string; chapters: { title: string; text: string }[]; file: string; next: string };
 
@@ -72,7 +73,8 @@ function parseKind(w: string): boolean {
   try {
     const c = parseJobLine(`zakázka začít ${w}`);
     return !!c && c.op === "start" && !c.title;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "start.parseKind");
     return false;
   }
 }

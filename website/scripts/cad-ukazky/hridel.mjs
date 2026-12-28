@@ -14,8 +14,8 @@ export function hridel(nazev = "Výstupní hřídel převodovky") {
   return [
     `nový díl "${nazev}"`,
     `skica XY: ${c}`, "rotovat 360 osa X",
-    // evolventní drážkování 30 × 1,25 × 22 (α = 30°), hlava Ø29,75, pata Ø27,25
-    "kolo čelní m 1.25 z 22 úhel 30 profil custom ha 0.5 hf 0.8 rho 0.2 x 0.7 k 0.3 vůle 0.31 b 36 v 142 0 0 osa X výstup zuby",
+    // evolventní drážkování DIN 5480, hlava Ø29,75
+    "kolo drážkování W 30 × 1,25 × 30 × 22 b 36 v 142 0 0 osa X zuby",
     // drážka pro pero 12 × 8 (DIN 6885)
     "skica XY odsazení 16: drážka 28 12 v 43 0", "vysunout 8 odebrat",
     // středicí důlky A4 (DIN 332)
@@ -29,6 +29,6 @@ export function hridel(nazev = "Výstupní hřídel převodovky") {
 export const vykres = () => [
   "výkres auto A3", "výkres tolerance Ø35 k6", "výkres tolerance Ø42 k6", "výkres tolerance a31 N9", "výkres tolerance a15 +0,2/0",
   "výkres značka základna A na Ø35", "výkres značka tolerance házení 0,02 A na Ø42", "výkres značka drsnost Ra 0,8 na Ø35", "výkres značka drsnost Ra 0,8 na Ø42",
-  'výkres upravit a38 posun="11 -11"', "výkres upravit a2 odsazení=6", 'výkres upravit a39 posun="10 0"',
+  'výkres upravit a38 posun="11 -19"', "výkres upravit a2 odsazení=6", 'výkres upravit a39 posun="4 6"', "výkres upravit a35 odsazení=6",
   'výkres razítko číslo="960-01-05" kreslil="MNCAD" datum="26. 12. 2026"',
 ];

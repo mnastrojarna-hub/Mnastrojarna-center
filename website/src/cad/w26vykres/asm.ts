@@ -8,6 +8,7 @@ import { asmConnectionDims, connDimCheck } from "../drawing-sheetcheck";
 import { viewsBbox } from "../dim-complete";
 import { makeManualDim } from "../drawing-marks";
 import { sheetOverlaps } from "../drawing-overlaps";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -43,7 +44,8 @@ export function connectionDims(doc: CadDoc, res: DrawingResult, o: Partial<Drawi
         const k = sheetOverlaps(w).total - base;
         if (!best || k < best.k) best = { ann, k };
         if (k <= 0) break;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "asm.connectionDims");
         /* bod mimo pohled – další možnost */
       }
     }

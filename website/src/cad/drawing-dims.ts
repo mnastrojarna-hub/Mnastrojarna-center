@@ -38,7 +38,8 @@ import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 import { smartLangTag } from "./w25drwm16/sheet-locale";
 import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
-import { drilledFromViewer } from "./w25a21e/hole-side"; // vlna 25 kolo 8: díra shora do čela se zubením
+import { drilledFromViewer } from "./w25a21e/hole-side";
+import { noteBug } from "./w28hlaseni/quiet"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
   /** druh dílu podle geometrie */
@@ -621,7 +622,8 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
       try {
         const cl = clearAutoOverlaps(b.d, b.smart.annotations, opts);
         if (cl.moved.length) b.smart = { ...b.smart, annotations: cl.anns };
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing-dims.done");
         // rozmístění bez přesunu – překryv ohlásí kontrola listu
       }
     }

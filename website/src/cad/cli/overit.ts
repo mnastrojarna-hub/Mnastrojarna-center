@@ -7,6 +7,7 @@
  * Vlna 25 kolo 5 (job): ověření je JEN KE ČTENÍ – bez --out běží v dočasné složce (smaže se), relaci nikdy neukládá; dřív
  * přepsalo mncad-out/session.mncad-ws prázdnou relací a další `--resume` selhal.
  */
+import { limitWords } from "../w27limity/auto-limits";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,7 +25,7 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
   const q = (f: string) => `"${path.basename(f).replace(/"/g, "")}"`;
   const script = `zakázka ověřit ${q(files[0])} ${q(files[1])}\n`;
   const tmp = a.out ? null : fs.mkdtempSync(path.join(os.tmpdir(), "mncad-overit-"));
-  const lim = ["--timeout", String(a.timeout ?? 300), "--max-mem", String(a.maxMem ?? 2048)]; // kolo 19 (N19-22): limity do běhu
+  const lim = limitWords(a); // kolo 19 (N19-22): limity do běhu
   const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, ...lim, ...(a.json ? ["--json"] : [])]) as RunArgs;
   const roots = [...new Set(files.map((f) => path.dirname(f)))];
   let out = "";

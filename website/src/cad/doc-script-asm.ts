@@ -8,6 +8,7 @@
 import { parseAgentText } from "./agent";
 import { tr } from "./i18n";
 import type { AsmComponent, MotionMotor, MotionStudy, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type W3 = readonly [string, string, string];
 const L = (cs: string, en: string, de: string): W3 => [cs, en, de];
@@ -64,7 +65,8 @@ const opOf = (line: string): { k: string; cmd?: Rec; alias?: string } | null => 
   try {
     const pr = parseAgentText(line);
     return !pr.errors.length && pr.ops.length === 1 ? (pr.ops[0] as unknown as { k: string; cmd?: Rec; alias?: string }) : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script-asm.opOf");
     return null;
   }
 };

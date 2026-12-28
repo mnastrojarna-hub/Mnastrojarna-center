@@ -9,6 +9,7 @@ import type { DrawingCompute, DrawingExtras } from "@/cad/drawing-agent";
 import { modelId } from "@/cad/doc-outputs";
 import { sheetsSig } from "@/cad/w26rodina/sheet-sig";
 import { cad } from "@/cad/client";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type DrawingFile = {
   name: string;
@@ -30,7 +31,8 @@ export type DrawingFile = {
 const dwgVersion = () => {
   try {
     return (localStorage.getItem("mn-cad-dwg-version") ?? undefined) as import("@/cad/formats/dwg-versions").DwgVersion | undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing-file.dwgVersion");
     return undefined;
   }
 };

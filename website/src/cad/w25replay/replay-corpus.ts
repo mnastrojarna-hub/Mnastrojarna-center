@@ -13,6 +13,7 @@ import vm from "node:vm";
 import { expect, vi } from "vitest";
 import { engine, type Engine } from "./fresh-session";
 import { rowExamples, type RowExample } from "./command-examples";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const BASE = ['zakázka začít model "Deska"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat"].join("\n");
 
@@ -86,7 +87,8 @@ export function collect(): void {
     })();
     (globalThis as { gc?: () => void }).gc = g;
     g();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "replay-corpus.collect");
     /* bez úklidu – jen vyšší paměť */
   }
 }

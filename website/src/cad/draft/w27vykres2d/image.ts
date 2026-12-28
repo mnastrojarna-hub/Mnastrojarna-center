@@ -12,6 +12,7 @@ import { spaceEntities, withSpaceEntities } from "../model";
 import { setSelection } from "../session";
 import { extents } from "../status";
 import { B64, jpegBytes, jpegSize, type DImage } from "./image-core";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export const imageCorners = (e: Pick<DImage, "p" | "u" | "v">): Vec2[] => [e.p, [e.p[0] + e.u[0], e.p[1] + e.u[1]], [e.p[0] + e.u[0] + e.v[0], e.p[1] + e.u[1] + e.v[1]], [e.p[0] + e.v[0], e.p[1] + e.v[1]]];
 const boxOfImg = (e: DImage): Box => {
@@ -59,7 +60,8 @@ export function imageEntity(m: DraftModel, name: string, src: string, at?: Vec2,
   let z: ReturnType<typeof jpegSize> = null;
   try {
     z = jpegSize(jpegBytes(d));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "image.imageEntity");
     /* není base64 */
   }
   if (!z || !z.w || !z.h) throw new Error(tr("obrázek „{0}“ nejde přečíst – z textového příkazu jen JPEG v base64, tlačítkem i PNG a další", name));

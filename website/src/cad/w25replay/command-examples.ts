@@ -5,6 +5,7 @@
  */
 import { AGENT_COMMANDS, parseAgentText } from "../agent";
 import { AGENT_GUIDE } from "../agent-guide";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFC");
 
@@ -44,7 +45,8 @@ export const parses = (e: string): boolean => {
   try {
     const p = parseAgentText(e);
     return !p.errors.length && p.ops.length > 0;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "command-examples.parses");
     return false;
   }
 };

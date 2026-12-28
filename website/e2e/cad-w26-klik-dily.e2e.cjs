@@ -126,7 +126,7 @@ async function cylinderAt(p, d, h, z) {
 async function flow(b, k) {
   const parts = [['plochy', 'Plochy', PLOCHY], ['plech', 'Plech', PLECH], ['svarence', 'Svařence', SVARENCE]];
   for (const [part, tabName, rows] of parts) {
-    if (![...rows.map(([id]) => id), 'vystupy'].some((id) => wants(`${k}-${part}-${id}`)) && !(part === 'plech' && (wants(`${k}-snek`) || wants(`${k}-hridel`)))) continue;
+    if (![...rows.map(([id]) => id), 'vystupy'].some((id) => wants(`${k}-${part}-${id}`)) && !(part === 'plech' && (wants(`${k}-snek`) || ['hridel', 'drazkovani', 'koule'].some((x) => wants(`${k}-${x}`))))) continue;
     const p = await L.openCad(b, k); // nová karta na každou část, ať se paměť jádra nesčítá
     for (const [id, prep, acts, check] of rows)
       await step(`${k}-${part}-${id}`, p, async () => {
@@ -166,6 +166,8 @@ async function flow(b, k) {
         const inner = [100 + s45 + 30 * s45, 0, 3 - s45 + 30 * s45];
         for (const [at, d] of [[[0, 0, 2], 8], [inner, 12]]) {
           await L.tab(p, 'Tvorba'); await L.ribbon(p, 'hole');
+          // příruba 45° je v izometrii na telefonu přesně na hraně – člověk si díl natočí shora kostkou
+          if (at === inner && k === 'tel') { await L.peek(p, true); await L.cubeTop(p); }
           await L.pick(p, 'face', await faceAt(p, at)); await L.peek(p, false);
           await L.field(p, 'Průměr', d); await L.okBtn(p);
         }
@@ -234,6 +236,22 @@ async function flow(b, k) {
       await L.field(p, 'Vzdálenost', 3); await L.button(p, 'Odebrat'); await L.okBtn(p);
       const v2 = await L.volume(p); const st = await L.status(p);
       ok((await L.noErrors(p)) && /Geometrie: platná/.test(st) && Math.abs(v1 - v0 - (PI * 17.5 ** 2 * 40) / 1000) < 0.01 && v2 < v1 - 0.2, `${k}: kolo na hřídeli Ø patní + drážka klikáním: ${v1} → ${v2} cm³, geometrie platná`);
+    });
+    // W27-P2-1: drážkování DIN 5480 z průvodce ozubením (dřív druh v nabídce nebyl)
+    if (part === 'plech') await step(`${k}-drazkovani`, p, async () => {
+      await L.run(p, 'nový díl "Klik"');
+      await L.tab(p, 'Tvorba'); await L.ribbon(p, 'gear.wizard');
+      await p.locator('[data-gear-wizard] [data-gear-kind="spline"]').click();
+      const des = await p.locator('[data-gear-wizard] [data-gear-calc="des"]').innerText();
+      await p.locator('[data-gear-create] button').first().click(); await L.idle(p);
+      const f = (await L.feats(p)).filter((x) => x.ext === 'gear.spline');
+      ok((await L.noErrors(p)) && f.length === 1 && /DIN 5480/.test(des + f[0].name) && (await L.volume(p)) > 0, `${k}: Průvodce ozubením → Drážkování: ${f[0] && f[0].name}, ${await L.volume(p)} cm³`);
+    });
+    // W27-P2-2: koule se dvěma kroužky – STEP z nabídky projde kontrolou zpětným načtením (dřív se zadržel)
+    if (part === 'plech') await step(`${k}-koule`, p, async () => {
+      await L.run(p, 'nový díl "Klik"\nkoule 15\ntrubka 20 14 4 v 0 0 1 osa X\ntrubka 20 14 4 v -5 0 0 osa X');
+      const d = await L.download(p, async () => { await L.tab(p, 'Soubor'); await p.getByRole('button', { name: /STEP AP214 \(\.step\)/ }).first().click(); });
+      ok((await L.noErrors(p)) && /SPHERICAL_SURFACE/.test(d.bytes.toString('latin1')), `${k}: koule se dvěma kroužky → STEP (${d.name})`);
     });
     ok(p.errs.length === 0, `${k}-${part}: žádná chyba stránky ${p.errs[0] || ''}`);
     await p.context().close();

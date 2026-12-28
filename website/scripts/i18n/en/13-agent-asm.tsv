@@ -165,7 +165,7 @@ smazána	deleted
 strukturovaný	structured
 střed osy	axis centre
 šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry	bolted joint into the cylindrical face of a hole (F12 or Ø9): ISO 4762 screw by hole diameter, length by clamped thickness, washer (default) and nut, Concentric mate; head on top, „flip“ = at the other end of the hole
-trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	persistent mate as in the assembly panel: face = F12 (assembly faces) or a rule +Z|-X|top|bottom|largest|smallest|cylindrical|planar|Ø8|R4; without a value Distance / Angle take the measured one; after the mate the assembly is recomputed and the log shows the mate status and the new component position
+trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|dolní|přední|zadní|levá|pravá|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	persistent mate as in the assembly panel: face = F12 (assembly faces) or a rule +Z|-X|top|bottom|front|back|left|right|largest|smallest|cylindrical|planar|Ø8|R4; without a value Distance / Angle take the measured one; after the mate the assembly is recomputed and the log shows the mate status and the new component position
 ukotvená	fixed
 ukotvená ⚓	fixed ⚓
 úprava v kontextu je dostupná jen v aplikaci	editing in context is only available in the application
@@ -180,7 +180,7 @@ vazba {0}: chybí komponenta A – {1}	mate {0}: component A missing – {1}
 vazba potřebuje dvě různé komponenty – „{0}“ je A i B	a mate needs two different components – „{0}“ is both A and B
 vazba Ukotvit má jen jednu komponentu: sestava vazba ukotvit "A"	the Fix mate has only one component: assembly mate fixed "A"
 vazba: {0}	mate: {0}
-vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}	mate: unknown option „{0}“ (give the face right after the component name: F12, +Z, top, largest, cylindrical Ø8) – {1}
+vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}	mate: unknown option „{0}“ (give the face right after the component name: F12, +Z, top, front, left, largest, cylindrical Ø8) – {1}
 vazbu Ukotvit nelze otočit	the Fix mate cannot be flipped
 Vazby sestavy „{0}“: {1}	Mates of assembly „{0}“: {1}
 Vazby: {0}	Mates: {0}

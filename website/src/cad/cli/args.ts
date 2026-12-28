@@ -27,6 +27,8 @@ export type Formats = "auto" | "none" | OutFormat[];
 export type StrictOpt = boolean | { except: string[] };
 export type ShareView = "model" | "drawing";
 
+/** které limity nejsou zadané volbou (řídí se samy) */
+export type AutoLimits = { time?: true; mem?: true };
 export type RunArgs = {
   cmd: "run";
   /** cesta skriptu, `-` = standardní vstup */
@@ -53,6 +55,8 @@ export type RunArgs = {
   timeout: number;
   /** limit paměti v MB (0 = bez limitu) */
   maxMem: number;
+  /** W27: limity, které uživatel nezadal – čas se prodlužuje, dokud výpočet postupuje; paměť podle stroje (w27limity/auto-limits.ts) */
+  auto?: AutoLimits;
   progress: boolean;
   /** vlna 26 (A1): složka mezipaměti teselací (jinak MNCAD_CACHE; bez zadání se nic neukládá) */
   cache?: string;
@@ -110,13 +114,13 @@ export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
 export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: CadLang };
 /** vlna 25 kit: `mncad mcp` (cli/mcp.ts), `mncad end` (konec zakázky – značka job-marker.ts), `mncad kit` (cli/kit.ts) */
-export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
+export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "gemini" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
-export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
+export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number; auto?: AutoLimits };
 /** `mncad vyrobitelnost <díl> [technologie] [mez=…]` – kontrola vyrobitelnosti souboru (vlna 26, AU26-11 – cli/vyrobitelnost.ts) */
-export type DfmArgs = { cmd: "vyrobitelnost"; file: string; words: string[]; json: boolean; lang: CadLang; timeout: number; maxMem: number };
+export type DfmArgs = { cmd: "vyrobitelnost"; file: string; words: string[]; json: boolean; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
 export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean; /** vlna 26 (M26-01): rovnou založit živou relaci pro člověka */ live?: boolean };
 
@@ -139,6 +143,12 @@ export const DEFAULTS = {
   jobs: 1,
   idleTimeout: 900,
 } as const;
+
+/** limity z voleb: bez `--timeout` / `--max-mem` platí výchozí hodnota a příznak `auto` (`--timeout 300` = pevná mez) */
+const autoOf = (p: { opts: Map<string, unknown> }): { auto?: AutoLimits } => {
+  const a: AutoLimits = { ...(p.opts.has("timeout") ? {} : { time: true as const }), ...(p.opts.has("max-mem") ? {} : { mem: true as const }) };
+  return a.time || a.mem ? { auto: a } : {};
+};
 
 const LANG_IDS = CAD_LANGS.map((l) => l.id);
 const isLang = (s: string): s is CadLang => (LANG_IDS as string[]).includes(s);
@@ -357,7 +367,7 @@ export function parseArgs(argv: string[]): CliArgs {
     const mcpStore = p.opts.has("share-store") ? String(p.opts.get("share-store")) : undefined; // kolo 12 (mcpx): shodně s run
     if (mcpStore !== undefined && !/^(https?:\/\/\S+|off|0|false|no)$/i.test(mcpStore)) throw new UsageError(tr("volba „{0}“ potřebuje adresu http(s)://… nebo off", "--share-store"));
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
-    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...(mcpStore !== undefined ? { shareStore: mcpStore } : {}) };
+    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...(mcpStore !== undefined ? { shareStore: mcpStore } : {}) };
   }
   if (cmd === "end" || cmd === "konec" || cmd === "ende") {
     const p = parseOpts(rest, { lang: { kind: "value" } }, "end");
@@ -375,12 +385,12 @@ export function parseArgs(argv: string[]): CliArgs {
   if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
     const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } }, "overit"); // kolo 19 (N19-22): --timeout / --max-mem jako run
     if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
-    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
+    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
   if (cmd === "vyrobitelnost" || cmd === "manufacturability" || cmd === "fertigbarkeit" || cmd === "dfm") {
     const p = parseOpts(rest, { json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } }, "vyrobitelnost");
     if (!p.pos.length) throw new UsageError(tr("mncad vyrobitelnost <díl.mncad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota] – chybí soubor"));
-    return { cmd: "vyrobitelnost", file: p.pos[0], words: p.pos.slice(1), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) };
+    return { cmd: "vyrobitelnost", file: p.pos[0], words: p.pos.slice(1), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p) };
   }
   if (cmd === "odpoved" || cmd === "odpověď" || cmd === "odpoveď" || cmd === "answer" || cmd === "antwort") {
     const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" }, before: { kind: "value" }, final: { kind: "flag" } }, "odpoved");
@@ -430,6 +440,7 @@ export function parseArgs(argv: string[]): CliArgs {
       lang: langOpt(p),
       timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400),
       maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576),
+      ...autoOf(p),
       progress: p.opts.has("progress"),
       ...(str("cache") !== undefined ? { cache: str("cache") } : {}),
       ...(p.opts.has("cloud") ? { cloud: p.opts.get("cloud") === true ? true : (str("cloud") as string) } : {}),

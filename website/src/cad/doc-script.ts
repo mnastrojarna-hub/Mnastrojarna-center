@@ -63,6 +63,7 @@ import { exprRefs, resolveVariables, VAR_NAME } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import type { Direction, Ref } from "./refs";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type ScriptLang = "cs" | "en" | "de";
 export type DocScriptOptions = {
@@ -783,7 +784,8 @@ function parseFeatureLine(line: string): Feature | null {
   let prog;
   try {
     prog = parseAgentText(line);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.parseFeatureLine");
     return null;
   }
   if (prog.errors.length || prog.ops.length !== 1) return null;
@@ -1271,7 +1273,8 @@ function verify(p: PartCtx, f: Feature, line: string, explicitName: boolean, dro
   let m: Feature;
   try {
     m = mirrorPrepare(g, p.replay);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.verify");
     return false;
   }
   if (canonFeature(m, p.feats, dropSigs) !== canonFeature(toReplayIds(f, p.ids), p.feats, dropSigs)) return false;
@@ -1284,7 +1287,8 @@ function editCmd(line: string): Rec | null {
     const pr = parseAgentText(line);
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     return !pr.errors.length && pr.ops.length === 1 && op?.k === "edit" && op.cmd ? op.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.editCmd");
     return null;
   }
 }
@@ -1469,7 +1473,8 @@ function verifySketch(p: PartCtx, f: SketchF, lines: string[], explicitName: boo
   let prog;
   try {
     prog = parseAgentText(lines.join("\n"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.verifySketch");
     return false;
   }
   if (prog.errors.length || !prog.ops.length) return false;
@@ -1499,7 +1504,8 @@ function verifySketch(p: PartCtx, f: SketchF, lines: string[], explicitName: boo
     let log: string[];
     try {
       log = applySketchOp(scratch, op as SketchOp, null);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "doc-script.verifySketch.2");
       return false;
     }
     if (log.some((l) => l.startsWith("✗"))) return false;
@@ -1659,6 +1665,11 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("rotation")} ${o.rotation === 1000 ? ["bokem", "sideways", "seitlich"][c.li] : n(o.rotation)}`);
     keys.push("rotation");
   }
+  // vlna 27: nový list pohledy vyváží sám – starší list bez volby zůstane, jak je
+  if (o.balance !== true) {
+    parts.push(["rozmístění nahoře", "placement top", "anordnung oben"][c.li]);
+    if (o.balance === false) keys.push("balance"); // bez volby (starší list) je totéž jako nahoře
+  }
   if (o.isoNote === true) {
     // vlna 26: 3D náhled v menším měřítku s popisem
     const ia = o.isoAt as { x: number; y: number; scale: number } | undefined;
@@ -1727,7 +1738,8 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
         const pr = parseAgentText(line);
         const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
         return !pr.errors.length && pr.ops.length === 1 && op?.k === "drawingCmd" && !!op.cmd && ok(op.cmd);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "doc-script.check");
         return false;
       }
     };
@@ -2119,7 +2131,8 @@ function mateLineOk(line: string, ex: MateExpect): boolean {
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     if (pr.errors.length || pr.ops.length !== 1 || op?.k !== "asm" || op.cmd?.k !== "mate") return false;
     cmd = op.cmd;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.mateLineOk");
     return false;
   }
   const same = (spec: unknown, r: MateRef | undefined): boolean => {

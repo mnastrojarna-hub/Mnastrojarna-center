@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type SealedReport = { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
 
@@ -27,7 +28,8 @@ export function sealKey(create = true): Buffer | null {
   try {
     const hex = fs.readFileSync(file, "utf8").trim();
     if (/^[0-9a-f]{64}$/.test(hex)) return Buffer.from(hex, "hex");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-seal.sealKey");
     /* zatím není */
   }
   if (!create) return null;
@@ -42,7 +44,8 @@ export function sealKey(create = true): Buffer | null {
       const hex = fs.readFileSync(file, "utf8").trim();
       return /^[0-9a-f]{64}$/.test(hex) ? Buffer.from(hex, "hex") : null;
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "job-seal.sealKey.2");
     return null;
   }
 }

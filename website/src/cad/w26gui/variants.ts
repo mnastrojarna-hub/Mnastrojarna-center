@@ -6,6 +6,7 @@
  */
 import { tr } from "@/cad/i18n";
 import type { RGroup, RItem, RMenuEntry } from "@/components/cad/ribbon";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type Family = {
   id: string;
@@ -217,7 +218,8 @@ export function rememberVariant(family: string, variant: string) {
   mem = { ...lastVariants(), [family]: variant };
   try {
     localStorage.setItem(KEY, JSON.stringify(mem));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "variants.rememberVariant");
     /* soukromý režim – platí do zavření stránky */
   }
   subs.forEach((s) => s());

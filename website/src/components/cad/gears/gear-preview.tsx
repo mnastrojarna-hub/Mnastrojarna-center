@@ -48,7 +48,7 @@ export function SketchSvg({ sk, box, className, title, thin, bare, ...rest }: { 
 }
 
 /** obrázek druhu do galerie: méně zubů, ať jsou v 56 px vidět (jen obrázek druhu, ne zadání uživatele) */
-const THUMB: Partial<Record<GearKind, GearData>> = { spur: { z: 12 }, helical: { z: 12 }, herringbone: { z: 12 }, internal: { z: 24, rimD: 0 }, rack: { z: 6 }, wormwheel: { z: 16 }, cycloid: { z: 14 }, cyclodisc: { N: 8 }, sprocket: { z: 11 }, pulley: { z: 14 }, ratchet: { z: 12 } };
+const THUMB: Partial<Record<GearKind, GearData>> = { spur: { z: 12 }, helical: { z: 12 }, herringbone: { z: 12 }, internal: { z: 24, rimD: 0 }, rack: { z: 6 }, wormwheel: { z: 16 }, cycloid: { z: 14 }, cyclodisc: { N: 8 }, sprocket: { z: 11 }, pulley: { z: 14 }, ratchet: { z: 12 }, spline: { dB: 30, m: 2, z: 13 } };
 /** malý obrázek druhu (galerie, formulář): obrys bez kružnic */
 export function GearThumb({ kind, data, className, sample }: { kind: GearKind; data: GearData; className?: string; sample?: boolean }) {
   const sk = useMemo(() => wheelSketch(kind, sample ? { ...data, ...(THUMB[kind] ?? {}) } : data, { coarse: true }), [kind, data, sample]);

@@ -14,6 +14,7 @@ import { tr } from "../i18n";
 import { exactCheck } from "../check";
 import { noteFeatureWarning } from "../feature-notes";
 import { refinePcurves } from "../formats/step-pcurves";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** `parts` = volné plochy po prodloužení, `changed[i]` = část i má nové pásy; vrací části (případně zpřesněné) */
 export function exactExtendParts(parts: r.AnyShape[], changed: boolean[]): r.AnyShape[] {
@@ -29,7 +30,8 @@ export function exactExtendParts(parts: r.AnyShape[], changed: boolean[]): r.Any
         if (exactCheck(ref.shape).valid) return ref.shape;
         ref.shape.delete();
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "surface-extend-check.out");
       /* zpřesnění se nepovedlo – zůstane původní s výstrahou */
     }
     bad += x.badFaces;

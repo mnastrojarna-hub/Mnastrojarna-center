@@ -5,6 +5,7 @@
  */
 import fs from "node:fs";
 import os from "node:os";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** po tolika ms bez zápisu je běh z jiného prostoru procesů považovaný za ukončený (zápis je každé 2 s) */
 export const STALE_MS = 90_000;
@@ -16,7 +17,8 @@ export function pidSpace(): string {
   let ns = "";
   try {
     ns = fs.readlinkSync("/proc/self/ns/pid");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run-alive.pidSpace");
     /* mimo Linux stačí počítač */
   }
   return (tag = `${os.hostname()}|${ns}`);

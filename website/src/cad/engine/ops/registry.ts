@@ -64,6 +64,8 @@ export interface RunState {
   currentBody?: string | null;
   /** po běhu otevřít výkres (aplikace) */
   openDrawingAfter?: boolean;
+  /** holé `výkres` – dokument, kterému se smí při otevření založit první list */
+  openDrawingOf?: string;
   /** po běhu zavřít výkresové prostředí (aplikace – `výkres zavřít`, VY-010) */
   closeDrawingAfter?: boolean;
   /** poslední operace skriptu („stav“ na konci vypíše jen závěrečný stav) */

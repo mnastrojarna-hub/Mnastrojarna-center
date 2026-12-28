@@ -6,6 +6,7 @@
  * Čistý modul bez jádra – používá ho výkres (kóty, Tabulka uložení), textové příkazy i výběr uložení ve výkresovém prostředí.
  */
 import { cadLocale, tr } from "./i18n";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** horní hranice rozsahů jmenovitých rozměrů pro stupně IT (ISO 286-1, tab. 1) */
 const IT_RANGES = [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500];
@@ -222,7 +223,8 @@ export function fitDeviations(size: number, code: string): Deviations | null {
   if (!z) return null;
   try {
     return zoneDeviations(size, z);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing-fits.fitDeviations");
     return null;
   }
 }
@@ -275,7 +277,8 @@ export function fitSuffix(size: number, code: string, show: FitShow): string {
     }
     const d = zoneDeviations(size, (f.hole ?? f.shaft)!);
     return show === "limits" ? `(${fmtLimit(size + d.upper / 1000)}/${fmtLimit(size + d.lower / 1000)})` : `(${fmtDev(d.upper)}/${fmtDev(d.lower)})`;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing-fits.fitSuffix");
     return "";
   }
 }
@@ -305,7 +308,8 @@ export function fitRows(items: { label: string; size: number; code: string }[]):
         const d = zoneDeviations(it.size, z);
         out.push({ label: it.label, size: it.size, code: `${z.letter}${z.grade}`, upper: fmtDev(d.upper), lower: fmtDev(d.lower), max: fmtLimit(it.size + d.upper / 1000), min: fmtLimit(it.size + d.lower / 1000), ...(zones.length === 2 ? { kind: fitKindLabel(fitPair(it.size, `${f.hole!.letter}${f.hole!.grade}`, `${f.shaft!.letter}${f.shaft!.grade}`).kind) } : {}) });
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-fits.fitRows");
       /* pole pro rozměr není definováno – v tabulce se vynechá */
     }
   }

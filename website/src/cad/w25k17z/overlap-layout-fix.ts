@@ -14,6 +14,7 @@
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 const FORMATS = ["A4", "A3", "A2", "A1", "A0"] as const;
 
@@ -61,7 +62,8 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
         const r = await da.applyDrawingCmd(doc, op.cmd, compute, extras ? { extras: () => extras } : {});
         if ((r.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost")) continue; // list se po příkazu nevejde
         doc2 = r.doc;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "overlap-layout-fix.layoutFix");
         continue;
       }
       const s2 = doc2.drawings?.[idx];
@@ -90,6 +92,6 @@ export function layoutFixNote(f: LayoutFix | null): string {
 /** napojení z engine/sheet-eval.ts a `výkres stav`: text hlášení + ověřená změna formátu / měřítka listu */
 export async function withLayoutFix(text: string | null, doc: CadDoc, idx: number, compute: DrawingCompute, extras: DrawingExtras | undefined, before: number): Promise<string | null> {
   if (!text) return text;
-  const note = layoutFixNote(await layoutFix(doc, idx, compute, extras, before).catch(() => null));
+  const note = layoutFixNote(await layoutFix(doc, idx, compute, extras, before).catch((bug0) => quiet(bug0, "overlap-layout-fix.note", null)));
   return note ? `${text}; ${note}` : text;
 }

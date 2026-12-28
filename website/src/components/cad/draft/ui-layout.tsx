@@ -36,7 +36,8 @@ import { MENU_SCALES, parseRatio, ratioLabel, ratioToScale, scaleToRatio, vpInv,
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import type { DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
-import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "../gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const field = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[12px] outline-none focus:border-brand";
 const btn = "rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11.5px] hover:bg-[#eef2f6] disabled:opacity-40";
@@ -275,7 +276,8 @@ function darkBg(): boolean {
   try {
     const raw = localStorage.getItem("mn-cad-draft-prefs-v1");
     if (raw) v = (JSON.parse(raw) as { dark?: boolean }).dark !== false;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ui-layout.darkBg");
     /* soukromý režim */
   }
   darkCache = { t: now, v };
@@ -779,7 +781,8 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
         ...(p.style !== "auto" ? { style: p.style } : {}),
         lineweights: p.lw,
       };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "ui-layout.req");
       return null;
     }
   }, [p, api]);

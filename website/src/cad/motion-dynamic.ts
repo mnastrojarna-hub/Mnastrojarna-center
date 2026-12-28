@@ -40,7 +40,9 @@ import { condMateValues, motorProblem, poseDoc, rotationAngleDeg, runMotion, STA
 import { condMet, condValue, markHeld, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
 import { isLimitMate, limitGap, type MateDev } from "./motion-quasi";
 import { JUMP_EPS, motorAt as modelMotorAt, motorIsAbsolute, motorKeys, motorStartTime, profileAt } from "./motor-model";
+import { envelopeWatch, unsupportedBodies, type LeftBody, type LooseBody } from "./w27hlaseni31/unsupported";
 import type { AsmComponent, CadDoc, Mate, MateRef, MotionDynamic, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** gravitační zrychlení [mm/s²] */
 export const G_ACC = 9810;
@@ -110,6 +112,9 @@ export type DynInfo = {
   /** pružiny: tuhost použitá v dynamice [N/mm] a odkud (zadaná / z geometrie dílu / žádná – pružina nepůsobí) */
   springRates: { id: string; rate: number | null; source: "def" | "geometry" | "none" }[];
   ms: number;
+  /** vlna 27: tělesa, která ve směru gravitace nic nedrží, a kdy opustila obálku sestavy (kolize se od té chvíle nepočítají) */
+  loose?: LooseBody[];
+  left?: LeftBody[];
 };
 export type DynResult = MotionResult & { steps: DynMotionStep[]; dynamic: DynInfo };
 
@@ -239,7 +244,8 @@ export async function runDynamic(
           if (d > START0_EPS || deg > START0_EPS) start0.push({ comp: id, d, deg, cause: "motor" });
           poses.set(id, poseOf(pl));
         }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "motion-dynamic.runDynamic");
       // rovnováhu nejde spočítat (motor mimo vazby …) – start z polohy dokumentu jako dřív; výpočet níže řekne své
     }
   }
@@ -677,7 +683,7 @@ export async function runDynamic(
     }
     return resNorm(eqRes()) < 1e-7 ? total : null;
   };
-  const gradOf = (l: Limit): Float64Array | null => {
+  const gradOf = (l: Pick<Limit, "value">): Float64Array | null => {
     const v0 = l.value();
     if (v0 === null) return null;
     return jac(() => [l.value() ?? v0], [v0]);
@@ -896,6 +902,21 @@ export async function runDynamic(
   // řádky rovností na začátku kroku (J pro polovinu rázu a SHAKE) – po každém kroku řádky v nové poloze
   let rowsEq: EqRow[] = nb ? eqRows(0) : [];
   let V: Float64Array = nb ? project(new Float64Array(nv), rowsEq) : new Float64Array(0);
+  // opora ve směru gravitace (vlna 27): před výpočtem, ve stejných řádcích vazeb a motorů jako integrátor
+  const loaded = new Set(loads.flatMap(({ ld, m }) => (ld.kind === "force" && ld.value ? [m.a.compId, m.b.compId] : [])));
+  const loose = gDir && nb
+    ? unsupportedBodies({
+        bodies,
+        g: gDir,
+        rows: rowsEq,
+        sided: [
+          ...limits.map((l) => ({ grad: () => gradOf(l), lo: l.min !== undefined, hi: l.max !== undefined })),
+          ...springs.filter((s) => s.rate !== undefined).map((s) => ({ grad: () => gradOf({ value: () => { const x = seatOf(s); return x ? x.tB - x.tA : null; } }), lo: true, hi: false })),
+        ],
+        project,
+      }).filter((l) => !l.ids.some((id) => loaded.has(id)))
+    : [];
+  const away = envelopeWatch(loose, Object.fromEntries(comps.flatMap((c) => (poses.has(c.id) ? [[c.id, placementOf(poses.get(c.id)!)]] : []))), (id) => opts.inertia(id)?.box ?? null);
   const atBound = (l: Limit, v: number | null): "min" | "max" | null => {
     if (v === null) return null;
     const tol = 1e-6 * Math.max(1, Math.abs(l.min ?? l.max ?? 0));
@@ -1063,7 +1084,9 @@ export async function runDynamic(
       for (const s of springNow) if (row.springs[s.id]) row.springs[s.id] = { ...row.springs[s.id], force: s.force };
     }
     let collideMs = 0;
-    if (row.status !== "invalid" && study.collisions && opts.collide && (row.i % clashEvery === 0 || row.i === frameCount - 1)) {
+    // těleso ve volném pádu mimo obálku sestavy: další kolize by byly drahé a bezcenné (vlna 27)
+    const gone = away.see(row.place, row.i, t);
+    if (!gone && row.status !== "invalid" && study.collisions && opts.collide && (row.i % clashEvery === 0 || row.i === frameCount - 1)) {
       const tc = now();
       const clashes = await opts.collide(poseDoc(doc, place, row.springs));
       collideMs = now() - tc;
@@ -1278,6 +1301,8 @@ export async function runDynamic(
     peaks,
     springRates: springs.map((s) => ({ id: s.c.id, rate: s.rate ?? null, source: s.rateSource })),
     ms: timing.ms,
+    ...(loose.length ? { loose } : {}),
+    ...(away.left.length ? { left: away.left } : {}),
   };
   return {
     steps,

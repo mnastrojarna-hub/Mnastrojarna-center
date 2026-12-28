@@ -48,6 +48,7 @@ import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
 import { massSig } from "../mass-model";
 import type { Workspace } from "./workspace";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
 export type RunHooks = {
@@ -333,11 +334,12 @@ async function rollbackRun(ws: Workspace, run: EngineRun): Promise<{ closed: str
       if (docSig(cur) !== x.lastSig) continue;
       ws.commit(carryOutputs(x.prev, cur));
       restored.push(x.name);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "run.rollbackRun");
       /* záložku nešlo vrátit – zůstane vyjmenovaná */
     }
   }
-  if (run.startTab && ws.tabs().some((x) => x.id === run.startTab) && !ws.tabs().find((x) => x.id === run.startTab)?.active) await ws.activate(run.startTab).catch(() => undefined);
+  if (run.startTab && ws.tabs().some((x) => x.id === run.startTab) && !ws.tabs().find((x) => x.id === run.startTab)?.active) await ws.activate(run.startTab).catch((bug0) => quiet(bug0, "run.rollbackRun.2", undefined));
   const back = new Set(restored);
   return { closed: closed.reverse(), kept: [...new Set(w.committed)].filter((n) => !back.has(n)), restored: [...new Set(restored)].reverse() };
 }
@@ -357,10 +359,11 @@ async function keepRunRecords(ws: Workspace, run: EngineRun, tab: string | undef
     if (next === cur) return null;
     ws.commit(next);
     return cur.name;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run.keepRunRecords");
     return null;
   } finally {
-    if (wasActive && wasActive !== tab && ws.tabs().some((t) => t.id === wasActive)) await ws.activate(wasActive).catch(() => undefined);
+    if (wasActive && wasActive !== tab && ws.tabs().some((t) => t.id === wasActive)) await ws.activate(wasActive).catch((bug0) => quiet(bug0, "run.keepRunRecords.2", undefined));
   }
 }
 
@@ -431,8 +434,11 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     await ws.settle?.();
     host.ui?.afterRun?.();
   }
-  if (r.openDrawingAfter) host.ui?.openDrawing?.();
-  else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
+  // výkres dostal jiný dokument běhu a běh skončil v sestavě bez výkresu: okno výkresu by jí samo založilo nechtěný list (vlna 28)
+  const endDoc = ws.present();
+  if (r.openDrawingAfter) {
+    if (endDoc.drawings?.length || r.openDrawingOf === endDoc.name) host.ui?.openDrawing?.();
+  } else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
   if (res) {
     // výsledek až po výpočtu: ✓ = platné těleso a operace se projevila, ⚠ = zpracováno s výhradou, ✗ = selhalo; u delších prvků
     // čas výpočtu; prvek bez výsledku stavby = ⚠ feature.unverified (nikdy ✓); prvky jiných dokumentů běhu ohlásil `verify` výš
@@ -453,7 +459,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   await reportStaleLink(ctx, d); // odkaz z běhu, který změny po sdílení předběhly – ⚠ share.stale (vlna 24, R20)
   reportLostRefs(ctx, d, { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null }); // načtený / změněný dokument se ztracenou referencí vazby – ⚠ mate.lost (bod 20, kolo 6)
   // načtený / změněný dokument s vazbou v konfliktu (Drážka F9+F9 …) – ⚠ mate.in-conflict s důvodem (VER6-SLOT-NACTENI, kolo 10)
-  if (d.kind === "assembly" && d.mates?.length) reportMateConflicts(ctx, d, await docMateConflicts(ctx, d).catch(() => []), { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null });
+  if (d.kind === "assembly" && d.mates?.length) reportMateConflicts(ctx, d, await docMateConflicts(ctx, d).catch((bug0) => quiet(bug0, "run.finishRun", [])), { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null });
   if (r.lastOp?.k === "status" && ranAll) reportMaterialConflicts(ctx, d, { end: true, statusLine: r.lastOp.line }); // `stav` na konci: ⚠ material.class-conflict jako `stav` uprostřed (VER-M1-doc)
   // přísný režim i po posledním řádku: ✗/⚠ závěrečné stavby (bez řádku = stav na konci skriptu) zastaví – v konzoli
   // prohlížeče stejně jako v CLI (pojistka cli/job.ts se ptá téže funkce)

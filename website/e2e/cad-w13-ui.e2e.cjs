@@ -28,7 +28,7 @@ const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { ti
 const run = async (p, text) => { const r = await p.evaluate((t) => window.mncad.run(t), text); await idle(p); await p.waitForTimeout(700); return r; };
 const doc = (p) => p.evaluate(() => window.mncad.getDocument());
 const tabs = (p) => p.evaluate(() => window.mncad.tabs());
-const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
+const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
 const btnSel = (l) => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l);
 const ribbonBtn = (p, label) => p.evaluate(async (l) => { const b = await window.__rib(l); const r = b ? { disabled: b.disabled, active: /bg-\[#fde3e1\]/.test(b.className) } : null; await window.__ribClose(); return r; }, label);
 const clickRibbon = async (p, label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(350); };

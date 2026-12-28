@@ -70,7 +70,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   (await import("../w25a21m/brief-vague")).vagueVerdict(verdict, briefs, amends.map((a) => a.text), !!doc.refList); // kolo 15 (a21m): věta bez rozpoznané změny; kolo 17 (verd): příloha jen s předlohou
   (await import("../w25a21n/change-open")).openChangeVerdict(verdict, briefs); // kolo 16b (a21n): slovo změny bez rozpoznané hodnoty
   (await import("../w25a21m/pocket-depth")).dropReadPocketSentences(verdict, briefs); // kolo 15 (a21m): změnu hloubky kapsy nese nález kapsy
-  (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
+  (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs, doc); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
   (await import("../w26m1/pocet-prvku")).repeatVerdict(verdict, briefs, doc); // vlna 26 (M1): „16 lopatek“ bez lopatek v modelu
   (await import("../w25pravda18/hook")).pravdaVerdict(verdict, { briefs, doc, mc, model, prodSheet: _prodSheet, sourceNums }); // kolo 18 (pravda): každá hodnota má zdroj
   const changeSum = (await import("../w25verd17/amend-revision")).amendSummary(amends, bd.changeDiff, log?.later.length ?? 0); // kolo 17 (verd, AG17-08)

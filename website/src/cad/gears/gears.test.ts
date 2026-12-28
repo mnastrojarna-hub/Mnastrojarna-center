@@ -392,8 +392,8 @@ describe("kontrola zadání – hlášky lidsky u správného řádku", () => {
 });
 
 describe("popisy druhů (tabulka = formulář = text)", () => {
-  it("14 druhů; rowsToParams pokrývá každý klíč výchozích dat; každý prvek je zaregistrovaný a skrytý", () => {
-    expect(GEAR_KINDS).toHaveLength(14);
+  it("15 druhů; rowsToParams pokrývá každý klíč výchozích dat; každý prvek je zaregistrovaný a skrytý", () => {
+    expect(GEAR_KINDS).toHaveLength(15);
     for (const k of GEAR_KINDS) {
       const def = KINDS[k];
       const keys = new Set(rowsToParams(def.rows).map((p) => p.key));

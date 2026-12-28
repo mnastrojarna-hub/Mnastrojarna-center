@@ -274,7 +274,14 @@ const O = {
 };
 
 /** pravidlo plochy: slova (bez diakritiky) a jejich význam */
-const SIDE: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], horni: [0, 0, 1], nahore: [0, 0, 1], top: [0, 0, 1], upper: [0, 0, 1], oben: [0, 0, 1], spodni: [0, 0, -1], dole: [0, 0, -1], bottom: [0, 0, -1], lower: [0, 0, -1], unten: [0, 0, -1] };
+const SIDE: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], horni: [0, 0, 1], nahore: [0, 0, 1], top: [0, 0, 1], upper: [0, 0, 1], oben: [0, 0, 1], spodni: [0, 0, -1], dole: [0, 0, -1], bottom: [0, 0, -1], lower: [0, 0, -1], unten: [0, 0, -1], dolni: [0, 0, -1], vrchni: [0, 0, 1],
+  // vlna 27: strany jako u pohledů výkresu a kamery (přední = −Y, levá = −X)
+  predni: [0, -1, 0], celni: [0, -1, 0], vpredu: [0, -1, 0], zepredu: [0, -1, 0], front: [0, -1, 0], vorne: [0, -1, 0], vordere: [0, -1, 0],
+  zadni: [0, 1, 0], vzadu: [0, 1, 0], zezadu: [0, 1, 0], back: [0, 1, 0], rear: [0, 1, 0], hinten: [0, 1, 0], hintere: [0, 1, 0],
+  leva: [-1, 0, 0], levou: [-1, 0, 0], vlevo: [-1, 0, 0], zleva: [-1, 0, 0], left: [-1, 0, 0], links: [-1, 0, 0], linke: [-1, 0, 0],
+  prava: [1, 0, 0], pravou: [1, 0, 0], vpravo: [1, 0, 0], zprava: [1, 0, 0], right: [1, 0, 0], rechts: [1, 0, 0], rechte: [1, 0, 0] };
+/** slova, která u mechanických vazeb znamenají smysl závitu / ozubení (`šroub "A" links`), ne levou plochu */
+const HAND = W("left", "links");
 const F_PLANE = W("rovinná", "rovinné", "rovinnou", "planar", "plane", "plan", "eben", "ebene", "flach");
 const F_CYL = W("válcová", "válcové", "válcovou", "kuželová", "kuželové", "cylindrical", "cylinder", "cyl", "cone", "conical", "zylindrisch", "zylinder", "kegel", "konisch");
 const F_LARGEST = W("největší", "largest", "biggest", "max", "größte", "grösste", "groesste", "grosste");
@@ -342,11 +349,12 @@ function compArg(c: Cur, usage: string): string {
  * `koule`, `kružnice Ø40`, `úsečka +X`). `split` = další plocha začíná dalším číslem plochy, druhým směrem nebo druhým druhem
  * (dvě plochy jedné komponenty za sebou: `F3 F5`, `+X -X`). „min N“ / „max N“ jsou meze vazby, ne pravidlo plochy.
  */
-function faceArg(c: Cur, split = false): FaceSpec | undefined {
+function faceArg(c: Cur, split = false, hand = false): FaceSpec | undefined {
   const raw: string[] = [];
   const spec: FaceSpec = { rule: [], raw: "" };
   while (isFaceWord(c.peek()) || (raw.length && isNum(c.peek()?.t ?? "") && !c.peek()!.q && (F_CYL.has(fold(raw[raw.length - 1])) || F_CIRCLE.has(fold(raw[raw.length - 1])) || F_DIAM.has(fold(raw[raw.length - 1]))))) {
     const w0 = c.word();
+    if (hand && HAND.has(w0)) break;
     if ((w0 === "min" || w0 === "max") && isNum(c.peek(1)?.t ?? "")) break;
     if (split && raw.length) {
       const isIdx = /^[fev]\d/.test(w0);
@@ -985,6 +993,9 @@ function parseMate(c: Cur): AsmCmd {
       return { k: "mate", kind, a, flip: false, center: false };
     }
     const faceA = faceArg(c);
+    // slovo mezi názvy, které není plocha: říct to o něm, ne až o názvu druhé komponenty (vlna 27)
+    const odd = c.peek();
+    if (!faceA && odd && !odd.q && c.peek(1)?.q) throw new Error(tr("vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy \"{1}\") – {2}", odd.t, a, MATE_USE));
     const b = compArg(c, tr("vazba {0}: chybí cílová komponenta B – {1}", tr(kindLabel(kind)), MATE_USE));
     const faceB = faceArg(c);
     const out: Extract<AsmCmd, { k: "mate" }> = { k: "mate", kind, a, b, flip: false, center: kind === "center", ...(faceA ? { faceA } : {}), ...(faceB ? { faceB } : {}) };
@@ -1002,7 +1013,7 @@ function parseMate(c: Cur): AsmCmd {
         c.i++;
         out.name = c.str(tr("název"));
       } else if (isNum(c.peek()!.t) && out.value === undefined && (kind === "distance" || kind === "angle")) out.value = c.num(tr("hodnota"));
-      else throw new Error(tr("vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}", c.peek()!.t, MATE_USE));
+      else throw new Error(tr("vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}", c.peek()!.t, MATE_USE));
     }
     if (out.value !== undefined && kind !== "distance" && kind !== "angle") throw new Error(tr("hodnotu má jen vazba Vzdálenost a Úhel"));
     if (out.center && kind !== "mate" && kind !== "center") throw new Error(tr("„střed“ (ztotožnit středy ploch) jde jen u vazby Kontakt"));
@@ -1103,19 +1114,19 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
   const a = compArg(c, tr("vazba {0}: chybí komponenta A – {1}", label, KIN_USE()));
   const out: Extract<AsmCmd, { k: "mate" }> = { k: "mate", kind, a, flip: false, center: false };
   if (kind !== "lock") {
-    const fa = faceArg(c, TWO_A.has(kind));
+    const fa = faceArg(c, TWO_A.has(kind), true);
     if (fa) out.faceA = fa;
     if (TWO_A.has(kind)) {
-      const fa2 = faceArg(c);
+      const fa2 = faceArg(c, false, true);
       if (fa2) out.faceA2 = fa2;
     }
   }
   out.b = compArg(c, tr("vazba {0}: chybí cílová komponenta B – {1}", label, KIN_USE()));
   if (kind !== "lock") {
-    const fb = faceArg(c, TWO_B.has(kind));
+    const fb = faceArg(c, TWO_B.has(kind), true);
     if (fb) out.faceB = fb;
     if (TWO_B.has(kind)) {
-      const fb2 = faceArg(c);
+      const fb2 = faceArg(c, false, true);
       if (fb2) out.faceB2 = fb2;
     }
   }
@@ -1133,7 +1144,7 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
     } else if (c.is(KO.about)) {
       c.i++;
       if (c.peek()?.q || (c.peek() && !isFaceWord(c.peek()))) out.c = compArg(c, tr("rovina souměrnosti: chybí komponenta"));
-      const fc = faceArg(c);
+      const fc = faceArg(c, false, true);
       if (!fc) throw new Error(tr("rovina souměrnosti: zadejte rovinnou plochu (F12, +X…) – rovina \"Rám\" F3, nebo rovina F3 (plocha komponenty B)"));
       out.faceC = fc;
     } else if (c.is(O.value) || c.is(KO.ratio) || c.is(KO.pitch) || c.is(KO.travel)) val(tr("hodnota"));

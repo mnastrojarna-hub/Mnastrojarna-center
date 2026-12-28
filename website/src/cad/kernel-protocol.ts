@@ -154,7 +154,7 @@ export type KernelCall = <K extends KernelReqOp>(req: KernelArgs<K> & { op: K })
  * Zpráva jádra klientovi: odpověď (`ok` + `result` / `error`, `fatal` = pád WASM – instance je nepoužitelná), průběh
  * dlouhé operace (`progress`, bez `ok`), nebo záznam měření (`perf`, bez `id`). `at` = čas odeslání výsledku (měření přenosu).
  */
-export type KernelMsg = { id?: number; ok?: boolean; result?: unknown; error?: string; progress?: BuildProgress; perf?: PerfEntry; fatal?: boolean; at?: number };
+export type KernelMsg = { /** chyba, kterou kód ve vlákně zahodil (w28hlaseni/quiet.ts) */ note?: { op: string; text: string }; id?: number; ok?: boolean; result?: unknown; error?: string; progress?: BuildProgress; perf?: PerfEntry; fatal?: boolean; at?: number };
 
 /** odeslání zprávy jádra (Web Worker: `postMessage`; in-process: kopie `structuredClone` s přenosem bufferů) */
 export type KernelPost = (m: KernelMsg, transfer?: Transferable[]) => void;

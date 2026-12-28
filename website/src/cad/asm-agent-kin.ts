@@ -48,6 +48,7 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./m
 import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
 export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
@@ -91,7 +92,7 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
         const k = entKey(l.key, { face: i, ent: "edge" });
         let info = env.geo.get(k) ?? null;
         if (!info) {
-          info = await env.mateEnt(l.key, i, "edge").catch(() => null);
+          info = await env.mateEnt(l.key, i, "edge").catch((bug0) => quiet(bug0, "asm-agent-kin.compEntRows", null));
           if (info) env.geo.set(k, info);
         }
         if (info) rows.push({ ...base, index: i, ent: "edge", kind: entKindOf(info), g: { ...worldGeo(l.placement, info), pts: info.pts?.map((p) => transformPoint(l.placement, p)) }, size: (info as { length?: number }).length ?? 0 });
@@ -280,8 +281,9 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
   return runStored(
     slot,
     d,
-    async (cancel, onStep) => {
+    async (cancel, step0) => {
       const doc = await studyDoc(d, env);
+      const onStep: typeof step0 = env.onMotionStep ? (k, n) => (step0?.(k, n), env.onMotionStep!(k, n, !!study!.collisions)) : step0;
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
       const collide0 = collideClassified(env);
@@ -291,7 +293,7 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
       const total = (doc.components ?? []).filter((c) => !c.hidden).length;
       const mark = <R extends MotionResult>(r: R): R => (group && r.collisionsChecked ? { ...r, group: { n: group.size, out: total - (doc.components ?? []).filter((c) => !c.hidden && group.has(c.id)).length } } : r);
       // vůle sledovaných dvojic a kontrola kolizí i mezi kroky (motion-clearance.ts): kinematika mezipolohami řešiče, dynamika snímky
-      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps, group, ...(resume ? { resume, timeMs: opts.resume! * 1000 } : {}) });
+      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps, group, ...(env.onMotionRefine ? { onProgress: env.onMotionRefine } : {}), ...(resume ? { resume, timeMs: opts.resume! * 1000 } : {}) });
       if (resume && old && tracker) {
         // N22-03: polohy řešiče znovu (bez kolizí v krocích), zjemní se jen neurčené úseky; kroky a kolize v nich zůstávají
         await runMotion(doc, geoProvider(doc, env), study!, { onStep, cancel, between: async (row, prev, poseAt) => tracker.step({ ...row, clashes: old.steps[row.i]?.clashes }, prev ? { ...prev, clashes: old.steps[prev.i]?.clashes } : null, poseAt) });

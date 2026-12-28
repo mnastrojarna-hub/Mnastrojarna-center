@@ -77,7 +77,7 @@ Plocha B musí být na jiném dílu než plocha A.	Face B must be on a different
 Plocha B neleží ve směru pružiny od plochy A – vyberte protější plochu.	Face B is not in the spring direction from face A – pick the opposite face.
 Plochy nejde spojit pružinou.	These faces cannot be joined by a spring.
 počet činných závitů (+ 2 přiložené)	number of active coils (+ 2 closed)
-pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] · pohyb kinematika · pohyb hmotnost "<komponenta>" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat	motion dynamics [time T] [step dt] [gravity -Z|off] [damping c] [restitution e] · motion kinematics · motion mass "<component>" <kg>|auto · motion force mate <N> <N>|delete · motion torque mate <N> <N·m>|delete
+pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]] · pohyb kinematika · pohyb hmotnost "<komponenta>" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat	motion dynamics [time T] [step dt] [gravity -Z|off] [damping c] [restitution e] [frames N] [collisions [off]] · motion kinematics · motion mass "<component>" <kg>|auto · motion force mate <N> <N>|delete · motion torque mate <N> <N·m>|delete
 pohyb dynamika: neznámá volba „{0}“ – {1}	motion dynamics: unknown option “{0}” – {1}
 poměr vinutí D/d = {0} je mimo doporučených 4 až 20	spring index D/d = {0} is outside the recommended 4 to 20
 prázdné = spočtená tuhost	empty = computed rate

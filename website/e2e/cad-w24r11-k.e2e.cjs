@@ -35,7 +35,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3797').replace(/\/$/, ''
   const clickAt = async (box) => { await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(120); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
   const openDefaultSheetByMouse = async () => {
     const tab = await p.evaluate(() => {
-      const row = document.querySelector('[data-ribbon]').previousElementSibling;
+      const row = document.querySelector('[data-pas-karty]');
       const t = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres');
       if (!t) return null;
       const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height };

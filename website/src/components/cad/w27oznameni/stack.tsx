@@ -310,8 +310,11 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
       const main = workArea()?.getBoundingClientRect();
-      const o = main && main.width > 120 && main.height > 120 ? main : new DOMRect(0, 0, vw, vh);
+      let o = main && main.width > 120 && main.height > 120 ? main : new DOMRect(0, 0, vw, vh);
       const phone = vw < 640;
+      // spodní list (formulář, vybraný díl) bývá větší než 60 % obrazu a jako překážka by se níže přeskočil: stojí se jen nad ním
+      const sheetTop = phone ? Math.min(vh, ...[...document.querySelectorAll("[data-bottom-sheet]")].map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < vh).map((r) => r.top)) : vh;
+      if (sheetTop < o.bottom && sheetTop >= 70) o = sheetTop - o.top >= 70 ? new DOMRect(o.left, o.top, o.width, sheetTop - o.top) : new DOMRect(0, 0, vw, sheetTop);
       const taken: Box[] = [];
       const add = (x: Element) => {
         if (el.contains(x) || x.contains(el)) return;

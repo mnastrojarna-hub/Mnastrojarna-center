@@ -73,6 +73,9 @@ ErrorDocument 404 /404/index.html
   RewriteRule ^mcp/?$ /mcp-predani/index.php [L]
   RewriteRule ^mcp-predani/ - [L]
 
+  # Příjem hlášení chyb CADu (PHP, out/cad/report/index.php → databáze CADu)
+  RewriteRule ^cad/report/ - [L]
+
   # Úložiště sdílených odkazů CADu (PHP, out/cad/share/index.php) – nikdy nepřepisovat ani nepřesměrovávat
   RewriteRule ^cad/share/ - [L]
 

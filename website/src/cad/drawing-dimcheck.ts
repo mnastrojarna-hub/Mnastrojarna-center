@@ -22,9 +22,12 @@ import { facesText } from "./dim-brep";
 import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
 import { tr } from "./i18n";
+import { rowsOutside } from "./w27vykres/rows-outside";
+import { lengthSuggestions } from "./w27vykres/angle-or-length";
 import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
 export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
@@ -575,7 +578,9 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const tries0 = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
       // vlna 25 kolo 15 (drw6 bod 6): poloha díry kruhového pole – nejdřív Ø roztečné kružnice (uzná-li ji kontrola), pak délková
       const pcdT = item.kind === "pos" ? pcdSuggest(item.pcd, res.views, projQ) : null;
-      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : tries0;
+      // odvozený úhel (30,96°) s okrouhlými délkami: nejdřív délka, která ho určí, úhel až když nestačí
+      const lens = item.byLen?.length ? lengthSuggestions(item, res.views) : [];
+      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : [...lens, ...tries0];
       const dim = tries0[0]; // řada a odsazení podle délkového návrhu (beze změny proti dřívějšku)
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
@@ -777,7 +782,8 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const manual = (sug: DimSuggestion, off: number): DrawingAnnotation | null => {
         try {
           return makeManualDim(res, o, sug as Parameters<typeof makeManualDim>[2], off).ann;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "drawing-dimcheck.manual");
           return null;
         }
       };
@@ -807,6 +813,11 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem
   // ven z obrysu) – měřené body zůstanou; přesun nesmí zhoršit úplnost kót ani určení středů oblouků
   let moved: ClearMove[] = [];
+  if (added.length) {
+    anns = rowsOutside(res.views, anns, new Set(added.map((x) => x.ann.id)));
+    const byId = new Map(anns.map((a) => [a.id, a]));
+    for (const x of added) x.ann = byId.get(x.ann.id) ?? x.ann;
+  }
   if (opt.base && r && added.length) {
     const r0 = r;
     const c0 = centerCheck(res.views, anns, o).ok;

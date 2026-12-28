@@ -11,6 +11,7 @@ import { measureCylinders } from "../measure";
 import type { CadDoc, MeshData, Vec3 } from "../types";
 import { cast, escapes, inside, rayMesh, triNormal, type RayMesh } from "./dfm-rays";
 import type { DfmEdge, DfmFacts, DfmSight, DfmThin } from "./dfm-types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -117,7 +118,8 @@ function cavityFaces(shape: Shape): number[] {
       const outer = shells.reduce((a, b) => (diag(b) > diag(a) ? b : a));
       for (const sh of shells) if (sh !== outer) for (const f of sh.faces) out.push(index.get(f.hashCode) ?? -1);
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dfm-kernel.cavityFaces");
     /* pláště nejdou vypsat – dutinu najde přístupnost */
   }
   return [...new Set(out)].filter((i) => i >= 0);
@@ -279,7 +281,8 @@ function edgesOf(shape: Shape, geom: PartGeom, rm: RayMesh, mesh: MeshData, tris
         }
       }
       out.push(ed);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "dfm-kernel.edgesOf");
       /* hrana bez geometrie */
     }
   });

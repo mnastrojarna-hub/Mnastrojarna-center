@@ -280,10 +280,11 @@ describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
     expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
   });
   it("prohlížeč", () => {
-    expect(browserReportTarget({ hostname: "localhost" }, {}, null, def)).toMatchObject({ url: null });
-    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, { webdriver: true }, null, def)).toMatchObject({ url: null });
-    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, { webdriver: false }, null, def)).toEqual({ url: def });
-    expect(browserReportTarget({ hostname: "x" }, { webdriver: true }, "http://127.0.0.1:3901/r", def)).toEqual({ url: "http://127.0.0.1:3901/r" });
-    expect(browserReportTarget({ hostname: "x" }, {}, "https://evil.example/r", def)).toMatchObject({ url: null });
+    expect(browserReportTarget({ hostname: "localhost" }, null, def)).toMatchObject({ url: null });
+    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, null, def)).toEqual({ url: def });
+    expect(browserReportTarget({ hostname: "x" }, "http://127.0.0.1:3901/r", def)).toEqual({ url: "http://127.0.0.1:3901/r" });
+    expect(browserReportTarget({ hostname: "x" }, "https://evil.example/r", def)).toMatchObject({ url: null });
+    // zkouška na živém webu má vždy náhradu – ven nejde ani tam
+    expect(browserReportTarget({ hostname: "www.mnastrojarna.cz" }, "https://www.mnastrojarna.cz/__mncad_report", def)).toMatchObject({ url: null });
   });
 });

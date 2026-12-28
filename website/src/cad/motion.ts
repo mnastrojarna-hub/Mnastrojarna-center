@@ -25,6 +25,7 @@ import { groupLines, rigidMotionGroups } from "./motion-groups";
 import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateComps, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
+import { unsupportedNotes } from "./w27hlaseni31/unsupported";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -407,9 +408,12 @@ export async function runMotion(
     if (own.some((x) => x.start === null)) return Infinity;
     return Math.max(...own.map((x) => (x.prof.after.mode === "hold" ? x.prof.keys[x.prof.keys.length - 1].t : Infinity)));
   };
+  /** nastavení platné před začátky fází v právě počítaném kroku – mezipoloha před začátkem fáze se počítá s ním, ne s novou fází */
+  let before: { until: number; M: typeof M; motors: { start: number | null; prof: Mo["prof"] }[] }[] = [];
   /** začátek fáze `i` v kroku `k` v čase `t`: zapnout / potlačit vazby (zapnutá vazba zachytí nynější polohu), režim, motory fáze */
   const startPhase = (i: number, k: number, t: number) => {
     const ph = phases[i];
+    before.push({ until: t, M, motors: motors.map((x) => ({ start: x.start, prof: x.prof })) });
     cur = i;
     runs[i].reached = true;
     runs[i].step = k;
@@ -651,6 +655,13 @@ export async function runMotion(
     const keepAng = { state, tState, tPose };
     tNow = tm; // aktivní motory podle času mezipolohy (okna / fáze, vlna 22 bod 3)
     keepLegs = false;
+    const nowM = M;
+    const nowMotors = motors.map((x) => ({ start: x.start, prof: x.prof }));
+    const old = before.find((c) => tm < c.until - 1e-9);
+    if (old) {
+      M = old.M;
+      motors.forEach((x, i) => Object.assign(x, old.motors[i]));
+    }
     try {
       for (const [id, pl] of Object.entries(seed)) if (poses.has(id)) poses.set(id, poseOf(pl));
       if (betweenFrom && substepTimes(betweenFrom.t, tKeep, motors.map((x, i) => ({ prof: x.prof, gain: gains[i] }))).length) {
@@ -671,6 +682,8 @@ export async function runMotion(
       }
       return { place, motors: vals, t: tm };
     } finally {
+      M = nowM;
+      motors.forEach((x, i) => Object.assign(x, nowMotors[i]));
       poses.clear();
       for (const [id, P] of keep) poses.set(id, P);
       motors.forEach((x, i) => (x.target = targets[i]));
@@ -770,6 +783,7 @@ export async function runMotion(
     const t = times[k].t;
     const frac = times[k].k === null ? undefined : { k: times[k].k!, n };
     const tStep = now();
+    before = [];
     if (phases.length) timeAdvance(k, t);
     // motor s časovým oknem, který začíná mezi kroky: poloha těsně před jeho začátkem (ještě se starým pohonem) – skok začátku
     // (⚠ motion.start-jump) se pak měří v okamžiku začátku, ne v předchozím kroku
@@ -998,7 +1012,8 @@ export function motorText(mo: MotionMotor, doc: CadDoc, duration = doc.motion?.d
 export function motionMotorNotes(res: MotionResult, doc: CadDoc): MotorNote[] {
   const mates = res.mates ?? doc.mates ?? [];
   const duration = doc.motion?.duration ?? res.steps[res.steps.length - 1]?.t ?? 0;
-  return motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo);
+  // dynamika: díly bez opory ve směru gravitace nejdřív (vlna 27 – w27hlaseni31/unsupported.ts)
+  return [...unsupportedNotes(res, doc), ...motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo)];
 }
 
 /** Tabulka studie jako CSV (středník, desetinná čárka, BOM pro Excel): krok, čas, motory, poloha a natočení komponent, stopa, kolize. */

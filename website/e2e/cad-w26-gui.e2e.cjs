@@ -171,7 +171,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
         ok(i && i.play && /Vysunout/.test(i.text), 'je v ní název, zkratka, věta a pohyblivý náhled');
         ok(i && (i.y >= e.y + e.height - 1 || i.x >= e.x + e.width) && i.r <= i.W && i.b <= i.H, 'nezakrývá tlačítko a je celá v okně');
         // přejezd z prvku s obecnou vysvětlivkou (karta) přímo na tlačítko pásu – čekající bublina pásu se nesmí zrušit
-        const k = await p.locator('[data-ribbon]').locator('xpath=preceding-sibling::*[1]').getByRole('button', { name: 'Plochy', exact: true }).boundingBox();
+        const k = await p.locator('[data-pas-karty]').getByRole('button', { name: 'Plochy', exact: true }).boundingBox();
         await p.mouse.move(k.x + 9, k.y + 9); await p.waitForTimeout(900); await p.mouse.move(700, 500); await p.waitForTimeout(700); await p.mouse.move(k.x + 9, k.y + 9); await p.waitForTimeout(60); await p.mouse.move(e.x + 20, e.y + 20); await p.waitForTimeout(700);
         ok(/Vysunout/.test((await tip(p))?.text ?? ''), 'přejezd z karty přímo na tlačítko: vysvětlivka tlačítka se ukáže');
         await p.mouse.move(700, 600); await p.waitForTimeout(300);

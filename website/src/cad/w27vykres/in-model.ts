@@ -19,6 +19,8 @@ export function placeOf(a: DrawingAnnotation, views: readonly PlacedView[]): Pla
     case "dim":
       if (isRadialDim(a)) return { ...base, pts: [a.c], circle: { c: a.c, r: a.r } };
       return { ...base, pts: a.kind === "angle" ? [a.a, a.b, a.a2, a.b2] : [a.a, a.b] };
+    case "arclen":
+      return { ...base, pts: [a.c], circle: { c: a.c, r: a.r } };
     case "callout":
       return { ...base, pts: [a.tip], ...(a.circle ? { circle: a.circle } : {}) };
     case "note":

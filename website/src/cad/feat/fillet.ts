@@ -21,6 +21,7 @@ import { entityIndex, pointOf, V, type ResolveCtx } from "../ref-resolve";
 import { fmtVec, isPlaceholder } from "../refs";
 import type { Feature, Ref, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type FilletF = Extract<Feature, { type: "fillet" }>;
@@ -86,7 +87,8 @@ function endsOf(e: r.Edge): EdgeEnd[] {
       { p: vt(e.startPoint), out: V.mul(V.norm(vt(e.tangentAt(0))), -1) },
       { p: vt(e.endPoint), out: V.norm(vt(e.tangentAt(1))) },
     ];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fillet.endsOf");
     return [];
   }
 }

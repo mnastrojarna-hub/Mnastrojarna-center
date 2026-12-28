@@ -15,6 +15,7 @@
  */
 import * as r from "replicad";
 import type { ExactBySolid, ExactCheck } from "../check";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** verze jádra, ke které výsledek patří (replicad-opencascadejs); změna verze = jiný klíč */
 export const KERNEL_ID = "replicad-opencascadejs@1.1.0";
@@ -39,7 +40,8 @@ export function geometryPrint(shape: r.AnyShape): string | null {
     const text = o.BRepToolsWrapper.Write(shape.wrapped);
     if (!text) return null;
     return `${fnv(text, 0x811c9dc5)}${fnv(text, 0x050c5d1f)}:${text.length}`;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "exact-cache.geometryPrint");
     return null;
   }
 }

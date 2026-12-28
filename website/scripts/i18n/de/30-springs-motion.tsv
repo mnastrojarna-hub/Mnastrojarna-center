@@ -77,7 +77,7 @@ Plocha B musí být na jiném dílu než plocha A.	Fläche B muss auf einem ande
 Plocha B neleží ve směru pružiny od plochy A – vyberte protější plochu.	Fläche B liegt nicht in Federrichtung von Fläche A – Gegenfläche wählen.
 Plochy nejde spojit pružinou.	Diese Flächen lassen sich nicht mit einer Feder verbinden.
 počet činných závitů (+ 2 přiložené)	Anzahl federnder Windungen (+ 2 angelegte)
-pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] · pohyb kinematika · pohyb hmotnost "<komponenta>" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat	bewegung dynamik [zeit T] [schritt dt] [schwerkraft -Z|aus] [dämpfung c] [stoßzahl e] · bewegung kinematik · bewegung masse "<Komponente>" <kg>|auto · bewegung kraft verknüpfung <N> <N>|löschen · bewegung moment verknüpfung <N> <N·m>|löschen
+pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]] · pohyb kinematika · pohyb hmotnost "<komponenta>" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat	bewegung dynamik [zeit T] [schritt dt] [schwerkraft -Z|aus] [dämpfung c] [stoßzahl e] [bilder N] [kollision [aus]] · bewegung kinematik · bewegung masse "<Komponente>" <kg>|auto · bewegung kraft verknüpfung <N> <N>|löschen · bewegung moment verknüpfung <N> <N·m>|löschen
 pohyb dynamika: neznámá volba „{0}“ – {1}	bewegung dynamik: unbekannte Option „{0}“ – {1}
 poměr vinutí D/d = {0} je mimo doporučených 4 až 20	Wickelverhältnis D/d = {0} liegt außerhalb der empfohlenen 4 bis 20
 prázdné = spočtená tuhost	leer = berechnete Federrate

@@ -21,6 +21,7 @@ import type { JobResult, ScriptJob } from "@/cad/w27mcp/link";
 import { docHasContent } from "@/cad/draft/doc";
 import { browserAutoReport } from "../auto-report-browser";
 import { appRuns, textRun } from "../run-host";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ScriptFile = { name: string; mime: string; data: Uint8Array };
 export type ScriptOutcome = { ok: boolean; cancelled: boolean; text: string; report: RunReport | null; docs: CadDoc[]; active: number; files: ScriptFile[] };
@@ -51,7 +52,7 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
       const r = await runReport(ws, job.script, host, { signal, strict: true });
       report = r;
       cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
-      const tail = await browserAutoReport(r, job.script, "mcp").catch(() => []);
+      const tail = await browserAutoReport(r, job.script, "mcp").catch((bug0) => quiet(bug0, "script-run.tail", []));
       return { text: formatRun(r, { protocol: "short" }) + browserHandoverTail(r) + (tail.length ? `\n${tail.join("\n")}` : ""), cancelled };
     },
   });

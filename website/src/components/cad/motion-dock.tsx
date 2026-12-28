@@ -7,6 +7,7 @@
  */
 import { tr } from "@/cad/i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type MotionDock = "float" | "right";
 const KEY = "mncad.motion.dock";
@@ -28,7 +29,8 @@ export function setMotionDock(d: MotionDock) {
   mem = d;
   try {
     localStorage.setItem(KEY, d);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-dock.setMotionDock");
     /* bez úložiště jen pro tuto relaci */
   }
   for (const f of subs) f();

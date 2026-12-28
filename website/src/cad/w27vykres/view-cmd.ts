@@ -13,6 +13,7 @@ import type { CutSectionOpt } from "../drawing-views";
 import { nextRevolvedLabel, nextViewLetter } from "../drawing-views-agent";
 import type { DrawingDoc, Vec2, Vec3 } from "../types";
 import type { ViewSetCmd } from "./view-cmd-parse";
+import type { ExplodeOpt } from "./explode";
 import { ISO_PRESETS, isoPresetOf, projectedView, rect4, type IsoOpt, type TangentMode, type ViewOpt } from "./view-geom";
 
 export { parseViewSet, VIEW_SET_USAGE, type ViewSetCmd } from "./view-cmd-parse";
@@ -48,6 +49,8 @@ export function withIso(o: Partial<DrawingOptions>, patch: Partial<IsoOpt>): Par
   if (n.dir && !n.up && isoPresetOf(n.dir)?.id === "pph") delete n.dir;
   if (!n.rot) delete n.rot;
   if (n.style === "edges") delete n.style;
+  if (!n.explode) delete n.explode;
+  else if (!n.explode.axis) n.explode = { pct: n.explode.pct };
   return { isoView: Object.keys(n).length ? n : undefined };
 }
 /** obrátí směr pohledu: řez A–A, řez lomenou čarou nebo pomocný pohled */
@@ -64,7 +67,7 @@ export function withCutForm(o: DrawingOptions, label: string, form: CutSectionOp
   if (!c || c.pts.length !== 2 || c.kind !== "stepped") return null;
   const f = form === "cut" ? undefined : form;
   const rest = { ...o, cuts: o.cuts!.filter((x) => x !== c) };
-  const to = (c.form === "revolved") === (f === "revolved") ? label : f === "revolved" ? nextRevolvedLabel(rest) : nextViewLetter(rest);
+  const to = (c.form === "revolved") === (f === "revolved") ? label : f === "revolved" ? nextRevolvedLabel(rest) : nextViewLetter(rest, f === "removed");
   const { form: _f, at: _at, ...base } = c;
   void _f;
   const n: CutSectionOpt = { ...base, label: to, ...(f ? { form: f } : {}), ...(f === "revolved" || !_at ? {} : { at: _at }) };
@@ -122,7 +125,7 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
     log.push(tr("✓ všechny pohledy: {0}", edgesText(cmd).join(" · ")), ...chk.warnings.filter((x) => !res.warnings.includes(x)).map((x) => `⚠ ${x}`));
     return { log, changed: true, open: true };
   }
-  const key = cmd.view;
+  const key = cmd.view === "section" && !o().section && o().cuts?.some((c) => c.label === "A") ? "cut:A" : cmd.view;
   if (key === "iso" ? !o().views?.iso : !res.views.some((v) => v.key === key)) {
     if (key === "iso") set({ views: { ...(o().views as DrawingOptions["views"]), iso: true } });
     else throw new Error(tr("pohled {0} na listu není", viewTitle(key)));
@@ -151,6 +154,18 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
     set(withEdges(o(), key, cmd));
     done.push(...edgesText(cmd));
   }
+  if (cmd.hatch !== undefined) {
+    if (!hasHatch(o(), key)) throw new Error(tr("pohled {0} šrafy nemá – úhel a rozteč jde nastavit u řezu a u pohledu s částečným řezem", viewTitle(key)));
+    set(withViewOpt(o(), key, { hatch: cmd.hatch === null ? null : { ...(o().viewOpts?.[key]?.hatch ?? {}), ...cmd.hatch } }));
+    done.push(hatchText(o().viewOpts?.[key]?.hatch));
+  }
+  if (cmd.explode !== undefined) {
+    if (cmd.explode && !res.asmParts) throw new Error(tr("rozložit jde jen pohled sestavy s aspoň dvěma díly"));
+    const cur = o().isoView?.explode;
+    const x = cmd.explode && { pct: cmd.explode.pct ?? cur?.pct ?? 100, ...(cmd.explode.axis === "auto" ? {} : { axis: cmd.explode.axis ?? cur?.axis }) };
+    set(withIso(o(), { explode: x ?? undefined }));
+    done.push(explodeText(o().isoView?.explode));
+  }
   if (cmd.dir || cmd.up || cmd.rot !== undefined || cmd.style) {
     set(withIso(o(), { ...(cmd.dir ? { dir: cmd.dir } : {}), ...(cmd.up ? { up: cmd.up } : {}), ...(cmd.rot !== undefined ? { rot: cmd.rot } : {}), ...(cmd.style ? { style: cmd.style } : {}) }));
     done.push(isoText(o().isoView));
@@ -162,6 +177,13 @@ export async function applyViewSet(ctx: Ctx, cmd: ViewSetCmd): Promise<{ log: st
   if (v && Math.abs(v.s - cmd.scale) > 1e-9) log.push(tr("⚠ jediný pohled listu má měřítko listu – nastavte výkres měřítko {0}", scaleLabel(cmd.scale)));
   return { log, changed: true, open: true };
 }
+/** kreslí se v pohledu řezné plochy? (řez, průřez, částečný řez, řez na místě pohledu) */
+export const hasHatch = (o: Partial<DrawingOptions>, key: string): boolean => key === "section" || key.startsWith("cut:") || !!o.brokenOut?.some((b) => b.view === key) || (!!o.section && o.sectionIn === key);
+export function hatchText(h: ViewOpt["hatch"]): string {
+  const f = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+  return h ? [tr("šrafy"), ...(h.angle !== undefined ? [`${f(h.angle)}°`] : []), ...(h.step !== undefined ? [tr("rozteč {0} mm", f(h.step))] : [])].join(" ") : tr("šrafy podle listu");
+}
+export const explodeText = (x: ExplodeOpt | undefined) => (x ? [tr("rozložená sestava, mezery {0} %", String(x.pct).replace(".", ",")), ...(x.axis ? [tr("osa {0}", x.axis)] : [])].join(" · ") : tr("složená sestava"));
 export function isoText(i: IsoOpt | undefined): string {
   const p = isoPresetOf(i?.dir);
   const f = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
@@ -180,12 +202,14 @@ export function viewSetLines(o: Partial<DrawingOptions>, n: (x: number) => strin
     if (v.crop) p.push(`${t("výřez", "crop", "ausschnitt")} ${n(v.crop[0])} ${n(-v.crop[3])} ${n(v.crop[2])} ${n(-v.crop[1])}`);
     if (v.hidden !== undefined) p.push(`${t("skryté", "hidden", "verdeckt")} ${v.hidden ? t("ano", "yes", "ja") : t("ne", "no", "nein")}`);
     if (v.tangent) p.push(`${t("tečné", "tangent", "tangenten")} ${v.tangent === "thin" ? t("tence", "thin", "dünn") : t("ne", "no", "nein")}`);
+    if (v.hatch) p.push(`${t("šrafy", "hatch", "schraffur")}${v.hatch.angle !== undefined ? ` ${t("úhel", "angle", "winkel")} ${n(v.hatch.angle)}` : ""}${v.hatch.step !== undefined ? ` ${t("rozteč", "spacing", "abstand")} ${n(v.hatch.step)}` : ""}`);
     if (p.length) add(k, p.join(" "));
   }
   const i = o.isoView;
   if (i) {
     const p = i.up ? undefined : isoPresetOf(i.dir);
     const w = [...(i.dir ? [`${t("směr", "direction", "richtung")} ${p ? p.words[li] : i.dir.map(n).join(" ")}`] : []), ...(i.up ? [`${t("nahoru", "up", "oben")} ${i.up.map(n).join(" ")}`] : []), ...(i.rot ? [`${t("otočit", "rotate", "drehen")} ${n(i.rot)}`] : []), ...(i.style ? [`${t("styl", "style", "stil")} ${{ edges: t("hrany", "edges", "kanten"), hidden: t("skryté", "hidden", "verdeckt"), shaded: t("stínovaný", "shaded", "schattiert") }[i.style]}`] : [])];
+    if (i.explode) w.push(`${t("rozložit", "explode", "explodieren")} ${n(i.explode.pct)}${i.explode.axis ? ` ${t("osa", "axis", "achse")} ${i.explode.axis}` : ""}`);
     if (w.length) add("iso", w.join(" "));
   }
   if (o.section?.flip) add("section", t("otočit", "flip", "umkehren"));

@@ -15,6 +15,7 @@ import type { SketchEntity, SketchUnderlay, Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { useEffect, useRef, useState } from "react";
 import { CadIcon } from "./cad-icons";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 export const UNDERLAY_ACCEPT = "image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf";
 export const isPdfFile = (f: { type: string; name?: string }) => f.type === "application/pdf" || /\.pdf$/i.test(f.name ?? "");
@@ -67,7 +68,8 @@ async function decodeImage(file: Blob): Promise<{ img: CanvasImageSource; w: num
     try {
       const b = await createImageBitmap(file);
       return { img: b, w: b.width, h: b.height, close: () => b.close() };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch-underlay.decodeImage");
       /* zkusí se <img> */
     }
   }
@@ -110,9 +112,9 @@ async function openPdf(data: Uint8Array): Promise<OpenPdf> {
   const task = pdfjs.getDocument(pdfDocOptions(data.slice()));
   try {
     const pdf = await task.promise;
-    return { pdfjs, pdf, destroy: () => task.destroy().catch(() => undefined) };
+    return { pdfjs, pdf, destroy: () => task.destroy().catch((bug0) => quiet(bug0, "sketch-underlay.destroy", undefined)) };
   } catch (e) {
-    await task.destroy().catch(() => undefined);
+    await task.destroy().catch((bug0) => quiet(bug0, "sketch-underlay.openPdf", undefined));
     throw new Error((e as { name?: string })?.name === "PasswordException" ? tr("PDF je chráněné heslem – podklad z něj nelze vložit.") : tr("PDF se nepodařilo přečíst (poškozený soubor?)."));
   }
 }

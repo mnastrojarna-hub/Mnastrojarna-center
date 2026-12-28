@@ -5,12 +5,14 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Env = Record<string, string | undefined>;
 const json = (f: string): unknown => {
   try {
     return JSON.parse(fs.readFileSync(f, "utf8"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-plugin.json");
     return null;
   }
 };

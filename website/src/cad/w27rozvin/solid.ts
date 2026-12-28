@@ -5,7 +5,9 @@
 import { tr } from "../i18n";
 import type * as R from "replicad";
 import type { Vec2, Vec3 } from "../types";
+import { exactCheck } from "../check";
 import type { Shape } from "../ext/registry";
+import { refinePcurves } from "../formats/step-pcurves";
 import { d2, foldAngles, inFrame, polyLen3, v3, type Frame, type Ruling } from "./geom";
 import { branchGeo, checkTrans, elbowGeo, offsetLine, offsets, roundProfile, transitionStrip, transOf } from "./shapes";
 import type { Clean } from "./spec";
@@ -287,6 +289,12 @@ export async function buildSolid(c: Clean): Promise<Shape> {
   const v = r.measureVolume(out);
   if (!Number.isFinite(v) || Math.abs(v) < 1e-9) throw new Error(tr("Těleso tohoto tvaru se nepodařilo vytvořit – zkontrolujte rozměry."));
   if (v < 0) out = r.cast((out.wrapped as any).Reversed()) as Shape;
+  // průnik dvou nohou: křivka na ploše se od hrany odchyluje víc, než hrana dovoluje – přísná kontrola (i zpětné načtení
+  // STEP) těleso odmítne. Zpřesnění se vezme jen tehdy, když vadu opravdu odstraní.
+  if (c.shape === "kalhoty" && !exactCheck(out).valid) {
+    const fine = refinePcurves(out)?.shape as Shape | undefined;
+    if (fine && exactCheck(fine).valid) out = fine;
+  }
   return out;
 }
 const dedupe = (p: Vec2[]) => {

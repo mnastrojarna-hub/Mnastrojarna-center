@@ -14,12 +14,14 @@
  *
  * Všechny objekty OCCT se mažou hned (tělesa dílů z mezipaměti `partEntry` se nemění, B se jen umístí přes TopLoc_Location).
  */
+import { revolveAxis } from "./w27hlaseni31/revolve-kernel";
 import * as r from "replicad";
 import { flattenAssembly, type FlatComponent } from "./assembly";
 import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
 import type { ClrDist, ClrHull, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
 import { meshHull, pairGap } from "./pair-gap";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type Oc = any;
@@ -178,7 +180,8 @@ function extrema(s1: unknown, s2: unknown): LocalDist | null {
     a.delete();
     b.delete();
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.extrema");
     return null;
   } finally {
     tool.delete();
@@ -213,14 +216,16 @@ function retracted(moved: unknown, box: Box, m: number[], ret: number): unknown 
     try {
       tr.SetScale(pc, 1 - ret / rho);
       return new oc.BRepBuilderAPI_Transform(moved, tr, true);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "clearance-kernel.mk");
       return null;
     }
   })();
   try {
     if (!mk || !mk.IsDone()) return null;
     return mk.Shape();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.retracted");
     return null;
   } finally {
     mk?.delete();
@@ -250,7 +255,8 @@ function prismCompound(shape: unknown, v: Vec3): { comp: { delete(): void }; par
           builder.Add(comp, s);
           parts.push(s);
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "clearance-kernel.prismCompound");
         /* plocha bez hranolu (degenerovaná) – stačí ostatní */
       } finally {
         mk.delete();
@@ -281,7 +287,8 @@ function probePoint(body: Shape, box: Box): Vec3 {
       (v as { delete(): void }).delete();
       return out;
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.probePoint");
     /* záložní střed obálky */
   } finally {
     exp.delete();
@@ -361,7 +368,8 @@ function leafSweep(a: Leaf, b: Leaf, m: number[], v: Vec3, touching: boolean): L
       const seg = extrema(e, moved);
       e.delete();
       if (seg && seg.d < 1e-7) return { d: 0, inside: true, p1: p, p2: p, pen: Infinity };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "clearance-kernel.leafSweep");
       /* bez úsečky – výsledek hranolů */
     } finally {
       mkE.delete();
@@ -383,7 +391,8 @@ function leafSweep(a: Leaf, b: Leaf, m: number[], v: Vec3, touching: boolean): L
  * kopie, dráhy hran a dráhy SILUET – bodů plochy, kde je normála kolmá na směr posuvu. Rovina (normála stálá) a válec / kužel /
  * vytažená plocha s osou ve směru posuvu siluetu uvnitř plochy nemají (hranoly ploch dráhu vystihnou přesně); válec napříč
  * pohybu (kolík, kterým projíždí nůž) siluetu uvnitř plochy má – hranoly ploch by ji vynechaly a vůle vyšla větší (kolo 6: 1,03 mm
- * místo 0,03 mm). Výsledek se pamatuje podle listu a směru.
+ * místo 0,03 mm). Vydutá válcová / kuželová plocha (díra, vnitřní zaoblení – vlna 27) siluetu má, ale tečna v ní leží v materiálu,
+ * takže hranici dráhy netvoří: desky s dírami klouzající po sobě jdou spočítat. Výsledek se pamatuje podle listu a směru.
  */
 const safeCache = new Map<string, boolean>();
 function sweepSafe(leaf: Leaf, dir: Vec3): boolean {
@@ -405,9 +414,11 @@ function sweepSafe(leaf: Leaf, dir: Vec3): boolean {
     for (; exp.More() && safe; exp.Next()) {
       let ad: any = null;
       try {
-        ad = new oc.BRepAdaptor_Surface(oc.TopoDS.Face(exp.Current()), true);
+        const face = oc.TopoDS.Face(exp.Current());
+        ad = new oc.BRepAdaptor_Surface(face, true);
         const t = ad.GetType();
         if (t === T.GeomAbs_Plane) continue;
+        if ((t === T.GeomAbs_Cylinder || t === T.GeomAbs_Cone) && hollow(oc, ad, face)) continue;
         if (t === T.GeomAbs_Cylinder) {
           const g = ad.Cylinder();
           const ax = g.Axis();
@@ -444,6 +455,37 @@ function sweepSafe(leaf: Leaf, dir: Vec3): boolean {
   if (safeCache.size >= 4000) safeCache.delete(safeCache.keys().next().value!);
   safeCache.set(key, safe);
   return safe;
+}
+
+/** je válcová / kuželová plocha vydutá (materiál vně – díra)? Vnější normála tam míří k ose, tj. k tětivě oblouku */
+function hollow(oc: Oc, ad: any, face: any): boolean {
+  const u0 = ad.FirstUParameter() as number;
+  const u1 = ad.LastUParameter() as number;
+  const v = ((ad.FirstVParameter() as number) + (ad.LastVParameter() as number)) / 2;
+  const u = (u0 + u1) / 2;
+  const d = Math.min((u1 - u0) / 2, 0.5);
+  if (![u, v, d].every(Number.isFinite) || !(d > 1e-6)) return false;
+  const p = new oc.gp_Pnt();
+  const a = new oc.gp_Vec();
+  const b = new oc.gp_Vec();
+  try {
+    const P = (x: number): Vec3 => (ad.D0(x, v, p), [p.X(), p.Y(), p.Z()]);
+    const p1 = P(u - d);
+    const p2 = P(u + d);
+    ad.D1(u, v, p, a, b);
+    const sign = face.Orientation() === oc.TopAbs_Orientation.TopAbs_REVERSED ? -1 : 1;
+    const n: Vec3 = [a.Y() * b.Z() - a.Z() * b.Y(), a.Z() * b.X() - a.X() * b.Z(), a.X() * b.Y() - a.Y() * b.X()];
+    const m: Vec3 = [(p1[0] + p2[0]) / 2 - p.X(), (p1[1] + p2[1]) / 2 - p.Y(), (p1[2] + p2[2]) / 2 - p.Z()];
+    const s = sign * (n[0] * m[0] + n[1] * m[1] + n[2] * m[2]);
+    return s > 1e-9 * Math.hypot(n[0], n[1], n[2]) * Math.hypot(m[0], m[1], m[2]);
+  } catch (bug0) {
+    noteBug(bug0, "clearance-kernel.hollow");
+    return false;
+  } finally {
+    p.delete();
+    a.delete();
+    b.delete();
+  }
 }
 
 /**
@@ -608,6 +650,24 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
           }
         }
         out.hull[id] = { pts, pad } satisfies ClrHull;
+      }
+    }
+    if (req.revolve) {
+      out.revolve = {};
+      for (const id of req.revolve) {
+        const axes = (tops.get(id)?.leaves ?? []).map((l) => {
+          const x = revolveAxis(l.key, l.body);
+          return x && { c: toWorld(l.rel, x.c), u: apR(l.rel.R, x.u) };
+        });
+        // podsestava jen se všemi listy na téže ose
+        const f = axes[0];
+        const same = !!f && axes.every((x) => {
+          if (!x) return false;
+          const d: Vec3 = [x.c[0] - f.c[0], x.c[1] - f.c[1], x.c[2] - f.c[2]];
+          const s = d[0] * f.u[0] + d[1] * f.u[1] + d[2] * f.u[2];
+          return Math.abs(Math.abs(x.u[0] * f.u[0] + x.u[1] * f.u[1] + x.u[2] * f.u[2]) - 1) < 1e-12 && Math.hypot(d[0] - s * f.u[0], d[1] - s * f.u[1], d[2] - s * f.u[2]) < 1e-6;
+        });
+        out.revolve[id] = same ? f : null;
       }
     }
     if (req.dist) {

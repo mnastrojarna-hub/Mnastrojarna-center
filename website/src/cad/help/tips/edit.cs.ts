@@ -389,6 +389,13 @@ export default {
     cmd: "export skript",
     note: "Vygenerované kóty výkresu skript vytvoří znovu příkazem kótovat; ruční kóty nepřenáší.",
   },
+  "menu:export/project": {
+    what: "Uloží sestavu, podsestavy, díly a jejich výkresy do jednoho ZIPu se složkami a soupisem.",
+    when: "Předání zakázky dílně, zákazníkovi nebo kooperaci – celé, nebo jen vybraných položek.",
+    steps: ["Klikněte na Celý projekt.", "Zaškrtněte položky a formáty, pak Exportovat ZIP."],
+    cmd: "export celý projekt",
+    note: "Zrušený export pokračuje tam, kde skončil. Co se nepovede, ostatní soubory nezastaví a okno to vypíše.",
+  },
 
   // ── Data › Sestava, Ukázky ──
   asm: {

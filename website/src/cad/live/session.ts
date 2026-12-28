@@ -52,6 +52,7 @@ import {
 import { applyOps, diff, dropStale, EL, getPath, Replica, SEP, STALE_MS, type Op, type OpBatch, type Overwrite, type RegDump, type RemoteNote } from "./replica";
 import type { LiveStore } from "./php";
 import { connUp, type LiveConnState, type LiveRoom, type LiveTransport, type PresenceState, type WireMsg } from "./transport";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export type LiveRole = "owner" | "edit" | "view";
 export type InviteRole = "edit" | "view";
@@ -382,7 +383,7 @@ export class LiveSession {
           .get(`l-${lobby}`)
           .then((b) => (b ? unsealJson<Env>(kek, fromUtf8(b), "env|store") : null))
           .then((v) => (v ? checkEnv(v, code) : null))
-          .catch(() => null)
+          .catch((bug0) => quiet(bug0, "session.fromStore", null))
       : Promise.resolve(null);
     const room = await opts.transport.join(`l-${lobby}`, me);
     const nonce = randomId(10);
@@ -650,7 +651,8 @@ export class LiveSession {
       const key = await this.senderKey(m.f as string, m.i);
       if (!key || typeof m.h !== "string") return false;
       return await verifyBytes(key, m.h, concatBytes(utf8(`${PFX}|${m.e}|${m.f}|${m.s}|${m.k}`), unb64u(m.x as string)));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "session.verifyId");
       return false;
     }
   }
@@ -665,7 +667,8 @@ export class LiveSession {
       this.idKeys.set(f, { raw, key });
       if (this.idKeys.size > 500) this.idKeys.delete(this.idKeys.keys().next().value as string);
       return key;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "session.senderKey");
       return null;
     }
   }
@@ -1450,7 +1453,7 @@ export class LiveSession {
   /** změny klíčů jedna po druhé (souběžné zneplatnění a odebrání by se jinak předběhly) */
   private serial<T>(f: () => Promise<T>): Promise<T> {
     const p = this.rekeyQ.then(f, f);
-    this.rekeyQ = p.catch(() => undefined);
+    this.rekeyQ = p.catch((bug0) => quiet(bug0, "session.serial", undefined));
     return p;
   }
 
@@ -1691,7 +1694,7 @@ export class LiveSession {
     if (rk && room) {
       this.stats.sent++;
       const p = this.outq.then(() => room.send(rk));
-      this.outq = p.catch(() => false);
+      this.outq = p.catch((bug0) => quiet(bug0, "session.rekey", false));
       await this.outq;
       // OPP-4: kdo byl při změně klíčů offline, vrátí se do starého tématu – zakladatel tam ještě poslouchá a pošle mu je znovu
       this.keepOldRoom(room, old, rk);
@@ -1742,7 +1745,8 @@ export class LiveSession {
     if (typeof ek !== "string" || typeof sealed !== "string" || ek.length > 400) return null;
     try {
       this.dhKey ??= await identityDhPriv(this.idk.privRaw);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "session.unwrapMine");
       return null;
     }
     const v = await openFrom<Wrapped>(this.dhKey, ek, sealed, `${e}|${this.me}`);
@@ -1976,7 +1980,8 @@ async function checkEnv(v: Env, code: string): Promise<Env | null> {
   try {
     if ((await liveCodeFor(v.op, v.cs)) !== code) return null;
     return (await verifyBytes(await importPub(v.op), v.g, utf8(envSigText(v)))) ? v : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "session.checkEnv");
     return null;
   }
 }

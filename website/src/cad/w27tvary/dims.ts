@@ -1,6 +1,7 @@
 /** TV27-01: rozměry tvarů, které má nést výkres (kontrola úplnosti kót). Odvozená čísla (přes rohy z klíče) se nevyžadují dvakrát. */
 import { tr } from "../i18n";
 import { PRISM, TORUS, WEDGE, isPrimExt, polySpec, sizeFromR, torusSpec, wedgeSpec, type Data } from "./solids";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const fmt = (v: number) => String(Math.round(v * 1000) / 1000).replace(".", ",");
 export function primDims(ext: string, d: Data): { kind: "lin" | "dia"; value: number; label: string }[] {
@@ -28,7 +29,8 @@ export function primDims(ext: string, d: Data): { kind: "lin" | "dia"; value: nu
     const v = sizeFromR(s.n, s.R, by);
     const label = by === "flats" ? tr("{0} (přes plochy, {1} hran)", fmt(v), s.n) : by === "corners" ? tr("{0} (přes rohy, {1} hran)", fmt(v), s.n) : tr("{0} (strana, {1} hran)", fmt(v), s.n);
     return [{ kind: "lin", value: v, label }, { kind: "lin", value: s.h, label: ext === PRISM ? tr("{0} (výška hranolu)", fmt(s.h)) : tr("{0} (výška jehlanu)", fmt(s.h)) }];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dims.primDims");
     return [];
   }
 }

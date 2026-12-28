@@ -25,6 +25,7 @@ import { tr } from "../i18n";
 import { noteFeatureWarning } from "../feature-notes";
 import type { Feature } from "../types";
 import type { FeatCtx } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type LoftF = Extract<Feature, { type: "loft" }>;
@@ -36,7 +37,8 @@ export const JOIN_VERIFY_FACES = 3000;
 const free = (s: unknown) => {
   try {
     (s as { delete?: () => void } | null)?.delete?.();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "loft-join.free");
     /* uvolněno */
   }
 };

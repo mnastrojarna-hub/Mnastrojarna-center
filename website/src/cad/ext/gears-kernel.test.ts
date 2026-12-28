@@ -1,5 +1,5 @@
 /**
- * Kola a ozubení – jádro (OCCT v Node): platná tělesa všech 14 druhů, objemy proti analytickým odhadům, průměry hlavy a paty
+ * Kola a ozubení – jádro (OCCT v Node): platná tělesa všech 15 druhů, objemy proti analytickým odhadům, průměry hlavy a paty
  * na tělese, odchylka evolventní hrany, šroubová plocha šikmého kola, výstupy (kolo / polotovar / zuby do tělesa), volby těla,
  * umístění a záběr soukolí ve 12 polohách jedné rozteče (žádný průnik, boční vůle podle zadání).
  */

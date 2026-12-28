@@ -1,5 +1,6 @@
 import { tr } from "./i18n";
 import { MNCAD_VERSION } from "./w25gui18/app-version";
+import { noteBug } from "./w28hlaseni/quiet";
 /**
  * Diagnostika prostředí pro 3D okno a podporu: dostupnost WebGL, prohlížeč, jádro, chyba.
  * Nikdy neobsahuje data dokumentu (geometrii, názvy dílů, historii) – lze ji bez obav poslat e-mailem.
@@ -37,7 +38,8 @@ export function probeWebGL(): WebGLProbe {
     const software = isSoftwareGl(`${vendor} ${renderer}`);
     try {
       (gl.getExtension("WEBGL_lose_context") as { loseContext: () => void } | null)?.loseContext();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "diagnostics.probeWebGL");
       /* uvolnění zkušebního kontextu není nutné */
     }
     return { ok: true, api: gl2 ? "webgl2" : "webgl", vendor, renderer, software, reason: null };

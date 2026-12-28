@@ -8,11 +8,13 @@ import { countSub, exactCheck, exactCheckBySolid } from "./check";
 import type { CadDoc } from "./types";
 import { EXACT_MAX_FACES, type ValidityResult } from "./validity";
 import { cachedExact } from "./w25step19/exact-cache";
+import { noteBug } from "./w28hlaseni/quiet";
 
 const free = (s: unknown) => {
   try {
     (s as { delete?: () => void } | null)?.delete?.();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "validity-kernel.free");
     /* už uvolněno */
   }
 };

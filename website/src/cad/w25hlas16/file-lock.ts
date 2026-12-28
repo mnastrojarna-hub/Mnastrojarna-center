@@ -6,6 +6,7 @@
  * – práce agenta se kvůli hlášení nikdy nezastaví.
  */
 import fs from "node:fs";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const sleep = (ms: number) => {
   try {
@@ -30,7 +31,8 @@ function stale(lock: string, maxAgeMs: number): boolean {
       }
     }
     return Date.now() - fs.statSync(lock).mtimeMs > maxAgeMs;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "file-lock.stale");
     return false;
   }
 }
@@ -56,7 +58,8 @@ export function withFileLock<T>(file: string, fn: () => T, o: { timeoutMs?: numb
       if (stale(lock, o.staleMs ?? 10_000)) {
         try {
           fs.rmSync(lock, { force: true });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "file-lock.withFileLock");
           /* jiný proces ho právě uvolnil */
         }
         continue;
@@ -71,7 +74,8 @@ export function withFileLock<T>(file: string, fn: () => T, o: { timeoutMs?: numb
     if (held)
       try {
         fs.rmSync(lock, { force: true });
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-lock.withFileLock.2");
         /* nic */
       }
   }

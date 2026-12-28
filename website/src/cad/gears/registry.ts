@@ -8,6 +8,7 @@ import { HYPOID } from "./hypoid";
 import { PULLEY } from "./pulley";
 import { RACK } from "./rackgear";
 import { RATCHET } from "./ratchet";
+import { SPLINE } from "./spline";
 import { SPROCKET } from "./sprocket";
 import type { GearData, GearKind, GearRow, KindDef } from "./types";
 import { WORM } from "./worm";
@@ -31,6 +32,7 @@ export const KINDS: Record<GearKind, AnyKind> = {
   sprocket: SPROCKET,
   pulley: PULLEY,
   ratchet: RATCHET,
+  spline: SPLINE,
 };
 export const GEAR_KINDS = Object.keys(KINDS) as GearKind[];
 

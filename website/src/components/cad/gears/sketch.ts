@@ -7,6 +7,7 @@
 import { apply3, rotMatrix } from "@/cad/assembly";
 import { KINDS, gearCompute, gearProfile, profilePolyline, type GearData, type GearKind, type PairKind, type PairResult, type Profile2D, type Vec2 } from "@/cad/gears";
 import type { Vec3 } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type ShapeRole = "body" | "section";
 /** uzavřený obrys tělesa s otvory (vyplňuje se pravidlem sudá–lichá) */
@@ -17,7 +18,7 @@ export type Line2 = { a: Vec2; b: Vec2; role: "axis" | "pitch" | "action" };
 export type Sketch2 = { shapes: Shape2[]; circles: Circle2[]; lines: Line2[]; box: [Vec2, Vec2] };
 
 /** druhy kreslené jako čelní řez (osa kolmo na náhled) */
-const TRANSVERSE = new Set<GearKind>(["spur", "helical", "herringbone", "internal", "cycloid", "cyclodisc", "sprocket", "pulley", "ratchet", "wormwheel"]);
+const TRANSVERSE = new Set<GearKind>(["spur", "helical", "herringbone", "internal", "cycloid", "cyclodisc", "sprocket", "pulley", "ratchet", "wormwheel", "spline"]);
 /** druhy kreslené z boku (osa v rovině náhledu) */
 const SIDE = new Set<GearKind>(["bevel", "hypoid", "worm"]);
 
@@ -81,11 +82,11 @@ export function wheelSketch(kind: GearKind, d: GearData, o: { coarse?: boolean }
       const shapes: Shape2[] = [{ outer, holes: [], role: "body" }];
       return { shapes, circles: [], lines, box: boxOf(allPts({ shapes, lines })) };
     }
-    const ring = kind === "internal" || (kind === "cyclodisc" && data.part === "ring");
+    const ring = kind === "internal" || (kind === "spline" && data.part === "hub") || (kind === "cyclodisc" && data.part === "ring");
     const holes: Vec2[][] = [];
     let outer = pts;
     if (ring) {
-      const rOut = kind === "internal" ? num(c.rimD, p.circles.root + 10) / 2 : num(c.ringD, p.circles.root + 10) / 2;
+      const rOut = kind !== "cyclodisc" ? num(c.rimD, p.circles.root + 10) / 2 : num(c.ringD, p.circles.root + 10) / 2;
       outer = circlePts([0, 0], rOut, 144);
       holes.push(pts);
     } else {
@@ -175,7 +176,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       const c = (() => {
         try {
           return gearCompute(w.ext, { ...KINDS.rack.defaults(), ...w.data });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "sketch.c");
           return {} as Record<string, number>;
         }
       })();
@@ -206,7 +208,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       shapes.push({ outer: [...sec.map(([r, z]) => pt(r, z)), ...[...sec].reverse().map(([r, z]) => pt(-r, z))], holes: [], role: "section", wheel });
       const zs = sec.map((q) => q[1]);
       lines.push({ a: pt(0, Math.min(...zs) - 3), b: pt(0, Math.max(...zs) + 3), role: "axis" });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch.pairSketch");
       /* neplatné kolo – v náhledu chybí, chybu ukáže tabulka */
     }
   });
@@ -222,7 +225,8 @@ export function pairSketch(kind: PairKind, res: PairResult, o: { coarse?: boolea
       const rw1 = (a * z1) / (z1 + z2);
       const aw = Math.acos(Math.min(1, num(c1.rb) / rw1));
       if (Number.isFinite(aw) && a > 0) lines.push({ a: [num(c1.rb) * Math.cos(aw), num(c1.rb) * Math.sin(aw)], b: [a - num(c2.rb) * Math.cos(aw), -num(c2.rb) * Math.sin(aw)], role: "action" });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sketch.pairSketch.2");
       /* bez přímky záběru */
     }
   }
@@ -253,7 +257,8 @@ export function toothFocus(kind: GearKind, d: GearData): [Vec2, Vec2] | null {
     const pitch = (2 * Math.PI * r) / Math.max(1, p.count);
     const span = 1.6 * pitch;
     return [[r - span * 0.75, -span], [r + span * 0.75, span]];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sketch.toothFocus");
     return null;
   }
 }

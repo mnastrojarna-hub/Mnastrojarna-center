@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { relMove } from "./brief-relmove";
 import { comparativeChanges } from "./brief-compar";
 import { currentMaterials } from "./brief-material-change";
-import { namedFeatures } from "./brief-named";
+import { namedFeatures, namedVerdict } from "./brief-named";
 import { briefFacts } from "../w25a21/brief-facts";
 import { materialFindings } from "../w25a21f/brief-material";
 import { moveChanges } from "../w25a21g/brief-general";
@@ -98,6 +98,18 @@ describe("a21i: pojmenovaný prvek, který MNCAD nativně nemá", () => {
     expect(namedFeatures(["Welle Ø30 × 60 mit Kerbverzahnung am Ende."])).toEqual(["Kerbverzahnung"]);
     expect(namedFeatures(["Knob Ø20 x 15 with a diamond knurl."])).toEqual(["knurl"]);
     expect(namedFeatures(["Shaft Ø20 with a Woodruff key seat."])).toEqual(["Woodruff"]);
+  });
+  it("drážkování DIN 5480: s prvkem v modelu bez otevřeného bodu, bez něj rada s příkazem; rovnoboké drážkování dál nemá", () => {
+    const run = (text: string, features: unknown[]) => {
+      const v = { open: [] as string[], pending: 0 };
+      namedVerdict(v as never, [text], { features } as never);
+      return v.open;
+    };
+    const spline = { id: "a", name: "D", type: "ext", ext: "gear.spline", data: {} };
+    expect(run("Hřídel s evolventním drážkováním DIN 5480 – W 30 × 1,25 × 30 × 22.", [spline])).toEqual([]);
+    expect(run("Hřídel s evolventním drážkováním DIN 5480 – W 30 × 1,25 × 30 × 22.", []).join()).toContain("kolo drážkování");
+    expect(run("Hřídel s rovnobokým drážkováním ISO 14.", [spline]).length).toBeGreaterThan(0);
+    expect(run("Hřídel s rýhováním.", [spline]).join()).toContain("nativně nemá");
   });
   it("zápor a výslovný souhlas se zjednodušenou náhradou otevřený bod nedávají; spline křivka není drážkování", () => {
     expect(namedFeatures(["Válec Ø20 × 30, bez rýhování."])).toEqual([]);

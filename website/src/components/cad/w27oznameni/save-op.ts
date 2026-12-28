@@ -6,6 +6,7 @@ import { tr } from "@/cad/i18n";
 import { fileActions, OpCancelled, queueOp, type OpAction, type OpFile, type OpHandle } from "@/cad/w27oznameni/ops";
 import { saveFile, writeSaved, type SavedFile } from "@/lib/save-file";
 import { discardEmptyTarget } from "../export-discard";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export const fileButtons = (f: OpFile): OpAction[] =>
   fileActions(f, {
@@ -15,7 +16,7 @@ export const fileButtons = (f: OpFile): OpAction[] =>
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     },
-    save: (x) => void saveFile(x.name, x.data, x.mime).catch(() => undefined),
+    save: (x) => void saveFile(x.name, x.data, x.mime).catch((bug0) => quiet(bug0, "save-op.save", undefined)),
   });
 
 export type SaveNote = { text?: string; warn?: boolean };

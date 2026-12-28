@@ -1340,6 +1340,11 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
           chk(tr("přípona kóty"), a.suffix, DIM_TEXT_MAX, 4, ["tolerance"]);
           if (dimTextHidesValue(a)) push({ code: "drawing.note-style", by, sheet: si, key: `ann:${a.id}`, item: `${a.text}|hide`, text: tr("{0} text kóty „{1}“ nahrazuje měřenou hodnotu {2} – kóta pak rozměr neukazuje (kontrola kót ji nepočítá); hodnotu nechte (text s „<>“ nebo číslem), slova nepište", ref, cut(a.text ?? ""), String(Math.round((dimValue(a) ?? 0) * 100) / 100).replace(".", ",")) });
           break;
+        case "arclen":
+          chk(tr("text kóty"), a.text, DIM_TEXT_MAX, 4, ["tolerance"]);
+          chk(tr("předpona kóty"), a.prefix, 12, 2);
+          chk(tr("přípona kóty"), a.suffix, DIM_TEXT_MAX, 4, ["tolerance"]);
+          break;
         case "callout":
           for (const l of a.lines) if (calloutLineTech(l)) chk(tr("popis"), l, CALLOUT_MAX, 6, ["tolerance", "edges"]);
           chk(tr("tolerance popisu"), a.tol, 16, 2, ["tolerance"]);
@@ -1356,6 +1361,10 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
         case "gdt":
           chk(tr("geometrická tolerance"), a.value, 16, 2, ["tolerance"]);
           chk(tr("základna tolerance"), a.datum, 8, 1);
+          for (const r of a.rows ?? []) {
+            chk(tr("geometrická tolerance"), r.value, 16, 2, ["tolerance"]);
+            chk(tr("základna tolerance"), r.datum, 8, 1);
+          }
           break;
         case "datum":
           chk(tr("základna"), a.label, 3, 1);

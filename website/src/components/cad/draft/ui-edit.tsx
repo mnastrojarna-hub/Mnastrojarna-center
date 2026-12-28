@@ -21,6 +21,7 @@ import type { SnapKind } from "@/cad/draft/kinds";
 import { spatialIndex } from "@/cad/draft/spatial";
 import type { CadIconName } from "../cad-icons";
 import type { DraftPointerEvent, DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Hot = { id: string; i: number; p: Vec2 };
 /** stav úchopů (jeden plátno – jedna relace najednou) */
@@ -155,7 +156,8 @@ function overlay(g: CanvasRenderingContext2D, api: DraftUiApi, v: View) {
     }
     try {
       drawPreview(g, api.model, prev, v, pf.dark);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "ui-edit.overlay");
       /* neplatný náhled */
     }
     const [x0, y0] = dev(d.p0);

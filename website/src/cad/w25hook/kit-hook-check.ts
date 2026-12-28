@@ -24,6 +24,7 @@ import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { stopHookPaths } from "../w25r24m/stop-hook-state";
 import { codexProject, hookIntegrity } from "../w25obejit18/kit-integrity";
 import { claudeHome, pluginRoots } from "../w26gui/kit-plugin";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const KIT_HOOK_MISSING = "kit.hook-missing";
 export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
@@ -60,7 +61,8 @@ export function claudeProjectDir(cwd: string, env: Env): string {
 const readText = (f: string): string | null => {
   try {
     return fs.statSync(f).isFile() ? fs.readFileSync(f, "utf8") : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.readText");
     return null;
   }
 };
@@ -72,7 +74,8 @@ export function matcherCoversBash(m: unknown): boolean {
   if (m.split("|").map((x) => x.trim()).includes("Bash")) return true;
   try {
     return new RegExp(`^(?:${m})$`).test("Bash");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.matcherCoversBash");
     return false;
   }
 }
@@ -165,7 +168,8 @@ export async function queueKitIssue(o: { env: Env; version: string; dir: string;
   if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", o.code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.queueKitIssue");
     /* níže selže uložení – práce pokračuje */
   }
   const st = rep.snapshot();
@@ -193,7 +197,8 @@ export function findJobMarker(cwd: string): { file: string; marker: JobMarker & 
       try {
         const m = JSON.parse(t) as JobMarker & { kit?: KitMarkerField };
         if (m && typeof m === "object" && typeof m.job === "string") return { file: f, marker: m };
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "kit-hook-check.findJobMarker");
         /* poškozená značka – kontrola kitu se přeskočí */
       }
       return null;

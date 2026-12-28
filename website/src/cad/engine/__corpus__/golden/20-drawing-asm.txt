@@ -48,8 +48,8 @@ Pozice: 2 (přední 2) · přiřazené ručně 0 · posunuté 0 · zamčené 0 �
 Kusovník: 2 řádků · nad razítkem
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
-  přední (x = X, y = Z): x 0…60, y 0…50 mm · 2:1 · na listu x 46…166, y 161…261
-  horní (x = X, y = Y): x 0…60, y 0…40 mm · 2:1 · na listu x 46…166, y 57…137
+  přední (x = X, y = Z): x 0…60, y 0…50 mm · 2:1 · na listu x 60,89…180,89, y 150,5…250,5
+  horní (x = X, y = Y): x 0…60, y 0…40 mm · 2:1 · na listu x 60,89…180,89, y 46,5…126,5
 ✗ řádek 4: list List 1: list sestavy neúplný – chybí: výkres dílu: Základ, Sloupek (výkresy dílů, pak sestava obnovit vše)
 
 Dokument: „Stojan“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

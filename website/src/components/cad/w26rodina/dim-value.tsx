@@ -10,6 +10,7 @@ import { tr } from "@/cad/i18n";
 import { evalExpr } from "@/cad/params";
 import type { CadDoc } from "@/cad/types";
 import { modelDims, setModelDim, type DimKindIn, type ModelDim } from "@/cad/w26rodina/model-dims";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const show = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
 const parse = (t: string): number | null => {
@@ -17,7 +18,8 @@ const parse = (t: string): number | null => {
   if (p !== null) return p;
   try {
     return evalExpr(t.replace(/(\d),(\d)/g, "$1.$2"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "dim-value.parse");
     return null;
   }
 };

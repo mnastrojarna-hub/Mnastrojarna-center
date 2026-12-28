@@ -6,6 +6,7 @@ import { sourceKey } from "../assembly";
 import { tr } from "../i18n";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
 import { examplePart, openExample } from "./pack";
+import { quiet } from "../w28hlaseni/quiet";
 
 export const exampleUrl = (file: string) => `/cad/ukazky/${file}.mnu`;
 
@@ -52,7 +53,7 @@ export async function exampleParts(parts: { key: string }[], onChunk: (r: { key:
   ready ??= (async () => {
     const m = new Map<string, BuildResult>();
     for (const b of blocks) {
-      const p = await examplePart(b).catch(() => null);
+      const p = await examplePart(b).catch((bug0) => quiet(bug0, "load.p", null));
       if (p) m.set(p.key, p.result);
     }
     return m;

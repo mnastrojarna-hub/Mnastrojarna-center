@@ -38,6 +38,7 @@ export type GuiErrorSite = {
 
 /** inventář míst GUI, která ukazují chybu a hlásí ji `reportGuiError` */
 export const GUI_ERROR_SITES = {
+  "export.project": { area: "export", file: "w28projekt/export-dialog.tsx", line: "export celý projekt" },
   "model.freedom": { area: "model", file: "w26m1-freedom.tsx", line: "sestava volnosti" },
   // modelování
   "model.asm-return": { area: "model", file: "cad-app.tsx", line: "sestava díl obnovit" },
@@ -77,6 +78,7 @@ export const GUI_ERROR_SITES = {
   "sketch.draft-annot": { area: "sketch", file: "draft/ui-annot.tsx", line: "2d text" },
   "sketch.draft-scale": { area: "sketch", file: "draft/ui-layout.tsx", line: "2d měřítko" },
   // výkres
+  "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.logo": { area: "drawing", file: "drawing-title-panel.tsx", line: "výkres logo" },
   "drawing.auto": { area: "drawing", file: "w26-drawing-auto.tsx", line: "výkres auto" }, // vlna 26: panel Výkres auto / hodnocení
@@ -129,6 +131,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "outputs-panel.tsx", snippet: "setLast((e as Error).message)", reason: "`přepočítat vše` je textový běh – hlásí běh sám" },
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
+  { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },
   { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },
   // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MNCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },

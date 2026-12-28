@@ -4,6 +4,7 @@
  * aby se obraz objevil hned a přibýval (sestava STEP 46 MB: první obraz za pár sekund, ne po minutách).
  */
 import { cadLocale, tr } from "@/cad/i18n";
+import { embedded } from "@/cad/assembly";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
@@ -15,6 +16,7 @@ import { meshBytes } from "@/cad/w26vykon/view-budget";
 import { perfMark } from "@/cad/perf-log";
 import { cpuDrawing, whenStill } from "@/cad/w27cpu/cpu-use";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** čekající otevření souboru: `docId` záložky, do které se otevřel; u dílu id prvku Import */
 export type PendingImport = { docId: string; name: string; t0: number; kind: "part" | "asm"; featureId?: string; bytes: number };
@@ -55,7 +57,7 @@ export function asmImportOutcome(all: (BuildResult | undefined)[], p: PendingImp
 }
 
 /** Sestava jako podsestava (vložení sestavy STEP do otevřené sestavy). */
-export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(), name: doc.name, source: { kind: "asm", doc: { ...doc, kind: "assembly" } }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" });
+export const subassemblyComponent = (doc: CadDoc): AsmComponent => ({ id: uid(), name: doc.name, source: { kind: "asm", doc: embedded(doc, "assembly") }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" });
 
 /** Komponenta ze souboru → díl s prvkem Import (přesné těleso k modelování v nové záložce). */
 export function fileComponentAsPart(c: AsmComponent): CadDoc | null {
@@ -255,9 +257,9 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     // vlna 27: hlavní jádro po velké sestavě drží stovky MB prázdné haldy – nové dostane zdroje dílů hned níž (asmKnow)
     if (heavy && elsewhere.length && cad.recycle()) perfMark("ui.kernel.recycle", 0);
     // zápis do mezipaměti až po zobrazení, na pozadí – otevření na něj nečeká
-    if (lite && built.size) void lite.put([...rest, ...fromCloud], (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
+    if (lite && built.size) void lite.put([...rest, ...fromCloud], (k) => built.get(k)).then(() => trimLite()).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts", undefined));
     // data dílů pro přesné operace dotáhnout hned na pozadí (uložení, měření, export pak nečekají)
-    setTimeout(() => void ensureBlobs().catch(() => undefined), 1500);
+    setTimeout(() => void ensureBlobs().catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.2", undefined)), 1500);
     return held;
   } catch (e) {
     for (const k of pool) k.shutdown();
@@ -267,7 +269,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     for (const p of parts) inflight.delete(p.key);
     // hlavní jádro dostane zdroje dílů postavených jinde; po zrušení i svých (skončilo i s jejich tělesy)
     const know = cancelled ? [...elsewhere, ...own] : elsewhere;
-    if (know.length) void cad.asmKnow(know).catch(() => undefined);
+    if (know.length) void cad.asmKnow(know).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.3", undefined));
     offName();
     run.end();
   }

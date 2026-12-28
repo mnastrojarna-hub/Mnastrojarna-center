@@ -3,6 +3,7 @@ import { tr } from "../i18n";
 import type { CadDoc, Feature } from "../types";
 import { kindOfExt, withDefaults } from "./registry";
 import type { GearData, GearDataRow, GearExt, Profile2D, Validation } from "./types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const need = (ext: string) => {
   const def = kindOfExt(ext);
@@ -65,7 +66,8 @@ export function gearTablesOf(doc: Pick<CadDoc, "features">): GearTable[] {
     if (!def) continue;
     try {
       out.push({ featureId: f.id, name: f.name, ext: def.ext, title: def.label, rows: gearDataRows(f.ext, f.data ?? {}) });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "data.gearTablesOf");
       /* neplatné zadání – kolo se nepostavilo, tabulka by byla nesmyslná */
     }
   }

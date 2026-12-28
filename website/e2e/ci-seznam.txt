@@ -11,6 +11,8 @@ cad-w26-vykres
 cad-w27-vykres
 cad-w27-vykres-okna
 cad-w27-vykres-doplnky
+cad-w27-vykres-doplnky4
+cad-w27-vykres-doplnky6
 cad-w27-vykres-cisty
 cad-w26-m1
 cad-w26-podsestavy
@@ -92,3 +94,9 @@ cad-w27-oznameni ONLY=pc
 cad-w27-oznameni ONLY=tel
 cad-w27-mcp ONLY=A,B
 cad-w27-mcp ONLY=C,D
+cad-w28-mobil
+cad-w28-neodeslana
+cad-w28-hlidac
+cad-w28-uplnost
+cad-w28-projekt
+cad-w28-sdilet

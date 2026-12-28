@@ -69,10 +69,13 @@ const volume = async (p) => { const m = (await status(p)).match(/objem ([\d\s  ,
 const press = (p, loc, o) => (p.kind === 'tel' ? loc.tap(o) : loc.click(o));
 const pressAt = async (p, x, y) => { if (p.kind === 'tel') await p.touchscreen.tap(x, y); else { await p.mouse.move(x, y); await p.mouse.click(x, y); } await p.waitForTimeout(180); };
 
+/** telefon: pás se při otevřeném formuláři schová; člověk ho ukáže šipkou na konci řádku karet */
+const showBar = async (p) => { const b = p.locator('[data-pas-skryt][aria-expanded="false"]').first(); if (p.kind === 'tel' && (await b.isVisible().catch(() => false))) { await press(p, b); await p.waitForTimeout(250); } };
 /** karta pásu podle názvu */
-const tab = async (p, name) => { const b = p.locator('[role="tablist"], header, nav, body').getByRole('button', { name, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(300); };
+const tab = async (p, name) => { await showBar(p); const b = p.locator('[role="tablist"], header, nav, body').getByRole('button', { name, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(300); };
 /** příkaz pásu podle id: tlačítko, nebo šipka skupiny a položka v nabídce – jako člověk */
 async function ribbon(p, id) {
+  await showBar(p);
   const direct = p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   if (await direct.count()) { await direct.scrollIntoViewIfNeeded(); await press(p, direct); await p.waitForTimeout(350); return; }
   const key = await p.evaluate((i) => { for (const f of document.querySelectorAll('[data-ribbon] [data-variants]')) if ((f.getAttribute('data-variant-ids') ?? '').split(' ').some((x) => x === i || x.endsWith('/' + i))) return f.getAttribute('data-variants'); return null; }, id);
@@ -126,6 +129,13 @@ async function pick(p, kind, test) {
   await pressAt(p, h.x, h.y);
   await p.waitForTimeout(400);
   return h;
+}
+
+/** pohled shora klepnutím na horní stranu kostky */
+async function cubeTop(p) {
+  const at = await p.evaluate(() => { for (const e of document.querySelectorAll('[data-cube-dir="0,0,1"]')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && document.elementFromPoint(x, y)?.getAttribute('data-cube-dir') === '0,0,1') return [x, y]; } return null; });
+  if (!at) throw new Error('horní strana kostky není vidět');
+  await pressAt(p, at[0], at[1]); await p.waitForTimeout(900);
 }
 
 /** stažení souboru kliknutím `act`; vrátí název a bajty */
@@ -186,4 +196,4 @@ function read3mf(b) {
   return meshOf(pts, tri);
 }
 
-module.exports = { chromium, GL, DEVICES, BASE, suite, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };
+module.exports = { cubeTop, chromium, GL, DEVICES, BASE, suite, showBar, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };

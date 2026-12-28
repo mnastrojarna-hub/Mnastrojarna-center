@@ -11,6 +11,7 @@ import type { CadDoc } from "../types";
 import type { PlotRequest } from "../draft/layout/cmd-plot";
 import { lastImage, lastPrint } from "../w26pohyb/draft-outcheck";
 import { fileOriginText, isBinaryDxf, ORIGIN_PROP, originValue, stampBinaryDxf, stampPng, stampSvg, svgWithoutStamp } from "./origin-file";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** příkaz 2D výkresu, který zapíše soubor – v dávce řádků `2d …` je vždy sám, aby štítek počítal přesně řádky před ním */
 export const DRAFT_OUT_RE = /^(?:-?(?:tisk|tisknout|plot|print|drucken)|export\S*|uložit-jako|saveas|dxfout)(?:\s|$)/i;
@@ -45,7 +46,8 @@ function printReqOfText(text: string): PlotRequest | null {
   try {
     const r = m ? (JSON.parse(decodeURIComponent(m[1])) as PlotRequest) : null;
     return r && typeof r === "object" && ["layout", "model", "all"].includes(r.target?.kind) ? { ...r, format: "pdf" } : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "draft-origin.printReqOfText");
     return null;
   }
 }
@@ -72,7 +74,8 @@ async function samePrint(doc: CadDoc, data: Uint8Array, req: PlotRequest): Promi
     const font = /\/BaseFont \/Helvetica\b/.test(latin(data)) ? null : ((await loadPdfFont()) ?? null);
     const [a, b] = await Promise.all([pageStreams(data), pagesToPdf(plotPages(doc.draft!, req), { font }).then(pageStreams)]);
     return !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "draft-origin.samePrint");
     return false; // rozvržení už ve výkresu není nebo soubor nejde rozbalit – rozhodne zpětné čtení
   }
 }

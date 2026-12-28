@@ -12,6 +12,7 @@ import { cadToDraft, type ImportNote } from "./from-cad";
 import { cp1250Map, uEsc } from "./common";
 import { draftToR12 } from "./r12";
 import { ACAD, draftToCad } from "./to-cad";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export type DraftFileFormat = "dxf" | "dwg";
 export type DxfVersion = DwgVersion | "R12";
@@ -90,7 +91,8 @@ export function draftToDwgFile(model: DraftModel, version: DwgVersion = "R2018",
 export function dwgProperty(bytes: Uint8Array, name: string): string | null {
   try {
     return new DwgReader(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer).readSummaryInfo().properties.get(name)?.replace(/\0/g, "") ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "files.dwgProperty");
     return null;
   }
 }
@@ -117,7 +119,8 @@ export function isUtf8(u8: Uint8Array): boolean {
   try {
     new TextDecoder("utf-8", { fatal: true }).decode(u8);
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "files.isUtf8");
     return false;
   }
 }

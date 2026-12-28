@@ -37,7 +37,7 @@ const settle = async (p) => {
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
 async function newDrawing(p, tap) {
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
   await p.waitForTimeout(400);
   const btn = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
   if (tap) await btn.tap(); else await btn.click();

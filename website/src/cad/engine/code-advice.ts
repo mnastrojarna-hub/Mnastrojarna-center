@@ -61,7 +61,7 @@ const PARSE_FIX = "oprav zápis řádku podle nápovědy (nápověda hledat <př
  * Rada ke každému kódu (cs – zdroj pro `tr`). Text: proč to vadí / co se stalo a oprava jako příkaz MNCADu nebo nativní postup.
  */
 export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
-  "run.timeout": A("výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout; běžící příkaz neopakuj, jinak nahlas", "run"),
+  "run.timeout": A("výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout (stejný příkaz a --out: hotové kolize pohybu a kontroly dílů se převezmou); běžící příkaz neopakuj, jinak nahlas", "run"),
   "run.memory": A("nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mncad report) s nejmenší reprodukcí", "run"),
   "run.crash": A(REPORT, "run"),
   "run.interrupted": A("běh byl přerušen zvenku: dokument zůstal v posledním zapsaném stavu – spusť skript znovu od posledního ✓", "run"),
@@ -89,6 +89,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.rejected": A("úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak", "outText"),
   "share.fallback-link": A("krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště", "outText"),
   "share.uncompressed": A(INFO, "outText"),
+  "share.picked": A(INFO, "outText"),
   "share.store-off": A(INFO, "outText"),
   "share.link-broken": A("odkaz se příjemci neotevře: vytvoř ho znovu (sdílet úložiště dní N) a ověř (odkaz ověřit); nikdy ho nevydávej za funkční", "outText"),
   "share.link-unverified": A("úložiště odkazů teď není dostupné – nevydávej odkaz za ověřený ani za poškozený; ověř ho znovu, až bude úložiště dostupné (odkaz ověřit), nebo předej stav K POTVRZENÍ s odkazem neověřeným", "outText"),
@@ -169,6 +170,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "clash.touch": A(INFO, "check"),
   "clash.work": A(INFO, "check"),
   "clash.clearance": A("vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu", "motion"),
+  "clash.resumed": A(INFO, "motion"),
   "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) nebo dopočítej (pohyb pokračovat); dvojici v dotyku potvrdí jen vůle v modelu nebo vlastní posouzení", "motion"),
   "clash.guide": A(INFO, "motion"),
   "clash.discrete": A(INFO, "motion"),
@@ -204,6 +206,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "motion.video-failed": A("video studie se neuložilo: zopakuj pohyb export, v CLI zvol snímky PNG; jinak nahlas", "motion"),
   "motion.recomputed": A(INFO, "motion"),
   "motion.start-jump": A("začátek motoru neodpovídá poloze: nastav začátek motoru na aktuální hodnotu vazby", "motion"),
+  "motion.unsupported": A("díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit", "motion"),
+  "motion.left-envelope": A("výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu", "motion"),
   "motion.motor-short": A("motor nedojede do konce studie: prodluž jízdu nebo zkrať studii", "motion"),
   "motion.gap-negative": A("vazba klesne pod nulu a díly se prostoupí: omez rozsah motoru a zapni pohyb kolize", "motion"),
   "motion.duration-extended": A(INFO, "motion"),

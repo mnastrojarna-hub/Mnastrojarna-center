@@ -5,7 +5,7 @@
  *  - `export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]` (EN export, DE exportieren) – 3D model,
  *  - `výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]` – výkres (list),
  *  - `skica export dxf [skica] [jako název]` – skica jako DXF,
- *  - `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` (EN share, DE freigeben – „teilen“ je rozdělit
+ *  - `sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]` (EN share, DE freigeben – „teilen“ je rozdělit
  *    tělesa) – sdílený odkaz,
  *  - `odkaz` (EN/DE link) – znovu vypíše poslední odkaz,
  *  - `export skript [cs|en|de] [název]` (EN export script, DE export skript) – dokument jako textové příkazy
@@ -16,6 +16,7 @@
  * Čisté funkce (rozbor řádku, názvy souborů, vyhodnocení kontroly) – testy v Node; provedení
  * `components/cad/agent-out-host.ts`.
  */
+import { isOnly, parseProjectCmd, takePick } from "./w28projekt/cmd";
 import { cadLocale, tr } from "./i18n";
 import { badIdsText } from "./check-ids";
 import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
@@ -35,6 +36,8 @@ export type OutDrawingFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
  */
 export type OutDelivery = "base64" | "link";
 export type OutCmd =
+  /** celý projekt nebo výběr jako ZIP (vlna 28 – w28projekt/cmd.ts) */
+  | import("./w28projekt/cmd").ProjectCmd
   /** projekt .mncad */
   | { kind: "save"; name?: string; deliver?: OutDelivery }
   /** 3D model (mncad = projekt jako u „uložit“); check false = bez kontroly znovunačtením (STEP / BREP) */
@@ -52,7 +55,7 @@ export type OutCmd =
    * sdílený odkaz; days null = bez omezení; mode „store“ = jen krátký odkaz přes úložiště (nedostupné úložiště = ✗),
    * `orLink` = při selhání úložiště dlouhý odkaz s ⚠ (`sdílet úložiště nebo odkaz`)
    */
-  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true }
+  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true; /** jen vybrané položky projektu (vlna 28, PR28-03) */ pick?: import("./w28projekt/cmd").ProjectPick; /** odeslat, i když texty vybraného zmiňují nevybranou položku */ agreed?: true }
   /**
    * znovu vypsat poslední odkaz; `verify` (vlna 22, bod 16: `odkaz ověřit [<odkaz|kód>] [heslo X]`) = odkaz otevřít jako
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
@@ -113,6 +116,8 @@ const PASSWORD = W("heslo", "heslem", "password", "passwort", "kennwort");
 const FROM = W("od", "odesílatel", "from", "sender", "von", "absender");
 const STORE = W("úložiště", "úložišti", "store", "storage", "speicher");
 const LINK_MODE = W("odkazem", "inline");
+/** `sdílet jen … souhlasím` – názvy nevybraných položek v textech výkresu smí odejít */
+const AGREED = W("souhlasím", "souhlas", "agreed", "confirm", "bestätigt", "einverstanden");
 /** „sdílet úložiště nebo odkaz“ */
 const OR = W("nebo", "or", "oder");
 /** `výkres export pdf dokument` – všechny listy dokumentu i výkresy dílů z komponent sestavy */
@@ -145,7 +150,7 @@ export const outUsage = {
   export: () => tr("export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]"),
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
-  share: () => tr("sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
+  share: () => tr("sdílet [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
   outcheck: () => tr("výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]"),
 };
 
@@ -246,6 +251,8 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
   if (EXPORT.has(h)) {
     const raw = t[1];
     if (!raw) throw new Error(tr("export potřebuje formát: {0}", outUsage.export()));
+    const project = parseProjectCmd(t.slice(1), tq.slice(1));
+    if (project) return project;
     if (SCRIPT.has(fold(raw))) {
       // export skript [cs|en|de] [název] [base64|odkaz] – dokument jako textové příkazy (cad/doc-script.ts)
       const rest = restOf(t, tq, 2);
@@ -353,7 +360,13 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     for (let i = 1; i < t.length; i++) {
       const w = fold(t[i]);
       const next = t[i + 1];
-      if (MODEL.has(w)) cmd.view = "model";
+      if (!tq[i] && isOnly(t[i])) {
+        const r = takePick(t, tq, i + 1);
+        if (!r) throw new Error(tr("sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, \"Název\", #číslo) – {1}", t[i], outUsage.share()));
+        cmd.pick = r.pick;
+        i = r.next - 1;
+      } else if (AGREED.has(w)) cmd.agreed = true;
+      else if (MODEL.has(w)) cmd.view = "model";
       else if (DRAWING.has(w)) cmd.view = "drawing";
       else if (UNLIMITED.has(w)) cmd.days = null;
       else if (NO.has(w) && next && LIMIT.has(fold(next))) {
@@ -705,6 +718,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad"),
   },
   {
+    cmd: "export celý projekt [seznam] [jen …] [formáty …] [soubor]",
+    en: "export whole project",
+    de: "exportieren ganzes projekt",
+    desc: tr("sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | \"Název\" (i s větví) | #3 | #5-#9; formáty step, stl, mncad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem"),
+  },
+  {
     cmd: "export skript [cs|en|de] [název]",
     en: "export script",
     de: "export skript",
@@ -723,7 +742,7 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("skica jako DXF bez dialogu (bez názvu otevřená, jinak poslední skica)"),
   },
   {
-    cmd: "sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od \"Jméno\"] · odkaz",
+    cmd: "sdílet [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"] · odkaz",
     en: "share, link",
     de: "freigeben, link",
     desc: tr("sdílený odkaz (jako tlačítko Sdílet odkazem): ADRESA SE VYPÍŠE DO PROTOKOLU (a zkopíruje do schránky, když to prohlížeč dovolí); výchozí platnost 10 dní; „odkaz“ vypíše poslední odkaz znovu"),

@@ -88,6 +88,7 @@ import { checkDimText, parseDimText } from "./dimtext";
 import { codePageDecoder, payloadStrings, proxyToEntities, stdPartInfo, type ProxyTables } from "./proxy";
 import type { AcmData, DraftRawObject, HatchEdge, PatLine, XRec } from "./types";
 import { readXData } from "./xdata";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export type ImportNote = {
   /** převedené entity (všechny prostory) */
@@ -189,7 +190,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     try {
       const val = (h as unknown as Record<string, unknown>)[k];
       if (typeof val === "number" || typeof val === "string" || typeof val === "boolean") header[k] = val;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "from-cad.cadToDraft");
       /* proměnná chybí */
     }
   }
@@ -292,7 +294,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   try {
     const lt = h.currentLineTypeName;
     if (lt && (/^by(layer|block)$/i.test(lt) || /^continuous$/i.test(lt) || linetypes.some((l) => l.name.toLowerCase() === lt.toLowerCase()))) model.vars = { ...model.vars, celtype: /^bylayer$/i.test(lt) ? "ByLayer" : /^byblock$/i.test(lt) ? "ByBlock" : lt };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.2");
     /* bez $CELTYPE */
   }
   try {
@@ -300,7 +303,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     if (ts && textStyles.some((s) => s.name === ts)) model.vars = { ...model.vars, textstyle: ts };
     const ds = h.currentDimensionStyleName;
     if (ds && dimStyles.some((s) => s.name === ds)) model.vars = { ...model.vars, dimstyle: ds };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.3");
     /* hlavička bez stylů */
   }
   note.layers = layers.length;
@@ -310,7 +314,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     const ps = Number((h as unknown as { paperSpaceLineTypeScaling?: number }).paperSpaceLineTypeScaling);
     if (typeof dj?.cs === "number" && dj.cs > 0) model.vars = { ...model.vars, cannoscale: dj.cs };
     if (dj?.ps === 0 || ps === 0) model.vars = { ...model.vars, psltscale: 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.4");
     /* bez údajů */
   }
   const ctx: Ctx = {
@@ -481,7 +486,8 @@ function fromDimStyle(D: DimensionStyle): DraftDimStyle {
     put("dimtdec", D.toleranceDecimalPlaces);
     put("dimtzin", Number(D.toleranceZeroHandling));
     put("dimarcsym", Number(D.arcLengthSymbolPosition));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.fromDimStyle");
     /* bez odkazů */
   }
   // přesný návrat z MNCAD (B62)
@@ -562,7 +568,8 @@ function mncadId(ent0: Entity): string | undefined {
     const r = d.tryGetByName("MNCAD");
     const v = r.found ? r.value?.records[0]?.rawValue : undefined;
     return typeof v === "string" && /^e\d+$/.test(v) ? v : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.mncadId");
     return undefined;
   }
 }
@@ -912,7 +919,8 @@ function fromEnt(ctx: Ctx, ent: Entity, space: string): NewEntity | NewEntity[] 
         inc(ctx.note.kept, name);
         return null;
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "from-cad.fromEnt");
       /* bez dat ACIS */
     }
     return skip(ctx, name);
@@ -1031,7 +1039,8 @@ function dimOf(ctx: Ctx, d: DimensionAligned | DimensionRadius | DimensionDiamet
         else ov[k] = val;
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.dimOf");
     /* bez přepsání */
   }
   const tp = d.isTextUserDefinedLocation ? z(d.textMiddlePoint) : undefined;
@@ -1065,7 +1074,8 @@ function shownDimText(d: { block?: BlockRecord | null }): { s: string; at?: Vec2
       }
     }
     return parts.length ? { s: parts.join(" "), ...(at ? { at } : {}) } : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.shownDimText");
     return undefined;
   }
 }

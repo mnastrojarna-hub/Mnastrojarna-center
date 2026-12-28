@@ -8,6 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const SHARE = path.resolve(__dirname, "../../../public/cad/share");
 
@@ -34,7 +35,8 @@ export async function routerStore(o: { router?: false } = {}): Promise<{ base: s
   for (let i = 0; i < 200; i++) {
     try {
       if ((await fetch(`${base}?ping`)).ok) return { base, stop };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "router-store.routerStore");
       /* ještě neběží */
     }
     await new Promise((r) => setTimeout(r, 50));

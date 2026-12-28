@@ -191,6 +191,7 @@ async function assemblyFlow(p, tag) {
 
 async function versionFlow(p, tag, phone) {
   await step(`${tag}-verze`, p, async () => {
+    if (phone) return ok(!(await p.locator('[data-mncad-version]').count()), 'tel verze: spodní řádek ji nemá, místo patří filtru (je v Soubor › O aplikaci)');
     const latest = await p.evaluate(async () => (await (await fetch('/cad/cli/latest.json', { cache: 'no-store' })).json()).version);
     await p.waitForFunction(() => { const b = document.querySelector('[data-mncad-version]'); return b && b.getAttribute('data-version-state') !== 'unknown'; }, null, { timeout: 20000 }).catch(() => {});
     const b = await p.evaluate(() => { const e = document.querySelector('[data-mncad-version]'); return e && { v: e.getAttribute('data-mncad-version'), dep: e.getAttribute('data-mncad-deployed'), st: e.getAttribute('data-version-state'), text: e.textContent, vis: e.getBoundingClientRect().width > 0 }; });

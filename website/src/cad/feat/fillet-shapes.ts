@@ -28,6 +28,7 @@ import { bezierPiece, coonsFace, coonsSurface, edgePiece, orderLoop, type Piece 
 import { refinePcurves } from "../formats/step-pcurves";
 import { pickEdges } from "./fillet";
 import { getFeatureBuilder, registerFeatureBuilder, type FeatCtx } from "./registry";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type FilletF = Extract<Feature, { type: "fillet" }>;
@@ -612,7 +613,8 @@ function coonsPatch(arcs: { e: r.Edge; face: r.Face }[], conics: Piece[], tol: n
     if (!res) return null;
     // G1 = odchylka normál na hranicích i uvnitř (zlom normály na vnitřních izočárách Γ složené záplaty)
     return { face: coonsFace(res), g1: Math.max(res.g1, res.crease) };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fillet-shapes.coonsPatch");
     return null;
   }
 }

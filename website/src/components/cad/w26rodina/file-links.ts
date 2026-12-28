@@ -9,6 +9,7 @@
 import { persistMode } from "@/cad/vault";
 import { takeWritten, type WrittenFile } from "@/lib/save-file";
 import type { ExportRecord } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type FileLink = WrittenFile;
 type Perm = "granted" | "denied" | "prompt";
@@ -86,7 +87,8 @@ export async function mayWrite(l: FileLink, ask: boolean): Promise<boolean> {
     if (!h.queryPermission) return true;
     if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true;
     return ask && !!h.requestPermission && (await h.requestPermission({ mode: "readwrite" })) === "granted";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "file-links.mayWrite");
     return false;
   }
 }
@@ -95,7 +97,8 @@ export async function diskState(l: FileLink): Promise<"same" | "changed" | "gone
   try {
     const f = await l.handle.getFile();
     return f.lastModified === l.mtime && f.size === l.size ? "same" : "changed";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "file-links.diskState");
     return "gone";
   }
 }

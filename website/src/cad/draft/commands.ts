@@ -19,6 +19,7 @@ import type { Feature } from "../types";
 import type { Measurement } from "./w27vykres2d/measure";
 import type { ScaleRef } from "./w27vykres2d/rescale";
 import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** klíčové slovo výzvy (popisky ve třech jazycích; `_id` = anglický zápis vždy) */
 /** volba výzvy; `alias` = zkratky AutoCADu, které nejsou začátkem názvu (TRIM: T = cuTting edges, O = mOde, R = eRase) */
@@ -482,7 +483,8 @@ export class CmdRun {
     if (this.done) return;
     try {
       this.gen?.return();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "commands.cancel");
       /* ignore */
     }
     this.finish(true);
