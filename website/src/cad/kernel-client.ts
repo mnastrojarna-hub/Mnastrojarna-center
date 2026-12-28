@@ -23,6 +23,7 @@ import type { CadDoc, ComponentSource, ExportFormat, Feature, Vec3 } from "./typ
 import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
+import { noteKernelFail } from "./w28hlaseni/kernel-fails";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -208,8 +209,13 @@ export function makeKernelClient(t: KernelTransport) {
   /** typovaná operace jádra: `call({ op: "build", doc })` → `Promise<BuildResult>` (mapa `KernelResults`) */
   function call<K extends KernelReqOp>(msg: KernelArgs<K> & { op: K }): Promise<KernelResults[K]> {
     const id = ++seq;
-    return new Promise<KernelResults[K]>((resolve, reject) => {
+    return new Promise<KernelResults[K]>((resolve, rejectRaw) => {
       const op: string = msg.op;
+      // HL28-03: každá chyba jádra se zapíše tady – i ta, kterou volající zahodí
+      const reject = (e: Error) => {
+        if (!(e instanceof CadCancelled) && !(e instanceof CadKernelOffline)) noteKernelFail(op, e);
+        rejectRaw(e);
+      };
       const offset = (msg as { offset?: number }).offset;
       if (op === "asmParts" && !offset) seriesAt = Date.now();
       const at = op === "asmParts" && offset ? seriesAt || Date.now() : Date.now();

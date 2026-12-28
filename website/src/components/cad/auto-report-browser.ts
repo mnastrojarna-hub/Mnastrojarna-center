@@ -79,7 +79,7 @@ export function browserReporter(): AutoReporter {
  * řádky pro textový protokol. Čeká nejvýš `WAIT_MS`; odeslání pak doběhne na pozadí.
  */
 export async function browserAutoReport(report: RunReport, script: string, path: AutoPath): Promise<string[]> {
-  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
+  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped || !!report.kernelFails?.length;
   const rep = browserReporter();
   // kolo 7: zakázka z hlavičky stavu běhu (otevřená / začatá v tomto běhu) zamkne hlášení ještě před vyhodnocením řádků
   const job = report.agent?.job;

@@ -7,6 +7,7 @@
 import { Component, useEffect, type ReactNode } from "react";
 import { tr } from "@/cad/i18n";
 import { CAD_VERSION } from "@/cad/diagnostics";
+import { kernelIssue, onKernelFail, type KernelFail } from "@/cad/w28hlaseni/kernel-fails";
 import { BEAT_MS, deadBeats, pageError, pageIssue, sanePageErrors, type Beat, type PageError, type PageErrorKind } from "@/cad/w28hlaseni/page-error";
 
 const STASH = "mncad.page-errors.v1";
@@ -66,6 +67,18 @@ export function reportPageError(kind: PageErrorKind, e: unknown, where = ""): vo
   }
 }
 
+const kernelSeen = new Set<string>();
+/** chyba jádra mimo textový běh (ten si ji hlásí sám): klik, náhled ve formuláři, kontrola na pozadí */
+async function reportKernelFail(f: KernelFail): Promise<void> {
+  const i = kernelIssue(f, { source: "browser", version: CAD_VERSION, path: "gui" });
+  if (kernelSeen.has(i.key) || kernelSeen.size >= 30) return;
+  const [{ browserReporter }, { scriptOwnsBuild }] = await Promise.all([import("../auto-report-browser"), import("../gui-auto-report-browser")]);
+  if (scriptOwnsBuild() || kernelSeen.has(i.key)) return;
+  kernelSeen.add(i.key);
+  const rep = browserReporter();
+  if (rep.note(`kernel.swallowed|${CAD_VERSION}|${i.key}`, i.report)) await rep.flush();
+}
+
 /** poslechy stránky, tep karty a odeslání fronty z minula (i po návratu připojení) */
 export function PageWatch() {
   useEffect(() => {
@@ -84,6 +97,7 @@ export function PageWatch() {
     write(BEATS, keep);
     if (dead.length) write(STASH, [...sanePageErrors(read(STASH)), ...dead.map((b): PageError => ({ kind: "killed", version: b.v, name: "TabGone", text: "", at: "" }))]);
     beat();
+    const offKernel = onKernelFail((f) => void reportKernelFail(f).catch(() => undefined));
     const timer = setInterval(beat, BEAT_MS);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onReject);
@@ -93,6 +107,7 @@ export function PageWatch() {
     document.addEventListener("visibilitychange", beat);
     const first = setTimeout(deliver, 4_000); // start CADu má přednost
     return () => {
+      offKernel();
       clearInterval(timer);
       clearTimeout(first);
       window.removeEventListener("error", onError);
