@@ -27,12 +27,12 @@ Ceny a obchodní úvahy sem nepatří, repozitář je veřejný. Ceny zadá maji
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | TA28-01 | Databáze: firmy, lidé, tarify, výzvy k platbě, párování plateb, limity, blokování, záznam změn | `test_cad_billing.sql` projde | **hotovo**, nenasazeno |
-| TA28-02 | Přihlášení firem e-mailem (kód, bez hesla), odhlášení, pozvání kolegy | klik PC + telefon proti místní databázi | **předělává se** na heslo a firemní klíč, viz Změna zadání |
-| TA28-03 | Karta „Tarif“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem, lidé | všech 6 stavů vyfocených PC + telefon | postaveno, dodělává se podle Změny zadání, výchozí vypnuto |
-| TA28-04 | Správa pro majitele: kdo platí a kdo ne, nová firma, výzva, zaplaceno, blokovat, ceny, zapnutí | celý oběh klikáním | postaveno, dodělává se podle Změny zadání, výchozí vypnuto (`e2e/cad-w28-tarify`) |
-| TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | **hotovo**, výchozí vypnuto; skutečný výpis z banky majitele zatím nevyzkoušený |
+| TA28-02 | Účet s heslem, firemní klíč zadaný jednou, odhlášení (i všude), obnova hesla, zrušení účtu | klik PC + telefon proti místní databázi | **hotovo**, nenasazeno; skutečné Supabase Auth a pošta nevyzkoušené |
+| TA28-03 | Karta „Můj účet“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem jen pro kontakt | všech 6 stavů vyfocených PC + telefon | **hotovo**, nenasazeno (`e2e/cad-w28-tarify`) |
+| TA28-04 | Správa pro majitele | celý oběh klikáním | **hotovo** v CRM, viz AD28 |
+| TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | **hotovo** v CRM; skutečný výpis z banky majitele nevyzkoušený |
 | TA28-06 | Upozornění e-mailem: výzva, 3 dny před koncem, odklad, vypnuto | nic se nepošle dvakrát; potřebuje poštovní účet od majitele | |
-| TA28-07 | Napojení práv: délka a velikost sdílení, firemní úložiště | odmítne server, i když se stránka upraví | |
+| TA28-07 | Napojení práv: délka a velikost sdílení, firemní úložiště | odmítne server, i když se stránka upraví | nezačato; databáze už limity tarifu zná (`plans`), sdílení a úložiště se jí zatím neptají |
 | TA28-08 | Veřejná stránka s tarify a obchodní podmínky | text schválí majitel (a právník) před zveřejněním | |
 | TA28-09 | Platba kartou (Stripe) | až po ručním pilotu, na souhlas majitele | |
 | SV28-01 | Výpočetní program s nativním jádrem v balíčku (kontejner), spustitelný i na běžném počítači | sestava 318 MB: otevření, sítě, STEP | |
@@ -63,17 +63,16 @@ Nativní OpenCascade 8.0.1, jeden proces, vývojový stroj se 4 jádry a soubě�
 - Kdyby ani to na slabých počítačích nestačilo, zbývá kreslit na serveru s grafickou kartou a posílat obraz.
 
 ## Změna zadání 27. 12. 2026 (platí místo přihlášení kódem a pozvánek e-mailem)
-Práce je pozastavená na větvi `claude/w27-tarify`, dokud se nenasadí opravy webu.
+Hotovo na větvi `claude/w27-tarify` kromě TA28-07 a TA28-10, nenasazeno.
 
 **Účet a firemní klíč**
 - Účet = e-mail a heslo (registrace, přihlášení, změna a obnova hesla). Obnova hesla odkazem potřebuje vlastní SMTP.
 - Firma dostane náhodný klíč, v databázi je jen jeho otisk. Každý ho zadá jednou. Členství vzniká jen klíčem nebo rukou majitele,
   nikdy podle e-mailu. Fakturuje se vždy jedné firmě.
-- Prvního správce zapíše majitel v SQL Editoru podle ID z `auth.users`, až když je sám zaregistrovaný.
 
 **Kdo co vidí**
-- Majitel (řádek v `admins`) má vše bez omezení bez ohledu na tarif, platbu i blokaci firmy; rozhoduje databáze. Technické stropy
-  projektu platí i pro něj. Správu v MNCADu nevidí, je jen v CRM (viz „Správa licencí v CRM“ níže).
+- Majitel má v MNCADu běžný účet s licencí „Bez omezení“ bez konce, vydanou v CRM. Technické stropy projektu platí i pro něj. Správu
+  v MNCADu nevidí, je jen v CRM (viz „Správa licencí v CRM“ níže).
 - Ostatní vidí po přihlášení jen: **Moje práce** (i historii), **Můj účet** (firma, tarif, do kdy, spotřeba, změna hesla, odhlásit,
   odhlásit všude, stáhnout moje data, zrušit účet) a **Firemní klíč** (zadat, změnit na jiný, odebrat se z firmy). Odebrání klíče
   nemaže práci. Žádná správa, žádné cizí firmy ani lidé.
@@ -88,21 +87,14 @@ odhlášení nezůstane práce účtu viditelná pro dalšího. Mazání jen př
 a stáhnout. Nepřihlášený nepozná změnu.
 
 **Kde navázat**
-1. Hotovo v databázi a v SQL testu: klíč, omezení hádání (10 pokusů na účet a den), počet lidí, výměna klíče, správa lidí majitelem.
-   Předělat podle „Kdo co vidí“: zrušit `cad_billing_members`, `cad_billing_new_key`, `need_firm_admin`; roli `admin` nahradit příznakem
-   kontaktu pro platby (`cad_billing_admin_member`); `cad_billing_me` a `my_plan()` dát majiteli vše; `to_pay` a `account` jen kontaktu;
-   přidat odchod z firmy a změnu klíče.
-2. Rozepsané obrazovky (`billing-tab.tsx`, `admin.tsx`, `parts.tsx`, `api.ts`) projdou `tsc`, ale jsou bez překladů a neodzkoušené.
-   Sekci `People` z karty odstranit, rozdělit na Můj účet a Firemní klíč.
-3. `e2e/lib/fake-billing.cjs` a `e2e/cad-w28-tarify.e2e.cjs` ještě zkoušejí přihlášení kódem; přepsat na heslo a klíč. Se starým
-   přihlášením prošlo na PC 72 ze 74 kontrol a na telefonu 64 ze 74; chyby (modelování příkazem přes `K.run`, na telefonu
-   Nastavení přetéká o 4 px do šířky) nejsou opravené. Test proto není v `ci-seznam.txt`.
-4. Doplnit zkoušku dvou zároveň na poslední místo (dvě spojení, nejde v jednom SQL souboru), `tarify.test.ts`, překlady
-   `68-w28-tarify.tsv` a `supabase-cad/TARIFY-NASAZENI.md` (kroky 2, 3 a 5 popisují ještě kód z e-mailu).
+1. TA28-10 Moje práce a TA28-07 (sdílení a úložiště se ptá `my_plan()`), potom TA28-06 (upozornění e-mailem).
+2. Zkoušky: `supabase-cad/tests/run-billing.sh`, `website/e2e/cad-w28-tarify.e2e.cjs` (PC i telefon, v `ci-seznam.txt`), v CRM
+   `tools/e2e/mncad.cjs` a `src/app/actions/mncad.test.ts`.
+3. Zatížení serveru (VE28-07) přidat do `cad_billing_admin_health` a do části Provoz v `src/components/mncad/health.tsx`.
 
 ## Zapnutí (až to majitel řekne)
-Krok za krokem v [supabase-cad/TARIFY-NASAZENI.md](supabase-cad/TARIFY-NASAZENI.md): databáze, pošta s kódem, zápis správce, účet a ceny,
-zkouška na sobě (platí od 28. 12.: správa v CRM, ne v MNCADu) a teprve potom zapnutí pro všechny (`BILLING_READY`). Dřív to jde zkusit adresou `/cad?tarif=1`.
+Krok za krokem v [supabase-cad/TARIFY-NASAZENI.md](supabase-cad/TARIFY-NASAZENI.md): databáze, klíč správy do Vercelu CRM, přihlašování
+a pošta, účet a ceny, licence majitele a nakonec hlavní vypínač v záložce MNCAD.
 
 ## MCP server, pluginy a tarify (TA28-11, prověřeno 27. 12. 2026)
 - Dnešní MCP server bez přihlášení zůstává základem zdarma, adresa `https://www.mnastrojarna.cz/mcp` se nemění. Jeho zapnutí nic nezavírá.
@@ -289,12 +281,12 @@ Mnástrojárny v nové záložce **MNCAD**. Z kancelářské části se mění j
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| AD28-01 | Záložka **MNCAD** v CRM, jen pro super admina | obchodník a zaměstnanec ji nevidí a přímá adresa i požadavek na server je odmítne | |
-| AD28-02 | Nová licence: firma, tarif, počet lidí, platnost; vydání, výměna a zrušení klíče (klíč se ukáže jednou) | zákazník klíč zadá v MNCADu a licence platí | |
-| AD28-03 | Přehled firem a lidí, spotřeba, platby, kontakt pro platby, blokace s důvodem, ceník tarifů | vše, co mělo umět rozepsané `admin.tsx` | |
-| AD28-04 | Zatížení serveru (VE28-07) a počty hlášení chyb | čísla sedí s databází MNCADu | |
-| AD28-05 | Oddělené databáze: záložka volá databázi MNCADu jen ze serveru CRM, úzkými funkcemi pro správu a vlastním tajným klíčem jen pro ně; zákaznická data CRM do MNCADu nejdou a obráceně, každý zásah má zápis kdo a kdy | klíč není v prohlížeči ani v repozitáři; únik klíče neotevře modely zákazníků | |
-| AD28-06 | Z MNCADu odstranit obrazovku správy a řádek správce v `admins` jako podmínku správy | na webu MNCADu není cesta ke správě ani pro přihlášeného | |
-| AD28-07 | **Hlavní vypínač placené verze v záložce MNCAD v CRM** (majitel 28. 12.). Vypnuto = dnešní stav: nikdo se nepřihlašuje, web, plugin i MCP se chovají beze změny a o placení nikde není zmínka, i když server, účty a tarify jsou už nasazené. Zapnuto = platí hned, bez nového sestavení a nasazení: větší sestavy a další placené věci chtějí přihlášení. Stav se čte za běhu z jednoho místa a stejně ho vynucuje server; konstanta v kódu (`BILLING_READY`) být podmínkou nesmí | e2e vypnuto = žádný rozdíl proti dnešku (PC, mobil, MCP); zapnutí a vypnutí se projeví do 1 minuty i na otevřené stránce; rozdělaná práce se nikdy neztratí ani nezamkne; nedostupný vypínač = chová se jako vypnuto, placený výkon serveru se bez licence nevydá | |
+| AD28-01 | Záložka **MNCAD** v CRM, jen pro super admina | obchodník a zaměstnanec ji nevidí a přímá adresa i požadavek na server je odmítne | **hotovo**, nenasazeno; odmítnutí ověřeno i přímo poslaným požadavkem (i pro „plný přístup“) |
+| AD28-02 | Nová licence: firma, tarif, počet lidí, platnost; vydání, výměna a zrušení klíče (klíč se ukáže jednou) | zákazník klíč zadá v MNCADu a licence platí | **hotovo**, nenasazeno |
+| AD28-03 | Přehled firem a lidí, spotřeba, platby, kontakt pro platby, blokace s důvodem, ceník tarifů | vše, co mělo umět rozepsané `admin.tsx` | **hotovo**, nenasazeno |
+| AD28-04 | Zatížení serveru (VE28-07) a počty hlášení chyb | čísla sedí s databází MNCADu | počty hlášení a minuty výpočtu **hotové**; zatížení čeká na server (VE28-07) |
+| AD28-05 | Oddělené databáze: záložka volá databázi MNCADu jen ze serveru CRM, úzkými funkcemi pro správu a vlastním tajným klíčem jen pro ně; zákaznická data CRM do MNCADu nejdou a obráceně, každý zásah má zápis kdo a kdy | klíč není v prohlížeči ani v repozitáři; únik klíče neotevře modely zákazníků | **hotovo**: `cad_billing_admin_*`, klíč `MNCAD_ADMIN_KEY` jen na serveru CRM, záznam změn |
+| AD28-06 | Z MNCADu odstranit obrazovku správy a řádek správce v `admins` jako podmínku správy | na webu MNCADu není cesta ke správě ani pro přihlášeného | **hotovo** |
+| AD28-07 | **Hlavní vypínač placené verze v záložce MNCAD v CRM** (majitel 28. 12.). Vypnuto = dnešní stav: nikdo se nepřihlašuje, web, plugin i MCP se chovají beze změny a o placení nikde není zmínka, i když server, účty a tarify jsou už nasazené. Zapnuto = platí hned, bez nového sestavení a nasazení: větší sestavy a další placené věci chtějí přihlášení. Stav se čte za běhu z jednoho místa a stejně ho vynucuje server; konstanta v kódu (`BILLING_READY`) být podmínkou nesmí | e2e vypnuto = žádný rozdíl proti dnešku (PC, mobil, MCP); zapnutí a vypnutí se projeví do 1 minuty i na otevřené stránce; rozdělaná práce se nikdy neztratí ani nezamkne; nedostupný vypínač = chová se jako vypnuto, placený výkon serveru se bez licence nevydá | **hotovo** pro web, nenasazeno: v místní zkoušce se zapnutí promítlo do 36 s a vypnutí do 43 s. MCP a plugin o licencích nevědí, chovají se beze změny; větší sestavy se naváží se serverem (`cad_billing_take_compute`) |
 
 Neomezené použití MNCADu pro majitele zůstává: běžný účet s vlastní neomezenou licencí vydanou v CRM.

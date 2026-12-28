@@ -104,7 +104,7 @@ Zpět na přihlášení	Back to sign in
 Zrušit účet	Delete account
 Zrušit účet natrvalo	Delete the account for good
 Účet	Account
-Účet patří k firmě {0}. Klíč už znovu nezadáváte.	The account belongs to the company {0}. You do not enter the key again.
+Klíč je zadaný, znovu už ho nezadáváte.	The key is set; you never enter it again.
 Účet s tímto e-mailem už existuje. Přihlaste se.	An account with this e-mail already exists. Sign in.
 Účet zrušíme hned a nejde to vrátit. Soubory v tomto počítači zůstanou.	The account is deleted at once and this cannot be undone. Files on this computer stay.
 Částka	Amount

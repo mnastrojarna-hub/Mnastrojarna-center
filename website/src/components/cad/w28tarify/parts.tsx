@@ -72,8 +72,10 @@ export function CopyRow({ k, v, copy }: { k: string; v: string; copy?: string })
   const [done, setDone] = useState(false);
   return (
     <div className="flex items-center gap-2 border-b border-[#e3e8ee] py-1 last:border-0">
-      <span className="w-[8.5rem] shrink-0 text-[12px] text-[#6b7785]">{k}</span>
-      <span className="min-w-0 flex-1 break-words text-[13.5px] font-semibold tabular-nums">{v}</span>
+      <span className="min-w-0 flex-1 break-words text-[13.5px] font-semibold tabular-nums">
+        <span className="block text-[12px] font-normal text-[#6b7785]">{k}</span>
+        {v}
+      </span>
       {copy && (
         <button
           type="button"

@@ -18,7 +18,7 @@ export function BillingChip({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" data-billing-chip={me.state} onClick={onClick} title={`${tr("Můj účet")}: ${stateText(me)}`} className="mr-1 flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 text-[11.5px] text-white/75 hover:bg-white/10 hover:text-white max-lg:hidden">
       <span className={cn("h-2 w-2 rounded-full", DOT[me.state!])} />
-      {short(me)}
+      {stateLabel(me.state!)}
     </button>
   );
 }

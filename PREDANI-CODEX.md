@@ -6,7 +6,7 @@ práci tam, kde první skončil. Tento soubor je jediné místo, kde se předáv
 Cíl celé práce (majitel): MNCAD dokončit podle `CAD-PLAN-VLNA-25.md`. Agenti nikdy nesmí MNCAD obejít. Každá chyba a
 každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Praha) je naplánovaná úloha vyzvedne a opraví.
 
-> **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotová je databáze (TA28-01), nic není nasazené ani zapnuté. Server se neobjednává.
+> **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotové jsou účty, firemní klíč, správa a hlavní vypínač v CRM (TA28-01 až 05, AD28), nic není nasazené ani zapnuté. Server se neobjednává.
 >
 > **28. 12. 2026 – kde navázat:** na webu je první část úplného hlášení chyb. Větev `claude/w28-projekt` přidává šifrování neodeslaných
 > hlášení, hlídání pracovních vláken, **Exportovat celý projekt** a **Sdílet jen vybrané**. Kontroluje se jako `claude/w27-nasazeni-k`.

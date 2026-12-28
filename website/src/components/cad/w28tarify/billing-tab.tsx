@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, getLang, tr } from "@/cad/i18n";
 import { encodeQr, qrDrawCanvas } from "@/cad/qr";
-import { badKey, changePassword, deleteAccount, forgot, join, loadMe, resetPassword, rpc, signIn, signOut, signUp, takeMailLink, type BillingMe, type MailLink, type PayRequest } from "@/cad/w28tarify/api";
+import { badKey, changePassword, deleteAccount, dropMailLink, forgot, join, loadMe, resetPassword, rpc, signIn, signOut, signUp, takeMailLink, type BillingMe, type MailLink, type PayRequest } from "@/cad/w28tarify/api";
 import { accountText, spayd } from "@/cad/w28tarify/spayd";
 import { dayText, moneyText, stateText } from "@/cad/w28tarify/state";
 import { cn } from "@/lib/cn";
@@ -81,6 +81,7 @@ function Login() {
   const [key, setKey] = useState("");
   const { busy, err, setErr, act } = useAct();
   const go = (m: Mode, text = "") => {
+    dropMailLink();
     setMode(m);
     setNote(text);
     setErr(null);
@@ -192,7 +193,7 @@ function FirmKey({ firm }: { firm: string | null }) {
       <H>{tr("Firemní klíč")}</H>
       {firm && !edit ? (
         <>
-          <p>{tr("Účet patří k firmě {0}. Klíč už znovu nezadáváte.", firm)}</p>
+          <p>{tr("Klíč je zadaný, znovu už ho nezadáváte.")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Btn onClick={() => setEdit(true)}>{tr("Zadat jiný klíč")}</Btn>
             <Btn disabled={busy} onClick={() => void leave()}>

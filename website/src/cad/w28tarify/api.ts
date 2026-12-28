@@ -283,15 +283,18 @@ export async function changePassword(old: string, password: string): Promise<voi
  * přihlásil k cizímu účtu. Obnova hesla vrací klíč jen k nastavení nového hesla.
  */
 export type MailLink = { kind: "reset"; token: string } | { kind: "confirmed" | "expired" };
+/** odkaz platí, dokud ho formulář nepoužije; React může formulář před zobrazením vytvořit víckrát */
+let link: MailLink | null = null;
+export const dropMailLink = (): void => void (link = null);
 export function takeMailLink(): MailLink | null {
   try {
     const h = sessionStorage.getItem(AUTH_STASH_KEY);
-    if (!h) return null;
+    if (!h) return link;
     sessionStorage.removeItem(AUTH_STASH_KEY);
     const p = new URLSearchParams(h.slice(1));
     const token = p.get("access_token");
-    if (!token) return { kind: "expired" };
-    return p.get("type") === "recovery" ? { kind: "reset", token } : { kind: "confirmed" };
+    link = !token ? { kind: "expired" } : p.get("type") === "recovery" ? { kind: "reset", token } : { kind: "confirmed" };
+    return link;
   } catch (e) {
     noteBug(e, "w28tarify.mailLink");
     return null;

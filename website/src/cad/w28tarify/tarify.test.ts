@@ -1,7 +1,7 @@
 /** Vlna 28 (TA28-02, TA28-03): QR platba, slova ke stavům, vypínač čtený za běhu a přihlášení. Všechny údaje jsou umělé. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLang } from "../i18n";
-import { billingText, BillingError, billingSnap, loadMe, startBilling, takeMailLink, type BillingMe, type BillingState } from "./api";
+import { billingText, BillingError, billingSnap, dropMailLink, loadMe, startBilling, takeMailLink, type BillingMe, type BillingState } from "./api";
 import { AUTH_STASH_KEY } from "../share-code";
 import { billingConfig, SESSION_KEY } from "./config";
 import { accountText, spayd } from "./spayd";
@@ -139,7 +139,10 @@ describe("vypínač a přihlášení", () => {
     expect(takeMailLink()).toEqual({ kind: "confirmed" });
     expect(mem.size).toBe(0);
     st.set(AUTH_STASH_KEY, "#access_token=t&type=recovery");
-    expect([takeMailLink(), takeMailLink()]).toEqual([{ kind: "reset", token: "t" }, null]);
+    // formulář se může vytvořit dvakrát, odkaz zahodí až jeho použití
+    expect([takeMailLink(), takeMailLink()]).toEqual([{ kind: "reset", token: "t" }, { kind: "reset", token: "t" }]);
+    dropMailLink();
+    expect(takeMailLink()).toBeNull();
     st.set(AUTH_STASH_KEY, "#error=access_denied&error_code=otp_expired");
     expect(takeMailLink()).toEqual({ kind: "expired" });
   });

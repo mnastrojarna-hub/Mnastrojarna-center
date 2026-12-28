@@ -15,6 +15,9 @@ const [UCETNI, KOLEGA, HESLO, HESLO2, HESLO3] = ['ucetni@example.test', 'kolega@
 const btn = (p, name, scope = p) => scope.getByRole('button', { name, exact: typeof name === 'string' }).first();
 const klik = async (p, loc) => { await loc.waitFor(); await loc.scrollIntoViewIfNeeded(); await K.press(p, loc); await p.waitForTimeout(200); };
 const zavri = async (p) => { for (let i = 0; i < 3 && (await p.locator('[role="dialog"]').count()); i++) { await K.press(p, p.locator('[role="dialog"]').last().getByRole('button', { name: 'Zavřít', exact: true }).first()); await p.waitForTimeout(200); } };
+/** telefon: nabídka Soubor; chvíli po otevření ještě klepnutí nebere */
+const nabidka = async (p) => { await K.press(p, btn(p, 'Soubor')); await p.waitForTimeout(700); return p.locator('[data-cad-menu][role="menu"]').innerText(); };
+const zavriNabidku = async (p) => { await K.press(p, p.locator('[data-cad-menu]').getByRole('button', { name: 'Zavřít', exact: true }).first()); await p.locator('[data-cad-menu]').first().waitFor({ state: 'detached' }); };
 const nastaveni = async (p) => { await zavri(p); await klik(p, btn(p, /^Nastavení \(Ctrl/)); await p.waitForTimeout(500); };
 const zalozka = (p) => btn(p, 'Můj účet', p.getByRole('dialog'));
 /** Nastavení → Můj účet, vždy s čerstvým stavem ze serveru */
@@ -31,6 +34,7 @@ const vyplnit = async (p, { mail, heslo, klic, odeslat }) => {
   await klik(p, btn(p, odeslat, p.locator('[data-billing-login]')));
 };
 const prihlas = async (p, mail, heslo) => { await vyplnit(p, { mail, heslo, odeslat: 'Přihlásit se' }); await p.locator('[data-billing-who]').waitFor(); };
+const rozdelat = (p, n = 'Rozdělaný') => K.run(p, `nový díl "${n}"\nkvádr 40 30 10`);
 const dil = (p) => K.volume(p).then((v) => Math.abs(v - 12) < 0.01);
 /** nic nepřetéká do šířky a na telefonu má každé tlačítko a pole aspoň 44 px */
 const vzhled = async (p, co) => {
@@ -60,22 +64,21 @@ const vzhled = async (p, co) => {
     let klic;
     let vs;
     const nic = async () => {
-      const menu = kind === 'tel' && (await zavri(p), await K.press(p, btn(p, 'Soubor')), await p.locator('[data-cad-menu]').first().innerText());
-      if (menu) await p.keyboard.press('Escape');
+      const menu = kind === 'tel' && (await zavri(p), await nabidka(p));
+      if (menu) await zavriNabidku(p);
       await nastaveni(p);
       const vse = `${menu || ''} ${await p.evaluate(() => document.body.innerText)}`;
       return !(await zalozka(p).count()) && !(await p.locator('[data-billing-chip], [data-billing-bar], [data-billing-tab]').count()) && !/přihlásit|licenc|tarif|zaplat|firemní klíč/i.test(vse);
     };
 
     await step(`${kind}-vypnuto`, p, async () => {
-      await K.run(p, 'nový díl "Rozdělaný"\nkvádr 40 30 10');
       ok((await nic()) && !srv.log.length, 'bez nastavené databáze: nic nového a žádný dotaz');
       await zavri(p); await zapni(p); await znovu(p, '?ucet=1');
       await p.waitForTimeout(1500);
       ok(srv.log.length === 1 && srv.calls('cad_billing_on').length === 1 && !(await p.locator('[data-billing-tab]').count()), 'databáze bez migrace (404): jediný dotaz a odkaz na účet nic neotevře');
       srv.migrate(); srv.log.length = 0;
-      await znovu(p);
-      ok((await nic()) && srv.log.every((x) => x.path.endsWith('/cad_billing_on')), 'vypnuto: o placení ani přihlášení nikde ani slovo, jen dotaz na vypínač');
+      await znovu(p); await rozdelat(p);
+      ok((await nic()) && (await dil(p)) && srv.log.every((x) => x.path.endsWith('/cad_billing_on')), 'vypnuto: o placení ani přihlášení nikde ani slovo, jen dotaz na vypínač');
       ok(p.hlaseni === 0, 'žádné hlášení chyby');
       await shot(p, '01-vypnuto-nastaveni');
     });
@@ -153,7 +156,7 @@ const vzhled = async (p, co) => {
       await k.locator('[data-billing-key-input]').fill(klic);
       await klik(k, btn(k, 'Připojit se k firmě'));
       await k.locator('[data-billing-status="active"]').waitFor();
-      ok(/Klíč už znovu nezadáváte/.test(await text(k, '[data-billing-firmkey]')), 'kolega zadal stejný klíč a má licenci firmy');
+      ok(/znovu už ho nezadáváte/.test(await text(k, '[data-billing-firmkey]')), 'kolega zadal stejný klíč a má licenci firmy');
       srv.expire();
       await znovu(k); await ucet(k);
       ok((await k.locator('[data-billing-status="active"]').count()) === 1 && srv.log.some((x) => x.path.includes('refresh_token')), 'přihlášení vydrží znovunačtení i prošlý klíč');
@@ -167,7 +170,7 @@ const vzhled = async (p, co) => {
       await zavri(k);
       ok(/Po splatnosti · vše běží do/.test(await text(k, '[data-billing-bar="grace"]')), 'pruh říká, do kdy vše běží');
       posun(15);
-      ok((await stav(k)) === 'unpaid' && !/✗/.test(await K.run(k, 'nový díl "Zdarma"\nkvádr 40 30 10')) && (await dil(k)), 'po odkladu se placené věci vypnou samy, modelovat jde dál');
+      ok((await stav(k)) === 'unpaid' && (await rozdelat(k, 'Zdarma')) && (await dil(k)), 'po odkladu se placené věci vypnou samy, modelovat jde dál');
       srv.admin('block', { p_firm: firma(), p_reason: 'zkouška blokace' });
       ok((await stav(k)) === 'blocked' && /Důvod: zkouška blokace/.test(await text(k, '[data-billing-status]')), 'firma vidí blokaci i důvod');
       await vzhled(k, 'zablokováno'); await shot(k, '10-zablokovano');
@@ -179,8 +182,8 @@ const vzhled = async (p, co) => {
       ok((await stav(k)) === 'active' && /bez časového omezení/.test(await text(k, '[data-billing-status]')) && /bez omezení/.test(await text(k, '[data-billing-usage]')), 'licence majitele: bez konce a bez omezení');
       await vzhled(k, 'bez omezení'); await shot(k, '12-bez-omezeni');
       await zavri(k);
-      if (kind === 'pc') ok(/Zaplaceno/.test(await text(k, '[data-billing-chip]')), 'štítek v horní liště');
-      else { await K.press(k, btn(k, 'Soubor')); ok((await k.locator('[data-cad-menu]').getByRole('button', { name: /Můj účet: Zaplaceno/ }).count()) === 1, 'na telefonu je stav v nabídce Soubor'); await k.keyboard.press('Escape'); }
+      if (kind === 'pc') { srv.admin('licence', { p_firm: firma(), p_plan: 'firma', p_seats: null, p_until: null }); await stav(k); await zavri(k); ok(/Zkušební doba/.test(await text(k, '[data-billing-chip]')) && (await btn(k, 'Poptat výrobu').evaluate((e) => e.getBoundingClientRect().right <= innerWidth)), 'nejdelší štítek se vejde do horní lišty'); srv.admin('licence', { p_firm: firma(), p_plan: 'bez-omezeni', p_seats: null, p_until: 'infinity' }); }
+      else { ok(/Můj účet: Zaplaceno/.test(await nabidka(k)), 'na telefonu je stav v nabídce Soubor'); await zavriNabidku(k); }
     });
 
     await step(`${kind}-hesla`, k, async () => {
@@ -224,6 +227,7 @@ const vzhled = async (p, co) => {
       await k.locator('[data-billing-login="in"]').waitFor();
       ok(srv.log.some((x) => x.path.endsWith('scope=global')), 'odhlásit všude');
       await prihlas(k, KOLEGA, HESLO3);
+      await rozdelat(k);
       await klik(k, btn(k, 'Zrušit účet'));
       await k.locator('[data-billing-delete] [data-billing-password]').fill(HESLO3);
       await vzhled(k, 'zrušení účtu'); await shot(k, '16-zrusit-ucet');
@@ -237,7 +241,7 @@ const vzhled = async (p, co) => {
       srv.st.down = true;
       const s = await pockej(p, 'detached');
       ok(s <= 65 && (await dil(p)), `server neodpovídá: přihlášení po ${s} s zmizí, díl zůstal`);
-      ok(!/✗/.test(await K.run(p, 'nový díl "Bez spojení"\nkvádr 40 30 10')) && (await dil(p)), 'program bez serveru funguje');
+      ok((await rozdelat(p, 'Bez spojení')) && (await dil(p)), 'program bez serveru funguje');
       srv.st.down = false;
       await pockej(p, 'visible');
       ok((await stav(p)) === 'active' && /ucetni@example\.test/.test(await text(p, '[data-billing-who]')), 'po návratu spojení je člověk dál přihlášený');
