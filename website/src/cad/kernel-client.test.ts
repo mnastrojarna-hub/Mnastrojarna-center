@@ -363,7 +363,9 @@ describe("hranice klienta jádra", () => {
     expect(valueImports("w25mask17/redact-secrets.ts")).toEqual([]);
   });
   it("client.ts = transport Web Worker nad kernel-client; cad.worker.ts = obal handleKernel", () => {
-    expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client"]);
+    // pád pracovníka se hlásí (HL28-03); hlášení samo je lehké – nesmí přitáhnout jádro ani rozhraní
+    expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client", "@/cad/w28hlaseni/quiet"]);
+    expect(new Set(valueImports("w28hlaseni/quiet.ts"))).toEqual(new Set(["./kernel-fails"]));
     const cw = fs.readFileSync(path.resolve(__dirname, "cad.worker.ts"), "utf8");
     expect(cw).toMatch(/new Worker|handleKernel/);
     expect(valueImports("cad.worker.ts").sort()).toEqual(["./kernel-ops", "./perf-log", "./w28hlaseni/kernel-fails"]);
