@@ -32,6 +32,7 @@ function curveArcs(doc: Pick<CadDoc, "features">): CurveArc[] {
     for (const e of f.entities) {
       if (e.type !== "spline" || e.construction || e.points.length < 3) continue;
       const segs = shapeSegs(e) ?? [];
+      if (segs[0]?.cv) continue; // hladká křivka je jedna plocha volného tvaru (MO28-13), oblouky v tělese nejsou
       segs.forEach((s, i) => {
         const c = s.kind === "arc" ? centre(s.a, s.m, s.b) : null;
         if (!c || s.kind !== "arc") return;

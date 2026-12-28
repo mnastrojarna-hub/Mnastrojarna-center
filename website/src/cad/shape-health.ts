@@ -34,6 +34,7 @@
  *     najde první prvek, po kterém je těleso neplatné, a varování zapíše i do uložených stavů stavby.
  */
 import * as r from "replicad";
+import { volumeOf as exactVolume } from "./w28motor/spline-mass";
 import { checkShape, isValidShape, tryFixShape, type ShapeCheck } from "./check";
 import { MESH_ANGULAR, baseFuzzy, booleanOnce, meshComplete, meshShape, meshTolerance, remeshShape, setBooleanGuard, type BoolKind } from "./fastbool";
 import { sizeOf, subShapes } from "./fastbox";
@@ -219,7 +220,7 @@ export function fuzzyLadder(size: number): number[] {
 
 const volumeOf = (s: Shape): number => {
   try {
-    return r.measureVolume(s);
+    return exactVolume(s);
   } catch {
     return NaN;
   }

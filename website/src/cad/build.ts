@@ -9,6 +9,7 @@ import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
+import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -31,7 +32,7 @@ import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
 import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
-import { hasTangents } from "./spline-tangent";
+import { isExact } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
 import { noteFeatureInfo, noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
 import { refImports, refMeshOf, refMeshInfo, withRefMeshes } from "./ref-mesh";
@@ -42,6 +43,8 @@ import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
 import { flagBodyOverlaps } from "./w28motor/body-overlap";
+import { loopParts } from "./w28motor/smooth-curve";
+import { curveTo } from "./w28motor/smooth-edge";
 import { flagSplinters } from "./w28motor/splinter";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -74,8 +77,14 @@ export function sketchDrawing(f: Extract<Feature, { type: "sketch" }>, outerOnly
 function loopDrawing(l: Loop): r.Drawing | null {
   if (l.kind === "circle") return r.drawCircle(l.r).translate(l.cx, l.cy);
   if (!l.segs.length) return null;
-  let pen = r.draw(l.segs[0].a);
-  for (const s of l.segs) {
+  const parts = loopParts(l.segs);
+  let pen = r.draw("seg" in parts[0] ? parts[0].seg.a : parts[0].a);
+  for (const p of parts) {
+    if ("curve" in p) {
+      pen = curveTo(pen, p.curve, p.back, p.a, p.b); // hladká křivka = jedna hrana (MO28-13)
+      continue;
+    }
+    const s = p.seg;
     if (s.kind === "line") pen = pen.lineTo(s.b);
     else pen = pen.threePointsArcTo(s.b, s.m);
   }
@@ -321,7 +330,7 @@ export function sketchPathWire(sk: SketchF, asPath = true): r.Wire {
   const others = ents.filter((e) => !e.construction && e.type !== "point" && e.type !== "spline");
   if (splines.length === 1 && !others.length) {
     const e = splines[0] as Extract<typeof splines[number], { type: "spline" }>;
-    if (hasTangents(e)) return r.assembleWire([sketchSplineEdge(e, plane)]); // tečny → přesná interpolace (GeomAPI_Interpolate)
+    if (isExact(e)) return r.assembleWire([sketchSplineEdge(e, plane)]); // tečny → přesná interpolace (GeomAPI_Interpolate)
     const pts = splinePoints(e.points, e.closed, 8).map(W);
     if (e.closed) pts.push(pts[0]);
     const edge = r.makeBSplineApproximation(pts, { tolerance: 1e-3, degMin: 3, degMax: 3 });
@@ -1657,7 +1666,7 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
     let volume = knownVolume ?? 0;
     if (knownVolume === undefined)
       try {
-        volume = r.measureVolume(b.shape);
+        volume = volumeOf(b.shape);
       } catch (bug0) {
         noteBug(bug0, "build.bodyInfos");
         /* otevřené těleso */
@@ -1739,10 +1748,11 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     bb = mm.bbox;
   } else {
     try {
-      const vp = r.measureShapeVolumeProperties(body);
-      volume = vp.volume;
-      inertia = kernelInertia(vp.wrapped);
-      area = r.measureArea(body);
+      const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
+      const vp = fine ? null : r.measureShapeVolumeProperties(body);
+      volume = fine?.volume ?? vp!.volume;
+      inertia = fine?.inertia ?? kernelInertia(vp!.wrapped);
+      area = fine?.area ?? r.measureArea(body);
     } catch {
       volumeFailed = true; // otevřené těleso – objem 0 se v protokolu ohlásí (⚠ geom.volume-failed)
     }

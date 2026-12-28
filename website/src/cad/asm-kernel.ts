@@ -8,6 +8,7 @@ import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { splineMass } from "./w28motor/spline-mass";
 import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
 import { componentPaint, needsBodies, partPaint } from "./asm-color";
 import { faceCount } from "./formats/export";
@@ -465,9 +466,11 @@ function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit 
       let v: number;
       let c: Vec3 | undefined;
       try {
-        oc.BRepGProp.VolumeProperties(res, props, false, false, false);
-        v = props.Mass() as number;
-        if (v > tolerance) {
+        const fine = splineMass({ wrapped: res }); // plochy z hladkých křivek (MO28-15)
+        if (!fine) oc.BRepGProp.VolumeProperties(res, props, false, false, false);
+        v = fine ? fine.volume : (props.Mass() as number);
+        if (fine) c = v > tolerance ? fine.com : undefined;
+        else if (v > tolerance) {
           const g = props.CentreOfMass();
           c = [g.X(), g.Y(), g.Z()];
           g.delete();
@@ -521,10 +524,13 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
         const vp = new oc.GProp_GProps();
         const sp = new oc.GProp_GProps();
         try {
-          oc.BRepGProp.VolumeProperties(s, vp, false, false, false);
-          oc.BRepGProp.SurfaceProperties(s, sp, false, false);
-          const v = vp.Mass() as number;
-          const a = sp.Mass() as number;
+          const fine = splineMass({ wrapped: s });
+          if (!fine) {
+            oc.BRepGProp.VolumeProperties(s, vp, false, false, false);
+            oc.BRepGProp.SurfaceProperties(s, sp, false, false);
+          }
+          const v = fine ? fine.volume : (vp.Mass() as number);
+          const a = fine ? fine.area : (sp.Mass() as number);
           if (v > 1e-9 && a > 1e-9) {
             d = Math.max(d, (2 * v) / a);
             n++;

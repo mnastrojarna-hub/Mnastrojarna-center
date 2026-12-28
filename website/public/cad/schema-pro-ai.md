@@ -285,7 +285,7 @@ předat pdf step
 | `mnohoúhelník N D [v x y]` · `drážka L W [úhel a]` · `úsečka x1 y1 x2 y2` · `bod x y` · `elipsa rx ry` | další entity; předpona `pomocná` = konstrukční |
 | `čára x1 y1 x2 y2 [r N] x3 y3 … [uzavřít|otevřená]` | lomená čára; `r N` za bodem zaoblí tento roh poloměrem N (vzniknou úsečky a tečné oblouky); kdy se uzavře – viz „Profil ze skici textem – uzavřené obrysy“ |
 | `oblouk x1 y1 xm ym x2 y2` | oblouk třemi body: začátek, bod na oblouku, konec |
-| `spline x1 y1 x2 y2 x3 y3 … [uzavřít]` | hladká křivka přes zadané body |
+| `spline x1 y1 x2 y2 x3 y3 … [uzavřít] [oblouky]` | hladká křivka přes zadané body – na tělese jedna plocha; `oblouky` = po obloucích jako v projektech do 12/2026 |
 | `vazba <druh> <odkaz> [<odkaz> …]; <druh> …` | vazba ve skice (vodorovně, kolmo, tečně, shodně…); odkazy na entity `e1`, `e1.a`, `počátek` |
 | `kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]; …` | kóta ve skice (délka, vzdálenost, vodorovně, svisle, poloměr, průměr, úhel, délka oblouku) |
 | `vysunout H|výška H [směr x y z|směr +X|směr hrana E3|směr osa "Osa 1"|směr plocha F2|směr body V1 V2] [sklon a [k +X|k x y z]] [symetricky] [skrz|k tělesu|k dalšímu|k ploše F3 [odsazení N]|k rovině "Rovina 1"|k vrcholu V3] [odebrat|přidat|průnik|nové] [obráceně] [úkos a [dovnitř|ven] [břit N] [ostré rohy|zaoblené rohy]]` | vysune poslední skicu; šikmo (`sklon 25 k +X` = propad), úkos dovnitř / ven s břitem (střižnice) – viz „Šikmé vysunutí, úkos dovnitř / ven a břit“ |
@@ -5204,7 +5204,7 @@ export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
   | { id: string; type: "point"; p: Vec2 }
   | { id: string; type: "ellipse"; cx: number; cy: number; rx: number; ry: number; angle: number }
   /** hladká křivka (interpolační spline přes body); `tangents[i]` = tečna v bodě i (°, null = volná), `weights[i]` = její velikost (1 = přirozená) – viz spline-tangent.ts */
-  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; tangents?: (number | null)[]; weights?: (number | null)[] }
+  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; /** křivka se v tělese staví jednou hladkou hranou = jedna plocha (MO28-13); chybí = dřívější řetěz oblouků (starší projekty) */ smooth?: true; tangents?: (number | null)[]; weights?: (number | null)[] }
 );
 
 /** Odkaz na charakteristický bod/část entity skici: „a“, „b“, „c“ (konce/body), „center“, „p3“ (bod lomené čáry), „self“ (celá entita). */

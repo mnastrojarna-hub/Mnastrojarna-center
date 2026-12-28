@@ -151,6 +151,7 @@ const WORDS = {
   angle: ["úhel", "angle", "winkel"],
   rectR: ["zaoblení-rohů", "rr", "eckenradius"],
   close: ["uzavřít", "close", "schließen"],
+  arcs: ["oblouky", "arcs", "bögen"],
   open: ["otevřená", "open", "offen"],
   constraint: ["vazba", "constraint", "bedingung"],
   dim: ["kóta", "dim", "maß"],
@@ -1418,7 +1419,7 @@ function entityLine(c: Ctx, e: SketchEntity): string | null {
     case "ellipse":
       return `${pre}${c.w("ellipse")} ${n(e.rx)} ${n(e.ry)}${at(e.cx, e.cy)}${ang(e.angle)}`;
     case "spline":
-      return e.tangents || e.weights ? null : `${pre}${c.w("spline")} ${e.points.map((q) => vec(q)).join(" ")}${e.closed ? ` ${c.w("close")}` : ""}`;
+      return e.tangents || e.weights ? null : `${pre}${c.w("spline")} ${e.points.map((q) => vec(q)).join(" ")}${e.closed ? ` ${c.w("close")}` : ""}${e.smooth ? "" : ` ${c.w("arcs")}`}`;
   }
 }
 const refTok = (r: SketchRef, ids: Map<string, string>, ents: Map<string, SketchEntity>): string | null => {

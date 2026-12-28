@@ -4,7 +4,9 @@
 > Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
 > jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.
 > Přejmenování, stavební výkresy, opravy z motorky a ukázková motorka na úvodní stránce CADu jsou **na webu** (`025da47d`, ověřeno na PC i mobilu).
-> Práce pokračuje na větvi `claude/w28-dalsi` (výkresy dílů proudového motoru, MO28-11 až 14; na webu ještě není).
+> Práce pokračuje na větvi `claude/w28-dalsi` (výkresy dílů proudového motoru, MO28-11 až 16; na webu ještě není).
+> Nové: hladká křivka = jedna plocha (`website/src/cad/w28motor/smooth-*.ts`, `smooth: true` u splajnu; bez něj se staví po
+> obloucích jako dřív), přesný objem a těžiště (`w28motor/spline-mass.ts` – používat `volumeOf`, ne `measureVolume` z jádra).
 > Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Stav všech bodů je v `CAD-PLAN-VLNA-28.md`.
 > Další pořadí: zbytek KT28, velký proudový motor (textem i klikáním), plugin pro ChatGPT a Claude, provoz 10–15 lidí, 3D tisk.
 > Hlášení chyb je vždy zapnuté a nejde vypnout. Na npm se nic nevydává bez majitele. Noční oprava hlášení běží obden ve 23:17.

@@ -19,6 +19,7 @@
  */
 import { attachDiff, type AttachDiff, type Cyl } from "./w26pohyb/supply-check";
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
 import { checkShape, compositionOf } from "./check";
@@ -235,7 +236,7 @@ export async function importReference(file: ReferenceFile): Promise<Shape> {
   const s = shape as Shape;
   let vol = 0;
   try {
-    vol = Math.abs(r.measureVolume(s));
+    vol = Math.abs(volumeOf(s));
   } catch {
     vol = 0;
   }
@@ -374,8 +375,8 @@ function sideOf(diff: Shape, side: DiffRegion["side"], o: SideOpts, t0: number):
     let volume = 0;
     let area = 0;
     try {
-      volume = Math.abs(r.measureVolume(s));
-      area = r.measureArea(s);
+      volume = Math.abs(volumeOf(s));
+      area = areaOf(s);
     } catch (bug0) {
       noteBug(bug0, "compare.items");
       /* neměřitelné těleso → šum */
@@ -398,7 +399,7 @@ function sideOf(diff: Shape, side: DiffRegion["side"], o: SideOpts, t0: number):
       const { hints, faces } = surfaceHints(it.s);
       let centroid: Vec3 | null = null;
       try {
-        centroid = V(r.measureShapeVolumeProperties(it.s).centerOfMass as unknown as number[]);
+        centroid = V(centreOf(it.s));
       } catch {
         centroid = null;
       }
@@ -522,8 +523,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   let mVol = 0;
   let mArea = 0;
   try {
-    mVol = r.measureVolume(model);
-    mArea = r.measureArea(model);
+    mVol = volumeOf(model);
+    mArea = areaOf(model);
   } catch (bug0) {
     noteBug(bug0, "compare.compareShapes");
     /* otevřené těleso */
@@ -567,8 +568,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     // pro porovnání musí být reference změřená stejně přesně jako model (jinak falešný rozdíl objemů)
     const refInfo = { volume: rr.metrics.volume, area: rr.metrics.area, bbox: rr.metrics.bbox, faces: rr.metrics.faces, solids: rr.metrics.solids ?? 0, valid: rr.metrics.valid, format: info.format ?? "step", fileName: info.fileName ?? "" };
     try {
-      refInfo.volume = r.measureVolume(ref);
-      refInfo.area = r.measureArea(ref);
+      refInfo.volume = volumeOf(ref);
+      refInfo.area = areaOf(ref);
       refInfo.bbox = boundsOf(ref);
     } catch (bug0) {
       noteBug(bug0, "compare.compareShapes.2");
@@ -630,7 +631,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       let common: number | null = null;
       try {
         const c = booleanOnce("Common", model, [ref], 0, COMPARE_BOOLEAN);
-        common = r.measureVolume(c);
+        common = volumeOf(c);
         del(c);
       } catch {
         common = null;

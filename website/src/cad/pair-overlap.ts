@@ -17,6 +17,7 @@
  * Výsledek je ODHAD (součet potvrzených úseků × plocha buňky) – dvojice se hlásí jako nevyhodnotitelná s tímto objemem, ne jako
  * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
  */
+import { splineMass } from "./w28motor/spline-mass";
 import * as r from "replicad";
 import { pairHasFree, pairMeshes } from "./pair-gap";
 import type { PairMesh, RelM, Vec3 } from "./pair-mesh";
@@ -208,6 +209,8 @@ export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D
 function volumeOf(oc: any, s: any): number {
   const p = new oc.GProp_GProps();
   try {
+    const fine = splineMass({ wrapped: s });
+    if (fine) return fine.volume;
     oc.BRepGProp.VolumeProperties(s, p, false, false, false);
     return p.Mass() as number;
   } catch {

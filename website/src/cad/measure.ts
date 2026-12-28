@@ -4,6 +4,7 @@
  * Vrací jen čísla (mm, mm², mm³, stupně); text do protokolu skládá `agent-measure.ts` v jazyce rozhraní.
  */
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { subShapes } from "./fastbox";
 import { compositionOf, solidsVolume } from "./check";
 import { tr } from "./i18n";
@@ -307,12 +308,12 @@ export function measureBody(shape: Shape, label: string, density: number | null 
   for (const s of solids) (s as { delete(): void }).delete();
   // objem, hmotnost a těžiště jen z objemových těles (22c): plocha / skořepina objem nemá; těleso s volnou plochou = jen těleso
   const free = nSolids ? compositionOf(shape).free : 0;
-  const volume = !nSolids ? 0 : free ? solidsVolume(shape) : r.measureVolume(shape);
-  const area = r.measureArea(shape);
+  const volume = !nSolids ? 0 : free ? solidsVolume(shape) : volumeOf(shape);
+  const area = areaOf(shape);
   const bb = shape.boundingBox.bounds as [Vec3, Vec3];
   let com: Vec3 | undefined;
   try {
-    com = nSolids && !free ? qv(r.measureShapeVolumeProperties(shape).centerOfMass as Vec3) : undefined;
+    com = nSolids && !free ? qv(centreOf(shape)) : undefined;
   } catch {
     com = undefined;
   }

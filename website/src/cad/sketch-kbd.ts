@@ -172,7 +172,7 @@ export function entitiesFromPoints(kind: ChainKind, pts: Vec2[], o: { fixed?: bo
   const closed = n >= 4 && same(pts[0], pts[n - 1]);
   if (kind !== "line") {
     const points = closed ? pts.slice(0, -1) : pts;
-    const e: Extract<SketchEntity, { type: "polyline" | "spline" }> = { id: uid(), type: kind, points, closed };
+    const e: Extract<SketchEntity, { type: "polyline" | "spline" }> = kind === "spline" ? { id: uid(), type: kind, points, closed, smooth: true } : { id: uid(), type: kind, points, closed };
     const a = anchorPoints(e, Array.isArray(o.fixed) ? o.fixed.slice(0, points.length) : !!o.fixed);
     return { entities: [e], constraints: a.constraints, anchor: a.mode };
   }

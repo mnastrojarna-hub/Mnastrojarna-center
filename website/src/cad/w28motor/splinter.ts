@@ -5,6 +5,7 @@
  * Samostatná tělesa, která si člověk založil (nové těleso, import, pole), úlomky nejsou – hlídá se jen úbytek materiálu.
  */
 import * as r from "replicad";
+import { volumeOf } from "./spline-mass";
 import { tr } from "../i18n";
 import type { Feature, FeatureStatus, Vec3 } from "../types";
 
@@ -31,7 +32,7 @@ export function flagSplinters(body: Shape | null, solidsOf: (s: Shape) => Shape[
   if (at < 0) return status;
   const solids = solidsOf(body);
   if (solids.length < 2 || solids.length > MAX_SOLIDS) return status;
-  const vol = solids.map((s) => Math.abs(r.measureVolume(s)));
+  const vol = solids.map((s) => Math.abs(volumeOf(s)));
   const max = Math.max(...vol);
   const small = solids.map((s, i) => ({ s, v: vol[i] })).filter((x) => x.v < SHARE * max).sort((a, b) => b.v - a.v);
   if (!small.length) return status;

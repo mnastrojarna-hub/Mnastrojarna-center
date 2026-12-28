@@ -293,6 +293,7 @@ syn("open", "otevřít", "otevrit", "bez", "remove");
 syn("height", "výška", "vyska", "h");
 syn("engrave", "gravírovat", "gravirovat", "vyrýt", "vyryt");
 syn("construction", "pomocná", "pomocna", "pomocný", "konstrukční");
+syn("arcs", "oblouky", "arcs", "bögen", "boegen"); // spline z oblouků jako do 12/2026 (starší projekty, MO28-13)
 syn("closed", "uzavřít", "uzavrit", "uzavřený", "uzavreny", "close");
 syn("keep", "ponechat", "zachovat");
 syn("radius", "poloměr", "polomer", "r");
@@ -440,7 +441,7 @@ const VIEWS: Record<string, string> = { iso: "iso", izo: "iso", izometrie: "iso"
 /** volby za příkazem: `{klíč: čísla | slova}` + příznaky */
 /** `groups` = čísla číselné volby po jednotlivých výskytech klíčového slova (`v 1 2 v 3 4 5` → at: [[1, 2], [3, 4, 5]]) */
 type Opts = { flags: Set<string>; nums: Record<string, number[]>; words: Record<string, string[]>; free: number[]; strings: string[]; groups?: Record<string, number[][]> };
-const FLAGS = new Set(["fixed", "center", "through", "bothways", "symmetric", "reverse", "cut", "add", "intersect", "newbody", "engrave", "construction", "closed", "keep", "linear", "circular", "internal", "modeled", "helix"]);
+const FLAGS = new Set(["fixed", "center", "through", "bothways", "symmetric", "reverse", "cut", "add", "intersect", "newbody", "engrave", "construction", "closed", "arcs", "keep", "linear", "circular", "internal", "modeled", "helix"]);
 const NUM_OPTS = new Set(["threaddepth", "tilt", "origin", "normal", "xdir", "rotation", "at", "depth", "angle", "draft", "offset", "spacing", "count", "counterbore", "countersink", "height", "radius", "diameter", "sides", "rect-r", "length", "width", "longer", "shorter", "corner"]);
 const WORD_OPTS = new Set(["axis", "direction", "thread", "edges", "open", "name", "material", "color", "body", "as"]);
 function parseOpts(tokens: string[]): Opts {
@@ -1595,7 +1596,7 @@ function entityOf(t: string, said: string, o: Opts, construction: boolean, close
       if (o.free.length < 4 || o.free.length % 2) throw new Error(tr("spline potřebuje aspoň dva body po dvojicích: spline x1 y1 x2 y2 x3 y3 … [uzavřít]"));
       const points: [number, number][] = [];
       for (let i = 0; i < o.free.length; i += 2) points.push([o.free[i], o.free[i + 1]]);
-      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed") }, specs);
+      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed"), ...(o.flags.has("arcs") ? {} : { smooth: true as const }) }, specs);
     }
     case "point":
       return { ...base, type: "point", p: [o.free[0] ?? cx, o.free[1] ?? cy] };

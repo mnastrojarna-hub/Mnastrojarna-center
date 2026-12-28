@@ -1747,9 +1747,12 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     }
   }
   positionDims(c, v, pts, null);
+  // výstupek v poli (lopatky kola): popis nese počet všech – dřív jen „R80“ a výkres zůstal „1× z 6×“
+  const copies = Math.max(1, countOf(c.doc, f.id));
   for (const [k, g] of arcs) {
     const arc = findArc(v, g.c, g.r);
-    const lines = [`${g.n > 1 ? `${g.n}× ` : ""}R${k}`];
+    const n = g.n * copies;
+    const lines = [`${n > 1 ? `${n}× ` : ""}R${k}`];
     if (arc) callQ(c, { key: `ext:${f.id}:arc:${k}`, view: v.key, tip: arc.mid, lines, prefer: arc.out }, lines[0]);
     else c.skipped.push(tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0]));
   }

@@ -51,7 +51,7 @@ export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
   | { id: string; type: "point"; p: Vec2 }
   | { id: string; type: "ellipse"; cx: number; cy: number; rx: number; ry: number; angle: number }
   /** hladká křivka (interpolační spline přes body); `tangents[i]` = tečna v bodě i (°, null = volná), `weights[i]` = její velikost (1 = přirozená) – viz spline-tangent.ts */
-  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; tangents?: (number | null)[]; weights?: (number | null)[] }
+  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; /** křivka se v tělese staví jednou hladkou hranou = jedna plocha (MO28-13); chybí = dřívější řetěz oblouků (starší projekty) */ smooth?: true; tangents?: (number | null)[]; weights?: (number | null)[] }
 );
 
 /** Odkaz na charakteristický bod/část entity skici: „a“, „b“, „c“ (konce/body), „center“, „p3“ (bod lomené čáry), „self“ (celá entita). */

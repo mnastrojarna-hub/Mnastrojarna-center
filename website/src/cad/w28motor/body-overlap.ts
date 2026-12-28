@@ -6,6 +6,7 @@
  * než výchozí tolerance dotyku) se nehlásí. Tělesa z jednoho prvku (import, pole) se mezi sebou neporovnávají.
  */
 import * as r from "replicad";
+import { areaOf, volumeOf } from "./spline-mass";
 import { CLASH_TOUCH_TOL } from "../clash-rules";
 import { tr } from "../i18n";
 import type { Feature, FeatureStatus, Vec3 } from "../types";
@@ -27,9 +28,9 @@ function pair(a: Shape, b: Shape): { volume: number; depth: number } | null {
   let x: Shape | null = null;
   try {
     x = a.intersect(b);
-    const volume = Math.abs(r.measureVolume(x));
+    const volume = Math.abs(volumeOf(x));
     if (!(volume > 1e-6)) return null;
-    const area = r.measureArea(x);
+    const area = areaOf(x);
     return { volume, depth: area > 0 ? (2 * volume) / area : 0 };
   } finally {
     x?.delete();
@@ -39,7 +40,7 @@ function pair(a: Shape, b: Shape): { volume: number; depth: number } | null {
 type Meas = { box: [Vec3, Vec3]; key: string };
 const measure = (s: Shape): Meas => {
   const box = s.boundingBox.bounds as [Vec3, Vec3];
-  return { box, key: [s.faces.length, s.edges.length, r.measureVolume(s).toPrecision(12), r.measureArea(s).toPrecision(12), ...box.flat().map((v) => v.toFixed(5))].join(",") };
+  return { box, key: [s.faces.length, s.edges.length, volumeOf(s).toPrecision(12), areaOf(s).toPrecision(12), ...box.flat().map((v) => v.toFixed(5))].join(",") };
 };
 const deep = (a: Meas, b: Meas) => [0, 1, 2].every((k) => Math.min(a.box[1][k], b.box[1][k]) - Math.max(a.box[0][k], b.box[0][k]) > CLASH_TOUCH_TOL);
 
