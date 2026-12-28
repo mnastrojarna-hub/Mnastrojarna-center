@@ -125,7 +125,8 @@ function flatOf(f: r.Face, type: string, pts: readonly Vec3[]): Pick<GOther, "fl
       if (off(V(q)) > 1e-4 || dot(one(V(f.normalAt(q))), n) < 1 - 1e-7) return {};
     }
     return { flat: { n, c } };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "drawing-dims-geom.flatOf");
     return {};
   }
 }

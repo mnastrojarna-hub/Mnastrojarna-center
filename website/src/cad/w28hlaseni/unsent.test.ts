@@ -34,9 +34,13 @@ describe("vlna 28: neodeslaná hlášení v projektu", () => {
   });
   it("výstupní složka bez hlášení i s frontou", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-unsent-"));
-    expect(unsentFrom(dir)()).toEqual([]);
+    expect(unsentFrom(dir, null)()).toEqual([]);
     fs.writeFileSync(path.join(dir, "mncad-reports.json"), JSON.stringify(state(3)));
-    expect(unsentFrom(dir)()).toHaveLength(3);
+    expect(unsentFrom(dir, null)()).toHaveLength(3);
+    // s klíčem serveru (výchozí): v projektu jen zašifrovaná, žádný čitelný text hlášení
+    const box = unsentFrom(dir)() as { reports: { v: number }[] };
+    expect(box.reports).toHaveLength(3);
+    expect(JSON.stringify(box.reports)).not.toMatch(/p_report|operation|actual/);
     fs.rmSync(dir, { recursive: true });
   });
   it("prohlížeč je odešle jednou, bez sítě zůstanou ve frontě", async () => {

@@ -5,6 +5,7 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { quiet } from "./w28hlaseni/quiet";
 import { splitSuffix } from "./dim-suffix";
 import { whyText } from "./w26vykres/tol-why";
 import { fitPlayLines, tolCounts } from "./w26vykres/tol-count";
@@ -1441,7 +1442,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           const o1 = sheetOptions(sheet());
           const label = nextViewLetter(o1, true);
           const { item, d, behind, ...cut } = sc;
-          const t = await refill({ hidden: o.hidden || behind, cuts: [...(o1.cuts ?? []), { ...cut, id: uid(), label }] }, anns0).catch(() => null);
+          const t = await refill({ hidden: o.hidden || behind, cuts: [...(o1.cuts ?? []), { ...cut, id: uid(), label }] }, anns0).catch((e) => quiet(e, "drawing-agent.addCut", null));
           if (t && cutOk(t) && missingItems(t.f2.after!).length <= missingItems(f.after).length - (isMissing(item) ? 1 : 0)) {
             accept(t, true);
             viewMade = true;
@@ -1458,7 +1459,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           for (const key of ["front", "left", "top", "right", "bottom", "back"] as const) {
             if (have[key]) continue;
             // kóty se doplní znovu od začátku: díra patří do pohledu, kde je vidět, ne na skryté hrany ostatních
-            const t = await refill({ views: { ...have, [key]: true } }, anns0).catch(() => null);
+            const t = await refill({ views: { ...have, [key]: true } }, anns0).catch((e) => quiet(e, "drawing-agent.addView", null));
             if (!t || !cutOk(t)) continue;
             const n = missingItems(t.f2.after!).length;
             // stejně úplné pohledy: ten, ze kterého jsou díry vidět (bez „z pravé strany“ v popisu)

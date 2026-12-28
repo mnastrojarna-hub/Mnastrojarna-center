@@ -11,6 +11,7 @@ import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { overlapsAll } from "../w26vykres/frame-gap";
 import { dimTextSize } from "./dim-look";
+import { quiet } from "../w28hlaseni/quiet";
 import { rowHits } from "./neat";
 import { rowScale } from "./rows-outside";
 import { viewHull } from "./spread";
@@ -279,7 +280,7 @@ export async function layoutRows(compute: (o: Partial<DrawingOptions>) => Promis
       const pads: Pads = {};
       for (const [key, p] of Object.entries(b.needs)) pads[key] = p;
       const o2 = { ...o, rowPads: pads };
-      const q = await compute(o2).catch(() => null);
+      const q = await compute(o2).catch((e) => quiet(e, "rows-pack.compute", null));
       if (!whole(q) || Math.abs(q.scaleValue - r.scaleValue) > 1e-9 || q.sheet.name !== r.sheet.name) continue;
       for (const c of [false, true]) {
         const d = packRows(q, anns0, { caps: c });
@@ -295,7 +296,7 @@ export async function layoutRows(compute: (o: Partial<DrawingOptions>) => Promis
     if (auto && hits()) {
       for (const s of STANDARD_SCALES.filter((x) => x < res.scaleValue - 1e-9).slice(0, 2)) {
         const o = { ...opts, scale: s, rowPads: undefined } as Partial<DrawingOptions>;
-        const r = await compute(o).catch(() => null);
+        const r = await compute(o).catch((e) => quiet(e, "rows-pack.compute", null));
         if (whole(r) && (await tryAt(r, o, "scale"))) return best;
         if (!hits()) return best;
       }
@@ -307,7 +308,7 @@ export async function layoutRows(compute: (o: Partial<DrawingOptions>) => Promis
     if (i >= 0 && hits())
       for (const n of FORMATS.slice(i + 1, i + 3)) {
         const o = { ...opts, sheet: n, scale: res.scaleValue, rowPads: undefined } as Partial<DrawingOptions>;
-        const r = await compute(o).catch(() => null);
+        const r = await compute(o).catch((e) => quiet(e, "rows-pack.compute", null));
         if (whole(r) && (await tryAt(r, o, "sheet"))) return best;
         if (!hits()) return best;
       }
