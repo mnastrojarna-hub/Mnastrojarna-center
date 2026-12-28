@@ -74,7 +74,7 @@ export function alignDims(views: readonly PlacedView[], anns: readonly DrawingAn
     const d = r ? (to.get(i)! - r.pos) * r.k : 0;
     if (!r || Math.abs(d) < 0.01) return a;
     moved.push(a.id);
-    return { ...r.a, offset: r2(r.a.offset + d), ...(a.auto ? { placed: "user" as const } : {}) } as DrawingAnnotation;
+    return { ...r.a, offset: r2(r.a.offset + d), ...(a.auto || a.filled ? { placed: "user" as const } : {}) } as DrawingAnnotation;
   });
   return { anns: out, moved };
 }

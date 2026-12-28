@@ -141,7 +141,9 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     // R16 (OPP1-20, kolo 4 vr2): průměty průsečnice konců drážky s čepem (proložené oblouky R15,4 v pohledu zepředu) na obrys
     // čepu tečně navazují – značku středu nepotřebují; zůstávají dva koncové oblouky R4 drážky (dřív 5/5)
     expect(ok.txt).toMatch(/Středy oblouků \(R16\): 2\/2 určeno/);
-    expect(stavLine(ok.r, "přední")).toMatch(/· 26 \*?$|· 26 /);
+    // vlna 27: dno drážky není v podélném pohledu vidět – hloubka od protější površky je ve vyneseném průřezu (ISO 128-3)
+    expect(ok.txt).toMatch(/přidán vynesený průřez [A-Z]–[A-Z] osazením Ø30/);
+    expect(ok.txt).toMatch(/· a\d+ 26 \(ře[zs] [A-Z]–[A-Z]\)|ře[zs] [A-Z]–[A-Z]: [^\n]*\b26\b/);
     expect(errs(ok.r, "drawing.dims-incomplete")).toEqual([]);
     expect(pdfs(ok.host.files)).toHaveLength(1);
     const bad = await run([...SHAFT, "výkres smazat a15", "výkres stav", "výkres export pdf"]);

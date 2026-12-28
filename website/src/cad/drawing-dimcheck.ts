@@ -5,6 +5,7 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
+import { angSuggest } from "./dim-angles";
 import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
@@ -22,7 +23,9 @@ import { facesText } from "./dim-brep";
 import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
 import { tr } from "./i18n";
+import { openChains } from "./w27vykres/open-chains";
 import { rowsOutside } from "./w27vykres/rows-outside";
+import { seenElsewhere } from "./w27vykres/seen-dims";
 import { lengthSuggestions } from "./w27vykres/angle-or-length";
 import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
@@ -264,8 +267,11 @@ export const needsHoleAux = (q: DimReq, views: readonly PlacedView[]) =>
  * pohled, řez) a kontrola kót (R8) nepostrádá její Ø ani úhel osy; kužel – úhly kuželů (R8) jsou okótované a průměry konců
  * kuželů jsou na listu jako kóta Ø. Bez kontroly (sestava) nic. Texty hlášení „vynecháno“, které odpadnou.
  */
-export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[]; axSkipped?: AxSkip[] } | undefined, views: readonly PlacedView[], anns: readonly DrawingAnnotation[], dc: DimCompleteResult | null): Set<string> {
+export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[]; axSkipped?: AxSkip[]; featSkipped?: string[] } | undefined, views: readonly PlacedView[], anns: readonly DrawingAnnotation[], dc: DimCompleteResult | null): Set<string> {
   const out = axSkipCovered(rep?.axSkipped, dc);
+  // prvek „kótujte ručně“ (rotační vybrání, výstupek bez pohledu, kvádr zčásti mimo materiál) a kontrola hotového tělesa nic
+  // nepostrádá ani nenechává neověřené: jeho rozměry list má (nebo na tělese žádný nejsou) – jeden názor s kontrolou kót
+  if (dc?.brep && !dc.baked && (!dc.freeform || dc.freeform.noted) && !missingItems(dc).length) for (const t of rep?.featSkipped ?? []) out.add(t);
   if (!dc || !rep?.angSkipped?.length) return out;
   const miss = missingItems(dc);
   for (const sk of rep.angSkipped) {
@@ -411,6 +417,8 @@ export type FillResult = {
    */
   removed?: DrawingAnnotation[];
   off?: string[];
+  /** kóty dané do závorky, protože rozměr určují i jiné kóty (R18b) */
+  aux?: DrawingAnnotation[];
 };
 
 const LIN = new Set(["horizontal", "vertical"]);
@@ -420,6 +428,13 @@ const fmtR = (x: number) => String(Math.round(x * 1000) / 1000).replace(".", ","
  * kružnice a předpona bez počtu; `b` bez přepsaného textu a bez počtu
  */
 function countUpgrade(b: DrawingAnnotation, cand: DrawingAnnotation): boolean {
+  // sražení (popis „2× 1×45°“ z jednoho pohledu a skupina čtyř shodných na tělese): týž popis, jen vyšší počet kusů
+  if (b.type === "callout" && cand.type === "callout") {
+    const m = (l: string[]) => /^\s*(?:(\d+)× )?(\d+(?:[.,]\d+)?\s*×\s*\d+(?:[.,]\d+)?°.*)$/.exec(l[0] ?? "");
+    const x = m(b.lines);
+    const y = m(cand.lines);
+    return !!x && !!y && x[2].trim() === y[2].trim() && Number(y[1] ?? 1) > Number(x[1] ?? 1);
+  }
   if (b.type !== "dim" || cand.type !== "dim" || b.text || b.view !== cand.view) return false;
   if ((b.kind !== "diameter" && b.kind !== "radius") || (cand.kind !== "diameter" && cand.kind !== "radius") || cand.kind !== b.kind) return false;
   if (Math.abs(b.r - cand.r) > 0.01 || Math.hypot(b.c[0] - cand.c[0], b.c[1] - cand.c[1]) > 0.01) return false;
@@ -527,6 +542,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   // vd1: odebrané duplicitní kóty a klíče vygenerovaných kót, které se nemají znovu generovat (smartOff)
   const removed: DrawingAnnotation[] = [];
   const off: string[] = [];
+  const changedAux: DrawingAnnotation[] = [];
   const drop = (b: DrawingAnnotation) => {
     const k = added.findIndex((x) => x.ann === b);
     if (k >= 0) added.splice(k, 1);
@@ -540,6 +556,15 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     const cur = r!;
     const sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
     if (!sug.length) break;
+    // rozměr dutiny patří do řezu, kde jsou jeho hrany vidět; původní návrh zůstává v záloze
+    const plain = new Map<DimSuggestion, DimSuggestion>();
+    for (const x of sug) {
+      const w = x.dim && seenElsewhere(res.views, x.dim);
+      if (w) {
+        plain.set(w, x.dim!);
+        x.dim = w;
+      }
+    }
     // poloha díry (pomocná čára musí vést přes kružnici díry) před polohou jiného prvku: kóta díry na osové čáře Y 0 splní
     // i polohu otvoru Ø61 na téže souřadnici – jinak dvě stejné kóty 82,5 („Duplicity (1)“, TG2-VYK-48)
     // celkový rozměr napříč osou obalového Ø (`coax`, vd1) až po velikostech prvků: Ø165 příruby / dₐ kola splní i celkový
@@ -581,6 +606,13 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       // odvozený úhel (30,96°) s okrouhlými délkami: nejdřív délka, která ho určí, úhel až když nestačí
       const lens = item.byLen?.length ? lengthSuggestions(item, res.views) : [];
       const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : [...lens, ...tries0];
+      const spare = plain.get(dim0);
+      if (spare) tries.push(spare);
+      // úhel: když v prvním pohledu rameno padne na cizí hranu (hustý věnec zubů), další pohled nebo řez
+      if (item.ang && dim0.kind === "angle") for (const v of res.views) {
+        const s = v.key === dim0.view ? null : angSuggest(item.ang, [v]);
+        if (s) tries.push(s);
+      }
       const dim = tries0[0]; // řada a odsazení podle délkového návrhu (beze změny proti dřívějšku)
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
@@ -633,6 +665,9 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         const cntUp = !swap && xd.length === 1 && countUpgrade(xd[0], cand) ? xd[0] : undefined;
         if (cntUp && cntUp.type === "dim") {
           ann = { ...cntUp, prefix: newPre || undefined } as DrawingAnnotation;
+          xd = [];
+        } else if (cntUp?.type === "callout" && cand.type === "callout") {
+          ann = { ...cntUp, lines: [cand.lines[0], ...cntUp.lines.slice(1)] };
           xd = [];
         }
         const xRemovable = xd.every((b) => b.type === "dim" && (!!b.auto || added.some((x) => x.ann === b)) && !b.text && dimDupRank(b) >= dimDupRank(cand) && dimDupRank(b) > 1);
@@ -810,6 +845,20 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       else void (byEnds() || byCenter());
     }
   }
+  // přeurčení, které zbylo (úhel i délky šikmé plochy, řetězec s vygenerovanou kótou): jedna z kót do závorky
+  if (r && !opt.only && passes > 1) {
+    const chains = (l: readonly DrawingAnnotation[]) => dimRuleIssues(res.views, l, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).filter((q) => q.code === "drawing.dim-chain-closed").map((q) => q.ids);
+    if (r.overdet?.length || chains(anns).length) {
+      const c0 = centerCheck(res.views, anns, o).ok;
+      const fr = openChains(res.views, anns, r, (l) => (centerCheck(res.views, l, o).ok < c0 ? null : sheetDimCheck(doc, res, l, o)), chains, new Set(added.map((x) => x.ann.id)), (x) => missingItems(x).length);
+      if (fr.made.length) {
+        anns = fr.anns;
+        r = fr.r;
+        for (const x of added) x.ann = fr.made.find((a) => a.id === x.ann.id) ?? x.ann;
+        changedAux.push(...fr.made);
+      }
+    }
+  }
   // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem
   // ven z obrysu) – měřené body zůstanou; přesun nesmí zhoršit úplnost kót ani určení středů oblouků
   let moved: ClearMove[] = [];
@@ -847,7 +896,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   // položka, kterou později splnila jiná kóta (řetěz), už nechybí
   const still = new Set(r ? missingItems(r).map((q) => q.id) : []);
   const failed = [...failedM.values()].filter((f) => still.has(f.item.id));
-  return { anns, added, failed, after: r, ...(moved.length ? { moved } : {}), ...(removed.length ? { removed } : {}), ...(off.length ? { off: [...new Set(off)] } : {}) };
+  return { anns, added, failed, after: r, ...(moved.length ? { moved } : {}), ...(removed.length ? { removed } : {}), ...(off.length ? { off: [...new Set(off)] } : {}), ...(changedAux.length ? { aux: changedAux } : {}) };
 }
 
 /** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */

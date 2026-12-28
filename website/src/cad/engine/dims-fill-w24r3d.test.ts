@@ -96,8 +96,13 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
   }, 240_000);
 
   it("Q-X6: co doplnit nejde, má u položky důvod – Ø díry bez pohledu podél osy", async () => {
-    const lines = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "výkres A3 na šířku pohledy přední", ...HEAD, "výkres smazat vše", "výkres dokótovat"];
-    const r = await runScript(new MemoryWorkspace(), lines.join("\n"), hostOf());
+    const lines = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "výkres A3 na šířku pohledy přední", ...HEAD, "výkres smazat vše"];
+    // vlna 27: `výkres dokótovat` si chybějící pohled přidá samo a díru okótuje v něm
+    const all = formatConsole(await runScript(new MemoryWorkspace(), [...lines, "výkres dokótovat", "výkres kontrola úplnosti"].join("\n"), hostOf()));
+    expect(all).toMatch(/přidán pohled horní – v dosavadních pohledech nejde okótovat: .*Ø8/);
+    expect(full(all.split("Úplnost kót po dokótování")[1] ?? "")).toBe(true);
+    // doplnění vybraných položek pohledy listu nemění – důvod zůstává
+    const r = await runScript(new MemoryWorkspace(), [...lines, "výkres doplnit kóty velikosti"].join("\n"), hostOf());
     const txt = formatConsole(r);
     expect(txt).toMatch(/nejde doplnit automaticky: .*Ø8.* – na listu není pohled podél osy díry/);
   }, 240_000);
@@ -124,7 +129,9 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
       if (a.type !== "dim" || !("a" in a) || !("b" in a) || (a.kind !== "horizontal" && a.kind !== "vertical")) continue;
       const k = a.kind === "horizontal" ? 0 : 1;
       const key = `${a.view}:${a.kind}:${Math.sign(a.offset)}`;
-      rows.set(key, [...(rows.get(key) ?? []), { len: Math.abs(a.b[k] - a.a[k]), off: Math.abs(a.offset) }]);
+      // vlna 27: poloha řady na listu (měřený bod + odsazení, list 2:1) – samotné odsazení se počítá od měřeného bodu, a ten
+      // u díry leží uvnitř obrysu
+      rows.set(key, [...(rows.get(key) ?? []), { len: Math.abs(a.b[k] - a.a[k]), off: Math.sign(a.offset) * (a.a[1 - k] * 2 + a.offset) }]);
     }
     const multi = [...rows.values()].filter((x) => x.length >= 2);
     expect(multi.length).toBeGreaterThanOrEqual(1);

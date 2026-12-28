@@ -18,6 +18,8 @@
  */
 import type { DrawingOptions, PlacedView, ViewEnt } from "./drawing";
 import type { DrawingIssue } from "./drawing-issues";
+import { EQS_RE } from "./dim-brep";
+import { sheetTextsOf } from "./dim-freeform";
 import { CodedError } from "./engine/codes";
 import { tr } from "./i18n";
 import type { DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
@@ -178,6 +180,38 @@ export function patternArcs<T extends { c: Vec2; r: number }>(arcs: readonly T[]
     const R = Math.max(...d);
     // středy na kružnici kolem těžiště (celý věnec zubů); oblouky se společným středem (kusy jedné kružnice) vzorem nejsou
     if (R > 0.05 && R - Math.min(...d) <= Math.max(0.05, 0.02 * R)) for (const b of grp) out.add(b);
+  }
+  return out;
+}
+
+/**
+ * Oblouky, které na sebe přejdou otočením o 360°/n kolem středu celé kružnice pohledu, když list v tomto pohledu píše
+ * „n× … rovnoměrně“ (EQS / gleichmäßig).
+ */
+function ringOrbitsOf<T extends { view: PlacedView; a: CenterArc }>(insts: readonly T[], anns: readonly DrawingAnnotation[]): Set<T>[] {
+  const out: Set<T>[] = [];
+  const re = new RegExp(`(\\d+)\\s*[×x](?=[^\\n]*(?:${EQS_RE().source}))`, "gi");
+  for (const view of new Set(insts.map((i) => i.view))) {
+    const counts = [...new Set(sheetTextsOf(anns.filter((a) => a.view === view.key)).flatMap((t) => [...t.matchAll(re)].map((m) => Number(m[1]))))].filter((n) => n >= 3 && n <= 360).sort((a, b) => b - a);
+    if (!counts.length) continue;
+    const hubs = (view.ents ?? []).filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) >= TWO_PI - 1e-6).map((e) => e.c).filter((c, i, l) => l.findIndex((q) => near(q, c, 0.01)) === i);
+    const left = new Set(insts.filter((i) => i.view === view && i.a.kind !== "fillet"));
+    for (const n of counts)
+      for (const c of hubs)
+        for (const i of [...left]) {
+          if (!left.has(i) || near(i.a.c, c, 0.05)) continue;
+          const tol = Math.max(0.05, 2e-3 * i.a.r);
+          const orbit = new Set<T>();
+          for (let k = 0; k < n; k++) {
+            const [s, q] = [Math.sin((TWO_PI * k) / n), Math.cos((TWO_PI * k) / n)];
+            const [x, y] = [i.a.c[0] - c[0], i.a.c[1] - c[1]];
+            const P: Vec2 = [c[0] + q * x - s * y, c[1] + s * x + q * y];
+            for (const j of left) if (Math.abs(j.a.r - i.a.r) <= tol && near(j.a.c, P, tol)) orbit.add(j);
+          }
+          if (orbit.size < 2) continue;
+          for (const j of orbit) left.delete(j);
+          out.push(orbit);
+        }
   }
   return out;
 }
@@ -469,13 +503,19 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     if (g) g.push(it);
     else groups.push([it]);
   }
+  // vlna 27: výskyty kruhového pole, které list popisuje „6× … rovnoměrně“ (lopatky kola) – stačí určit střed na jednom výskytu
+  const orbits = ringOrbitsOf(insts, anns);
+  const orbitOf = (g: Inst[]) => orbits.find((o) => g.some((x) => o.has(x)));
+  const askedOrbit = new Set<Set<Inst>>();
   const items: CenterItem[] = [];
   let ok = 0;
   for (const g of groups) {
-    if (g.some((x) => x.ok)) {
+    const orbit = orbitOf(g);
+    if (g.some((x) => x.ok) || (orbit && ([...orbit].some((x) => x.ok) || askedOrbit.has(orbit)))) {
       ok++;
       continue;
     }
+    if (orbit) askedOrbit.add(orbit);
     const best = g.reduce((m, x) => (x.missing.length < m.missing.length ? x : m));
     items.push({ view: best.view.key, c: [best.a.c[0], -best.a.c[1] || 0], r: best.a.r, kind: best.a.kind, missing: best.missing });
   }

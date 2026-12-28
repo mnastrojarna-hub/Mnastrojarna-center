@@ -439,6 +439,17 @@ const R23_Q_END = /(?:[\d±]|\b\p{L}{1,2}\d{1,2})\?\)?$|\((?:poloha|position|Lag
 const ABBR = new Set(["chem", "galv", "techn", "mech", "elektr", "tepl", "pov", "mat", "tol", "ing", "mgr", "bca", "doc", "prof", "phd", "tel", "apod", "atd", "tzv", "max", "min", "cca", "resp", "napr", "pozn", "obr", "str", "viz", "dipl", "nr", "art", "ref", "inc", "ltd", "gmbh", "dir", "rev", "pos", "poz"]);
 
 /**
+ * Heslovitý řádek jen s tečkou navíc („Rozměry v mm.“) – tečka se sama odebere, řádek se kvůli ní neodmítá. Věta (slovesa,
+ * víc vět, délka) zůstane odmítnutá; zkratky („s.r.o.“, „max.“) `noteStyle` přijímá i s tečkou.
+ */
+export function trimNoteDots(text: string, max?: number, maxWords?: number): string {
+  return text.split(/(\r?\n)/).map((l) => {
+    const t = l.replace(/([^.\s])\s*\.\s*$/, "$1");
+    return t !== l && noteStyle(l, max, maxWords) && !noteStyle(t, max, maxWords) ? t : l;
+  }).join("");
+}
+
+/**
  * R4: důvod, proč řádek není heslovitý (null = v pořádku). Hlídá délku (`max` znaků), počet slov (`maxWords`), více vět,
  * tečku na konci, víc než dvě čárky a slova vět / souvětí („pokud“, „které“, „aby“, „musí“, „please“, „bitte“ …).
  */
@@ -680,7 +691,12 @@ const CALLOUT_WORDS = new Set([
   "srazeni", "sraz", "chamfer", "fase", "counterbore", "countersink", "senkung", "zylindersenkung", "kegelsenkung", "spotface", "vrtat", "vystruzit", "drill", "ream", "bohren", "reiben", "pres", "via", "oba", "both", "beidseitig", "oboustranne",
   // vlna 24, kolo 12 (INT3-SETBACK-LIST): parametr zaoblení se setbackem v popisu zaoblení („12× R3, setback 6“)
   "setback",
+  // vlna 27 (audit výkresů): rovnoměrné rozmístění (EQS) – popis „20× Ø18 skrz rovnoměrně“ je kóta děr, ne volný text
+  "rovnomerne", "eqs", "equally", "spaced", "gleichmassig", "gleichmaessig", "verteilt",
 ]);
+/** strana díry kótované na skrytých kružnicích (drawing-dims.ts `sideNote`) – řádek popisu, který píše program */
+const SIDE_LINE = /^(?:(?:ze spodni|z horni|z predni|ze zadni|z leve|z prave|z protejsi) strany|from (?:the )?(?:bottom|top|front|back|rear|left|right|opposite|other|far)(?: side)?|von (?:der )?(?:unten|oben|vorn|vorne|hinten|links|rechts|gegenseite|unterseite|oberseite|vorderseite|ruckseite|rueckseite|gegenuberliegenden seite|linken seite|rechten seite))$/;
+export const isSideLine = (line: string): boolean => SIDE_LINE.test(fold(line).trim());
 /**
  * Řádek popisu s odkazem je technický údaj (vlna 23, kolo 4 – bod 3): po odebrání tokenů s číslicí („Ø9“, „M8×1,25“, „↧16“,
  * „2×“, „H7“) a značek zbudou jen slova označení díry / závitu / sražení („skrz“, „hl.“, „zahloubení“). Číslo v řádku ho
@@ -689,6 +705,7 @@ const CALLOUT_WORDS = new Set([
 export function calloutLineTech(line: string): boolean {
   const t = stripEnum(vis(line).trim());
   if (!t) return true;
+  if (isSideLine(t)) return true;
   // úseky písmen každého tokenu („Ø9honovat“ → „honovat“): krátké značky (M, Tr, H7, js, x, UNC) a slova označení díry projdou
   // – samostatné slovo (bez číslice) jen ze seznamu nebo jedno písmeno
   return fold(t)
