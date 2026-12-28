@@ -42,6 +42,7 @@ import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
 import { flagBodyOverlaps } from "./w28motor/body-overlap";
+import { flagSplinters } from "./w28motor/splinter";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -1636,7 +1637,7 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
   const settled = sr.metrics ? settleBodyChecks(status, { valid: sr.metrics.valid, faces: sr.metrics.faces, approx: sr.metrics.approx }, invalidLeadText()) : status;
   // KT28-16: tělesa zaříznutá do sebe uvnitř jednoho dílu (lehká komponenta velké sestavy se nekontroluje – hlásí se v jejím dílu)
-  const checked = opts.light ? settled : flagBodyOverlaps(bodies, doc.features, settled);
+  const checked = opts.light ? settled : flagSplinters(body, solidsOf, doc.features, flagBodyOverlaps(bodies, doc.features, settled));
   const res: DocResult = { ...sr, status: checked, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
   if (!missingBlobs(doc).length) {
     const cached = copyDocResult(res);
