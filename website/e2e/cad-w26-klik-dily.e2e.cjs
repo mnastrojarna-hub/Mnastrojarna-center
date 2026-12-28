@@ -106,7 +106,7 @@ const SVARENCE = [
   ['weld.endCap', TUBEBAR, [['face', /normála \+X/]], (v) => v > 210.5 || `objem ${v}`],
   ['weld.gusset', 'kvádr 200 100 12 v -100 0 0\nkvádr 10 100 80 v -5 0 12', [['face', [5, 50, 52]], ['face', [52.5, 50, 12]]], (v) => v > 321 || `objem ${v}`],
   ['weld.bead', TJOINT, [edge(5, 50, 12), F('Účinná tloušťka a', 5)], V([322.5, 325])],
-  ['weld.groove', TJOINT, [B(/Hrana spáry/), edge(5, 50, 12)], V(321.45)],
+  ['weld.groove', TJOINT, [B(/Hrana spáry/), edge(5, 50, 12)], V(320.73)], // bez 0,73 cm³ svaru uvnitř plechu (dřív počítáno dvakrát)
   ['weld.plug', LAP, [TOP]],
   ['weld.spot', LAP, [TOP, F('Rozteč e', '80/5')]],
   ['weld.symbol', TJOINT, []],
