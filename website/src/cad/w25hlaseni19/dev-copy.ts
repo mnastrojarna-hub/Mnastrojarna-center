@@ -2,13 +2,14 @@
  * Vlna 25 kolo 19 (stopa hlaseni, N19-01): rozpoznání vývojové kopie (Node). Stav drží dev-copy-state.ts.
  *
  * Vývojová kopie = soubor CLI (vstup `io.entry`) leží v checkoutu repozitáře: od jeho složky nahoru existuje
- * `scripts/netguard.mjs` a zároveň `src/cad/issue-report.ts` (také ve `website/` pod danou složkou), nebo proces běží
- * pod vitestem. Svazek z npm (`node_modules/mncad/mncad.mjs`) ani stažený `mncad.mjs` tyto soubory nad sebou nemají.
+ * `scripts/netguard.mjs` a zároveň `src/cad/issue-report.ts` (také ve `website/` pod danou složkou), nebo kód běží
+ * uvnitř vitestu (proměnná `VITEST` nestačí). Svazek z npm (`node_modules/mncad/mncad.mjs`) ani stažený `mncad.mjs` tyto soubory nad sebou nemají.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { noteBug } from "../w28hlaseni/quiet";
+import { underVitest } from "./dev-copy-state";
 
 const has = (d: string) => fs.existsSync(path.join(d, "scripts", "netguard.mjs")) && fs.existsSync(path.join(d, "src", "cad", "issue-report.ts"));
 
@@ -32,8 +33,8 @@ export function checkoutAbove(entry: string): string | null {
 }
 
 /** důvod „vývojová kopie“ pro tento proces, nebo null (pravý uživatel) */
-export function detectDevCopy(entry: string, procEnv: Record<string, string | undefined> = process.env): string | null {
-  if (procEnv.VITEST) return "vitest";
+export function detectDevCopy(entry: string, vitest: boolean = underVitest()): string | null {
+  if (vitest) return "vitest";
   const root = checkoutAbove(entry);
   return root ? `checkout ${root}` : null;
 }

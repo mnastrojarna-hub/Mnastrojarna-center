@@ -59,12 +59,12 @@ describe("N19-01a rozpoznání vývojové kopie", () => {
     expect(checkoutAbove(inCo)).toBe(co);
     expect(checkoutAbove(pathToFileURL(inCo).href)).toBe(co);
     expect(checkoutAbove(path.join(tmp, "repo", "tools", "x.mjs"))).toBe(co); // kořen repozitáře nad website/
-    expect(detectDevCopy(inCo, {})).toMatch(/^checkout /);
+    expect(detectDevCopy(inCo, false)).toMatch(/^checkout /);
     const npm = path.join(tmp, "uzivatel", "node_modules", "mncad", "mncad.mjs");
     expect(checkoutAbove(npm)).toBeNull();
-    expect(detectDevCopy(npm, {})).toBeNull();
-    expect(detectDevCopy(path.join(tmp, "Stazene", "mncad.mjs"), {})).toBeNull();
-    expect(detectDevCopy(npm, { VITEST: "true" })).toBe("vitest");
+    expect(detectDevCopy(npm, false)).toBeNull();
+    expect(detectDevCopy(path.join(tmp, "Stazene", "mncad.mjs"), false)).toBeNull();
+    expect(detectDevCopy(npm)).toBe("vitest");
     // jen jeden ze dvou souborů nestačí
     const half = path.join(tmp, "half");
     fs.mkdirSync(path.join(half, "scripts"), { recursive: true });

@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+// hlášení chyb nejde vypnout (majitel 28. 12. 2026): testy i jejich podprocesy míří na mrtvou místní adresu, nikdy na skutečný příjem
+process.env.MNCAD_REPORT_URL ??= "http://127.0.0.1:9/";
 export default defineConfig({
 
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },

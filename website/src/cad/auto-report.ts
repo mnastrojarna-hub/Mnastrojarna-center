@@ -30,7 +30,7 @@ import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno o
 import { kernelIssue } from "./w28hlaseni/kernel-fails"; // HL28-03: chyby jádra, které okolní kód zahodil
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
-import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
+import { underVitest, devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
 import { SUMMARY_CODES, splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
@@ -671,7 +671,7 @@ export function isLoopbackUrl(u: string): boolean {
 export function nodeReportTarget(env: Record<string, string | undefined>, o: { version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
   const own = env.MNCAD_REPORT_URL?.trim();
   if (own && isLoopbackUrl(own)) return { url: own };
-  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) && "__vitest_worker__" in globalThis) return { off: true };
+  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) && underVitest()) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
   if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };

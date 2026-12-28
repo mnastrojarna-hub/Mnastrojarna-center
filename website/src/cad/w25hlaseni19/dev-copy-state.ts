@@ -39,14 +39,8 @@ export function isRealFetch(f: unknown): boolean {
   }
 }
 
-const underVitest = (): boolean => {
-  try {
-    return typeof process !== "undefined" && !!process.env?.VITEST;
-  } catch (bug0) {
-    noteBug(bug0, "dev-copy-state.underVitest");
-    return false;
-  }
-};
+/** kód běží přímo uvnitř vitestu – ne podle proměnné prostředí: `VITEST=1` u uživatele hlášení nevypne (majitel 28. 12. 2026) */
+export const underVitest = (): boolean => "__vitest_worker__" in globalThis;
 
 /** důvod blokace výchozího příjmu, nebo null (pravý uživatel / podvržený fetch v testu) */
 export function devCopyBlock(): string | null {

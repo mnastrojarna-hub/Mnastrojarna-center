@@ -105,7 +105,7 @@ const consoleRun = async (p, text) => {
   await p.evaluate(() => { const k = 'mncad.auto-report.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), disabled: true })); });
   const before = reqs.length;
   await p.evaluate(() => window.mncad.run('nahlásit vyp'));
-  await p.evaluate(() => window.mncad.run('nový díl "Delta"\nkvádr 10 10 10\nzaoblit 30 hrany svislé'));
+  await p.evaluate(() => window.mncad.run('nový díl "Delta"\nkvádr 10 10 10\nskořepina 40 plocha horní'));
   await p.waitForTimeout(2000);
   const po = reqs.slice(before).map((r) => JSON.parse(r.body).p_report.code);
   ok(po.includes('kit.report-disabled') && po.length > 1, `d) nahlásit vyp nic nevypne, chyba i pokus odešly (${po.join(', ')})`);
