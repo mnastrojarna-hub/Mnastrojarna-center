@@ -237,6 +237,7 @@ function mn_json($status, array $data, array $extra = [])
 }
 function mn_fail($status, $error, array $more = [], array $extra = [])
 {
+    if ($status >= 500 && \function_exists('mn_boot_report')) \mn_boot_report($error, ''); // porucha serveru, ne chyba volajícího
     mn_json($status, ['ok' => false, 'error' => $error] + $more, $extra);
 }
 
