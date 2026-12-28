@@ -1,5 +1,5 @@
 === run 1 ===
-= L3 help cheat=cs bytes=5107
+= L3 help cheat=cs bytes=5100
 # Tahák pro AI agenty – Mnástrojárna CAD
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: /cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mcad start model "Deska" --out o` → `mcad run a.txt --open o/Deska.mcad --out o` → `mcad run b.txt --resume o/session.mcad-ws --out o` `--timeout` `--max-mem 2048` · MCP www.mnastrojarna.cz/mcp · `await window.mcad.run(text)`

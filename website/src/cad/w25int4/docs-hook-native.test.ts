@@ -86,7 +86,7 @@ describe("dokumentace × hák × NATIVNÍ + HOTOVO (llms.txt, cs a en)", () => {
             fs.writeFileSync(path.join(P, f.arg), content);
           }
         expect(hook(P, "Bash", { command: line }), line).toBeNull();
-        expect(hook(P, "Bash", { command: `npx -y ${line}` }), `npx -y ${line}`).toBeNull();
+        expect(hook(P, "Bash", { command: `npx -y ${line.replace(/^mcad/, "mncad")}` }), `npx -y ${line}`).toBeNull();
         const [b0, ...args] = words(line);
         expect(b0).toBe("mcad");
         const r = run(P, args);

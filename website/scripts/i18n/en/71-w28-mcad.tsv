@@ -1,3 +1,4 @@
+#!dynamic
 , kótovací styl {0} DIMSCALE {1}	, dimension style {0} DIMSCALE {1}
 „{0}“ na stavebním výkresu nemá co dělat („{1}“ je údaj strojního dílu) – strojní díl patří na vlastní výkres z modelu	“{0}” does not belong on a building drawing (“{1}” is data of a machine part) – a machine part goes on its own drawing made from the model
 ⚠ {0} textů je na papíře nižších než {1} mm (nejmenší „{2}“ {3} mm) – nastavte měřítko poznámek podle tisku: kótovací-styl měřítko-poznámek 1:100; texty kreslete s výškou papír × měřítko (2,5 mm při 1:100 = 250)	⚠ {0} texts are lower than {1} mm on paper (smallest “{2}” {3} mm) – set the annotation scale to match the plot: dimstyle annoscale 1:100; draw texts with height paper × scale (2.5 mm at 1:100 = 250)

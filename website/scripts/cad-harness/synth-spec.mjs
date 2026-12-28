@@ -407,10 +407,6 @@ const PART_SHEET_DETAILS = {
   plate: [
     'výkres poznámka "Tvar dle 3D modelu"',
     "výkres dokótovat",
-    // At 10:1 even the short glyph edges can anchor the angle arms. Reverse both rays to place the labels clear of the drawing.
-    'výkres kóta úhel pohled horní 26,71533 13,53516 26,52783 13,53223 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,1°"',
-    'výkres kóta úhel pohled horní 42,2251 15,81738 43,23584 16,13086 43,23584 12,86719 43,23584 16,13086 odsazení 30 místo "72,77°"',
-    'výkres kóta úhel pohled horní 26,73584 12,8291 26,52783 12,82617 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,19°"',
   ],
 };
 const LIBRARY = ["pillar", "bush", "pin", "spring", "washer"];

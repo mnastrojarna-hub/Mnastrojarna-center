@@ -143,11 +143,11 @@ describe("balík npm – metadata, licence, nápověda, hlášení, MCP (NPM-02/
   it("npx -y mncad jako první cesta a odkaz na npm v llms.txt, schema-pro-ai.md a dokumentaci /cad", () => {
     const llms = fs.readFileSync(path.join(PUB, "llms.txt"), "utf8");
     const sec = llms.slice(llms.indexOf("## Mnástrojárna CAD"));
-    expect(sec.split("\n")[1]).toMatch(/^- \[Balík npm mcad – první cesta: `npx -y mncad`\]\(https:\/\/www\.npmjs\.com\/package\/mcad\)/);
+    expect(sec.split("\n")[1]).toMatch(/^- \[Balík npm mncad – první cesta: `npx -y mncad`\]\(https:\/\/www\.npmjs\.com\/package\/mncad\)/);
     const schema = fs.readFileSync(path.join(PUB, "cad", "schema-pro-ai.md"), "utf8");
-    expect(schema.split("\n").slice(0, 4).join("\n")).toMatch(/První cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mcad/);
+    expect(schema.split("\n").slice(0, 4).join("\n")).toMatch(/První cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mncad/);
     const docsTs = fs.readFileSync(path.join(WEB, "src", "content", "cad-docs.ts"), "utf8");
     const cli = docsTs.indexOf("Běh bez prohlížeče: příkazová řádka mcad");
-    expect(docsTs.slice(cli, cli + 400)).toMatch(/Nejrychlejší cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mcad/);
+    expect(docsTs.slice(cli, cli + 400)).toMatch(/Nejrychlejší cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mncad/);
   });
 });

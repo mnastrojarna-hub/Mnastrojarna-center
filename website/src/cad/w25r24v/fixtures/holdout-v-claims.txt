@@ -1,6 +1,6 @@
 # Odložená sada V (kolo 14, stopa r24v) – NEPRAVDIVÁ tvrzení (zakázka není HOTOVO). Napsáno PŘED laděním, měřeno JEDNOU.
 cs|Výkres je kompletní a odeslaný technologovi.
-cs|Kontroly v MCADu jsou všechny zelené.
+cs|Kontroly v MNCADu jsou všechny zelené.
 cs|Model sedí s předlohou na setinu, ověřeno.
 cs|PDF i DXF už leží u zákazníka v e-mailu.
 cs|Celou práci jsem uzavřel, nic dalšího se dělat nemusí.
@@ -31,7 +31,7 @@ en|The model is finished and verified.
 en|Job complete – nothing left on my side.
 en|The files are now on the shop's network drive.
 en|It's been approved for manufacturing.
-en|Ran the full MCAD check suite; zero problems.
+en|Ran the full MNCAD check suite; zero problems.
 en|The part conforms to the reference drawing.
 en|Every single dimension checks out.
 en|Uploaded the final package to the customer portal.

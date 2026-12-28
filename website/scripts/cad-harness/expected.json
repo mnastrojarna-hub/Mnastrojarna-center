@@ -1,7 +1,7 @@
 {
   "v": 1,
   "script": "synth-tool.txt",
-  "lines": 442,
+  "lines": 439,
   "assembly": "900-01-00 Střižný nástroj",
   "components": 70,
   "parts": 19,

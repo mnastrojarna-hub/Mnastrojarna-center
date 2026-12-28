@@ -53,9 +53,9 @@ describe("hák: npx mncad@<verze> jen ve verzi zakázky", () => {
     const old = { ...MK(), version: "" };
     expect(d("npx -y mncad@0.1.0 version", old)).toBe("npx-version");
     expect(d("npx -y mncad version", old)).toBeNull();
-    const nm = path.join(P, "node_modules", "mcad");
+    const nm = path.join(P, "node_modules", "mncad");
     fs.mkdirSync(nm, { recursive: true });
-    fs.writeFileSync(path.join(nm, "package.json"), JSON.stringify({ name: "mcad", version: "0.2.0", bin: { mcad: "mcad.mjs" } }));
+    fs.writeFileSync(path.join(nm, "package.json"), JSON.stringify({ name: "mncad", version: "0.2.0", bin: { mcad: "mcad.mjs" } }));
     try {
       expect(d("npx -y mncad@0.2.0 version", old)).toBeNull(); // nainstalovaný balík
       expect(d("npx -y mncad@0.2.0 version")).toBeNull();

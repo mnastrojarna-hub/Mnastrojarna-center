@@ -312,14 +312,33 @@ export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text
   return out;
 }
 
-/** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
-export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: DrawingResult["views"], which: "all" | "size" | "pos" = "all"): { item: DimReq; dim: DimSuggestion | null }[] {
-  const bbox = r.items.find((q) => q.id === "overall:0")?.span && r.items.find((q) => q.id === "overall:1")?.span && r.items.find((q) => q.id === "overall:2")?.span
+/** obal dílu z celkových rozměrů kontroly */
+function overallBox(r: DimCompleteResult): [[number, number, number], [number, number, number]] | null {
+  return r.items.find((q) => q.id === "overall:0")?.span && r.items.find((q) => q.id === "overall:1")?.span && r.items.find((q) => q.id === "overall:2")?.span
     ? ([[0, 1, 2].map((k) => r.items.find((q) => q.id === `overall:${k}`)!.span![0]), [0, 1, 2].map((k) => r.items.find((q) => q.id === `overall:${k}`)!.span![1])] as [[number, number, number], [number, number, number]])
     : null;
+}
+
+/** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
+export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: DrawingResult["views"], which: "all" | "size" | "pos" = "all"): { item: DimReq; dim: DimSuggestion | null }[] {
+  const bbox = overallBox(r);
   return missingItems(r)
     .filter((q) => which === "all" || q.kind === which)
     .map((item) => ({ item, dim: suggestDim(item, views, bbox, doc) }));
+}
+
+/** návrh kóty polohy šikmé plochy z jejího dalšího rohu (`oblPos`), i opřený o vrcholy pohledu */
+export function obliqueCorner(item: DimReq, c: NonNullable<DimReq["oblPos"]>[number], views: DrawingResult["views"], bbox: ReturnType<typeof overallBox>): DimSuggestion[] {
+  const point: [number, number, number] = [0, 0, 0];
+  point[c.k] = c.c;
+  point[c.o.k] = c.o.c;
+  const k3 = 3 - c.k - c.o.k;
+  point[k3] = item.point?.[k3] ?? 0;
+  // jen pohled podél plochy: stopa je tam úsečka a roh její konec – shora vede roh do obrysu zaobleného konce trubky
+  const along = views.filter((v) => v.cam && Math.abs(v.cam.d[k3]) > 0.999);
+  const s = along.length ? suggestDim({ ...item, axis: c.k as DimReq["axis"], value: c.c, at: [c.c], point }, along, bbox) : null;
+  const a = s ? anchorSuggestion(views, s) : null;
+  return s ? (a ? [s, a] : [s]) : [];
 }
 
 /** navržená kóta skupiny děr nese počet („2× Ø8“) – jedna kóta pak pokryje všechny díry skupiny */
@@ -645,6 +664,8 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       let ok: { ann: DrawingAnnotation; next: DrawingAnnotation[]; r2: DimCompleteResult; ours: boolean; dup?: DrawingAnnotation; xd?: DrawingAnnotation[] } | null = null;
       // R anuloidu (OPP1-20, OPP1-21): více kandidátů (anuloidy skupiny, pohledy, strany obrysu); kóta opřená o vrcholy pohledu
       // (TG2-VYK-48) – první, který jde nakreslit a kontrola ho přijme
+      // šikmá plocha: roh stopy na jejím druhém konci nebo v druhé ose ji určí stejně – zkusí se, když první roh kóta nechytí
+      if (item.oblPos) for (const c of item.oblPos) tries.push(...obliqueCorner(item, c, res.views, overallBox(r!)));
       for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout"))]) {
         let ann: DrawingAnnotation;
         try {

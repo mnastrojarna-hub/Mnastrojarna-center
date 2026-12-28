@@ -1,3 +1,4 @@
+#!dynamic
 , kótovací styl {0} DIMSCALE {1}	, Bemaßungsstil {0} DIMSCALE {1}
 „{0}“ na stavebním výkresu nemá co dělat („{1}“ je údaj strojního dílu) – strojní díl patří na vlastní výkres z modelu	„{0}“ gehört nicht auf eine Bauzeichnung („{1}“ ist eine Angabe eines Maschinenteils) – das Maschinenteil kommt auf eine eigene Zeichnung aus dem Modell
 ⚠ {0} textů je na papíře nižších než {1} mm (nejmenší „{2}“ {3} mm) – nastavte měřítko poznámek podle tisku: kótovací-styl měřítko-poznámek 1:100; texty kreslete s výškou papír × měřítko (2,5 mm při 1:100 = 250)	⚠ {0} Texte sind auf dem Papier niedriger als {1} mm (kleinster „{2}“ {3} mm) – Beschriftungsmaßstab passend zum Druck einstellen: bemstil beschriftungsmassstab 1:100; Texte mit Höhe Papier × Maßstab zeichnen (2,5 mm bei 1:100 = 250)

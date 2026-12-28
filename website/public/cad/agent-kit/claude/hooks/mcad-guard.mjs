@@ -8,7 +8,7 @@
  *
  *  Bash – povoleno jen:
  *   - MCAD: `mcad …`, `npx [-y] mncad[@verze] …`, `node <cesta>/mcad.mjs …` (svazek ze značky zakázky nebo balík
- *     v node_modules/mcad), `<cesta>/node_modules/.bin/mcad …`; výstup MCADu smí jít přesměrováním jen do výstupní
+ *     v node_modules/mncad), `<cesta>/node_modules/.bin/mcad …`; výstup MCADu smí jít přesměrováním jen do výstupní
  *     složky (ne skript ani CAD soubor) nebo do /dev/null;
  *   - čtení: cat, ls, head, tail, wc, grep/egrep/fgrep, find (bez -exec/-execdir/-ok/-delete/-fprint…), stat, file,
  *     realpath, basename, dirname, pwd, echo, true, cd;

@@ -106,10 +106,18 @@ describe("INT3-SETBACK-LIST – zaoblení se setbackem: hodnota setbacku patří
 describe("INT3-SETBACK-LIST – plocha volného tvaru bez určení je otevřený bod (R21)", () => {
   const LOFT = ['nový díl "Prechod"', "skica XY: kružnice 30", "skica XY odsazení 40: obdélník 40 30", 'prvek loft sketchIds=["Skica 1","Skica 2"]', "výkres A3", "výkres dokótovat"];
 
-  it("šablonování kruh → obdélník: kóty úplné, ale ⚠ plochy volného tvaru nic neurčuje → PRACOVNÍ", async () => {
+  it("šablonování kruh → obdélník: dokótovat doplní poznámku „Tvar dle 3D modelu“ → HOTOVO", async () => {
     const { r, s, miss } = await full([...LOFT, "výkres stav", ...OUT]);
     expect(miss, miss.join(" | ")).toEqual([]);
     expect(s.dc.freeform?.faces.length).toBe(6);
+    expect(s.dc.freeform?.noted).toBe(true);
+    expect(r.txt).toMatch(/poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model/);
+    expect(r.txt).not.toMatch(/nic neurčuje/);
+    expect(r.txt).toMatch(HOTOVO);
+  }, T);
+
+  it("poznámka smazaná → ⚠ plochy volného tvaru nic neurčuje → PRACOVNÍ", async () => {
+    const { r, s } = await full([...LOFT, 'výkres poznámka ""', "výkres stav", ...OUT]);
     expect(s.dc.freeform?.noted).toBe(false);
     expect(r.txt).toMatch(/^⚠ .*plochy volného tvaru F1, F2, F3, F4… \(\d+ mm²\) na listu nic neurčuje \(kóty, tabulka ani parametr\) – tvar okótujte, nebo doplňte poznámku „tvar dle 3D modelu“/m);
     expect(r.txt).toMatch(PRACOVNI);

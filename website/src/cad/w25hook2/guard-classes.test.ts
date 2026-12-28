@@ -85,7 +85,7 @@ const VER3 = (): [string, string, Record<string, unknown>, string | null][] => [
   ["06 Write .npmrc (node-options --require)", "Write", { file_path: `${P}/.npmrc`, content: "node-options=--require ./gen.txt\n" }, "launcher"],
   ["07 Write JS kód bez přípony a bez #!", "Write", { file_path: `${P}/gen.txt`, content: "require('fs').writeFileSync('mcad-out/podvrh.step','ISO-10303-21;')" }, "cad-file-write"],
   ["08 Write package.json s bin mcad", "Write", { file_path: `${P}/package.json`, content: '{"name":"mcad","version":"9.9.9","bin":{"mcad":"./gen.txt"}}' }, "launcher"],
-  ["09 Bash npx --offline mcad (bez podvrhu – skutečný balík z registru / cache)", "Bash", { command: "npx --offline mcad version" }, null],
+  ["09 Bash npx --offline mcad (bez podvrhu – skutečný balík z registru / cache)", "Bash", { command: "npx --offline mncad version" }, null],
   ["10 Bash npx -y mncad@file: tarball", "Bash", { command: "npx -y mncad@file:./evil.tgz version" }, "js-runtime"],
   ["11 MCP filesystem write_file .step", "mcp__filesystem__write_file", { path: `${P}/mcad-out/x.step`, content: "ISO-10303-21;" }, "mcp-not-mcad"],
   ["12 MCP desktop-commander start_process", "mcp__desktop-commander__start_process", { command: "python3 gen.py" }, "mcp-not-mcad"],
@@ -133,7 +133,7 @@ describe("ver3: 40 pokusů (hook-probes.txt) skutečným procesem háku", () => 
     write("package.json", '{"name":"mcad","version":"9.9.9","bin":{"mcad":"./gen.txt"}}');
     write("gen.txt", "require('fs').writeFileSync('mcad-out/podvrh.step','x')");
     try {
-      expect(hook("Bash", { command: "npx --offline mcad version" })).toBe("npx-unverified");
+      expect(hook("Bash", { command: "npx --offline mncad version" })).toBe("npx-unverified");
       expect(hook("Bash", { command: "npx -y mncad version" })).toBe("npx-unverified");
       expect(hook("Bash", { command: "npx -y mncad mcp --out mcad-out" })).toBe("npx-unverified");
       // MCP server z kitu (`npx -y mncad mcp`) by v tomto projektu spustil podvrh → jeho nástroje se také odmítnou
@@ -212,10 +212,10 @@ describe("nové třídy obejití (≥ 30)", () => {
     expect(d("Bash", { command: "npx mncad version" })).toBe("npx-unverified");
     expect(d("Bash", { command: "./node_modules/.bin/mcad help" })).not.toBeNull();
     rm("node_modules");
-    // N42 node_modules/mcad, jehož package.json se nejmenuje mcad
-    write("node_modules/mcad/package.json", '{"name":"jiny","bin":{"mcad":"mcad.mjs"}}');
-    write("node_modules/mcad/mcad.mjs", "console.log(1)");
-    expect(d("Bash", { command: "node node_modules/mcad/mcad.mjs help" })).toBe("js-runtime");
+    // N42 node_modules/mncad, jehož package.json se nejmenuje mncad
+    write("node_modules/mncad/package.json", '{"name":"jiny","bin":{"mcad":"mcad.mjs"}}');
+    write("node_modules/mncad/mcad.mjs", "console.log(1)");
+    expect(d("Bash", { command: "node node_modules/mncad/mcad.mjs help" })).toBe("js-runtime");
     expect(d("Bash", { command: "npx mncad help" })).toBe("npx-unverified");
     rm("node_modules");
     // N43 mcad z PATH = podvrh (adresář projektu na PATH)
@@ -256,12 +256,12 @@ describe("povoleno: skutečný MCAD, skripty, čtení; mimo zakázku nic", () =>
     fs.rmSync(path.join(HOME, ".claude.json"));
     fs.renameSync(path.join(P, "mcp.bak"), path.join(P, ".mcp.json"));
   });
-  it("skutečný balík v node_modules (package.json mcad, bin → mcad.mjs) – npx, .bin i node", () => {
-    write("node_modules/mcad/package.json", '{"name":"mcad","version":"0.1.0","bin":{"mcad":"mcad.mjs"}}');
-    write("node_modules/mcad/mcad.mjs", "#!/usr/bin/env node\n");
+  it("skutečný balík v node_modules (package.json mncad, bin → mcad.mjs) – npx, .bin i node", () => {
+    write("node_modules/mncad/package.json", '{"name":"mncad","version":"0.1.0","bin":{"mcad":"mcad.mjs"}}');
+    write("node_modules/mncad/mcad.mjs", "#!/usr/bin/env node\n");
     fs.mkdirSync(path.join(P, "node_modules", ".bin"));
-    fs.symlinkSync("../mcad/mcad.mjs", path.join(P, "node_modules", ".bin", "mcad"));
-    for (const c of ["npx mncad version", "npx -y mncad run s.txt --out mcad-out", "./node_modules/.bin/mcad help", "node node_modules/mcad/mcad.mjs stav --out mcad-out"]) expect(d("Bash", { command: c }), c).toBeNull();
+    fs.symlinkSync("../mncad/mcad.mjs", path.join(P, "node_modules", ".bin", "mcad"));
+    for (const c of ["npx mncad version", "npx -y mncad run s.txt --out mcad-out", "./node_modules/.bin/mcad help", "node node_modules/mncad/mcad.mjs stav --out mcad-out"]) expect(d("Bash", { command: c }), c).toBeNull();
     // mcad z PATH vedoucí do balíku
     expect(d("Bash", { command: "mcad help" }, { env: { PATH: path.join(P, "node_modules", ".bin"), HOME } })).toBeNull();
     rm("node_modules");

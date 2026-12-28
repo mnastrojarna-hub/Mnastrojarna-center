@@ -57,7 +57,7 @@ PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, 
   server `mcad` a nástroje, které nic nespouštějí ani nezapisují (WebFetch, WebSearch, TodoWrite, Skill, dotaz na
   uživatele a podagent Task / Agent – jeho volání procházejí týmž hákem); odmítne jiné MCP servery, PowerShell,
   NotebookEdit a neznámé nástroje; `--out` jinam než do výstupní složky zakázky (`out-outside-job`); zápis `package.json`, `.npmrc`, zámků, `.env*`, `node_modules/**`, instrukcí agentů a IDE;
-  `npx mncad`, které by nespustilo skutečný balík `mcad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
+  `npx mncad`, které by nespustilo skutečný balík `mncad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
   `.p21`, `.stpz`… i podle obsahu) kdekoli;
 - nová zakázka za běžící (`mcad start` odmítne, `kit.marker-overwrite`). Existující dokument upravuj v zakázce:
   `npx -y mncad start --open mcad-out/Deska.mcad --out mcad-out` → `npx -y mncad run … --open …`.

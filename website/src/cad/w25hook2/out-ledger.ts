@@ -22,7 +22,7 @@ export const LEDGER_FILE = ".mcad-vystupy.json";
 
 /** přípony výstupů CADu a výkresu – shodné se seznamem háku kitu (`CAD_OUT_EXT` v mcad-guard.mjs, hlídá test) */
 export const CAD_OUT_EXT = [
-  "mcad", "mcad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
+  "mcad", "mcad-ws", "mncad", "mncad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
   "ply", "off", "glb", "gltf", "fcstd", "ifc", "jt", "3dm", "dxf", "dwg", "dwf", "dwfx", "dgn", "pdf", "svg", "svgz", "eps", "ps", "ai", "hpgl", "plt",
   "prt", "asm", "sldprt", "sldasm", "slddrw", "ipt", "iam", "idw", "par", "psm", "catpart", "catproduct", "catdrawing", "f3d", "f3z", "skp", "dae",
   "fbx", "wrl", "vrml", "x3d", "amf", "usd", "usda", "usdc", "usdz", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "gif", "webp",

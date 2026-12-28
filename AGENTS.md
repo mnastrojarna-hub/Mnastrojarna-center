@@ -1,7 +1,7 @@
 # Práce agenta v MCADu
 
 PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mcad report) a pokračuj jen v MCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MCAD-RULES 35aa8c58
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MCAD-RULES b3281162
 
 Práci začni řádkem `zakázka začít model|výkres|sestava|překreslení "název"` (CLI `mcad start`, API `window.mcad.start`): vrátí ID zakázky, pravidla, otisk dokumentace a text povinných kapitol návodu. Každá odpověď MCADu končí hlavičkou `J` (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a `P` (pravidlo pro další krok); chyba nese radu `?` s opravou a kapitolou.
 

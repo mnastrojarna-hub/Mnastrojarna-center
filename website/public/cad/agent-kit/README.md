@@ -74,7 +74,7 @@ Mimo zakázku hák nic neblokuje.
 - **MCP `mcad` jen skutečný:** konfigurace serveru `mcad` (`.mcp.json` projektu nebo `~/.claude.json`) musí spouštět
   `npx -y mncad mcp` (nebo `mcad mcp` / `node …/mcad.mjs mcp`) bez `url`, bez `NODE_OPTIONS` a jiných proměnných mimo `MCAD_*`.
 - **`npx mncad` jen skutečný balík:** odmítne, když `package.json` projektu (nebo nad ním) deklaruje vlastní bin `mcad`,
-  když `node_modules/.bin/mcad` nebo `node_modules/mcad` nevede do balíku `mcad`, když `.npmrc` mění registr,
+  když `node_modules/.bin/mcad` nebo `node_modules/mncad` nevede do balíku `mncad`, když `.npmrc` mění registr,
   `node-options` nebo shell, a `npx mncad@file:…` / `@git…`. Totéž pro `mcad` z PATH a `node …/mcad.mjs`.
 - **Nic, co mění, co se spustí:** Write / Edit `package.json`, zámků (`package-lock.json`, `yarn.lock`…), `.npmrc`,
   `.yarnrc*`, `.env*`, `.envrc`, `.nvmrc`, `node_modules/**`, souborů jménem `mcad` / `npx` / `node`…, instrukcí agentů

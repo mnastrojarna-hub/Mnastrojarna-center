@@ -407,7 +407,7 @@ describe("základ a délka odkazu", () => {
     process.env.NEXT_PUBLIC_CAD_SHARE_SHORT = "https://mcad.cz/";
     const u = `${shareShortBase("https://www.mnastrojarna.cz/cad")}#${CODE}`;
     expect(u).toBe("https://mcad.cz/#Ab3kZ9xQ2m");
-    expect(u.replace(/^https:\/\//, "").length).toBe(20);
+    expect(u.replace(/^https:\/\//, "").length).toBe(19);
     // jazykové verze bez vlastní proměnné zůstávají na webu (příjemce dostane rozhraní ve stejném jazyce)
     expect(shareShortBase("https://www.mnastrojarna.cz/en/cad")).toBe("https://mnastrojarna.cz/en/s");
     process.env.NEXT_PUBLIC_CAD_SHARE_SHORT_EN = " https://mcad.cz/en ";

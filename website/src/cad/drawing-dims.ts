@@ -527,7 +527,8 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   for (const a of annotations) if (a.type !== "centerline") perView[a.view] = (perView[a.view] ?? 0) + 1;
   const posSkipped = [...new Set(c.dropped.filter((k) => k.startsWith("pos:")).map((k) => k.split(":")[1]))];
   const table = Object.keys(c.holeMode).find((k) => c.holeMode[k] === "table");
-  const functional = c.functional.filter((x) => annotations.some((a) => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && !a.ord && a.prefix !== "(" && sameSize(x, Math.abs(a.kind === "horizontal" ? a.b[0] - a.a[0] : a.b[1] - a.a[1]))));
+  // souřadnicová kóta udává vzdálenost od počátku přímo (vzdálená hrana = celkový rozměr) – funkční rozměr tím na listu je
+  const functional = c.functional.filter((x) => annotations.some((a) => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && a.prefix !== "(" && sameSize(x, Math.abs(a.kind === "horizontal" ? a.b[0] - a.a[0] : a.b[1] - a.a[1]))));
   return {
     gen: smartGenKey(doc, d.views, opts),
     annotations,

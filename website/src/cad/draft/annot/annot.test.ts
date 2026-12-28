@@ -1,3 +1,4 @@
+import { robotoWidth } from "../../w28stavba/text-width";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLang } from "../../i18n";
 import "../index";
@@ -235,12 +236,12 @@ describe("MTEXT – kódy a sazba", () => {
   });
   it("zalomení do šířky a řádkování 5/3 × výška", () => {
     const base = { h: 1, fontName: "Arial", wf: 1, oblique: 0 };
-    const lay = layoutMText(parseMText("aaaa bbbb cccc", base), { width: 6, baseH: 1 });
-    // šířka znaku 0,62 (odhad bez prohlížeče): „aaaa bbbb“ = 5,58 < 6, „cccc“ se zalomí
+    const lay = layoutMText(parseMText("aaaa bbbb cccc", base), { width: 7, baseH: 1 });
+    // šířky znaků Roboto (Arial výkres kreslí jím): „aaaa bbbb“ = 6,62 < 7, „cccc“ se zalomí
     // slova téhož stylu na řádku = jeden úsek textu (i s mezerou) – méně volání fillText, EXPLODE = text na úsek
     expect(lay.glyphs.map((g) => g.s)).toEqual(["aaaa bbbb", "cccc"]);
     close(lay.glyphs[1].y, -1 - 5 / 3);
-    close(lay.glyphs[0].w, 9 * 0.62, 1e-9);
+    close(lay.glyphs[0].w, robotoWidth("aaaa bbbb"), 1e-9);
     close(lay.h, 1 + 5 / 3);
   });
   it("příkaz MTEXT: rámeček, připojení, výška, rozložení na texty", () => {
