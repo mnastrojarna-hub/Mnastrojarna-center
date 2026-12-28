@@ -11,7 +11,7 @@ import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { buildDoc, buildShape, cachedSteps, clearBuildCache, faceInfo, type BuildProgress } from "./build";
+import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
 import { faceOwner } from "./face-owner";
 import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
@@ -140,6 +140,8 @@ const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "c
 async function renewKernel(): Promise<void> {
   lostBody ||= !!body;
   body = null;
+  // rozestavěná práce jde s sebou (MO28-17); nepovede-li se zápis, díl se jen postaví znovu
+  const carry = quiet0("kernel-ops.carry", carryBuildCache);
   dropInstance(true);
   r.setOC(null as never);
   renewal.done();
@@ -147,6 +149,18 @@ async function renewKernel(): Promise<void> {
   await new Promise<void>((ok) => setTimeout(ok, 0));
   gcFunction()?.();
   await new Promise<void>((ok) => setTimeout(ok, 0));
+  if (!carry) return;
+  await init();
+  quiet0("kernel-ops.carry", carry);
+}
+
+function quiet0<T>(where: string, fn: () => T): T | null {
+  try {
+    return fn();
+  } catch (bug0) {
+    noteBug(bug0, where);
+    return null;
+  }
 }
 
 /** Kontext řešení odkazů nad posledním postaveným tělesem a aktuálním dokumentem. */

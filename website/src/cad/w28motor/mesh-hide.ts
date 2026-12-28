@@ -113,16 +113,29 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
 type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
-/** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
-export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
-  const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
-  const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
+type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] } };
+const meshes = new WeakMap<object, Fine>();
+/** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
+function fineMesh(shape: r.Shape3D): Fine {
+  const old = meshes.get(shape);
+  if (old) return old;
   const [lo, hi] = fastBounds(shape);
   const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
   const tol = Math.max(0.004, Math.min(0.06, size / 40_000));
   // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
   const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
-  const m = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  const { vertices, triangles } = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  copy.delete();
+  const out = { size, tol, m: { vertices, triangles } };
+  meshes.set(shape, out);
+  return out;
+}
+
+/** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
+export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
+  const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
+  const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
+  const { size, tol, m } = fineMesh(shape);
   const v = new Float64Array(m.vertices.length);
   for (let i = 0; i < v.length; i += 3) v.set(view(m.vertices[i], m.vertices[i + 1], m.vertices[i + 2]), i);
   const masked = maskOf(v, m.triangles, tol);

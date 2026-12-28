@@ -12,6 +12,7 @@
  *
  * Stavitel vrací nové těleso; nástroj ukládá do `ctx.tools`, aby pole a zrcadlení dál fungovaly.
  */
+import { exactCheck } from "../check";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
@@ -191,6 +192,9 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
     b.Build();
     s = r.cast(b.Shape());
   } catch {
+    // srovnání začátků profilů v jádře občas spadne i na bezvadných profilech (MO28-19: profil zmenšený o 0,15 %)
+    const direct = (o.compat ?? true) && aligned(wires) ? quiet(() => thruSections(wires, { ...o, compat: false })) : null;
+    if (direct && (o.solid === false || isExactlyValid(direct))) return direct;
     throw new Error(tr("Šablonování se nepodařilo – profily se nejspíš kříží nebo mají neslučitelný tvar."));
   } finally {
     b.delete();
@@ -198,6 +202,25 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
   if (!r.isShape3D(s)) throw new Error(tr("Šablonování nevytvořilo těleso – zkontrolujte profily."));
   return s;
 }
+
+/** profily se stejným počtem hran, které začínají na odpovídajícím místě obvodu – jdou spojit bez srovnání v jádře */
+function aligned(wires: r.Wire[]): boolean {
+  const n = wires[0]?.edges.length;
+  const rays = wires.map((w) => {
+    const pts = Array.from({ length: 24 }, (_, i) => vt(w.pointAt(i / 24)));
+    const c = V.mul(pts.reduce((a, p) => V.add(a, p)), 1 / pts.length);
+    return V.norm(V.sub(pts[0], c));
+  });
+  return wires.every((w) => w.edges.length === n) && rays.every((d, i) => !i || V.dot(d, rays[i - 1]) > Math.SQRT1_2);
+}
+const isExactlyValid = (s: Shape) => exactCheck(s).valid && r.measureVolume(s) > 1e-9;
+const quiet = <T>(fn: () => T): T | null => {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+};
 
 /** Uzavřený plášť → těleso (ShapeFix_Solid). */
 function shellToSolid(shell: Shape, what: string): Shape {

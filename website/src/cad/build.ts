@@ -9,6 +9,7 @@ import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
+import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
@@ -949,6 +950,31 @@ function disposeCheckpoint(p: Checkpoint): void {
 export function clearBuildCache() {
   chains = [];
   lastDocResult = null;
+}
+/** stavba kratší než tohle se po výměně jádra udělá znovu (ms) */
+export const carryLimit = { minMs: 3000 };
+/**
+ * Mezipaměť stavby přes výměnu jádra (w28motor/carry-shapes.ts): volá se před zahozením starého jádra, vrácená funkce ji obnoví
+ * v novém. Stavy s ⚠ nebo ✗ se nepřenášejí – jejich nález drží odkaz na původní těleso.
+ */
+export function carryBuildCache(): (() => void) | null {
+  const clean = (p: Checkpoint) => p.status.every((s) => s.ok && !s.warning);
+  const kept = chains.map((c) => ({ ...c, points: c.points.filter(clean) })).filter((c) => c.points.reduce((ms, p) => ms + p.ms, 0) >= carryLimit.minMs);
+  if (!kept.length) return null;
+  const last = lastDocResult && lastDocResult.res.ms >= carryLimit.minMs && lastDocResult.res.status.every((s) => s.ok && !s.warning) ? lastDocResult : null;
+  const shapes: Shape[] = last?.res.body ? [last.res.body] : [];
+  for (const c of kept) for (const p of c.points) shapes.push(...(p.body ? [p.body] : []), ...p.others.map(([, s]) => s), ...p.tools.map(([, t]) => t.tool));
+  const load = packShapes(shapes);
+  if (!load) return null;
+  return () => {
+    const it = load().values();
+    const next = () => it.next().value as Shape;
+    const body = last?.res.body ? next() : null;
+    const back = kept.map((c) => ({ ...c, points: c.points.map((p) => ({ ...p, body: p.body && next(), others: p.others.map(([k]): [string, Shape] => [k, next()]), tools: p.tools.map(([k, t]): [string, ToolEntry] => [k, { ...t, tool: next() }]) })) }));
+    if (chains.length || lastDocResult) return; // mezitím vznikla nová stavba
+    chains = back;
+    if (last) lastDocResult = { key: last.key, res: { ...last.res, body } };
+  };
 }
 /** vstupy na úrovni dokumentu, které mohou ovlivnit geometrii prvků */
 const docKeyOf = (d: CadDoc) => JSON.stringify([d.variables ?? null, d.bindings ?? null, d.configs ?? null, d.activeConfig ?? null, d.material, d.kind ?? "part"]);

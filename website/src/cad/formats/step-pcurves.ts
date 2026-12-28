@@ -197,7 +197,7 @@ export function bsplineText(segs: number[][][], knots: number[]): string {
   return [`7 0 0 5 ${poles.length} ${knots.length}`, ...poles.map((p) => p.map(String).join(" ")), ...knots.map((k, i) => `${k} ${mults[i]}`)].join(" ");
 }
 
-type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text: string; at: number[]; uv: UV[] }[] };
+type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text: string; at: number[]; uv: UV[]; /** rovina: hrana v ní p-křivku zapsanou mít nemusí (jádro si ji promítne) */ plane: boolean }[] };
 
 /**
  * Průsečnice: hrany (z `retry`) se dvěma plochami, jejichž 3D křivka leží od ploch dál, než p-křivka spraví. Bod průsečnice
@@ -506,7 +506,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
       c3: bsplineText(segs[0], knots),
       dev0,
       dev1,
-      pcs: [0, 1].map((j) => ({ text: bsplineText(segs[j + 1], knots), at: probe, uv: probe.map((t) => old(j, t)) })),
+      pcs: [0, 1].map((j) => ({ text: bsplineText(segs[j + 1], knots), at: probe, uv: probe.map((t) => old(j, t)), plane: sf[j].GetType() === o.GeomAbs_SurfaceType.GeomAbs_Plane })),
     });
   }
   return out;
@@ -862,7 +862,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         }
         return hits;
       });
-      if (hitsAll.some((h) => !h.length) || new Set(hitsAll.flat().map((h) => h.line)).size !== hitsAll.flat().length) {
+      if (hitsAll.some((h, j) => !h.length && !x.pcs[j].plane) || new Set(hitsAll.flat().map((h) => h.line)).size !== hitsAll.flat().length) {
         dbg?.(`e${x.edge}: p-křivky průsečnice v záznamu nenalezeny`);
         continue;
       }
@@ -871,6 +871,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
       lines[r3[0]] = `${tk3[0]}  ${tk3.slice(1).join(" ")}`;
       added3.push(x.c3);
       x.pcs.forEach((pc, j) => {
+        if (!hitsAll[j].length) return; // rovina bez zápisu – promítne se nová 3D křivka
         const idx = n2 + added.length + 1;
         added.push(pc.text.trimEnd());
         for (const h of hitsAll[j]) {
