@@ -291,3 +291,20 @@ Mnástrojárny v nové záložce **MNCAD**. Z kancelářské části se mění j
 | AD28-08 | Vrátit chybně přiřazenou platbu zpět (nález z přejímky 28. 12.) | období firmy se vrátí přesně, zásah je v záznamu | **hotovo**, nenasazeno |
 
 Neomezené použití MNCADu pro majitele zůstává: běžný účet s vlastní neomezenou licencí vydanou v CRM.
+
+## Zkouška proudovým motorem a další kroky (MO28, zadání majitele 28. 12. 2026)
+Pořadí určil majitel: nejdřív motor (textem a potom jen klikáním), opravy, pak plugin, potom příprava pro 10–15 lidí a obří sestavy, nakonec 3D tisk.
+Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o podklady skutečného výrobce.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| MO28-01 | Motor textem (CLI z webu, jako cizí agent): podsestavy ventilátor, nízkotlaký a vysokotlaký kompresor, spalovací komora, turbíny, hřídele, skříně, výstupní tryska | celá sestava bez nechtěných kolizí, STEP dílů i sestavy po znovunačtení platný | |
+| MO28-02 | Tentýž motor jen v prohlížeči myší a klávesnicí, bez konzole a skriptů | stejný rozsah jako MO28-01 a seznam všeho, co bylo při klikání nepříjemné | |
+| MO28-03 | Porovnání STEP z obou cest: objem, těžiště, rozměry, počet dílů, poloha | shoda v mezích přesnosti jádra, rozdíly vysvětlené | |
+| MO28-04 | Výkresy dílů, podsestav a sestavy: PDF, DXF, DWG, kusovník, pozice | prohlédnuté obrazem, bez překryvů a chybějících kót | |
+| MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
+| MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
+| MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
+| PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
+| 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
+
