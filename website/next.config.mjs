@@ -74,6 +74,8 @@ const nextConfig = {
   poweredByHeader: false,
   // jen místní zkouška na stroji s málo paměti: typy a eslint se pak pouštějí zvlášť (tsc, npm run lint)
   ...(process.env.MNCAD_BEZ_TYPU === "1" ? { typescript: { ignoreBuildErrors: true }, eslint: { ignoreDuringBuilds: true } } : {}),
+  // jen místní rozbor výkonu: mapy zdrojů, aby profil procesoru ukázal skutečná jména funkcí
+  ...(process.env.MNCAD_MAPY === "1" ? { productionBrowserSourceMaps: true } : {}),
   // verze sestavení pro živý sdílený odkaz (vlna 24 kolo 5, K13): různá u účastníků → výzva k obnovení stránky
   // kolo 18 gui: verze MNCADu v GUI = verze CLI (0.1.0-<hash> z public/cad/cli/latest.json, vzniká v prebuild před next build)
   env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MNCAD_VERSION: process.env.NEXT_PUBLIC_MNCAD_VERSION || mncadCliVersion() },

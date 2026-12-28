@@ -6,7 +6,7 @@
  *    nic neodešle. Dokud server funkci nemá, nabízí jen „tento počítač“;
  *  - odkaz a QR pro jiné zařízení, pruh sestavy otevřené odkazem, volby v Nastavení → Soubory.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
 import type { BuildResult, CadDoc } from "@/cad/types";
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
@@ -92,7 +92,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
   const ctl = useRef<AbortController | null>(null);
   const cur = useRef({ doc, docKey, resultOf });
   cur.current = { doc, docKey, resultOf };
-  const big = ready && doc.kind === "assembly" && !isViewDoc(doc) && isBigAsm(doc);
+  const big = useMemo(() => ready && doc.kind === "assembly" && !isViewDoc(doc) && isBigAsm(doc), [ready, doc]);
 
   const helps = useCallback((d: CadDoc) => diskHelps(partsOf(d).map((p) => p.key), (k) => cur.current.resultOf(k)), []);
   const toLocal = useCallback(async (d: CadDoc) => {

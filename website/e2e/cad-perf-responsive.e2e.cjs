@@ -97,10 +97,17 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   for (let i = 1; i < marks.length; i++) gap = Math.max(gap, marks[i] - marks[i - 1]);
   if (openMs > 3000 && marks.length > 1) ok(gap <= 2500, `ukazatel průběhu po celou dobu načítání (největší mezera ${Math.round(gap)} ms)`);
 
-  // strom velké podsestavy se staví po kouscích – po otevření v něm nesmí nic chybět
+  // strom velké podsestavy drží v okně jen řádky poblíž viditelné části (near-rows.tsx) – dohromady nesmí nic chybět a po posunu dolů tam řádky jsou
   const want = Number((fin ? fin.text : '').match(/: ([\d\s\u00a0]+) komponent/)?.[1].replace(/\D/g, '') || 0);
-  const rows = await p.locator('[data-sub-row]').count();
+  const tree = () => p.evaluate(() => { const far = [...document.querySelectorAll('[data-far-rows]')]; return { here: document.querySelectorAll('[data-sub-row]').length, far: far.reduce((n, e) => n + Number(e.dataset.farRows), 0), dom: document.getElementsByTagName('*').length }; });
+  const before = await tree();
+  const rows = before.here + before.far;
   ok(rows >= want && want > 0, `strom sestavy má všechny řádky (${rows} řádků podsestav, ${want} komponent)`);
+  ok(before.dom < 15000, `okno drží jen potřebné řádky (${before.here} z ${rows}, prvků stránky ${before.dom})`);
+  await p.evaluate(() => { let e = document.querySelector('[data-far-rows]'); while (e && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement; e?.setAttribute('data-e2e-strom', ''); if (e) e.scrollTop = e.scrollHeight; });
+  await p.waitForTimeout(400);
+  const seen = await p.evaluate(() => { const b = document.querySelector('[data-e2e-strom]')?.getBoundingClientRect(); return b ? [...document.querySelectorAll('[data-sub-row]')].filter((r) => { const q = r.getBoundingClientRect(); return q.height && q.top < b.bottom && q.bottom > b.top; }).length : 0; });
+  ok(seen > 5, `po posunu na konec stromu jsou řádky vidět (${seen})`);
 
   // ── kontrola kolizí ──
   const m2 = await cpu.mark();

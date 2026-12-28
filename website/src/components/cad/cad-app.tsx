@@ -1,5 +1,6 @@
 "use client";
 
+import type { BalloonItem } from "@/cad/drawing";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
 import { densityInfo, effectiveDensity, massSource, pieceMass } from "@/cad/mass-model";
@@ -2632,9 +2633,10 @@ export function CadApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mirrorGhostOn, asmSel, doc.components, leaves, asmVer]);
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
+  // počítají se, až když je výkres chce (VE28-02): u 30 000 výskytů je to 0,1 s při každé změně sestavy
   const balloonItems = useMemo(() => {
-    if (!isAsm) return undefined;
-    return balloonItemsOf(doc, bom, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox);
+    let done: BalloonItem[] | undefined;
+    return () => (isAsm ? (done ??= balloonItemsOf(doc, bom, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox)) : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, bom, leaves, asmVer, doc.components]);
   /** V26-11: kusovník a pozice na úrovni, kterou si list zvolil (díly / podsestavy) – druhá úroveň se počítá, až když ji list chce */
@@ -4372,7 +4374,7 @@ export function CadApp() {
   // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
   const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
-  drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: densityConfirmed(doc) ? partKg : undefined, ...(!densityConfirmed(doc) && partKg !== undefined ? { massAssumedKg: partKg } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
+  drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), get balloons() { return balloonItems(); }, ...asmStaleNow } : { massKg: densityConfirmed(doc) ? partKg : undefined, ...(!densityConfirmed(doc) && partKg !== undefined ? { massAssumedKg: partKg } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
   // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
@@ -6168,7 +6170,7 @@ export function CadApp() {
             materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial(mat.label)}
             bom={isAsm ? bom.map(bomItemOf) : undefined}
             drawings={doc.drawings}
-            balloons={balloonItems}
+            balloons={balloonItems()}
             bomLevel={bomFlat ? "parts" : "subs"}
             bomAt={bomAt}
             docKey={docId.current}

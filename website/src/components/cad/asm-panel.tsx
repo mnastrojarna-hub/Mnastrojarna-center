@@ -4,7 +4,7 @@ import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07)
 import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
-import { memo, startTransition, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
 import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
@@ -46,6 +46,7 @@ import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
 import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
+import { NearRows } from "./w28velke/near-rows";
 import { AsmFreedom } from "./w26m1-freedom";
 import type { Freedom } from "@/cad/w26m1/volnosti";
 import { LightChip, LightProp } from "./w26vykon-light";
@@ -126,7 +127,9 @@ export function AsmTree({
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
           {!closed[g] &&
-            list.map((c) => (
+            blocksOf(list).map((part) => (
+              <NearRows key={part[0].id} rows={rowsIn(part)} all={smallTree}>
+              {() => part.map((c) => (
               <div key={c.id} style={ROW_CV}>
               <div
                 onClick={(e) => {
@@ -172,8 +175,10 @@ export function AsmTree({
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} now={smallTree} />}
+              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} all={smallTree} />}
               </div>
+              ))}
+              </NearRows>
             ))}
         </div>
       ))}
@@ -369,37 +374,31 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
 /** Vnořené komponenty podsestavy (jen pro čtení – úpravy přes „Otevřít podsestavu“). */
 /**
  * Podsestava ve stromu (jen pro čtení). Kolo 17f: `memo` – výběr komponenty nepřekresluje tisíce řádků podsestav velké
- * sestavy STEP; řádky mimo viditelnou část se nevykreslují (`content-visibility`).
- * Vlna 27 (A6): obsah velké podsestavy se do stránky přidá přechodem – React ho staví po krátkých kouscích, takže okno při
- * otevření sestavy s tisíci výskyty nestojí, než se vyrobí všechny řádky. Malá sestava (`now`) je vidět hned.
+ * sestavy STEP. VE28-01/02: u velké sestavy jsou v okně jen řádky poblíž viditelné části (near-rows.tsx); malá (`all`) je v něm celá.
  */
-const SubTree = memo(function SubTree({ comps, depth, now }: { comps: AsmComponent[]; depth: number; now?: boolean }) {
-  const [on, setOn] = useState(!!now);
-  useEffect(() => {
-    if (!on) startTransition(() => setOn(true));
-  }, [on]);
-  // po blocích, ne po řádcích: prohlížeč u každého takového prvku v každém snímku zjišťuje, jestli je vidět (starý Chrome 9 ms u 2 447 řádků)
-  const chunks = useMemo(() => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24)), [comps]);
-  if (!on) return null;
+const SubTree = memo(function SubTree({ comps, depth, all }: { comps: AsmComponent[]; depth: number; all?: boolean }) {
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
-      {chunks.map((part) => (
-        <div key={part[0].id} style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${part.length * 22}px` }}>
-          {part.map((c) => (
-        <div key={c.id} data-sub-row="">
-          <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
-            {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
-            <span className="min-w-0 flex-1 truncate">{c.name}</span>
-            <LightChip c={c} />
-          </div>
-          {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} now />}
-        </div>
+      {blocksOf(comps).map((part) => (
+        <NearRows key={part[0].id} rows={rowsIn(part)} all={all}>
+          {() => part.map((c) => (
+            <div key={c.id} data-sub-row="">
+              <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
+                {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <LightChip c={c} />
+              </div>
+              {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} all={all} />}
+            </div>
           ))}
-        </div>
+        </NearRows>
       ))}
     </div>
   );
 });
+/** řádků i s vnořenými */
+const rowsIn = (comps: readonly AsmComponent[]): number => comps.reduce((n, c) => n + 1 + (c.source.kind === "asm" ? rowsIn(c.source.doc.components ?? []) : 0), 0);
+const blocksOf = (comps: readonly AsmComponent[]): AsmComponent[][] => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24));
 /** řádek stromu mimo viditelnou část se nevykresluje (velké sestavy – tisíce řádků) */
 const ROW_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 22px" };
 
