@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLang } from "../i18n";
 import { billingText, BillingError, billingSnap, dropMailLink, loadMe, startBilling, takeMailLink, type BillingMe, type BillingState } from "./api";
+import { kernelFailMark, kernelFailsSince } from "../w28hlaseni/kernel-fails";
 import { AUTH_STASH_KEY } from "../share-code";
 import { billingConfig, SESSION_KEY } from "./config";
 import { accountText, spayd } from "./spayd";
@@ -145,5 +146,22 @@ describe("vypínač a přihlášení", () => {
     expect(takeMailLink()).toBeNull();
     st.set(AUTH_STASH_KEY, "#error=access_denied&error_code=otp_expired");
     expect(takeMailLink()).toEqual({ kind: "expired" });
+  });
+  it("nečekaná odpověď serveru se ohlásí sama, bez e-mailu a klíče; výpadek sítě a chybějící migrace ne", async () => {
+    page("https://www.mnastrojarna.cz");
+    mem.set(SESSION_KEY, JSON.stringify({ access: "tajny-klic", refresh: "r", exp: Date.now() + 1e7, email: "nekdo@example.test" }));
+    const ask = async (reply: () => Promise<Response>) => {
+      const mark = kernelFailMark();
+      vi.stubGlobal("fetch", reply);
+      await loadMe();
+      return { sent: kernelFailsSince(mark), kind: billingSnap().error?.kind };
+    };
+    const a = await ask(async () => new Response("<html>502 nekdo@example.test</html>", { status: 502 }));
+    expect(a).toEqual({ sent: [{ op: "js.w28tarify.cad_billing_me", text: "billing server: HTTP 502" }], kind: "server" });
+    const b = await ask(async () => new Response(JSON.stringify({ code: "42P01", message: "nekdo@example.test" }), { status: 400 }));
+    expect(b.sent).toEqual([{ op: "js.w28tarify.cad_billing_me", text: "billing server: HTTP 400 42P01" }]);
+    expect((await ask(async () => new Response("<html>", { status: 200 }))).sent).toHaveLength(1);
+    expect(await ask(async () => Promise.reject(new TypeError("Failed to fetch")))).toEqual({ sent: [], kind: "network" });
+    expect(await ask(async () => new Response("{}", { status: 404 }))).toEqual({ sent: [], kind: "missing" });
   });
 });

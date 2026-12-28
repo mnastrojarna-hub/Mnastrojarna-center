@@ -1,6 +1,7 @@
 /** Účty a licence firem (vlna 28): hlavní vypínač, účet s heslem (Supabase Auth), připojení k firmě klíčem a funkce databáze. Bez knihovny, jen fetch. */
 import { tr } from "../i18n";
 import { AUTH_STASH_KEY } from "../share-code";
+import { noteKernelFail } from "../w28hlaseni/kernel-fails";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 import { billingConfig, SESSION_KEY } from "./config";
 
@@ -69,6 +70,11 @@ export function billingText(e: unknown): string {
       return tr("Server požadavek nezpracoval. Zkuste to znovu.");
   }
 }
+/** odpověď serveru, která přijít neměla: ohlásí se sama. Jen co se volalo, stav a kód – žádný e-mail ani klíč. */
+function broken(what: string, status: number, code: unknown): BillingError {
+  noteKernelFail(`js.w28tarify.${what.split("?")[0]}`, `billing server: HTTP ${status} ${typeof code === "string" ? code.replace(/[^\w-]/g, "").slice(0, 60) : ""}`.trim());
+  return new BillingError("server");
+}
 /** vlastní odpovědi databáze (raise); ostatní kódy jsou závada */
 const OURS = new Set(["22023", "42501"]);
 
@@ -105,15 +111,21 @@ async function post(path: string, body: unknown, bearer?: string, method = "POST
       signal: AbortSignal.timeout(20_000),
     });
     const text = await r.text();
-    return { status: r.status, data: text ? JSON.parse(text) : null };
-  } catch {
-    throw new BillingError("network");
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      if (r.status < 300) throw broken(path, r.status, "not-json"); // jinak chybová stránka serveru; rozhodne stav odpovědi
+    }
+    return { status: r.status, data };
+  } catch (e) {
+    throw e instanceof BillingError ? e : new BillingError("network");
   }
 }
 
 function keep(d: Record<string, unknown> | null, email: string): string {
   const [access, refresh] = [d?.access_token, d?.refresh_token];
-  if (typeof access !== "string" || typeof refresh !== "string") throw new BillingError("server");
+  if (typeof access !== "string" || typeof refresh !== "string") throw broken("session", 200, "no-token");
   write({ access, refresh, exp: Date.now() + Number(d?.expires_in ?? 3600) * 1000, email: String((d?.user as { email?: string } | undefined)?.email ?? email) });
   return access;
 }
@@ -148,7 +160,7 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
   if (r.status < 300) return r.data as T;
   if (r.status === 404) throw new BillingError("missing");
   const code = String(r.data?.code ?? "");
-  throw OURS.has(code) ? new BillingError("db", code, String(r.data?.message ?? "")) : new BillingError("server");
+  throw OURS.has(code) ? new BillingError("db", code, String(r.data?.message ?? "")) : broken(fn, r.status, code);
 }
 
 /* ───────── stav pro stránku ───────── */
@@ -213,7 +225,7 @@ export function startBilling(): () => void {
       if (r.status < 300 || r.status === 404) {
         last = Date.now();
         setOn((r.data as unknown) === true);
-      } else throw new BillingError("server");
+      } else throw broken("cad_billing_on", r.status, (r.data as { code?: unknown } | null)?.code);
     } catch (e) {
       noteBug(e, "w28tarify.ask");
       if (Date.now() - last >= TRUST - 10_000) setOn(false);
@@ -239,7 +251,10 @@ const AUTH: Record<string, Kind> = {
 };
 async function auth(path: string, body: unknown, bearer?: string, method?: string): Promise<Record<string, unknown> | null> {
   const r = await post(`/auth/v1/${path}`, body, bearer, method);
-  if (r.status >= 300) throw new BillingError(r.status === 429 ? "often" : (AUTH[String(r.data?.error_code)] ?? "server"));
+  if (r.status >= 300) {
+    const known = r.status === 429 ? "often" : AUTH[String(r.data?.error_code)];
+    throw known ? new BillingError(known) : broken(path, r.status, r.data?.error_code);
+  }
   return r.data;
 }
 const clean = (email: string) => email.trim().toLowerCase();
