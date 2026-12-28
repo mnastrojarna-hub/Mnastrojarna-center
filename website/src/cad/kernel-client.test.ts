@@ -357,7 +357,9 @@ describe("hranice klienta jádra", () => {
   it("kernel-client.ts a kernel-protocol.ts nenačítají jádro (replicad, OCCT, kernel-ops) – hlavní vlákno prohlížeče zůstane lehké", () => {
     expect(valueImports("kernel-protocol.ts")).toEqual([]);
     const kc = valueImports("kernel-client.ts");
-    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log"]);
+    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails"]);
+    expect(valueImports("w28hlaseni/kernel-fails.ts")).toEqual(["../w25mask17/redact-secrets"]);
+    expect(valueImports("w25mask17/redact-secrets.ts")).toEqual([]);
   });
   it("client.ts = transport Web Worker nad kernel-client; cad.worker.ts = obal handleKernel", () => {
     expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client"]);

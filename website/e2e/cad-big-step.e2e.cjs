@@ -125,6 +125,9 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
   const st1 = await p.evaluate(() => window.mncad.status());
   const env1 = (st1.match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
   ok(/Sestava: \d+ komponent \((\d+) dílů/.test(st1) && env1, `stav sestavy: ${(st1.match(/Sestava[^\n]*/) || [''])[0].slice(0, 160)}`);
+  // hláška o dokončení přijde dřív než poslední obraz: bez grafické karty se dokresluje až po klidu (kontrola 52193413837)
+  const calm = await p.waitForFunction(() => document.querySelector('[data-settled="1"]'), null, { timeout: 60000 }).then(() => true, () => false);
+  ok(calm, 'obraz velké sestavy se po načtení dokreslil');
   const pf1 = await perf(p);
   console.log('   naměřené kroky (47 MB):\n   ' + fmtPerf(pf1, r1.t0));
   const heap = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1));
