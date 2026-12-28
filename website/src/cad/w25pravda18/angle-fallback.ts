@@ -37,6 +37,10 @@ export function angleArmsFallback(own: Seg, segs: readonly Seg[], axes: readonly
       if (!best || d < best.d - 1e-6) best = { e, V, d };
     }
     if (!best) continue;
+    // KT28-10: vrchol úhlu dál od šikmé hrany, než je polovina její délky → oblouk přes půl listu; čitelnější je myšlené rameno z jejího rohu
+    const [bu, bw] = [lineU(own.a, own.b), lineU(best.e.a, best.e.b)];
+    const sin = bu && bw ? Math.abs(bu[0] * bw[1] - bu[1] * bw[0]) : 0;
+    if (sin > 1e-6 && distLine(best.V, best.e) / sin > 0.5 * L) continue;
     const V = best.V;
     const [o1, o2]: [P2, P2] = Math.hypot(own.a[0] - V[0], own.a[1] - V[1]) < 1e-9 ? [own.a, own.b] : [own.b, own.a];
     const E = best.e;
@@ -45,5 +49,26 @@ export function angleArmsFallback(own: Seg, segs: readonly Seg[], axes: readonly
     const wv = lineU(e1, e2)!;
     return [[o1, o2], u[0] * wv[0] + u[1] * wv[1] >= 0 ? [e1, e2] : [e2, e1]];
   }
-  return null;
+  // KT28-10: v pohledu žádná hrana rovnoběžná s osou není (obrys ze samých šikmých hran, šikmá trubka) – druhé rameno je krátká
+  // úsečka ve směru osy z rohu šikmé hrany (ISO 129-1: úhel k vynesené přímce); vazba ramene je „h“ (virtualArm)
+  const o = lineU(own.a, own.b);
+  const w = axes[0];
+  if (!o || !w || par(o, w)) return null;
+  // roh s menším y = v pohledu výš: oblouk a číslo vyjdou spíš vně dílu
+  const [o1, o2]: [P2, P2] = own.a[1] <= own.b[1] ? [own.a, own.b] : [own.b, own.a];
+  const u = lineU(o1, o2)!;
+  const sg = u[0] * w[0] + u[1] * w[1] >= 0 ? 1 : -1;
+  const l = Math.min(0.5, L / 4);
+  return [[o1, o2], [o1, [o1[0] + sg * w[0] * l, o1[1] + sg * w[1] * l]]];
+}
+
+/**
+ * Myšlené rameno úhlové kóty: vodorovná nebo svislá úsečka vedená z konce druhého (skutečného) ramene. Vrací ji posazenou na
+ * nynější polohu toho konce (změna modelu), nebo null = rameno takové není.
+ */
+export function virtualArm(arm: readonly [P2, P2], other: readonly [P2, P2] | null, tol: number): [P2, P2] | null {
+  const u = lineU(arm[0], arm[1]);
+  if (!u || !other || (Math.abs(u[0]) > 1e-6 && Math.abs(u[1]) > 1e-6)) return null;
+  const c = other.find((p) => Math.hypot(p[0] - arm[0][0], p[1] - arm[0][1]) <= tol);
+  return c ? [c, [c[0] + arm[1][0] - arm[0][0], c[1] + arm[1][1] - arm[0][1]]] : null;
 }

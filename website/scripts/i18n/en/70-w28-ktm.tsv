@@ -30,3 +30,14 @@ trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr 
 Poloměr ohybu	Bend radius
 trubka ohýbaná: neznámé slovo „{0}“ – {1}	bent-tube: unknown word “{0}” – {1}
 odmítnuté jsou i výkresy dílů ({0}): {1}	part drawings also refused ({0}): {1}
+tělesa „{0}“ a „{1}“ v dílu sahají do sebe (společný objem {2} mm³, hloubka asi {3} mm) – objem a hmotnost se tam počítají dvakrát; tělesa spoj, jedno od druhého odečti, nebo posuň	bodies “{0}” and “{1}” in the part overlap (shared volume {2} mm³, depth about {3} mm) – volume and mass are counted twice there; join the bodies, subtract one from the other, or move one
+překryv těles uvnitř dílu není ověřen u {0} dvojic (příliš složité)	overlap of bodies inside the part is not verified for {0} pairs (too complex)
+text „{0}“ výška {1} · hloubka {2}	text “{0}” height {1} · depth {2}
+text „{0}“ výška {1} · vystouplý {2}	text “{0}” height {1} · raised {2}
+poloha nápisu „{0}“ (určuje model)	position of the lettering “{0}” (defined by the model)
+text „{0}“	text “{0}”
+výška {0} · hloubka {1}	height {0} · depth {1}
+výška {0} · vystouplý {1}	height {0} · raised {1}
+šikmá plocha je uvnitř dílu a zvenku není vidět – přidejte řez a list znovu rozvrhněte: výkres řez {0}, pak výkres auto a výkres dokótovat	the slanted face is inside the part and cannot be seen from outside – add a section and lay the sheet out again: drawing section {0}, then drawing auto and drawing complete dimensions
+Tvar dle 3D modelu	Shape per 3D model
+✓ poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model předaný s výkresem	✓ note “Shape per 3D model” – free-form faces are defined by the 3D model supplied with the drawing

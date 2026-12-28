@@ -65,7 +65,11 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
       const inTop = { rotation, section: sectionAt(PLANE[m], r3(t.ax.p[m])), sectionIn: "top" as const };
       return { kind: "turned", size, list: [{ views: ["front", "top"], ...inTop }, { views: ["front", "left", "top"], ...inTop }] };
     }
-    return { kind: "turned", size, list: sets.map((views) => ({ views, ...base })) };
+    // KT28-10: příčné vrtání se zápichy (píst s okem pro čep) míří k hlavnímu pohledu a ten ho ukáže jen shora – není-li sada
+    // výš úplná, zkusí se řez osou dílu i vrtání v půdorysu
+    const across = holes.some((c) => Math.abs(c.dir[n]) > 0.9999 && Math.abs(c.p[m] - t.ax.p[m]) < tol);
+    const inTop = across ? [{ views: ["front", "top"] as ViewKey[], rotation, section: sectionAt(PLANE[m], r3(t.ax.p[m])), sectionIn: "top" as const }] : [];
+    return { kind: "turned", size, list: [...sets.map((views) => ({ views, ...base })), ...inTop] };
   }
   const holes = g.cyls.filter((c) => isHole(c) && axisOf(c.dir) !== null);
   const dirCount = [0, 1, 2].map((k) => holes.filter((c) => axisOf(c.dir) === k).length);
@@ -139,4 +143,12 @@ export function planAssembly(views: readonly { key: string; x0: number; y0: numb
   const views2: ViewKey[] = thin ? ["front", "left"] : ["front", "top"];
   const cut: ViewPlan = { views: views2, rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
   return { kind: "assembly", size, list: [cut, { views: views2, rotation: 0, section: null }] };
+}
+
+/** rovina řezu kolmá na šikmou plochu uvnitř dílu, kterou žádný pohled zvenku neukáže (KT28-10) – řez nahradí pohled ve směru osy */
+export function innerSection(ang: { p: Vec3; n: Vec3 }, plan: ViewPlan): ViewPlan | null {
+  const k = ang.n.findIndex((x) => Math.abs(x) < 1e-6);
+  if (k < 0 || plan.section) return null;
+  const key = plan.views.find((v) => axisOf(camOf(v, plan.rotation).d) === k);
+  return key ? { ...plan, section: sectionAt((["YZ", "XZ", "XY"] as const)[k], Math.round(ang.p[k] * 1000) / 1000), sectionIn: key } : null;
 }

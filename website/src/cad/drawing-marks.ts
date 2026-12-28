@@ -4,6 +4,7 @@
  * a listu, přichycení ke geometrii jako myš, značky (poznámka, drsnost, GD&T, základna, text) a ruční kóty, úpravy,
  * rozsahy souřadnic pohledů pro „výkres stav“. Čisté funkce nad výsledkem výkresu – testovatelné v Node.
  */
+import { virtualArm } from "./w25pravda18/angle-fallback";
 import { fitOfSuffix, fitSuffix } from "./drawing-fits";
 import { isAuxDim } from "./dim-tol";
 import { symbolText } from "./ext/weld-symbol";
@@ -552,20 +553,26 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   } else if ("l1" in dim) {
     // vazba ramen (R4O1-19, kolo 6): "e" hrana, "x" osa, "" rameno neleží na hraně ani ose – hlášení to řekne hned při vložení
     // a pozdější ⚠ / ✗ drawing.dim-detached neříká „po změně modelu“ (model se neměnil)
-    const arms: ("e" | "x" | "")[] = [];
+    const arms: ("e" | "x" | "h" | "")[] = [];
     const seg = (l: [Vec2, Vec2]): [Vec2, Vec2] => {
       const a = agentToView(l[0]);
       const b = agentToView(l[1]);
       inView(v, a, name);
       inView(v, b, name);
       // rameno na ose válce / kužele (osa šikmé díry, osa kužele – M1-18), není-li to hrana pohledu
-      const e = lineEnt(ents, a, b, tol);
+      const same = (x: ViewEnt) => x.t === "line" && ((near(x.a, a, 1e-3) && near(x.b, b, 1e-3)) || (near(x.a, b, 1e-3) && near(x.b, a, 1e-3)));
+      const e = lineEnt(ents, a, b, tol) ?? (ents.some(same) ? ([a, b] as [Vec2, Vec2]) : null); // hrana kratší než tolerance výběru
       const x = e ? null : lineEnt(axisEnts(v), a, b, tol);
       arms.push(e ? "e" : x ? "x" : "");
       return e ?? x ?? [a, b];
     };
-    const [a, b] = seg(dim.l1);
-    const [a2, b2] = seg(dim.l2);
+    const L1 = seg(dim.l1);
+    const L2 = seg(dim.l2);
+    // KT28-10: vodorovné / svislé rameno vedené z konce šikmé hrany – úhel hrany od osy pochází z modelu
+    if (!arms[1] && arms[0] && virtualArm(L2, L1, 0.02)) arms[1] = "h";
+    else if (!arms[0] && arms[1] && virtualArm(L1, L2, 0.02)) arms[0] = "h";
+    const [a, b] = L1;
+    const [a2, b2] = L2;
     const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const l2 = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]);
     if (l1 < 1e-9 || l2 < 1e-9) throw new Error(tr("kóta úhel: hrana má nulovou délku"));

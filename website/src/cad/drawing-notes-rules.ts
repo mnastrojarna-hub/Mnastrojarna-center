@@ -462,7 +462,8 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
   const t = stripEnum(vis(text).trim());
   if (!t) return null;
   if (t.length > max) return tr("řádek má {0} znaků (nejvýš {1})", t.length, max);
-  const ws = t.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  // hesla oddělená tečkou uprostřed („STUDIE · Tvar dle 3D modelu“) se počítají každé zvlášť, délku řádku hlídá `max`
+  const ws = t.split(/\s·\s/).map((x) => x.split(/\s+/).filter((w) => /\p{L}/u.test(w))).reduce((m, x) => (x.length > m.length ? x : m), []);
   if (ws.length > maxWords) return tr("{0} slov – heslovitě nejvýš {1}", ws.length, maxWords);
   // víc vět = konec věty (slovo aspoň 3 písmen, ne zkratka „Ing.“, „s.r.o.“, „max.“) a za ním další slovo
   if ([...t.matchAll(/(\p{L}+)[.!?]\s+\p{L}/gu)].some((m) => m[1].length >= 3 && !ABBR.has(fold(m[1])))) return tr("víc vět na řádku");

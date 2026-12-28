@@ -18,6 +18,7 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { textReq } from "./w28motor/text-req";
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
 import { hexagons } from "./w27vykres/hexagon";
 import { gearProfile } from "./gears/data";
@@ -190,6 +191,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const named = (m: Map<number, string>, v: number) => [...m.entries()].filter(([x]) => eq(x, v)).map(([, n]) => n);
   const src = (ns: string[], faces: number[]) => `${ns.length ? `${ns.join(", ")} · ` : ""}${facesText(faces)}`;
 
+  for (const t of g.texts ?? []) reqs.push(textReq(t));
+  for (const t of g.texts ?? []) unchecked.push(tr("poloha nápisu „{0}“ (určuje model)", t.text));
   // --- válce: celé (díra, hřídel, vrtání) × části (zaoblení, konec drážky)
   const rounds = new Map<string, { r: number; cyls: GCyl[]; tori: GTorus[] }>();
   const fulls = new Map<string, { r: number; ext: boolean; k: number | null; cyls: GCyl[] }>();
@@ -230,7 +233,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const covered = (!c.ext && coaxialHole(holes, c.p, c.dir)) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
     if (covered) continue;
     if (zones.length && inTeeth(c, isFull(c))) continue;
-    if (!isFull(c) && !interrupted(c)) {
+    // KT28-10: zbytek obvodu trubky mezi spoji (souosý s jejím celým válcem téhož Ø) není zaoblení „3× R14“ – patří k Ø28
+    const rest = !isFull(c) && !interrupted(c) && g.cyls.some((x) => x !== c && x.ext === c.ext && isFull(x) && coax(c, x));
+    if (!isFull(c) && !interrupted(c) && !rest) {
       const key = fmt(c.r);
       const e = rounds.get(key) ?? { r: c.r, cyls: [], tori: [] };
       e.cyls.push(c);

@@ -4,8 +4,12 @@
  * a výpočet spadl. Kontrola kolizí a vůle ale nese celé zadání v požadavku a její výsledky jsou čísla, takže se jádro mezi dvěma
  * požadavky vymění za čisté: díly se postaví znovu, výsledek je stejný.
  */
-/** požadavky, před kterými jde jádro vyměnit (nezávisí na stavu jádra) */
-export const RENEW_OPS: ReadonlySet<string> = new Set(["interference", "clearance"]);
+/**
+ * požadavky, před kterými jde jádro vyměnit: nesou celé zadání a na stavu jádra nezávisí. KT28-17: i výkresy, stavby a kontroly –
+ * kontrola platnosti (BRepCheck) a síťování v OCCT nechají v haldě ~0,3 MB na jedno volání, takže 189 výkresů jedné sestavy
+ * došlo ke stropu 4 GB; totéž po hodinách práce v prohlížeči
+ */
+export const RENEW_OPS: ReadonlySet<string> = new Set(["interference", "clearance", "drawing", "build", "check", "export", "exportStats", "validity", "asmParts", "asmPartJob", "stepStats"]);
 /** o kolik musí halda od minulé výměny narůst, aby se další vyplatila (nové postavení dílů) */
 const GAIN_MB = 400;
 /** výchozí mez (prohlížeč, bez limitu paměti) */

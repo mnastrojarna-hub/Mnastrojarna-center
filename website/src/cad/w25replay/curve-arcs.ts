@@ -13,16 +13,29 @@
  */
 import type { PlacedView } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
+import type { Vec3 } from "../types";
 import { arcExplained } from "../drawing-free-arcs";
 import { isFreeform } from "../dim-freeform";
+
+const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/**
+ * KT28-10: řez kulového rohu rovinou (zaoblený kvádr proříznutý kapsou) – kružnice menší než koule. Určuje ji R zaoblení a poloha
+ * roviny, vlastní střed se nekótuje.
+ */
+function ballCut(cam: { d: Vec3; x: Vec3 }, e: { c: readonly number[]; r: number; da: number }, g: PartGeom): boolean {
+  if (Math.abs(e.da) > 2 * Math.PI - 1e-6) return false;
+  const up = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
+  if (!(g.others ?? []).some((o) => o.ball && e.r < o.ball.r - 0.01 && Math.hypot(dot(o.ball.c, cam.x) - e.c[0], -dot(o.ball.c, up) - e.c[1]) < 0.01)) return false;
+  return !arcExplained(cam, { c: [e.c[0], e.c[1]], r: e.r }, { ...g, others: [], planes: [] });
+}
 
 export function markCurveArcs(views: PlacedView[], g: PartGeom | undefined): PlacedView[] {
   if (!g || (g.others ?? []).some(isFreeform)) return views;
   return views.map((v) => {
-    if (!v.cam || !v.ents?.some((e) => e.t === "arc" && e.fit && !e.free)) return v;
+    if (!v.cam || !v.ents?.some((e) => e.t === "arc" && !e.free && (e.fit || g.others?.some((o) => o.ball)))) return v;
     let hit = false;
     const ents = v.ents.map((e) => {
-      if (e.t !== "arc" || !e.fit || e.free || arcExplained(v.cam!, e, g)) return e;
+      if (e.t !== "arc" || e.free || (!ballCut(v.cam!, e, g) && (!e.fit || arcExplained(v.cam!, e, g)))) return e;
       hit = true;
       return { ...e, free: true as const, xcurve: true as const };
     });

@@ -29,7 +29,13 @@ export function preciseVolume(kernel: unknown): void {
   const each = (s: unknown, kind: unknown, f: (x: unknown) => boolean | void) => {
     const ex = new oc.TopExp_Explorer();
     try {
-      for (ex.Init(s, kind, T.TopAbs_SHAPE); ex.More(); ex.Next()) if (f(ex.Current()) === false) return;
+      for (ex.Init(s, kind, T.TopAbs_SHAPE); ex.More(); ex.Next()) {
+        // obal tvaru drží celou geometrii – bez uvolnění by těleso zůstalo v haldě navždy
+        const x = ex.Current() as Del;
+        const go = f(x);
+        x.delete();
+        if (go === false) return;
+      }
     } finally {
       ex.delete();
     }
@@ -37,12 +43,14 @@ export function preciseVolume(kernel: unknown): void {
   /** null = jiná plocha než rovina a válec, true = válec s otvory nebo výřezy */
   const drilled = (face: unknown): boolean | null => {
     const G = oc.GeomAbs_SurfaceType;
-    const ad = new oc.BRepAdaptor_Surface(oc.TopoDS.Face(face), false);
+    const typed = oc.TopoDS.Face(face) as Del;
+    const ad = new oc.BRepAdaptor_Surface(typed, false);
     try {
       const t = ad.GetType();
       if (t !== G.GeomAbs_Cylinder) return t === G.GeomAbs_Plane ? false : null;
     } finally {
       ad.delete();
+      typed.delete();
     }
     let n = 0;
     each(face, T.TopAbs_WIRE, () => ++n < 2);

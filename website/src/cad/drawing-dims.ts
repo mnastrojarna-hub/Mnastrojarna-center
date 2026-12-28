@@ -338,6 +338,12 @@ function missingViewsAlong(c: Ctx, dir: Vec3, keys = false): string[] {
 }
 const byOrder = (a: PV, b: PV) => VIEW_ORDER.indexOf(a.key) - VIEW_ORDER.indexOf(b.key);
 
+/** KT28-10: vynechaná kóta, jejíž rozměr mohou udávat jiné kóty – nepostrádá-li kontrola hotového tělesa nic, hlášení odpadne (skipCovered) */
+function skipSoft(c: Ctx, text: string): void {
+  c.skipped.push(text);
+  (c.featSkipped ??= []).push(text);
+}
+
 /** viditelná (ne skrytá) kružnice / oblouk pohledu se středem c a poloměrem r */
 function visibleArc(v: PV, c: Vec2, rad: number, tol = 0.02): boolean {
   return (v.ents ?? []).some((e) => e.t === "arc" && !e.hidden && Math.abs(e.r - rad) <= tol + 1e-4 * rad && Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) <= tol + 1e-4 * rad);
@@ -391,7 +397,7 @@ function lin(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Parti
     }
   }
   if (!quiet) {
-    c.skipped.push(tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[v.key] ?? v.key)));
+    skipSoft(c, tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[v.key] ?? v.key)));
     c.noRoom++;
     c.dropped.push(req.key);
   }
@@ -793,7 +799,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     const fv = viewAlong(c, ax.dir).find((v) => visibleArc(v, P(v, ax.p), s.r));
     const lines = [thread ? what : `Ø${fmtDim(2 * s.r)}`];
     if (!fv || !call(c, { key: req.key, view: fv.key, tip: P(fv, ax.p), lines, ring: { c: P(fv, ax.p), r: s.r } }, lines[0], true)) {
-      c.skipped.push(tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[sv.key] ?? sv.key)));
+      skipSoft(c, tr("{0}: nevešlo se čistě na list ({1})", what, tr(VIEW_NAME[sv.key] ?? sv.key)));
       c.noRoom++;
       c.dropped.push(req.key);
     }
@@ -1016,7 +1022,11 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
         const sr = [-b.r, b.r].find((q) => onVisibleLine(sec, QS(b.t0, q)) && onVisibleLine(sec, QS(b.t1, q)));
         const dSides: Side[] = (sr ?? -1) < 0 ? (hz ? ["top", "bottom"] : ["left", "right"]) : hz ? ["bottom", "top"] : ["right", "left"];
         if (sr != null) lin(c, sec, { key: `bore:${k}:d`, dir: hz ? "h" : "v", a: QS(b.t0, sr), b: QS(b.t1, sr), sides: dSides, ...(b === auxStep ? { prefix: "(", suffix: ")" } : {}) }, fmtDim(depth));
-        else c.skipped.push(tr("{0}: hloubka vrtání není v řezu vidět – kótujte ji ručně", lines[0]));
+        else {
+          const text = tr("{0}: hloubka vrtání není v řezu vidět – kótujte ji ručně", lines[0]);
+          c.skipped.push(text);
+          (c.featSkipped ??= []).push(text); // určí-li ji jiné kóty (kontrola hotového tělesa nic nepostrádá), poznámka odpadne
+        }
       }
       continue;
     }
@@ -1105,7 +1115,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     }
     for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
     if (!lines.length) {
-      c.skipped.push(tr("{0}: díra v geometrii nenalezena", f.name));
+      skipSoft(c, tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
     }
     const hd = holeHeadOf(f); // zahloubení (i závitové díry se zahloubením)
@@ -1560,7 +1570,7 @@ function prismaticDims(c: Ctx) {
     }
     if (!ok && shown) {
       const text = tr("{0}: nevešlo se čistě na list ({1})", fmtDim(L), tr(VIEW_NAME[shown.key] ?? shown.key));
-      c.skipped.push(text);
+      skipSoft(c, text);
       (c.ovSkipped ??= []).push({ view: shown.key, dir: shownDir, L, text });
       c.noRoom++;
     } else if (!ok) c.skipped.push(tr("celkový rozměr {0}: žádný pohled ho neukazuje v pravé délce", fmtDim(L)));

@@ -18,6 +18,7 @@ import { drawingDoc } from "./drawing-doc";
 import { drawingMeta } from "./drawing-meta";
 import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
 import { curveFaces } from "./w27vykres/curve-faces";
+import { textFaces } from "./w28motor/text-faces";
 import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
@@ -133,7 +134,7 @@ let lostBody = false;
 /** právě obsluhované požadavky */
 let active = 0;
 /** operace, které těleso `body` nečtou */
-const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process"]);
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
 /** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
 async function renewKernel(): Promise<void> {
@@ -615,7 +616,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
         const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
         if (free) brep = free;
-        const geom = free && smart ? free : geom0;
+        // KT28-10: písmena nápisu se nekótují – určuje je popis (text, výška, hloubka)
+        const lettered = dd.kind !== "assembly" && m.doc.features.some((f) => f.type === "text" && !f.suppressed);
+        if (lettered) brep = textFaces(brep, m.doc);
+        const geom = smart && (free || lettered) ? brep : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {

@@ -53,12 +53,12 @@ export function onVertex(v: PlacedView, p: Vec2): boolean {
 }
 
 /**
- * vazba ramen úhlové kóty (R4O1-19, kolo 6): "e" = hrana pohledu, "x" = osa díry / válce, "" = rameno neleží na hraně ani
+ * vazba ramen úhlové kóty (R4O1-19, kolo 6): "e" = hrana pohledu, "x" = osa díry / válce, "h" = vodorovně / svisle z rohu druhého ramene, "" = rameno neleží na hraně ani
  * ose (zapíše vložení kóty – cad/drawing-marks.ts); null = starší kóta bez záznamu
  */
-export const armsOf = (a: DimAnn): ("e" | "x" | "")[] | null => {
+export const armsOf = (a: DimAnn): ("e" | "x" | "h" | "")[] | null => {
   const r = (a as DimAnn & { arms?: unknown }).arms;
-  return a.kind === "angle" && Array.isArray(r) && r.length === 2 ? (r as ("e" | "x" | "")[]) : null;
+  return a.kind === "angle" && Array.isArray(r) && r.length === 2 ? (r as ("e" | "x" | "h" | "")[]) : null;
 };
 
 /** vazba bodů kóty dvou bodů: uložená (`snap`), u starší kóty `geo` = oba vrcholy; null = bez vazby (starší kóta) */

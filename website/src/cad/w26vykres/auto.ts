@@ -27,7 +27,8 @@ import { isProposal } from "./proposals";
 import { surfaceNeeds } from "./surface";
 import { connectionDims } from "./asm";
 import { missedHoles } from "./step-cut";
-import { planAssembly, planViews, type ViewPlan } from "./plan";
+import { turnOwn } from "../w28motor/turn-own";
+import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras };
 export type AutoSheetResult = { sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
@@ -51,7 +52,9 @@ const NO_VIEWS: DrawingOptions["views"] = { front: false, back: false, top: fals
 const viewsOf = (keys: ViewKey[], iso: boolean) => ({ ...NO_VIEWS, ...Object.fromEntries(keys.map((k) => [k, true])), iso }) as DrawingOptions["views"];
 
 /** Spočítá list s volbami `opts` a poznámkami `anns` (Chytré kóty sloučené, chybějící kóty doplněné). */
-export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>, anns0: DrawingAnnotation[], fill = true): Promise<Eval> {
+export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>, own0: DrawingAnnotation[], fill = true): Promise<Eval> {
+  // vlastní kóty jdou s otočeným dílem (KT28-10)
+  const anns0 = turnOwn(own0, sheetOptions(s0).rotation ?? 0, opts.rotation ?? 0, opts.views ?? NO_VIEWS);
   let sheet: DrawingDoc = { ...s0, options: opts as Record<string, unknown>, annotations: anns0 };
   const at = (s: DrawingDoc): CadDoc => ({ ...c.doc, drawings: c.doc.drawings!.map((x, i) => (i === c.idx ? s : x)) });
   let doc = at(sheet);
@@ -222,6 +225,18 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const e = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
     if (e.missing < top!.missing && !e.lost) top = e;
     else base.aux = old;
+  }
+  // KT28-10: šikmá stěna dutiny není zvenku vidět – řez kolmo na ni místo pohledu, když tím ubude chybějících kót
+  if (!asm && top!.missing) {
+    const ang = (top!.dc?.items ?? []).find((q) => isMissing(q) && q.ang?.kind === "plane")?.ang;
+    const p = ang?.kind === "plane" ? innerSection(ang, plan) : null;
+    if (p) {
+      const e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+      if (e.missing < top!.missing && !e.lost) {
+        top = e;
+        plan = p;
+      }
+    }
   }
   // vlna 26 (A3): lomený řez přes všechny druhy děr místo rovného; ručně přidaný řez, který je všechny ukáže, rovný nahradí taky
   if (plan.section && (want.step || base.cuts?.length)) {

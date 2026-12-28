@@ -33,6 +33,13 @@ import { noteBug } from "../w28hlaseni/quiet";
 const TOL_SKIP = 1.0001e-7;
 /** p-křivka s odchylkou do této meze se nemění (čtečka dá nejméně 1e-7 – projde i mezi vzorky; díly už ✓ zůstanou beze změny) */
 const DEV_MIN = 7e-8;
+/**
+ * KT28-10: průsečnice s výchozí tolerancí se zkoumá taky – uzel tří trubek má odchylku 9,6e-8 mm ve vzorcích a přes 1e-7 mezi
+ * nimi, takže přesná kontrola příjemce plochu odmítla. Mění se až nad touto mezí, díly dosud ✓ tak zůstanou beze změny.
+ */
+const DEV_SOFT = 8.5e-8;
+/** nejvíc průsečnic s výchozí tolerancí na díl (doba exportu obřích dílů) */
+const MAX_SOFT = 4000;
 /** cílová chyba aproximace průmětu (mm, ve 3D) */
 const TARGET = 5e-9;
 /** nová p-křivka se přijme jen s odchylkou pod touto mezí (čtečka ji pak ověří s tolerancí 1e-7; hustá kontrola 6 bodů na úsek) */
@@ -544,6 +551,15 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     tols.forEach((t, k) => {
       if (t > tolSkip && !o.BRep_Tool.Degenerated(edges[k])) cand.add(k);
     });
+    const soft = new Set<number>();
+    if (tolSkip === TOL_SKIP)
+      for (let k = 0; k < edges.length && soft.size < MAX_SOFT; k++) {
+        if (cand.has(k) || o.BRep_Tool.Degenerated(edges[k])) continue;
+        const c = new o.BRepAdaptor_Curve(edges[k]);
+        if (c.GetType() === o.GeomAbs_CurveType.GeomAbs_BSplineCurve) soft.add(k);
+        c.delete();
+      }
+    for (const k of soft) cand.add(k);
     if (!cand.size) return null;
     // výskyty kandidátů v plochách (hrana tak, jak leží v ploše – orientace určuje p-křivku švu)
     const uses = new Map<number, { face: any; edge: any }[]>();
@@ -586,6 +602,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     const fits: Fit[] = [];
     let devBefore = 0;
     const edgeFail = new Set<number>();
+    const failed = { add: (k: number) => void (soft.has(k) || edgeFail.add(k)) }; // výchozí tolerance: co nejde zlepšit, zůstává
     for (const k of cand) {
       for (const use of uses.get(k) ?? []) {
         const c3 = keep(new o.BRepAdaptor_Curve(edges[k]));
@@ -595,19 +612,21 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         const b = c3.LastParameter() as number;
         if (!(b > a) || Math.abs(c2.FirstParameter() - a) > 1e-9 * (1 + Math.abs(a)) || Math.abs(c2.LastParameter() - b) > 1e-9 * (1 + Math.abs(b))) {
           dbg?.(`e${k}: rozsah 3D ${a}..${b} ≠ p-křivka ${c2.FirstParameter()}..${c2.LastParameter()}`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         const C = (t: number): V3 => (c3.D0(t, P), xyz(P));
         const SF = (u: number, v: number): V3 => (sa.D0(u, v, S), xyz(S));
         const old = (t: number): UV => (c2.D0(t, P2), [P2.X(), P2.Y()]);
         let dev0 = 0;
-        for (let i = 0, n = 96; i <= n; i++) {
+        // špička odchylky bývá úzká (1 % délky hrany u konce) – průsečnice se vzorkuje podle počtu uzlů, ne jen 96 body
+        const spline = c3.GetType() === o.GeomAbs_CurveType.GeomAbs_BSplineCurve;
+        for (let i = 0, n = spline ? Math.min(2000, Math.max(96, 24 * (c3.NbKnots() as number))) : 96; i <= n; i++) {
           const t = a + ((b - a) * i) / n;
           const [u, v] = old(t);
           dev0 = Math.max(dev0, dist(C(t), SF(u, v)));
         }
-        if (dev0 <= DEV_MIN) continue;
+        if (dev0 <= (soft.has(k) ? DEV_SOFT : DEV_MIN)) continue;
         devBefore = Math.max(devBefore, dev0);
         /**
          * průmět C(t) na plochu (Gauss–Newton od odhadu) + 1. a 2. derivace (u,v) podle t z C'(t), C''(t)
@@ -750,7 +769,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         }
         if (why) {
           dbg?.(`e${k}: ${why} (odchylka ${dev0.toExponential(2)} mm)`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         // B-splajn stupně 5 z Bézierových úseků: vnitřní uzly násobnosti 5 (úseky navazují v hodnotě; derivace 1. a 2. řádu
@@ -777,7 +796,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         dev1 = Math.max(dev1, at(b));
         if (!(dev1 < ACCEPT) || !(dev1 < dev0)) {
           dbg?.(`e${k}: po zpřesnění ${dev1.toExponential(2)} mm (před ${dev0.toExponential(2)})`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         dbg?.(`e${k}: úseků ${nodes.length - 1}, zlomů ${breaks.length - 2}; odchylka ${dev0.toExponential(2)} → ${dev1.toExponential(2)} mm`);

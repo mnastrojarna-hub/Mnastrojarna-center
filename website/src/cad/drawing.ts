@@ -5,6 +5,7 @@
  * Čáry dle ISO 128: obrys 0,5 · skryté 0,25 čárkovaně · osy a kóty 0,18 · šrafy 0,18.
  * Výstup: geometrie listu (polys/texts) → SVG, DXF (R12, LTYPE/vrstvy) a PDF (src/cad/pdf.ts).
  */
+import { virtualArm } from "./w25pravda18/angle-fallback";
 import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
@@ -4911,12 +4912,19 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
       return t;
     }
     if (!isTitle(t)) return t;
-    const at = (dy: number): Box => {
-      const b = textBox({ ...t, y: t.y - dy });
+    const at = (dy: number, dx = 0): Box => {
+      const b = textBox({ ...t, x: t.x + dx, y: t.y - dy });
       return [b[0] - 1, b[1] - 0.2, b[2] + 1, b[3] + 0.2];
     };
-    if (!boxHitsSegs(at(0), segs) && !hits(at(0), boxes)) return t;
+    // KT28-10: ani na ose, která vede mezi pohledy (společná osa dílu nad řezem) – té se nadpis vyhne jen do strany
+    const axes = segsOf([...d.polys, ...ag.polys].filter((p) => p.layer === "center"));
+    const onAxis = boxHitsSegs(at(0), axes);
+    if (!onAxis && !boxHitsSegs(at(0), segs) && !hits(at(0), boxes)) return t;
     const others = [...boxes, ...d.texts.filter((q) => q !== t).map((q) => textBox(q))];
+    if (onAxis) {
+      const w = at(0)[2] - at(0)[0];
+      for (const dy of [0, 4, 8, 12, 16]) for (const dx of [w / 2 + 1, -w / 2 - 1, w / 2 + 6, -w / 2 - 6]) if (!boxHitsSegs(at(dy, dx), all) && !hits(at(dy, dx), others)) return { ...t, x: t.x + dx, y: t.y - dy };
+    }
     for (let dy = 2; dy <= 36; dy += 2) {
       const b = at(dy);
       if (d.frameRect && b[1] < d.frameRect.y + 2) break;
@@ -5882,8 +5890,17 @@ export function resolveDim(views: PlacedView[], a0: DimAnn): { a: DimAnn; status
   if (a.kind === "angle") {
     // rameno na ose válce / kužele (osa šikmé díry – M1-18): osa pohledu, není-li to hrana
     const axes = axisEnts(v);
-    const l1 = resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b);
-    const l2 = resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2);
+    const arms = (a as DimAnn & { arms?: string[] }).arms;
+    let l1 = arms?.[0] === "h" ? null : (resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b));
+    let l2 = arms?.[1] === "h" ? null : (resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2));
+    // KT28-10: myšlené rameno (vodorovně / svisle z rohu) drží na rohu druhého ramene, i když se roh posunul
+    const follow = (arm: [Vec2, Vec2], o0: [Vec2, Vec2], o1: [Vec2, Vec2] | null) => {
+      const at = virtualArm(arm, o0, 0.02);
+      const i = at ? o0.findIndex((p) => dist2(p, at[0]) <= 0.02) : -1;
+      return at && o1 ? virtualArm([o1[i], [o1[i][0] + arm[1][0] - arm[0][0], o1[i][1] + arm[1][1] - arm[0][1]]], o1, 0.02) : null;
+    };
+    if (arms?.[0] === "h") l1 = follow([a.a, a.b], [a.a2, a.b2], l2);
+    else if (arms?.[1] === "h") l2 = follow([a.a2, a.b2], [a.a, a.b], l1);
     return l1 && l2 ? { a: { ...a, a: l1[0], b: l1[1], a2: l2[0], b2: l2[1] }, status: "ok" } : { a: a0, status: "lost" };
   }
   if (a.edge) {

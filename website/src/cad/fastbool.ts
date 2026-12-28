@@ -165,11 +165,13 @@ function wirelessFaces(s: Shape): number {
   let n = 0;
   try {
     for (; ex.More(); ex.Next()) {
-      const ee = new oc.TopExp_Explorer(ex.Current(), oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      const cur = ex.Current();
+      const ee = new oc.TopExp_Explorer(cur, oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
       try {
         if (!ee.More()) n++;
       } finally {
         ee.delete();
+        cur.delete();
       }
     }
   } finally {

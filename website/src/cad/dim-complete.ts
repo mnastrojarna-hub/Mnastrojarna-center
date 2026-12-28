@@ -32,7 +32,8 @@ import { docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackTex
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import { groupAngles, groupFacesText, type LeftFace } from "./w26pohyb/hole-groups";
-import type { PartGeom } from "./drawing-dims-geom";
+import { textCallout, textMatch } from "./w28motor/text-req";
+import type { GCyl, GText, PartGeom } from "./drawing-dims-geom";
 import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-pattern";
 import { visibleBoxSpan } from "./dim-visible";
 import { labelHasAngle, pcdAngled } from "./w25a21/pcd-angle";
@@ -153,6 +154,8 @@ export type DimReq = {
   oblPos?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
   /** průměr konce kužele (M1-18): střed konce na ose, osa, poloměr – návrh kóty „Ø“ přes površky v pohledu kolmém na osu */
   coneEnd?: { c: Vec3; dir: Vec3; r: number };
+  /** nápis na dílu: splní ho popis s textem, výškou písma a hloubkou (w28motor/text-req.ts) */
+  textMark?: GText;
   /** Ø prolisu plechu (R4O1-10): středy kružnic Ø na ploše plechu (všechny prolisy prvku), osa – kóta / popis Ø na prolisu, ne hodnotou kdekoli */
   form?: { centers: Vec3[]; dir: Vec3; r: number };
   /**
@@ -1701,6 +1704,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   // INT3-SETBACK-LIST (vlna 24, kolo 12): zaoblení se setbackem – hodnota setbacku na listu (text, ne kóta geometrie); plochy
   // přechodů tělesa „určeno parametrem setback“. Bez výtahu tělesa podle historie (setback ≠ poloměr = záplata rohu)
   const texts = [...sheetTextsOf(inp.annotations, inp.texts ?? []), ...docNoteTexts(doc)];
+  textMatch(reqs, [...inp.annotations.flatMap((a) => (a.type === "callout" ? [(a.lines ?? []).join(" ")] : [])), ...texts]);
   const sbHave = sheetSetbackValues(texts);
   for (const sb of setbackFeatures(doc)) {
     const faces = split ? (split.setback.get(sb.id) ?? []).map((o) => o.face) : null;
@@ -1932,6 +1936,32 @@ function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec
 
 /** Návrh kóty pro chybějící položku: poloha od hrany dílu / základny, velikost mezi hranami prvku, průměr díry. null = nejde. */
 /**
+ * KT28-10: válec se šikmou osou (trubka rámu) – v žádném pohledu není kružnicí a kóta přes povrchové přímky by nebyla
+ * vodorovná ani svislá. Průměr (poloměr) dostane popis s odkazem na povrchovou přímku „8× Ø32“, u díry na její ústí.
+ */
+function skewCallouts(q: DimReq, c: GCyl, views: readonly CheckView[]): DimSuggestion[] {
+  const label = q.label.replace(/\s*\(.*$/, "");
+  const out: (DimSuggestion & { rank: number })[] = [];
+  for (const v of views) {
+    if (!v.cam || v.brk) continue;
+    const e0 = cross(v.cam.d, c.dir);
+    const sin = Math.hypot(e0[0], e0[1], e0[2]);
+    if (sin < 0.2) continue;
+    const off = Math.min(15, Math.max(5, 0.5 * c.r + 5));
+    for (const m of [1, -1])
+      for (const t of c.ext ? [(c.t0 + c.t1) / 2, c.t0 + 0.25 * (c.t1 - c.t0), c.t0 + 0.75 * (c.t1 - c.t0)] : [c.t0, c.t1]) {
+        const p = add(add(c.p, mul(c.dir, t)), mul(e0, (m * c.r) / sin));
+        const n = projQ(v.cam, mul(e0, m / sin));
+        const tip = projQ(v.cam, p);
+        const sx = n[0] < 0 ? -1 : 1;
+        const sy = n[1] > 0 ? 1 : -1;
+        out.push({ kind: "callout", view: v.key, tip, at: [tip[0] + sx * off, tip[1] + sy * off], lines: [label], rank: (1 - sin) * 10 + (seenAt(v, p, 0.05) ? 0 : 1) });
+      }
+  }
+  return out.sort((a, b) => a.rank - b.rank).map(({ rank: _r, ...x }) => x);
+}
+
+/**
  * Další návrhy Ø / R válcové plochy (vlna 27): první návrh (`suggestDim`) vede přes obě površky v jednom podélném pohledu – když
  * jednu z nich odebral výřez na kraji, bod v pohledu není a kontrola kótu nepřizná. Zkusí se ostatní podélné pohledy a směry,
  * nakonec Ø na kružnici v pohledu podél osy.
@@ -1943,9 +1973,13 @@ export function cylSuggestions(q: DimReq, views: readonly CheckView[]): DimSugge
   };
   const side: DimSuggestion[] = [];
   const end: DimSuggestion[] = [];
+  const skew: DimSuggestion[] = [];
   for (const c of q.brepGeom?.cyls ?? []) {
     const ax = axisOf(c.dir);
-    if (!ax) continue;
+    if (!ax) {
+      skew.push(...skewCallouts(q, c, views));
+      continue;
+    }
     for (const v of views) {
       if (!v.cam || v.brk) continue;
       if (Math.abs(dot(v.cam.d, c.dir)) > 0.999) {
@@ -1961,7 +1995,7 @@ export function cylSuggestions(q: DimReq, views: readonly CheckView[]): DimSugge
       side.push({ kind: hx?.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P[0]), p2: agent(v.cam, P[1]), prefix: "Ø" });
     }
   }
-  return [...side, ...end];
+  return [...side, ...end, ...skew];
 }
 
 /** kandidáti kóty R anuloidu: každý anuloid skupiny × pohled kolmý na osu × obě strany obrysu (viditelný oblouk vybere doplnění) */
@@ -2050,6 +2084,7 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     const pref = prefer ? cands.find((x) => Math.abs(dot(x.v.cam!.d, prefer)) > 0.999) : undefined;
     return pref ?? cands.find((x) => x.v.key === "top") ?? cands.find((x) => x.v.key === "front") ?? cands[0];
   };
+  if (q.textMark) return textCallout(q, views);
   // úhel (M1-18): rameno na ose díry / hraně šikmé plochy / površce kužele (hrany a osy pohledu – PlacedView)
   if (q.ang) return angSuggest(q.ang, views as Parameters<typeof angSuggest>[1]);
   // průměr konce kužele (M1-18): délková kóta „Ø“ přes obě površky v pohledu kolmém na osu (jako C4 u válce z boku)
