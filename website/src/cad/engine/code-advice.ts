@@ -209,6 +209,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "motion.unsupported": A("díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (příkaz je v hlášce, dosedací plochy vypíše sestava plochy), nebo gravitace vyp; pak pohyb spustit", "motion"),
   "motion.step-coarse": A("výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji znovu", "motion"),
   "motion.energy-drift": A("síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu", "motion"),
+  "motion.loose": A("doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti", "motion"),
   "motion.left-envelope": A("výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu", "motion"),
   "motion.motor-short": A("motor nedojede do konce studie: prodluž jízdu nebo zkrať studii", "motion"),
   "motion.gap-negative": A("vazba klesne pod nulu a díly se prostoupí: omez rozsah motoru a zapni pohyb kolize", "motion"),

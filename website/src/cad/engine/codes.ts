@@ -221,6 +221,7 @@ export const CODES = [
   // KT28: dynamika – krok výpočtu nestačí rychlosti mechanismu / energie nesedí (w28motor/dyn-quality.ts)
   { code: "motion.step-coarse", level: "warn", key: "výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepoužívejte; zmenšete krok na {2} s" },
   { code: "motion.energy-drift", level: "warn", key: "energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s" },
+  { code: "motion.loose", level: "note", key: "volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },
   { code: "motion.motor-short", level: "warn", key: "motor {0} nedojede na konec: jízda trvá {1} s, studie má {2} s" },

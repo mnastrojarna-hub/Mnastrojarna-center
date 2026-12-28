@@ -7,3 +7,5 @@ výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepo
 energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s	dynamics energy is off by {0} % – speeds and forces are unreliable; reduce the step to {1} s
 výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji znovu	the dynamics result is invalid: reduce the step, the force or the study duration and run it again
 síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu	forces and speeds are unreliable: reduce the dynamics step and run the study again
+volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede	free translation neither driven by a motor nor limited: {0} – the calculation leaves the part in place, in reality it would slide away
+doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti	add a mate or a limit (assembly mate distance limit … min … max …) or a motor; assembly freedom lists all degrees of freedom

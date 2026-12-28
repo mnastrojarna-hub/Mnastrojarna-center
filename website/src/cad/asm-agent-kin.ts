@@ -532,6 +532,13 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
     for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
+    if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
+      const { looseComps, looseText } = await import("./w26m1/volnosti");
+      const ready = await studyDoc(doc, env);
+      const loose = looseComps(ready, geoProvider(ready, env));
+      if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
+    }
     kv = motionKv(res, cl?.stats ?? null, doc.motion?.duration, doc);
     return res;
   };

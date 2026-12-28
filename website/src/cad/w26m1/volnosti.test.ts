@@ -37,6 +37,15 @@ describe("stupně volnosti sestavy", () => {
     setLang("de");
     expect((await runLines(press(), fakeEnv(), Z, "baugruppe freiheitsgrade")).last.log.join("\n")).toMatch(/Freiheitsgrade: 3[\s\S]*Verschiebung X/);
   });
+  it("KT28-14: pohybová studie sama řekne volný posuv, který nic neřídí; motor nebo mez ho odstraní", async () => {
+    const loose = (r: Awaited<ReturnType<typeof runLines>>) => (r.last.codes ?? []).filter((c) => c.code === "motion.loose");
+    const turn = 'pohyb motor rotační "Deska A" 0..90 kroky 4';
+    const a = await runLines(press(), fakeEnv(), OSA, turn);
+    expect(loose(a)).toHaveLength(1);
+    expect(loose(a)[0].args).toEqual(["„Deska A“ (posuv Z)"]);
+    expect(loose(await runLines(press(), fakeEnv(), Z, OSA, turn))).toEqual([]);
+    expect(loose(await runLines(press(), fakeEnv(), OSA, 'sestava vazba mez vzdálenosti "Deska A" F1 "Rám" F2 min 10 max 60', turn))).toEqual([]);
+  });
   it("nulový prostor: závislé řádky hodnost nezvýší", () => {
     expect(nullSpace([[1, 0, 0], [2, 0, 0], [0, 1, 1]], 3)).toHaveLength(1);
     expect(nullSpace([], 2)).toHaveLength(2);
