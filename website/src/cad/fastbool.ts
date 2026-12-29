@@ -5,8 +5,8 @@
  *    volá `Build()` znovu. Tady se operace zadá seznamem těles a spočítá jednou (poloviční čas u všech prvků).
  * 2. Jádro vybírá dvojice ploch k průsečíku podle obálek ploch. U toroidních ploch (rotace oblouku, zaoblení) je obálka bez
  *    sítě hrubý odhad přes celý prstenec i výšku – nástroj se pak zkouší proti stovkám ploch, kterých se nedotýká (oběžné kolo:
- *    4 s na jednu díru). Když má těleso síť, bere jádro obálky z ní a jsou těsné. Větší tělesa se proto před operací zasíťují
- *    (síť zůstává na nezměněných plochách i ve výsledku, takže se počítá jen pro nové plochy a využije ji i zobrazení).
+ *    4 s na jednu díru). Když má těleso síť, bere jádro obálky z ní a jsou těsné. Zakřivené plochy větších těles se proto před operací
+ *    zasíťují (síť zůstává na nezměněných plochách i ve výsledku, takže se počítá jen pro nové plochy a využije ji i zobrazení).
  */
 import * as r from "replicad";
 import { exactCheck } from "./check";
@@ -72,12 +72,45 @@ export function remeshShape(shape: Shape) {
   m.delete();
 }
 
-/** Zasíťuje těleso (jen plochy, které síť ještě nemají) – kvůli těsným obálkám ploch v booleovské operaci. */
+/**
+ * Zasíťuje kulové a toroidní plochy tělesa (jen ty, které síť ještě nemají) – kvůli těsným obálkám ploch v booleovské operaci. Rovina,
+ * válec a kužel mají těsnou obálku i bez sítě: deska s 90 dírami se dřív před každou další dírou síťovala celá znovu a čas
+ * rostl s druhou mocninou počtu děr (27 z 38 s – VE28-13). Těleso s tvarovou plochou (lopatka) se síťuje celé: lomená čára
+ * tam zrychlí i obálky hladkých hran sousedních ploch.
+ */
 export function premesh(shape: Shape) {
   const oc: OC = r.getOC();
   try {
-    if (!atLeastFaces(oc, shape.wrapped, PREMESH_MIN_FACES)) return;
-    meshShape(shape);
+    if (!atLeastFaces(oc, shape.wrapped, PREMESH_MIN_FACES) || meshedAt.has(shape)) return;
+    const T = oc.GeomAbs_SurfaceType;
+    const plain = [T.GeomAbs_Plane, T.GeomAbs_Cylinder, T.GeomAbs_Cone];
+    const comp = new oc.TopoDS_Compound();
+    const builder = new oc.TopoDS_Builder();
+    const ex = new oc.TopExp_Explorer(shape.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+    let n = 0;
+    let free = false;
+    try {
+      builder.MakeCompound(comp);
+      for (; ex.More(); ex.Next()) {
+        const face = oc.TopoDS.Face(ex.Current());
+        const ad = new oc.BRepAdaptor_Surface(face, false);
+        const type = ad.GetType();
+        ad.delete();
+        if (plain.includes(type)) continue;
+        if (type !== T.GeomAbs_Torus && type !== T.GeomAbs_Sphere) {
+          free = true;
+          break;
+        }
+        builder.Add(comp, face);
+        n++;
+      }
+      if (free) meshShape(shape);
+      else if (n) new oc.BRepMesh_IncrementalMesh(comp, meshTolerance(sizeOf(shape)), false, MESH_ANGULAR, false).delete();
+    } finally {
+      ex.delete();
+      builder.delete();
+      comp.delete();
+    }
   } catch (bug0) {
     noteBug(bug0, "fastbool.premesh");
     /* síť je jen urychlení – operace proběhne i bez ní */

@@ -120,10 +120,11 @@ export type Produced = {
 
 /* ───────────────────────── projekt .mcad ───────────────────────── */
 
-/** hotové tvary dílů sestavy, které už běh má postavené – soubor se pak otevře hned (VE28-08); nic se kvůli tomu nestaví */
+/** hotové tvary dílů sestavy a těžkého dílu, které už běh má postavené – soubor se pak otevře hned (VE28-08); nic se kvůli tomu nestaví */
 export async function docShapes(d: CadDoc, ws: Pick<Workspace, "asm">): Promise<import("../w28rychlost/file-shapes").FileShapes | undefined> {
-  if (d.kind !== "assembly" || !ws.asm.cache.size) return undefined;
-  const [{ packShapes }, { flattenLeaves }] = await Promise.all([import("../w28rychlost/file-shapes"), import("../asm-flatten")]);
+  if (d.kind === "draft" || !ws.asm.cache.size) return undefined;
+  const [{ packShapes, packOnePart }, { flattenLeaves }, { sourceKey }] = await Promise.all([import("../w28rychlost/file-shapes"), import("../asm-flatten"), import("../assembly")]);
+  if (d.kind !== "assembly") return packOnePart(d, ws.asm.cache.get(sourceKey({ kind: "part", doc: d })));
   return packShapes(flattenLeaves(d).map((l) => l.key), (k) => ws.asm.cache.get(k));
 }
 

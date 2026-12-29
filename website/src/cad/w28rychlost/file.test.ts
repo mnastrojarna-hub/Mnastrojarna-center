@@ -4,7 +4,7 @@ import { projectJson, savedRevMismatch, stripModelRev } from "../engine/project-
 import { flattenLeaves } from "../asm-flatten";
 import type { AsmComponent, BuildResult, CadDoc } from "../types";
 import { testKit } from "../w26vykres/testkit";
-import { forgetShapes, noteShapes, packShapes, shapeOf } from "./file-shapes";
+import { forgetShapes, noteShapes, packOnePart, packShapes, partShape, shapeOf } from "./file-shapes";
 
 const base = { app: "mnastrojarna-cad", version: 2, material: "ocel" } as const;
 const part = (name: string, d: number): CadDoc => ({ ...base, name, kind: "part", features: [{ id: `f${d}`, type: "cylinder", name: "Válec 1", radius: d / 2, height: 40, position: [0, 0, 0], axis: "Z", mode: "add", note: "x".repeat(200) }] }) as unknown as CadDoc;
@@ -64,6 +64,21 @@ describe("hotové tvary v souboru", () => {
     expect(got?.result.mesh!.triangles.length).toBe(built.mesh!.triangles.length);
     expect(await shapeOf(sourceKey({ kind: "part", doc: part("Čep", 9) }))).toBeNull();
     expect((await shapeOf(key, "0.0.1"))?.current).toBe(false);
+  }, 120_000);
+
+  it("samostatný díl nese tvar, jen když se staví dlouho; po otevření se ukáže hned", async () => {
+    const kit = await testKit();
+    const doc = part("Čep", 8);
+    const built = await kit.kernel.build(doc);
+    expect(await packOnePart(doc, { ...built, ms: 20 })).toBeUndefined();
+    // přírůstková stavba: poslední krok byl rychlý, celý postup ne
+    const shapes = await packOnePart(doc, { ...built, ms: 20, status: built.status.map((s) => ({ ...s, ms: 9000 })) });
+    const raw = JSON.parse(projectJson(doc, 1, [], shapes).json) as CadDoc;
+    expect(stripModelRev(raw)).toEqual(doc);
+    expect(await partShape(doc)).toBeNull();
+    noteShapes(raw);
+    expect((await partShape({ ...doc, name: "Jiné jméno" }))?.metrics).toEqual(built.metrics);
+    expect(await partShape(part("Čep", 9))).toBeNull();
   }, 120_000);
 
   it("díl s chybou se neuloží, poškozený tvar se nepoužije", async () => {

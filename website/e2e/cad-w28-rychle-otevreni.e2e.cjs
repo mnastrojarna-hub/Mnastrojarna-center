@@ -40,5 +40,26 @@ const FILE = 'input[type="file"][accept*=".mcad"]';
       await q.context().close();
     }
   }
+  // samostatný těžký díl: obraz ze souboru dřív, než ho jádro dopočítá
+  const p = await K.openCad(b, 'pc');
+  await K.run(p, ['nový díl Skříň', 'kvádr 400 300 40', 'zaoblit 4 hrany svislé', ...Array.from({ length: 180 }, (_, i) => `díra ${5 + (i % 4)} skrz v ${15 + (i % 18) * 21.5} ${15 + Math.floor(i / 18) * 30}`)].join('\n'));
+  const vol = (await p.evaluate(() => window.mcad.run('stav'))).match(/objem[^·\n]*/i)?.[0];
+  ok(!!vol, `těžký díl má objem (${vol})`);
+  const r = await p.evaluate(() => window.mcad.exportFile('mcad'));
+  const raw = JSON.parse(Buffer.from(r.base64, 'base64').toString('utf8'));
+  await p.context().close();
+  const heavy = Object.keys(raw.shapes?.parts ?? {}).length;
+  ok(heavy === 1, `těžký díl nese hotový tvar (${heavy})`);
+  const f = path.join(S, 'dil.mcad');
+  fs.writeFileSync(f, JSON.stringify(raw));
+  const q = await K.openCad(b, 'pc');
+  await q.locator(FILE).first().setInputFiles(f);
+  const t0 = Date.now();
+  await q.waitForFunction(() => window.mcad.getDocument().features.length > 100, null, { timeout: 60000 });
+  await K.idle(q);
+  ok((await q.evaluate(() => window.mcad.run('stav'))).match(/objem[^·\n]*/i)?.[0] === vol, `těžký díl: po otevření stejný objem (${Date.now() - t0} ms)`);
+  await q.screenshot({ path: path.join(S, 'dil.png') });
+  ok(!q.errs.length, `těžký díl: bez chyb stránky ${q.errs.join(' | ')}`);
+  await q.context().close();
   await b.close();
 })();

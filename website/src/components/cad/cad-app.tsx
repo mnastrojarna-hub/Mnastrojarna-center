@@ -222,7 +222,7 @@ import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
 import { ExportHistory } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
-import { noteShapes, packShapes } from "@/cad/w28rychlost/file-shapes";
+import { noteShapes, packOnePart, packShapes, partShape } from "@/cad/w28rychlost/file-shapes";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
 import { makeFp } from "@/cad/live/fingerprint";
@@ -1769,7 +1769,7 @@ export function CadApp() {
   /** záznam čekající stavby (compute-runs.ts – „čeká“, pak „počítá“) */
   const queuedRun = useRef<ComputeRun | null>(null);
   /** pro který dokument (klíč záložky + otisk geometrie) je zobrazený výsledek stavby `result` */
-  const resultFor = useRef<{ key: string; geo: string } | null>(null);
+  const resultFor = useRef<{ key: string; geo: string; res?: BuildResult } | null>(null);
   /** klíč geometrie naposledy úspěšně postaveného dokumentu – podle něj se po zrušení výpočtu pozná, že čeká jen poslední změna */
   const builtKey = useRef<string | null>(null);
   /** model není přepočítaný (výpočet zrušen a nebylo co vrátit) – stavový řádek nabídne nový výpočet */
@@ -1817,7 +1817,7 @@ export function CadApp() {
     if (pend) pend.start();
     buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
-      const pre = await exampleBuild(d); // vlna 27: díl z ukázky má hotovou síť – ukáže se hned, přesné těleso počítá jádro
+      const pre = (await exampleBuild(d)) ?? (await partShape(d)); // vlna 27: díl z ukázky (vlna 28: i těžký díl ze souboru) má hotovou síť – ukáže se hned, přesné těleso počítá jádro
       if (pre && owner === docId.current && !queued.current) {
         resultFor.current = { key: owner, geo: "" };
         setResult(pre);
@@ -1826,7 +1826,7 @@ export function CadApp() {
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
       if (owner === docId.current && !queued.current) {
-        resultFor.current = { key: owner, geo: geoKey(d) };
+        resultFor.current = { key: owner, geo: geoKey(d), res };
         setResult(res);
         guiBuildDone(d, res, owner); // vlna 25 kolo 2: ✗/⚠ z klikání v GUI do automatického hlášení
         if (resultFor.current.geo === geoKey(docRef.current)) setFullStatus({ key: owner, geo: resultFor.current.geo, status: res.status }); // stavba celého dokumentu (ne pohledu „po prvek“)
@@ -2005,7 +2005,7 @@ export function CadApp() {
     return () => setPerfHost(null);
   }, [isAsm, leaves]);
   /** hotové tvary dílů sestavy do ukládaného souboru (VE28-08) – jen co už je postavené */
-  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : undefined), []);
+  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : d.kind === "draft" || resultFor.current?.key !== docId.current || resultFor.current.geo !== geoKey(d) ? undefined : packOnePart(d, resultFor.current.res)), []);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
