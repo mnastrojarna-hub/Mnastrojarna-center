@@ -506,10 +506,10 @@ Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 p
 
 | Číslo | Co | Jak | Stav |
 |---|---|---|---|
-| BD28-01 | Údaje výroby přímo na ploše modelu | jeden zápis u plochy: lícování, úchylka, geometrická tolerance se základnami, drsnost, závit, úprava, poznámka; přežije změnu modelu; výkres i STEP berou totéž | |
-| BD28-02 | Barevná tabulka firmy | šablony (nástrojárna, obecné obrábění, prázdná), vlastní řádky „barva = význam“, uložení k firmě a k dokumentu, nahrání a uložení do souboru; výchozí šablona se označí jako naše, ne jako norma | |
-| BD28-03 | Obarvit jedním klikem | program obarví plochy podle údajů; díra H7, závit, lícovaný čep a dosedací plocha se navrhnou samy; neurčené plochy = obecná tolerance | |
-| BD28-04 | Klikání i text | okno „Bez výkresu“: klepnu na plochu, vyberu význam, vedle legenda s počtem ploch; na mobilu totéž; příkazy `tolerance plocha …`, `barvy podle tolerancí`, `barevná tabulka …` | |
+| BD28-01 | Údaje výroby přímo na ploše modelu | jeden zápis u plochy: lícování, úchylka, geometrická tolerance se základnami, drsnost, závit, úprava, poznámka; přežije změnu modelu; výkres i STEP berou totéž | hotovo |
+| BD28-02 | Barevná tabulka firmy | šablony (nástrojárna, obecné obrábění, prázdná), vlastní řádky „barva = význam“, uložení k firmě a k dokumentu, nahrání a uložení do souboru; výchozí šablona se označí jako naše, ne jako norma | hotovo |
+| BD28-03 | Obarvit jedním klikem | program obarví plochy podle údajů; díra H7, závit, lícovaný čep a dosedací plocha se navrhnou samy; neurčené plochy = obecná tolerance | hotovo |
+| BD28-04 | Klikání i text | okno „Bez výkresu“: klepnu na plochu, vyberu význam, vedle legenda s počtem ploch; na mobilu totéž; příkazy `tolerance plocha …`, `barvy podle tolerancí`, `barevná tabulka …` | hotovo (PC i mobil, `cad-w28-bezvykresu`) |
 | BD28-05 | Popisky ve 3D | kóty, tolerance a základny stojí v prostoru u plochy, dají se zapnout po skupinách a po pohledech (celek, díry, dosedací plochy) | |
 | BD28-06 | STEP AP242 s tolerancemi | rozměry, tolerance, základny a drsnost navázané na plochy tak, aby je četl stroj, i jejich nakreslená podoba a uložené pohledy; barvy zůstanou; kontrola zpětným načtením, že nic nechybí | |
 | BD28-07 | Čtení cizích modelů | STEP s barvami: „jaká tabulka platí?“, přiřazení barva → význam si program zapamatuje pro zákazníka; STEP AP242 načte tolerance rovnou | |
@@ -520,7 +520,7 @@ Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 p
 | BD28-12 | Změny mezi revizemi | která plocha změnila toleranci, vidět přímo na modelu | |
 | BD28-13 | Sestavy | barvy dílů a barvy tolerancí jsou dvě přepínatelná zobrazení, nepletou se | |
 | BD28-14 | GPT a jiní agenti | text „nakresli bez výkresu“ dá model s tolerancemi, barvami a legendou na první pokus; návod, nápověda, překlady | |
-| BD28-15 | Provázání model ↔ bezvýkresovka ↔ výkres ↔ DXF/DWG (zadání majitele 29. 12. 2026) | jeden zdroj pravdy je údaj v modelu; každý výstup si pamatuje, z jaké revize modelu a tolerancí vznikl. **Změna tolerance v bezvýkresovce** → nabídka „Aktualizovat výkres“. **Změna tolerance na výkrese** → nabídka „Aktualizovat bezvýkresovku“. **Změna modelu** → nabídka aktualizovat bezvýkresovku, výkres i navázané DXF/DWG, zaškrtnutím co. Před potvrzením je vidět, co se změní (stará → nová hodnota, plocha, list). Ruční úpravy zůstanou; rozpor se ukáže a rozhodne člověk | |
+| BD28-15 | Provázání model ↔ bezvýkresovka ↔ výkres ↔ DXF/DWG (zadání majitele 29. 12. 2026) | jeden zdroj pravdy je údaj v modelu; každý výstup si pamatuje, z jaké revize modelu a tolerancí vznikl. **Změna tolerance v bezvýkresovce** → nabídka „Aktualizovat výkres“. **Změna tolerance na výkrese** → nabídka „Aktualizovat bezvýkresovku“. **Změna modelu** → nabídka aktualizovat bezvýkresovku, výkres i navázané DXF/DWG, zaškrtnutím co. Před potvrzením je vidět, co se změní (stará → nová hodnota, plocha, list). Ruční úpravy zůstanou; rozpor se ukáže a rozhodne člověk | základ: otisk tolerancí u listu i STEP, hláška a tlačítko u výkresu; opačný směr, změna modelu a DXF zbývají |
 | BD28-16 | Zastaralý výstup je vidět | u kroku Model → STEP → Výkres → PDF → DXF svítí „neaktuální“, předání a sdílení na to upozorní; vydaná revize se nepřepisuje, vznikne nová | |
 | BD28-17 | Navázané DXF/DWG | soubor vytvořený z modelu nebo výkresu zná svůj zdroj a znovu se vygeneruje jedním klikem; cizí DXF/DWG navázané na díl jen ukáže rozdíl, nikdy se samo nepřepíše | |
 | BD28-18 | Totéž textem | hlášení agentovi po změně („výkres List 1 je starší než model“) a příkaz `aktualizovat výstupy [vše]` | |
