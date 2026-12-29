@@ -273,7 +273,13 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-07 | Měření zatížení: současně pracující lidé, čekání ve frontě, procesor, paměť, disk, délka a pády úloh; přehled v CRM v záložce MNCAD a včasné upozornění (např. trvale nad 70 % nebo čekání nad 30 s) | umělá zátěž upozornění spustí dřív, než to konstruktér pozná; přehled ukáže vývoj po dnech, bez obsahu modelů | |
 | VE28-08 | Otevření bez nového počítání: uložená hotová geometrie dílu vedle postupu (na počítači, v prohlížeči i na serveru), platná jen pro stejný postup a stejnou verzi jádra (nález z motoru: skříň turbíny se při každém otevření počítá znovu přes 2 minuty) | podsestava s 1 400 kusy se podruhé otevře do 15 s; změněný díl se vždy přepočítá, starý tvar se nikdy neukáže jako platný | |
 | VE28-09 | Rychlejší kolize opakovaných dílů: stejná dvojice ve stejné vzájemné poloze (lopatka × disk) se počítá jednou (nález z motoru: 25 součástí = 85 s) | ventilátor motoru s 22 lopatkami do 15 s, výsledek stejný jako po jednom | |
+| VE28-10 | **Úspornost paměti (majitel 29. 12. 2026: priorita 1 – „zmenšování, kompaktnost, rychlost“).** Pomocné objekty jádra se během dlouhého výpočtu neuvolňovaly | otevření, kolize, výkres i STEP podsestavy s 250 díly pod 2 GB, celý motor pod 4 GB; paměť po úloze klesne zpět | rozpracováno: výkres podsestavy s 247 díly z 8,5 na 3,8 GB a poprvé doběhl celý (122 s) |
+| VE28-11 | Rychlé načtení stránky a jádra: změřit velikosti a časy, zmenšit první stažení, nepoužité části načítat až při potřebě, vše opakovaně z mezipaměti prohlížeče | studený start CADu na běžném mobilním připojení do 5 s, druhé otevření do 2 s; první kvádr hned po otevření | |
+| VE28-12 | Menší soubory: projekt `.mcad`, sítě a sdílené odkazy (stejný díl jen jednou, sbalené sítě) | celý motor pod 30 MB a otevře se bez zaseknutí | |
+| VE28-13 | Rychlost modelování: změna kóty nebo prvku přepočítá jen to, co na ní závisí; okno mezitím reaguje | běžný díl (30 prvků) do 1 s, v sestavě 1 000 dílů do 3 s, okno nikdy nestojí déle než 0,2 s | |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
+
+**Od 29. 12. 2026 má VE28-10, 08, 13, 02, 11, 12, 09 přednost před bezvýkresovou dokumentací** (majitel: zaseknutá velká sestava zákazníka naštve).
 
 Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 a 07 → spuštění pro prvních 15 lidí → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
 
