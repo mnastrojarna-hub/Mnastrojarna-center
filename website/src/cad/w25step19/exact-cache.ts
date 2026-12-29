@@ -18,7 +18,7 @@ import type { ExactBySolid, ExactCheck } from "../check";
 import { noteBug } from "../w28hlaseni/quiet";
 
 /** verze jádra, ke které výsledek patří (replicad-opencascadejs); změna verze = jiný klíč */
-export const KERNEL_ID = "replicad-opencascadejs@1.1.0";
+export const KERNEL_ID = "replicad-opencascadejs@1.2.1";
 /** od kolika ploch se výsledek ukládá (menší tělesa se zkontrolují rychleji, než se zapíše a zahašuje BREP) */
 export const CACHE_MIN_FACES = 64;
 const MAX_ENTRIES = 48;

@@ -12,7 +12,7 @@ import { makeScene, sliceLine, type Occluder } from "./visible";
 
 export type Geo = { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] };
 /** průmět jednoho dílu v jeho souřadnicích (mezipaměť podle dílu a směru je u volajícího) */
-export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null };
+export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const TAU = 2 * Math.PI;
@@ -58,7 +58,7 @@ export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: 
   );
   occ.forEach((o, i) => {
     if (i % 20 === 0) drawStep("view", i, occ.length);
-    const pv = part(o.part.local, { d: toLocal(o, cam.d), x: toLocal(o, cam.x) }, withHidden, soon);
+    const pv = part(o.part.local, { d: toLocal(o, cam.d), x: toLocal(o, cam.x) }, withHidden, o.part.line ?? 0, soon);
     const d: Vec2 = [dot(cam.x, o.t), -dot(up, o.t)];
     const add = (g: Geo, pts: Vec2[], arc: PolyArc | undefined) => {
       g.lines.push(pts);

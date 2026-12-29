@@ -110,6 +110,24 @@ describe("průměty předem (VE28-10)", () => {
     }, 120_000);
 });
 
+it("průmět dílu volného tvaru nemá zbytečné body a leží na přesném obrysu (VE28-10)", () => {
+  // hladký profil proložený mnoha body – jako lopatka z průřezů
+  const profil = Array.from({ length: 17 }, (_, i): Vec2 => i === 16 ? [0, 0] : ((t): Vec2 => [22 - 22 * Math.cos(t), 5 * Math.sin(t) + 3 * Math.sin(t / 2)])((i / 8) * Math.PI));
+  const pero = (z: number) => r.drawPointsInterpolation(profil).sketchOnPlane("XY", z);
+  const lopatka = (pero(0) as r.Sketch).extrude(60) as Shape;
+  const many = () => r.makeCompound([0, 1, 2, 3].map((i) => placed(lopatka, { position: [0, i * 250, 0], rotation: [0, 0, 10 * i] } as Placement))) as unknown as Shape;
+  setBigSolids(1e9);
+  const whole = projectView(many(), "iso", CAMS.iso, false);
+  setBigSolids(3);
+  const big = projectView(many(), "iso", CAMS.iso, false);
+  setBigSolids(null);
+  const pts = (v: typeof whole) => v.polys.map((p) => p.pts);
+  const n = (v: typeof whole) => pts(v).reduce((k, p) => k + p.length, 0);
+  expect(n(big)).toBeLessThan(n(whole) / 2);
+  expect(covered(pts(whole), pts(big), 0.045)).toBeGreaterThan(0.999);
+  expect(covered(pts(big), pts(whole), 0.045)).toBeGreaterThan(0.999);
+}, 120_000);
+
 it("samostatná koule: obrys jako jedna kružnice (dřív chyba „Unexpected numItems value: 0“)", () => {
   const v = projectView(r.makeSphere(12) as Shape, "front", CAMS.front, true);
   expect(v.ents.filter((e) => e.t === "arc" && Math.abs(Math.abs(e.da) - 2 * Math.PI) < 1e-3 && Math.abs(e.r - 12) < 1e-3)).toHaveLength(1);

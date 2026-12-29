@@ -55,6 +55,7 @@ import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
 import { bigView, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
+import { simplifyRun } from "./pdf-vector";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
 import { axisSeen, threadGeos, withThreads, faceMarks, type ThreadMark } from "./w26vykres/threads";
 import type { SheetThread } from "./w26vykres/norm";
@@ -1257,7 +1258,7 @@ export const camOf = (key: ViewKey | "iso", rot: ViewRotation): Cam => (rot ? { 
  */
 type ViewGeom = { vis: Vec2[][]; visEnts: ViewEnt[]; hid: Vec2[][] | null; hidEnts: ViewEnt[]; box: { x0: number; y0: number; w: number; h: number }; /** přesné oblouky čar `vis` / `hid` (stejné indexy; K5) */ visArcs?: (PolyArc | undefined)[]; hidArcs?: (PolyArc | undefined)[]; /** tečné hrany zvlášť (jen průmět rozdělený po druzích hran) */ tan?: Geo };
 /** výsledek HLR jednoho směru: obraz pro první použitou vodorovnou osu `x` (+ jeho otočené kopie podle osy obrazu) */
-type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** skryté hrany byly zahozeny neupravené (nikdo je nechtěl) – při vyžádání se promítnou znovu */ dropped?: true; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
+type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** čáry už jsou bez zbytečných bodů */ thin?: { hid?: true }; /** skryté hrany byly zahozeny neupravené (nikdo je nechtěl) – při vyžádání se promítnou znovu */ dropped?: true; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
 const viewCache = new WeakMap<object, Map<string, RawView>>();
 /** počet skutečně spuštěných projekcí (HLR) a řezů – pro testy mezipaměti a měření */
 export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, které poslední řez skutečně řezal */ sectionParts: 0 };
@@ -1503,10 +1504,27 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   raw.hiddenSrc = null;
   if (!raw.vis.length) raw.box = extentOf(raw.hid);
 }
+/**
+ * VE28-10: průmět dílu velké sestavy bez zbytečných bodů. Hrana lopatky má v průmětu stovky bodů (12 na každý úsek křivky) a na
+ * tvar jich stačí patnáct; list rotoru s 550 lopatkami tak držel 700 MB čar a každá kontrola listu je procházela znovu.
+ * Odchylka nejvýš 1/20 000 velikosti sestavy a nejvýš 0,05 mm (parts.ts); oblouky a hrany pro kóty zůstávají přesné.
+ */
+function thinView(raw: RawView, tol: number): void {
+  if (raw.thin && (raw.thin.hid || !raw.hid)) return;
+  const lines = (l: Vec2[][], arcs?: (PolyArc | undefined)[]) => l.map((p, i) => (arcs?.[i] || p.length < 4 ? p : simplifyRun(p, tol, dist2(p[0], p[p.length - 1]) < 1e-9)));
+  if (!raw.thin) {
+    raw.thin = {};
+    raw.vis = lines(raw.vis, raw.visArcs);
+    if (raw.tan) raw.tan = { ...raw.tan, lines: lines(raw.tan.lines, raw.tan.arcs) };
+  }
+  if (!raw.hid) return;
+  raw.hid = lines(raw.hid, raw.hidArcs);
+  raw.thin.hid = true;
+}
 /** průmět jednoho dílu velké sestavy (mezipaměť projekcí podle dílu a směru) */
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
-  (shape, cam, hidden, soon) => {
+  (shape, cam, hidden, tol, soon) => {
     const raw = rawView(shape, cam, what !== "all");
     if (hidden || soon) hiddenGeom(raw, shape);
     else if (raw.hiddenSrc) {
@@ -1514,6 +1532,7 @@ const partOf =
       raw.hiddenSrc = null;
       raw.dropped = true;
     }
+    thinView(raw, tol);
     const g = viewGeom(raw, cam);
     if (what === "tan") return { vis: g.tan ?? { lines: [], arcs: [], ents: [] }, hid: null };
     const arcs = (a: ViewGeom["visArcs"], n: number) => a ?? new Array<undefined>(n).fill(undefined);
@@ -1553,7 +1572,7 @@ export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOption
       if (j.only && !j.only(o)) continue;
       drawStep("view", i, occ.length);
       try {
-        (j.split ? partSharp : partView)(o.part.local, { d: toLocal(o, j.cam.d), x: toLocal(o, j.cam.x) }, false, j.hidden);
+        (j.split ? partSharp : partView)(o.part.local, { d: toLocal(o, j.cam.d), x: toLocal(o, j.cam.x) }, false, o.part.line ?? 0, j.hidden);
       } catch (bug0) {
         noteBug(bug0, "drawing.warmViews"); // totéž potká list a ohlásí to s pohledem
       }
