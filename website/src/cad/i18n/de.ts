@@ -15530,6 +15530,7 @@ export const DE: Record<string, string> = {
  "těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)": "Federkörper „{0}“ (Maße bestimmt die Feder – Federtabelle)",
  "Těleso SC{0}UU": "Gehäuse SC{0}UU",
  "Těleso tohoto tvaru se nepodařilo vytvořit – zkontrolujte rozměry.": "Der Körper dieser Form konnte nicht erzeugt werden – Maße prüfen.",
+ "těleso v souboru je neplatné": "der Körper in der Datei ist ungültig",
  "Těleso, na kterém prvek pracuje": "Körper, an dem das Element arbeitet",
  "těleso: {0}": "Körper: {0}",
  "těleso: {0} – přesně: „kontrola přesně“": "Körper: {0} – genau: „prüfen genau“",

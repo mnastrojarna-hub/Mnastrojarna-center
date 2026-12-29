@@ -308,6 +308,9 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     let volOff = 0;
     let boxOff = 0;
     const bad: string[] = [];
+    // MO28-51: ke jménu dílu i to, co nesedí – holé „neodpovídá: Skříň“ se nedalo dohledat
+    const why = (n: string, a: KernelShapeStats, b: KernelShapeStats) =>
+      `${n}“ (${a.solids !== b.solids || a.free !== b.free ? tr("těles {0} × {1}", a.solids, b.solids) : b.validExact === false || b.valid === false ? tr("těleso v souboru je neplatné") : tr("objem {0} × {1} mm³", a.volume.toFixed(1), b.volume.toFixed(1))})`;
     const visit = (n: MergeNode, pd: number, m: number[] | null, depth: number) => {
       const f = nodes.get(pd);
       const kids = n.children ?? [];
@@ -322,7 +325,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         if (!a) return;
         model.add(a, w);
         if (!b) {
-          bad.push(c.name);
+          bad.push(`${c.name}“`);
           return;
         }
         file.add(b, w);
@@ -331,7 +334,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         const db = Math.max(...[0, 1].flatMap((s) => [0, 1, 2].map((j) => Math.abs(a.bbox[s][j] - b.bbox[s][j]))));
         volOff += dv;
         boxOff = Math.max(boxOff, db);
-        if (a.solids !== b.solids || a.free !== b.free || dv > Math.max(1e-3, a.volume * 1e-4) || b.validExact === false || b.valid === false) bad.push(c.name);
+        if (a.solids !== b.solids || a.free !== b.free || dv > Math.max(1e-3, a.volume * 1e-4) || b.validExact === false || b.valid === false) bad.push(why(c.name, a, b));
       });
     };
     const tree = treeOf(doc, (k) => !!known.get(k));
@@ -342,7 +345,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     fs.volume = ms.volume + volOff;
     if (boxOff > 1e-9) fs.bbox = [ms.bbox[0], [ms.bbox[1][0] + boxOff, ms.bbox[1][1], ms.bbox[1][2]]];
     const where = [...new Set(bad)];
-    return { model: ms, file: { ...fs, declaredPrecision: Math.max(0, ...[...read.values()].map((x) => x.declaredPrecision ?? 0)) || undefined, byParts: read.size, ...(where.length ? { where: where.slice(0, 5).map((x) => `„${x}“`).join(", ") + (where.length > 5 ? " …" : "") } : {}) } };
+    return { model: ms, file: { ...fs, declaredPrecision: Math.max(0, ...[...read.values()].map((x) => x.declaredPrecision ?? 0)) || undefined, byParts: read.size, ...(where.length ? { where: where.slice(0, 5).map((x) => `„${x}`).join(", ") + (where.length > 5 ? " …" : "") } : {}) } };
   }
 
   async function modelStats(leaves: Leaf[], exactMax: number, full: boolean, op: string) {

@@ -1,2 +1,5 @@
 Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.	Die Profilkurve schneidet sich selbst bei X {0}, Y {1} (Skizzenkoordinaten) – dort Punkte ergänzen oder das Profil verbreitern.
   dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné	  langes Teil mit gleichbleibendem Querschnitt in der Mitte: Ansicht unterbrochen, Längenmaße sind die wahren Maße
+těles {0} × {1}	Körper {0} × {1}
+těleso v souboru je neplatné	der Körper in der Datei ist ungültig
+objem {0} × {1} mm³	Volumen {0} × {1} mm³

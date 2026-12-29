@@ -15530,6 +15530,7 @@ export const EN: Record<string, string> = {
  "těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)": "spring body “{0}” (dimensions defined by the spring – spring table)",
  "Těleso SC{0}UU": "Housing SC{0}UU",
  "Těleso tohoto tvaru se nepodařilo vytvořit – zkontrolujte rozměry.": "The body of this shape could not be created – check the dimensions.",
+ "těleso v souboru je neplatné": "the solid in the file is invalid",
  "Těleso, na kterém prvek pracuje": "Body the feature works on",
  "těleso: {0}": "body: {0}",
  "těleso: {0} – přesně: „kontrola přesně“": "body: {0} – exactly: “check exact”",

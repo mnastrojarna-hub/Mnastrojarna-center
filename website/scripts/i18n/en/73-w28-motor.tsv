@@ -1,2 +1,5 @@
 Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.	The profile curve crosses itself at X {0}, Y {1} (sketch coordinates) – add points there or widen the profile at that place.
   dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné	  long part with a constant middle section: the view is broken, the length dimensions are true
+těles {0} × {1}	solids {0} × {1}
+těleso v souboru je neplatné	the solid in the file is invalid
+objem {0} × {1} mm³	volume {0} × {1} mm³
