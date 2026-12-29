@@ -57,7 +57,7 @@ const p = (s: string) => parseAppCommand(s.split(/\s+/));
 describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chyba s nabídkou", () => {
   it("ukázka podle slova, čísla, id i celého popisku; bez názvu = výpis", () => {
     expect(p("ukázka")).toEqual({ kind: "example", id: null });
-    const ids = ["nástroj", "převodovka", "svařenec", "kryt", "drážkovaná", "přechod", "čep"].map((w) => (p(`ukázka ${w}`) as { id: string }).id);
+    const ids = ["nástroj", "převodovka", "svařenec", "kryt", "drážkovaná", "přechod", "čep", "trubkový rám"].map((w) => (p(`ukázka ${w}`) as { id: string }).id);
     expect(ids).toEqual(EXAMPLES.map((e) => e.id));
     // UK27-06: starší názvy dál otevřou svůj model, jen nejsou v nabídce
     expect(["příruba", "hřídel", "úhelník", "madlo"].map((w) => (p(`ukázka ${w}`) as { id: string }).id)).toEqual(OLD_EXAMPLES.map((e) => e.id));
@@ -65,8 +65,8 @@ describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chy
     expect(p("beispiel welle")).toEqual({ kind: "example", id: "shaft" });
     expect(p("ukazka 7")).toEqual({ kind: "example", id: "bolt" });
     expect(p("ukázka Příruba DN50")).toEqual({ kind: "example", id: "flange" });
-    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka nástroj \| převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \(nebo číslo 1–7\)/);
-    expect(() => p("ukázka 8")).toThrow(/neznámá ukázka/);
+    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka nástroj \| převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \| trubka \(nebo číslo 1–8\)/);
+    expect(() => p("ukázka 9")).toThrow(/neznámá ukázka/);
     expect(() => p("ukázka madlo navíc")).toThrow(/bez dalších voleb/);
   });
   it("program dokumentace | příručka | paleta [hledat] | úvodní obrazovka", () => {
@@ -95,7 +95,7 @@ describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chy
 describe("DA-020 až DA-025 – ukázkový díl textem (stejný dokument jako Data › Ukázky)", () => {
   it("CLI: ukázka bez názvu vypíše ukázky, každá stavěná v kódu otevře nový dokument s prvky ukázky", async () => {
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, "ukázka\nukázka příruba\nukázka hřídel\nukázka úhelník\nukázka madlo\nukázka čep\nukázka přechod", hostOf());
+    const r = await runScript(ws, "ukázka\nukázka příruba\nukázka hřídel\nukázka úhelník\nukázka madlo\nukázka čep\nukázka přechod\nukázka trubkový rám", hostOf());
     const out = formatConsole(r);
     expect(r.counts.errors, out).toBe(0);
     expect(out).toMatch(/Ukázky \(Data › Ukázky › Ukázkové díly\)/);
