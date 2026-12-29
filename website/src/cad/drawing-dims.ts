@@ -423,6 +423,19 @@ function flushLin(c: Ctx) {
 function callQ(c: Ctx, req: CallReq, what: string) {
   c.calls.push({ req, what });
 }
+/** střed úseku na ose; v přerušeném pohledu střed jeho delší nakreslené části (odkaz nesmí mířit do vynechaného místa, MO28-14) */
+function seenMid(v: PV, at: (t: number) => Vec2, t0: number, t1: number): number {
+  let parts: [number, number][] = [[Math.min(t0, t1), Math.max(t0, t1)]];
+  for (const b of v.brk ?? []) {
+    const [u0, u1] = [at(t0)[b.axis], at(t1)[b.axis]];
+    if (Math.abs(u1 - u0) < 1e-9) continue;
+    const back = (u: number) => t0 + ((u - u0) / (u1 - u0)) * (t1 - t0);
+    const [p, q] = [back(b.a), back(b.b)].sort((x, y) => x - y);
+    parts = parts.flatMap(([a, z]) => [[a, Math.min(z, p)], [Math.max(a, q), z]] as [number, number][]).filter(([a, z]) => z - a > 1e-6);
+  }
+  const [a, z] = parts.sort((x, y) => y[1] - y[0] - (x[1] - x[0]) || x[0] - y[0])[0] ?? [t0, t1];
+  return (a + z) / 2;
+}
 function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
@@ -780,6 +793,15 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
         twins.delete(s);
         list.splice(i, 1);
       }
+  // MO28-14: stejný průměr i mezi většími osazeními (na druhé straně příruby) patří ke kótě „2× Ø“ – odkaz by šel přes šrafy
+  if (c.faces)
+    for (let i = interior.length - 1; i >= 0; i--) {
+      const s = interior[i].s;
+      const first = [...stacks.lo, ...stacks.hi].find((o) => Math.abs(o.s.r - s.r) < 1e-3)?.s;
+      if (!first || diaLabel(first).thread || diaLabel(s).thread || s.t1 - s.t0 <= Math.min(8, 0.5 * s.r)) continue;
+      twins.set(first, (twins.get(first) ?? 1) + 1);
+      interior.splice(i, 1);
+    }
   const overflow: { s: Seg1; what: string; thread: boolean; req: Omit<LinReq, "view"> }[] = [];
   for (const key of ["lo", "hi"] as const) {
     const list = stacks[key].sort((a, b) => a.s.r - b.s.r);
@@ -815,7 +837,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   for (const { s } of interior) {
     const lab = diaLabel(s);
     if (grooves.includes(s)) continue;
-    const tm = (s.t0 + s.t1) / 2;
+    const tm = seenMid(sv, (t) => Q(t, -s.r), s.t0, s.t1);
     // V26-07: zápich podle DIN 509 / DIN 76 poznaný z geometrie nese v popisu označení normy; rádius a výběh určuje norma
     const norm = c.undercuts?.find((u) => u.cyl === s.cyl?.face)?.name ?? null;
     call(c, { key: diaKey.get(s)!, view: sv.key, tip: Q(tm, -s.r), lines: [lab.what, ...(norm ? [norm] : [])], prefer: horiz ? [0, -1] : [1, 0] }, lab.what);

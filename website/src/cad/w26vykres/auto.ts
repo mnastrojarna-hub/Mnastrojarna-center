@@ -10,6 +10,8 @@
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
 import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
+import { AUTO_BREAK, longBreaks } from "../w28motor/long-break";
+import type { ViewBreakOpt } from "../drawing-views";
 import { profileCrowd } from "../w28motor/profile-detail";
 import { yieldDims } from "../w28motor/yield-dims";
 import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
@@ -36,7 +38,7 @@ import { turnOwn } from "../w28motor/turn-own";
 import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
-export type AutoSheetResult = { sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
+export type AutoSheetResult = { /** výhrady listu (0 = čistý) */ bad: number; sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
 
 /** spočítaný kandidát listu */
 export type Eval = {
@@ -210,7 +212,7 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
 
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
-export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number } = {}): Promise<AutoSheetResult> {
+export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number; /** přerušení dlouhého dílu (druhý průchod) */ breaks?: ViewBreakOpt[] } = {}): Promise<AutoSheetResult> {
   const log: string[] = [];
   const s0 = c.doc.drawings![c.idx];
   const o0 = sheetOptions(s0);
@@ -225,6 +227,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   c = { ...c, own, memo: c.memo ?? new Map() };
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
+    breaks: [...(o0.breaks ?? []).filter((x) => x.id !== AUTO_BREAK), ...(want.breaks ?? [])], breakScale: undefined,
     aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
@@ -573,10 +576,20 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const r = less ? await autoSheet(c, { ...want, cap: less }) : null;
     if (r && (r.sheet.options as Partial<DrawingOptions>).views?.iso && !overlapsAll(withAnnotations(r.res, r.sheet.annotations)) && (r.dc?.items.filter(isMissing).length ?? 0) <= best.missing) return r;
   }
+  // MO28-14: dlouhý díl se stejným průřezem uprostřed – přerušený pohled na menším listu nebo ve větším měřítku
+  if (!asm && brep && !base.breaks?.length && want.breaks === undefined && best.res.scaleValue < 1) {
+    const breaks = longBreaks(best.res, brep);
+    const r = breaks ? await autoSheet(c, { ...want, breaks }) : null;
+    if (r && r.bad <= bad(best)) {
+      const rank = (n: string) => TIERS.findIndex((t) => t.n === n);
+      const [n0, n1] = [rank(best.res.sheet.name), rank(r.res.sheet.name)];
+      if (n1 < n0 || (n1 === n0 && r.res.scaleValue > best.res.scaleValue + 1e-9)) return { ...r, log: [...r.log, tr("  dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné")] };
+    }
+  }
   const sheetName = best.res.sheet.name;
   log.push(tr("✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}", sheetName, best.o.orientation === "portrait" ? tr("na výšku") : tr("na šířku"), scaleLabel(best.res.scaleValue), plan.views.join(", "), plan.section ? tr(" (řez {0})", plan.section.plane) : "", best.o.views.iso ? tr(", izometrie") : ""));
   if (!want.sheet && !["A4", "A3"].includes(sheetName)) log.push(tr("  větší formát, protože se díl na menší čitelně nevejde: {0}", why.join("; ") || tr("pohledy v normalizovaném měřítku")));
-  return { sheet: { ...best.sheet, options: { ...best.sheet.options, sheet: sheetName, scale: best.res.scaleValue } }, log, dc: best.dc, res: best.res };
+  return { sheet: { ...best.sheet, options: { ...best.sheet.options, sheet: sheetName, scale: best.res.scaleValue } }, log, dc: best.dc, res: best.res, bad: bad(best) };
 }
 
 export type { DrawingResult };

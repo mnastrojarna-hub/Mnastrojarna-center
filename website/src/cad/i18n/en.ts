@@ -34,6 +34,7 @@ export const EN: Record<string, string> = {
  "  detail {0} ({1}): kóty drobného prvku – {2}": "  detail {0} ({1}): dimensions of a small feature – {2}",
  "  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}": "  detail {0} ({1}): crowded dimensions moved from view {2} – {3}",
  "  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}": "  detail {0} (from view {1}, center {2}, {3}, {4}){5}",
+ "  dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné": "  long part with a constant middle section: the view is broken, the length dimensions are true",
  "  do závorky (rozměr určují i jiné kóty, R18b): {0}": "  put in parentheses (other dimensions determine the size too, R18b): {0}",
  "  doplň: „{0}“": "  add: “{0}”",
  "  dosedací plochy pružiny „{0}“{1}: {2}": "  spring seats of “{0}”{1}: {2}",

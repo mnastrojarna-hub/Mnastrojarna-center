@@ -3836,9 +3836,13 @@ function decorateExtras(xt: Extras, placed: Map<string, Placed>, scale: number, 
   for (const p of placed.values()) {
     for (const b of p.brk ?? []) {
       const c0 = compress1(b.a, p.brk!, b.axis);
+      // MO28-14: čára jen přes průřez v místě přerušení, ne přes celou výšku pohledu (příruby o kus dál)
+      const o = b.axis === 0 ? 1 : 0;
+      const end = p.polys.flatMap((l) => l.pts).filter((q) => Math.abs(q[b.axis] - b.a) < 1e-3 || Math.abs(q[b.axis] - b.b) < 1e-3).map((q) => compress1(q[o], p.brk!, o));
+      const [e0, e1] = end.length > 1 ? [Math.min(...end), Math.max(...end)] : o ? [p.y0, p.y0 + p.h] : [p.x0, p.x0 + p.w];
       for (const c of [c0, c0 + b.g]) {
-        const A: Vec2 = b.axis === 0 ? [p.px + (c - p.x0) * p.s, p.py - 3] : [p.px - 3, p.py + (c - p.y0) * p.s];
-        const B: Vec2 = b.axis === 0 ? [A[0], p.py + p.h * p.s + 3] : [p.px + p.w * p.s + 3, A[1]];
+        const A: Vec2 = b.axis === 0 ? [p.px + (c - p.x0) * p.s, p.py + (e0 - p.y0) * p.s - 3] : [p.px + (e0 - p.x0) * p.s - 3, p.py + (c - p.y0) * p.s];
+        const B: Vec2 = b.axis === 0 ? [A[0], p.py + (e1 - p.y0) * p.s + 3] : [p.px + (e1 - p.x0) * p.s + 3, A[1]];
         polys.push({ layer: "thin", pts: breakLines(A, B, b.style) });
       }
     }

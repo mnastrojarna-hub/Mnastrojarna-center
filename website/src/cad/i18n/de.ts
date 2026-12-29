@@ -34,6 +34,7 @@ export const DE: Record<string, string> = {
  "  detail {0} ({1}): kóty drobného prvku – {2}": "  Einzelheit {0} ({1}): Maße eines kleinen Elements – {2}",
  "  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}": "  Einzelheit {0} ({1}): gedrängte Maße aus Ansicht {2} verschoben – {3}",
  "  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}": "  Einzelheit {0} (aus Ansicht {1}, Mitte {2}, {3}, {4}){5}",
+ "  dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné": "  langes Teil mit gleichbleibendem Querschnitt in der Mitte: Ansicht unterbrochen, Längenmaße sind die wahren Maße",
  "  do závorky (rozměr určují i jiné kóty, R18b): {0}": "  in Klammern gesetzt (das Maß ist auch durch andere Maße bestimmt, R18b): {0}",
  "  doplň: „{0}“": "  ergänzen: „{0}“",
  "  dosedací plochy pružiny „{0}“{1}: {2}": "  Auflageflächen der Feder „{0}“{1}: {2}",
