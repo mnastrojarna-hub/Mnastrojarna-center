@@ -1,5 +1,10 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **29. 12. 2026 – motor (větev `claude/w28-dalsi`):** hotové MO28-36 až 47, 49, 51. Nejdůležitější nové části v `website/src/cad/w28motor/`:
+> `mesh-hide.ts` + `free-outline.ts` (zakrytí čar podle sítě a vlastní obrysy volných ploch – jádro u lopatek obrys vynechávalo),
+> `freeAxes` v `dim-freeform.ts` (díl s oblým krajem se kótuje od rovinných ploch a jejich osy), `asm-round` (Ø celé sestavy).
+> Motor textem má 111 dílů a 12 podsestav. Kolize celku našly 4 chyby konstrukce, ty jsou opravené a běží nová kontrola.
+>
 > **28. 12. 2026 večer – kde navázat:** program se jmenuje **MCAD** (dřív MNCAD), soubory `.mcad` a `.mcad-ws`, příkaz `mcad`.
 > Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
 > jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.
