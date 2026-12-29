@@ -82,14 +82,31 @@ export function configureKernel(o: KernelInit): void {
   initOpts = { ...o };
 }
 
+/**
+ * Web posílá jádro zabalené (VE28-11, scripts/zabal-wasm.mjs). Kdyby ho cestou něco poškodilo (proxy, změna hostingu), druhý pokus
+ * si vyžádá celý originál (`?cele`, pravidlo v gen-htaccess.mjs). Jen worker v prohlížeči, CLI čte jádro z disku.
+ */
+function wholeWasm(): (() => void) | null {
+  const g = globalThis as { importScripts?: unknown; fetch: typeof fetch };
+  if (typeof g.importScripts !== "function") return null;
+  return () => {
+    const plain = g.fetch.bind(globalThis);
+    g.fetch = (u, i) => plain(typeof u === "string" && /\.wasm$/.test(u) ? `${u}?cele` : u, i);
+  };
+}
+
 function init() {
   if (!ready) {
     const { locateFile } = initOpts;
-    ready = (opencascade as unknown as (o: object) => Promise<unknown>)({
-      print: () => undefined,
-      printErr: () => undefined,
-      ...(locateFile ? { locateFile } : {}),
-    }).then((oc) => {
+    const load = () =>
+      (opencascade as unknown as (o: object) => Promise<unknown>)({
+        print: () => undefined,
+        printErr: () => undefined,
+        ...(locateFile ? { locateFile } : {}),
+      });
+    const askWhole = wholeWasm();
+    const loaded = askWhole ? load().catch(() => (askWhole(), load())) : load();
+    ready = loaded.then((oc) => {
       preciseVolume(oc);
       r.setOC(oc as never);
     });
