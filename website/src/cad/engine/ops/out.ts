@@ -140,6 +140,7 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
   const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent, await (await import("../files")).docShapes(d, ctx.ws));
   if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
+  p.data = await (await import("../../w28rychlost/pack-file")).packProject(p.data);
   const f = await deliver(ctx, e, p, what, formatLabel("mcad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)

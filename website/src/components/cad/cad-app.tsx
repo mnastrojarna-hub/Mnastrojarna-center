@@ -265,6 +265,7 @@ import { useSketchEdges } from "./w28nacrt/model-under"; // NA28-01
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
+import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -1653,7 +1654,7 @@ export function CadApp() {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d, 1, [], await shapesFor(d)); // revize modelu v souboru (vlna 22, bod 12)
-          const u8 = new TextEncoder().encode(p.json);
+          const u8 = await packProject(new TextEncoder().encode(p.json));
           return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
         const meta = EXPORTS.find((e) => e.f === format);
@@ -3876,7 +3877,7 @@ export function CadApp() {
     }
     const d = histRef.current.present;
     const p = projectJson(d, 1, [], await shapesFor(d));
-    await writeSaved(t, p.json, "application/json");
+    await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
     projectTarget.current = t.handle ? t : null;
     projectTargets.current.set(docId.current, projectTarget.current);
     if (d === histRef.current.present) dirty.current = false;
@@ -3892,7 +3893,7 @@ export function CadApp() {
       try {
         const d = histRef.current.present;
         const p = projectJson(d, 1, [], await shapesFor(d));
-        await writeSaved(t, p.json, "application/json");
+        await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
         if (d === histRef.current.present) dirty.current = false;
         savedJson.current = JSON.stringify(d);
         familySaved.current(docId.current, d);
@@ -4038,7 +4039,7 @@ export function CadApp() {
     }
     if (ext === "mcad" || ext === "json") {
       try {
-        const raw = JSON.parse(await file.text()) as CadDoc;
+        const raw = JSON.parse(await readProjectText(file)) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
         noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)

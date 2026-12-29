@@ -10,16 +10,17 @@ import { recordOutput, sha256 } from "../w25hook2/out-ledger";
 import { UsageError } from "../cli/args";
 import { prepareOutDir } from "../cli/file-sink";
 import { guardedShareStore } from "../cli/share-guard";
+import { packProject } from "../w28rychlost/pack-file";
 import { IMAGE_RE, isImage, linkFromImage, looksLikeLink, maybeCode, openSharedDoc, surelyCode } from "./open-share";
 
 export async function materializeShare(open: string, io: { cwd: string; env: Record<string, string | undefined> }, out: string): Promise<string> {
   const cwd = io.cwd;
-  const save = (doc: CadDoc) => {
+  const save = async (doc: CadDoc) => {
     const dir = prepareOutDir(path.resolve(cwd, out));
     const stem = plainName(doc.name);
     let file = path.join(dir, `${stem}.mcad`);
     for (let i = 2; fs.existsSync(file) && i < 1000; i++) file = path.join(dir, `${stem} (${i}).mcad`);
-    const data = projectFile(doc, stem).data;
+    const data = await packProject(projectFile(doc, stem).data);
     fs.writeFileSync(file, data);
     recordOutput(dir, file, sha256(data));
     return path.relative(cwd, file) || file;

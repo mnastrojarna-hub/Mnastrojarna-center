@@ -25,6 +25,7 @@ import type { StartResult } from "../cli/start";
 import { recordOutput, sha256 } from "./out-ledger";
 import { markStartFile } from "../cli/out-revisions";
 import { noteBug } from "../w28hlaseni/quiet";
+import { projectFileText } from "../w28rychlost/pack-file-node";
 
 export type OpenMode = "continue" | "reopen" | "new";
 
@@ -35,7 +36,7 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
   const src = path.resolve(cwd, a.open ?? "");
   let raw: Record<string, unknown>;
   try {
-    raw = JSON.parse(fs.readFileSync(src, "utf8")) as Record<string, unknown>;
+    raw = JSON.parse(projectFileText(fs.readFileSync(src))) as Record<string, unknown>;
   } catch (e) {
     throw new UsageError(tr("mcad start --open: dokument „{0}“ nelze načíst: {1}", a.open ?? "", (e as Error).message));
   }

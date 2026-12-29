@@ -19,6 +19,7 @@ import { sealKey } from "../w25jobfix/job-seal";
 import { jFields } from "../w25r24m/handover-seal";
 import { sentences } from "./assertion-patterns";
 import { materialValue } from "../w25r24v/material-word";
+import { projectFileText } from "../w28rychlost/pack-file-node";
 import { noteBug } from "../w28hlaseni/quiet"; // kolo 14 (r24v)
 
 export const FACTS_FILE = ".mcad-fakta.json";
@@ -33,7 +34,7 @@ function materialOf(report: Pick<RunReport, "files">, doc: string | undefined): 
   const f = report.files.find((x) => x.format === "mcad" && x.path && (!doc || x.doc === doc)) ?? report.files.find((x) => x.format === "mcad" && x.path);
   if (!f?.path) return null;
   try {
-    const m = (JSON.parse(fs.readFileSync(f.path, "utf8")) as { material?: unknown }).material;
+    const m = (JSON.parse(projectFileText(fs.readFileSync(f.path))) as { material?: unknown }).material;
     return typeof m === "string" && m.trim() ? m.trim() : null;
   } catch (bug0) {
     noteBug(bug0, "turn-facts.materialOf");
