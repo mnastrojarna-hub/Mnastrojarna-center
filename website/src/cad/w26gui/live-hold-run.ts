@@ -6,6 +6,8 @@ import type { LiveWorkspace } from "../live/workspace";
 import type { LiveStore } from "../live/php";
 import type { LiveTransport } from "../live/transport";
 import { internBlobs } from "../blobs";
+import { stripModelRev } from "../engine/project-json";
+import type { CadDoc } from "../types";
 import { LiveHolder } from "./live-holder";
 import { ensureLiveDir, holderAlive, readState, readWorkspace, nextBox, writeJson, writeState, type LiveCmdFile } from "./live-dir";
 
@@ -40,7 +42,7 @@ export async function holdLoop(o: HoldOpts): Promise<number> {
     const last = readWorkspace(dir);
     let initial: LiveWorkspace | null = last && state.mode === "own" ? { tabs: last.tabs.map((t) => (t.doc ? { ...t, doc: internBlobs(t.doc) } : t)) } : null;
     if (!initial && state.open) {
-      const doc = internBlobs(JSON.parse(fs.readFileSync(state.open, "utf8")));
+      const doc = internBlobs(stripModelRev(JSON.parse(fs.readFileSync(state.open, "utf8")) as CadDoc));
       initial = { tabs: [{ id: "agent-1", kind: doc.kind === "assembly" ? "assembly" : doc.kind === "draft" ? "draft" : "part", title: doc.name, doc }] };
     }
     const connect = async (): Promise<boolean> => {

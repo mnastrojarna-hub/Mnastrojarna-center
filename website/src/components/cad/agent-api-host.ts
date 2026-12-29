@@ -47,6 +47,7 @@ import { moldBody, moldStep, moldWhat } from "@/cad/mold-step";
 import { meshAnalysisLine } from "@/cad/analysis-report";
 import { prepareImport } from "@/cad/formats/import";
 import { b64ToBytes, dataBytes, internBlobs } from "@/cad/blobs";
+import { stripModelRev } from "@/cad/engine/project-json";
 import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/attachments";
 import { referenceStore } from "@/cad/reference/store";
 import { parseReferenceLine } from "@/cad/reference/parse";
@@ -134,6 +135,8 @@ export type ApiHost = {
   drawEnv?: () => DrawingExtras;
   /** projekt uložen (neuložené změny = žádné) */
   markSaved?: (d: CadDoc) => void;
+  /** hotové tvary dílů sestavy do ukládaného souboru (VE28-08) */
+  shapes?: import("./agent-out-host").OutHost["shapes"];
   /** a2 (kolo 4): zobrazení modelu (WebGL / softwarový náhled) – hláška `zobraz pravoúhlá|perspektiva` */
   viewEnv?: () => "webgl" | "soft" | "none";
   /** a2 (kolo 4, NA-003): filtr výběru 3D okna */
@@ -614,7 +617,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
   if (ext === "mcad" || ext === "json") {
     let d: CadDoc;
     try {
-      d = internBlobs(JSON.parse(await file.text()) as CadDoc);
+      d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc));
     } catch {
       throw new Error(tr("{0}: soubor není platný projekt Mnástrojárna CAD (JSON).", file.name));
     }

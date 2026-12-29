@@ -9,6 +9,7 @@ import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { packExample, openExample, examplePart } from "@/cad/w27ukazky/pack";
 import { modelPrint, openSheets, packSheets, replaySheet } from "@/cad/w27ukazky/sheets";
 import { recordTapes, type TapeData } from "@/cad/w27ukazky/tape";
+import { stripModelRev } from "@/cad/engine/project-json";
 import type { BuildResult, CadDoc, ComponentSource } from "@/cad/types";
 import { setHostAssets } from "@/cad/host-assets";
 import { makeKernelClient } from "@/cad/kernel-client";
@@ -23,7 +24,8 @@ async function kernelOf(web: string) {
   return k;
 }
 
-export async function bake(web: string, doc: CadDoc): Promise<{ bytes: Uint8Array; parts: { key: string; name: string; result: BuildResult }[]; leaves: ReturnType<typeof flattenLeaves> }> {
+export async function bake(web: string, saved: CadDoc): Promise<{ bytes: Uint8Array; parts: { key: string; name: string; result: BuildResult }[]; leaves: ReturnType<typeof flattenLeaves> }> {
+  const doc = stripModelRev(saved);
   const kernel = await kernelOf(web);
   const asm = doc.kind === "assembly";
   const leaves = asm ? flattenLeaves(doc) : [];

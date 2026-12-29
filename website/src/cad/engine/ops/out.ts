@@ -138,7 +138,7 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   await (await import("../../blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
   const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
-  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent);
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent, await (await import("../files")).docShapes(d, ctx.ws));
   if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
   const f = await deliver(ctx, e, p, what, formatLabel("mcad"), cmd.deliver ?? "file");
   if (!f) return;

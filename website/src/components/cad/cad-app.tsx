@@ -222,6 +222,7 @@ import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
 import { ExportHistory } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
+import { noteShapes, packShapes } from "@/cad/w28rychlost/file-shapes";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
 import { makeFp } from "@/cad/live/fingerprint";
@@ -1355,6 +1356,7 @@ export function CadApp() {
     status: agentStatus,
     exportModel: (f) => exportModel(f as ExportFormat),
     drawEnv: () => drawEnvRef.current,
+    shapes: (d) => shapesFor(d),
     markSaved: (d) => {
       savedJson.current = JSON.stringify(d);
       if (d === histRef.current.present) dirty.current = false;
@@ -1630,7 +1632,7 @@ export function CadApp() {
         if (format === "mcad") {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
-          const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
+          const p = projectJson(d, 1, [], await shapesFor(d)); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
           return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
@@ -1982,6 +1984,8 @@ export function CadApp() {
     setPerfHost({ view: () => vp.current, run: (t) => runAgentRef.current(t), asm: () => (isAsm && leaves.length ? { parts: new Set(leaves.map((l) => l.key)).size, instances: leaves.length } : null) });
     return () => setPerfHost(null);
   }, [isAsm, leaves]);
+  /** hotové tvary dílů sestavy do ukládaného souboru (VE28-08) – jen co už je postavené */
+  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : undefined), []);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
@@ -3851,7 +3855,7 @@ export function CadApp() {
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
     }
     const d = histRef.current.present;
-    const p = projectJson(d);
+    const p = projectJson(d, 1, [], await shapesFor(d));
     await writeSaved(t, p.json, "application/json");
     projectTarget.current = t.handle ? t : null;
     projectTargets.current.set(docId.current, projectTarget.current);
@@ -3867,7 +3871,7 @@ export function CadApp() {
       if (!(await waitOutputs(tr("uložení"), true))) return flash(tr("Uložení zrušeno."));
       try {
         const d = histRef.current.present;
-        const p = projectJson(d);
+        const p = projectJson(d, 1, [], await shapesFor(d));
         await writeSaved(t, p.json, "application/json");
         if (d === histRef.current.present) dirty.current = false;
         savedJson.current = JSON.stringify(d);
@@ -4017,6 +4021,7 @@ export function CadApp() {
         const raw = JSON.parse(await file.text()) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
+        noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)
         offerUnsent(raw); // vlna 28: hlášení, která agent neodeslal
         if (toAsm && d.kind !== "assembly" && d.kind !== "draft") {
           insertPart(d, tr("Díly"));

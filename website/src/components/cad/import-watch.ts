@@ -6,6 +6,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
+import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
@@ -204,6 +205,29 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       perfMark("ui.cloud.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
     }
   }
+  // vlna 28 (VE28-08): hotové tvary ze souboru `.mcad` – obraz hned; tvar z jiné verze programu se na pozadí postaví znovu
+  if (rest.length > 0 && !cancelled) {
+    const ready = new Set<string>();
+    let shown = 0;
+    for (const p of rest) {
+      if (cancelled || room <= 0) break;
+      const s = await shapeOf(p.key);
+      if (!s) continue;
+      shown++;
+      onChunk([{ key: p.key, result: s.result }]);
+      if (!s.current) continue;
+      ready.add(p.key);
+      inflight.delete(p.key);
+      room -= meshBytes(s.result);
+      run.step(++done);
+      if (lite) built.set(p.key, s.result);
+    }
+    if (shown) perfMark("ui.file.shapes", Date.now() - t0, { shown, parts: parts.length });
+    if (ready.size) {
+      elsewhere.push(...rest.filter((p) => ready.has(p.key)));
+      rest = rest.filter((p) => !ready.has(p.key));
+    }
+  }
   // vlna 26 (B2): u velké sestavy si ani hlavní jádro díly nenechává (přesné těleso postaví, až bude potřeba) a pomocné jádro
   // se po ~120 MB dat dílů vymění za nové – halda WASM jen roste, sama se nikdy nezmenší
   const heavy = rest.reduce((s, p) => s + sizeOf(p.source), 0) > HEAVY_BYTES;
@@ -271,7 +295,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
         pool.push(k);
         more.push(worker(k));
       }
-      for (const m of more) m.catch(() => undefined); // chybu (zrušení) ohlásí čekání níž
+      for (const m of more) m.catch((bug0) => quiet(bug0, "import-watch.late", undefined)); // zrušení ohlásí čekání níž
     }, LATE_MS);
     try {
       await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
