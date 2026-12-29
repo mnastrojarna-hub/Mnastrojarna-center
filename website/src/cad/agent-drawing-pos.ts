@@ -33,12 +33,12 @@ const BOM_W = W("kusovnik", "bom", "stuckliste", "partslist");
 const SHEET_W = W("list", "sheet", "blatt", "samostatny", "separate", "eigenes");
 /** pohledy pro pozice (cs / en / de) */
 export const POS_VIEW_WORDS: Record<string, string> = {
-  predni: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
-  zadni: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
-  horni: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
-  spodni: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
-  levy: "left", left: "left", zleva: "left", links: "left",
-  pravy: "right", right: "right", zprava: "right", rechts: "right",
+  predni: "front", predniho: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
+  zadni: "back", zadniho: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
+  horni: "top", horniho: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
+  spodni: "bottom", spodniho: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
+  levy: "left", leveho: "left", left: "left", zleva: "left", links: "left",
+  pravy: "right", praveho: "right", right: "right", zprava: "right", rechts: "right",
   iso: "iso", izometrie: "iso", isometrie: "iso", isometric: "iso", isometrisch: "iso", izo: "iso",
 };
 

@@ -110,12 +110,12 @@ const SHOW_V: Record<string, FitShow> = {
   znacka: "code", code: "code", kod: "code", symbol: "code", kurzzeichen: "code", jen: "code",
 };
 const VIEW_WORDS: Record<string, string> = {
-  predni: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
-  zadni: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
-  horni: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
-  spodni: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
-  levy: "left", left: "left", zleva: "left", links: "left",
-  pravy: "right", right: "right", zprava: "right", rechts: "right",
+  predni: "front", predniho: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
+  zadni: "back", zadniho: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
+  horni: "top", horniho: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
+  spodni: "bottom", spodniho: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
+  levy: "left", leveho: "left", left: "left", zleva: "left", links: "left",
+  pravy: "right", praveho: "right", right: "right", zprava: "right", rechts: "right",
 };
 
 /** pohled (rodič / pohled částečného řezu): přední…, „řez“ (A–A), „pohled B“ / „B“ (pomocný), „řez B“ */

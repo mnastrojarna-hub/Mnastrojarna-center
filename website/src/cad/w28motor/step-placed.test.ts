@@ -27,3 +27,13 @@ export step
     expect(r.entries.some((e) => /těles: 3, .*→ věrná kopie modelu · p-křivky zpřesněny/.test(e.text))).toBe(true);
   });
 });
+
+describe("název pohledu ve 2. pádě", () => {
+  it("řez XZ místo předního = místo přední", { timeout: 120_000 }, async () => {
+    const r = await runReal(`nový díl "K"
+kvádr 60 40 20
+výkres A3 pohledy přední,horní,levý řez XZ místo předního
+`);
+    expect(r.entries.filter((e) => e.code === "parse.error").map((e) => e.text)).toEqual([]);
+  });
+});

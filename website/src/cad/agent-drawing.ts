@@ -152,12 +152,12 @@ const BOM_PARTS = ["dily", "podilech", "parts", "teile", "einzelteile"];
 const BOM_AUTO = ["auto", "automaticky", "automatic", "automatisch"];
 
 const VIEW_WORDS: Record<string, ViewKey | "iso"> = {
-  predni: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
-  zadni: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
-  horni: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
-  spodni: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
-  levy: "left", left: "left", zleva: "left", links: "left",
-  pravy: "right", right: "right", zprava: "right", rechts: "right",
+  predni: "front", predniho: "front", front: "front", vorne: "front", vorderansicht: "front", hlavni: "front",
+  zadni: "back", zadniho: "back", back: "back", hinten: "back", rueckansicht: "back", ruckansicht: "back",
+  horni: "top", horniho: "top", top: "top", shora: "top", oben: "top", draufsicht: "top",
+  spodni: "bottom", spodniho: "bottom", bottom: "bottom", zdola: "bottom", unten: "bottom", untersicht: "bottom",
+  levy: "left", leveho: "left", left: "left", zleva: "left", links: "left",
+  pravy: "right", praveho: "right", right: "right", zprava: "right", rechts: "right",
   iso: "iso", izometrie: "iso", isometrie: "iso", isometric: "iso", isometrisch: "iso", izo: "iso",
 };
 export const VIEW_CS: Record<ViewKey | "iso", string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", iso: "izometrie" };

@@ -340,6 +340,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-41 | Plášť z pěti kuželů s malými zlomy: horní obrys se bral jako náhrada křivky, čtyři vnější Ø nešly okótovat; R u výřezu přes čáru | Řetěz úseků, jehož všechny zlomy jsou rohy tělesa, jsou skutečné hrany; poslední překryvy si `výkres auto` odsune samo místo rady | hotovo |
 | MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | v plánu |
 | MO28-43 | STEP podsestavy s natočenými lopatkami po načtení neprošel přesnou kontrolou, i když STEP samotné lopatky byl v pořádku | Zpřesnění průsečnic se počítá v souřadnicích dílu, platí tedy i pro díl vložený a opakovaný v sestavě; test `w28motor/step-placed` | hotovo |
+| MO28-44 | `řez XZ místo předního` (běžná čeština, 2. pád) program odmítl | pohledy se čtou i ve 2. pádě (předního, horního, levého…) | hotovo |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
