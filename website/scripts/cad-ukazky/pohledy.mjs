@@ -8,6 +8,7 @@ export const POHLEDY = {
   cover: { az: 32, el: 32 },
   gearshaft: { az: 30, el: 24 },
   funnel: { az: 32, el: 30, barva: "#E8A24C" },
+  tube: { az: -40, el: 24, barva: "#5B8DEF" },
   bolt: { az: -30, el: 24, matice: [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1] }, // osa čepu položená do X
 };
 /** položky (scripts/cad-harness/start-examples.ts fileExample) → položky obrázku */

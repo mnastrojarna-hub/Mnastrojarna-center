@@ -262,6 +262,8 @@ tyč {0}	Stab {0}
 Úhel řezu od kolmice	Schnittwinkel von der Senkrechten
 Ukončit klikání bodů	Punkte anklicken beenden
 Úprava konce potřebuje rovný konec trubky – prodlužte krajní bod dráhy.	Die Endenbearbeitung braucht ein gerades Rohrende – verlängern Sie den äußersten Punkt der Bahn.
+Trubku se nepodařilo spojit do jednoho tělesa – posuňte některý bod dráhy nebo změňte poloměr ohybu.	Das Rohr ließ sich nicht zu einem Körper verbinden – einen Bahnpunkt verschieben oder den Biegeradius ändern.
+Trubka by se rozpadla na víc kusů – upravte konec nebo díru.	Das Rohr würde in mehrere Teile zerfallen – Ende oder Bohrung ändern.
 Úprava konce zabere {0} mm, ale rovný kus má jen {1} mm – prodlužte ho.	Die Endenbearbeitung braucht {0} mm, das gerade Stück ist aber nur {1} mm lang – verlängern Sie es.
 Uříznout	Abschneiden
 v ohybu {0}	im Bogen {0}

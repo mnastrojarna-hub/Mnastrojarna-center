@@ -35,6 +35,23 @@ describe("TR28-01 průřezy", () => {
     expect(w(90)).toBeCloseTo(20, 1);
   });
 });
+describe("TR28-12 trubka je při každém ohybu jedno těleso", () => {
+  const count = (s: unknown) => [...r.iterTopo((s as r.Solid).wrapped, "solid")].length;
+  it("dráhy s různými úhly, sedly a dírou skrz", () => {
+    const bad: string[] = [];
+    let q = 7;
+    const rnd = (a: number, b: number) => a + (b - a) * ((q = (q * 16807) % 2147483647) / 2147483647);
+    const n = (a: number, b: number) => rnd(a, b).toFixed(1);
+    for (let i = 0; i < Number(process.env.DRAH ?? 8); i++) {
+      const path = i === 0 ? "0 0 0; 0 0 400; 250 0 550; 250 600 550; 0 600 400; 0 600 0" : `0 0 0; 0 0 400; ${n(150, 400)} ${n(-200, 200)} ${n(300, 800)}; ${n(500, 900)} ${n(400, 800)} ${n(300, 800)}`;
+      const plain = build({ path, outer: 30, inner: 26, radius: 45 });
+      const x = build({ path, outer: 30, inner: 26, radius: 45, aEnd: "cope", aD: 48, aAx: 90, bEnd: "miter", bAng: 30, holes: "8 100 90 skrz" });
+      const V = (Math.PI / 4) * (900 - 676) * plain.spec.path.length;
+      if (count(plain.s) !== 1 || !plain.ok || Math.abs(plain.V / V - 1) > 1e-5 || count(x.s) !== 1 || !x.ok || !(x.V < plain.V && x.V > 0.97 * plain.V)) bad.push(path);
+    }
+    expect(bad).toEqual([]);
+  }, 300000);
+});
 describe("TR28-05 konce", () => {
   const S = { path: "0 0 0; 0 0 200", outer: 30, inner: 26 };
   const A = (Math.PI / 4) * (900 - 676);

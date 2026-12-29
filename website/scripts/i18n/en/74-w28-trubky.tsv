@@ -262,6 +262,8 @@ tyč {0}	bar {0}
 Úhel řezu od kolmice	Cut angle from square
 Ukončit klikání bodů	Finish clicking points
 Úprava konce potřebuje rovný konec trubky – prodlužte krajní bod dráhy.	The end treatment needs a straight tube end – extend the outermost path point.
+Trubku se nepodařilo spojit do jednoho tělesa – posuňte některý bod dráhy nebo změňte poloměr ohybu.	The tube could not be joined into one solid – move a path point or change the bend radius.
+Trubka by se rozpadla na víc kusů – upravte konec nebo díru.	The tube would fall into several pieces – change the end or the hole.
 Úprava konce zabere {0} mm, ale rovný kus má jen {1} mm – prodlužte ho.	The end treatment takes {0} mm, but the straight piece is only {1} mm – extend it.
 Uříznout	Cut off
 v ohybu {0}	in bend {0}

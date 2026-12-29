@@ -15,15 +15,30 @@ const face = (f: Frame, segs: Seg[], round: number): r.Face =>
   r.makeFace(r.assembleWire(round > 0 ? [r.makeCircle(round, f.p, f.d)] : segs.map((s) => (s.kind === "line" ? r.makeLine(at3(f, ...s.a), at3(f, ...s.b)) : r.makeThreePointArc(at3(f, ...s.a), at3(f, ...s.m), at3(f, ...s.b))))));
 const push = (fc: r.Face, d: Vec3, l: number) => r.basicFaceExtrusion(fc, new r.Vector([d[0] * l, d[1] * l, d[2] * l] as Vec3)) as unknown as S;
 
-/** plné těleso obrysu podél dráhy */
-function rod(path: TubePath, frames: Frame[], segs: Seg[], round: number): S {
-  let out: S | null = null;
-  path.segs.forEach((s, i) => {
-    const fc = face(frames[i], segs, round);
-    const part = s.kind === "line" ? push(fc, s.dir, s.len) : (r.revolution(fc, s.center, s.axis, (s.angle * 180) / Math.PI) as unknown as S);
-    out = out ? (out.fuse(part) as S) : part;
-  });
-  return out!;
+/** Tělesa tvaru (trubka musí být vždy jedno). */
+const lumps = (s: S): S[] => [...r.iterTopo(s.wrapped, "solid")].map((x) => r.cast(x) as unknown as S);
+const whole = (s: S) => {
+  const l = lumps(s);
+  return l.length === 1 && r.measureVolume(l[0]) > 0;
+};
+/** Trubka podél dráhy: každý kus je dutý sám a kusy se spojí. Odečíst dutinu až z celku jde jen záložně – u některých úhlů
+ *  ohybu se díl v místě ohybu rozpadl na dvě tělesa. */
+function tubeBody(path: TubePath, frames: Frame[], sec: TubeSpec["sec"]): S {
+  const round = sec.kind === "round";
+  const rod = (i: number, segs: Seg[], R: number): S => {
+    const s = path.segs[i];
+    const fc = face(frames[i], segs, R);
+    return s.kind === "line" ? push(fc, s.dir, s.len) : (r.revolution(fc, s.center, s.axis, (s.angle * 180) / Math.PI) as unknown as S);
+  };
+  const sum = (l: S[]) => l.slice(1).reduce((a, x) => a.fuse(x) as S, l[0]);
+  const all = (segs: Seg[], R: number) => path.segs.map((_, i) => rod(i, segs, R));
+  const outer = () => all(sec.outer, round ? sec.w / 2 : 0);
+  const inner = sec.inner.map((g) => () => all(g, round ? sec.w / 2 - sec.t : 0));
+  const pieces = sum(inner.reduce((l, g) => { const c = g(); return l.map((x, i) => x.cut(c[i]) as S); }, outer()));
+  if (whole(pieces)) return pieces;
+  const body = inner.reduce((x, g) => x.cut(sum(g())) as S, sum(outer()));
+  if (whole(body)) return body;
+  throw new Error(tr("Trubku se nepodařilo spojit do jednoho tělesa – posuňte některý bod dráhy nebo změňte poloměr ohybu."));
 }
 /** dráha s prodlouženým / zkráceným krajním rovným kusem */
 function stretch(path: TubePath, a: number, b: number): TubePath {
@@ -98,8 +113,7 @@ export function tubeSolid(spec: TubeSpec): Shape {
   const p2 = stretch(path, over.a, over.b);
   const frames = segFrames(p2, roll);
   const round = sec.kind === "round";
-  let body = rod(p2, frames, sec.outer, round ? sec.w / 2 : 0);
-  for (const g of sec.inner) body = body.cut(rod(p2, frames, g, round ? sec.w / 2 - sec.t : 0)) as S;
+  let body = tubeBody(p2, frames, sec);
   for (const s of ["a", "b"] as const) {
     const e = spec.ends[s];
     const f = endFrame(path, roll, s);
@@ -131,5 +145,6 @@ export function tubeSolid(spec: TubeSpec): Shape {
     const l = sec.w / 2 + h.d;
     body = body.cut(push(r.makeFace(r.assembleWire([r.makeCircle(h.d / 2, h.through ? (f.p.map((c, k) => c - d[k] * l) as Vec3) : f.p, d)])), d, h.through ? 2 * l : l)) as S;
   }
+  if (!whole(body)) throw new Error(tr("Trubka by se rozpadla na víc kusů – upravte konec nebo díru."));
   return body as Shape;
 }
