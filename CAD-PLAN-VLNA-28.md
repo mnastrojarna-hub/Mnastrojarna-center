@@ -164,16 +164,16 @@ příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | **část hotová**: kruhová trubka i plná tyč z bodů, poloměr společný i vlastní, příkaz cs/en/de i formulář (text = klik); zbývá klikání bodů ve 3D, jiné průřezy, telefon |
-| TR28-02 | Údaje pro ohýbačku: tabulka **XYZ** (body) ↔ **LRA** (posuv, natočení, úhel) oběma směry, rozvinutá délka, přídavek na upnutí, odpružení a prodloužení podle materiálu nebo z vlastní zkoušky | XYZ → LRA → XYZ se vrátí na 0,001 mm; ručně spočtené příklady | |
-| TR28-03 | Kontrola vyrobitelnosti: nejmenší poloměr podle průměru, stěny a materiálu (D, s, R/D), rovný kus mezi ohyby pro čelist, ztenčení a ovalita, kolize trubky se sebou a s ohýbačkou, délka tyče | u každé chyby rada, úmyslně špatné případy se poznají; hodnoty mají uvedený zdroj | |
+| TR28-01 | Prvek **Ohýbaná trubka**: průřez kruh / čtverec / obdélník / ovál / plná tyč / vlastní, dráha klikáním bodů ve 3D, ze skici, z tabulky nebo příkazem; poloměr ohybu společný i pro každý ohyb, posun bodu za běhu | klik na PC i telefonu a příkaz dají shodné těleso | hotovo (PC i mobil, `cad-w28-trubky`) |
+| TR28-02 | Údaje pro ohýbačku: tabulka **XYZ** (body) ↔ **LRA** (posuv, natočení, úhel) oběma směry, rozvinutá délka, přídavek na upnutí, odpružení a prodloužení podle materiálu nebo z vlastní zkoušky | XYZ → LRA → XYZ se vrátí na 0,001 mm; ručně spočtené příklady | hotovo |
+| TR28-03 | Kontrola vyrobitelnosti: nejmenší poloměr podle průměru, stěny a materiálu (D, s, R/D), rovný kus mezi ohyby pro čelist, ztenčení a ovalita, kolize trubky se sebou a s ohýbačkou, délka tyče | u každé chyby rada, úmyslně špatné případy se poznají; hodnoty mají uvedený zdroj | hotovo; kolize s ohýbačkou až po zadání rozměrů stroje, ovalita se jen porovná s naměřenou |
 | TR28-04 | Ohýbací nástroje: databáze firmy (segment, poloměr, čelist, trn), výběr z toho, co firma opravdu má; rolny pro zakružování velkých poloměrů a šroubovice | AI i člověk dostane jen vyrobitelné poloměry, jinak upozornění | |
-| TR28-05 | Konce a napojení: rovný a šikmý řez, **sedlový výřez** trubka–trubka (i mimo osu a pod úhlem) s rozvinem na papír 1:1 a DXF pro laser, rozšíření, zúžení, lem, drážka, zploštění, závit, víčko, díry skrz ohyb s polohou po ohnutí | rozvin 1:1 sedí na modelu; DXF projde zpětnou kontrolou | |
+| TR28-05 | Konce a napojení: rovný a šikmý řez, **sedlový výřez** trubka–trubka (i mimo osu a pod úhlem) s rozvinem na papír 1:1 a DXF pro laser, rozšíření, zúžení, lem, drážka, zploštění, závit, víčko, díry skrz ohyb s polohou po ohnutí | rozvin 1:1 sedí na modelu; DXF projde zpětnou kontrolou | hotovo; závit je samostatný prvek na konci trubky |
 | TR28-06 | Trasy: potrubí a hydraulika mezi přípojkami dílů v sestavě, kolena, T-kusy, redukce, šroubení, objímky; spád, vzdálenost od okolí, délky a kusovník | posun dílu trasu přepočítá; kolize se hlásí | |
 | TR28-07 | Trubkové rámy (zábradlí, konstrukce, nábytek): uzly, automatické výřezy podle pořadí, svary, nářezový plán z tyčí 6 m s prořezem | rám z příkladu: kusovník, nářez a svary souhlasí s modelem | |
-| TR28-08 | Výkres trubky: rozvinutá délka, tabulka ohybů, poloměry, úhly, osa, konce; izometrie potrubí | úplně okótováno podle automatické kontroly | |
+| TR28-08 | Výkres trubky: rozvinutá délka, tabulka ohybů, poloměry, úhly, osa, konce; izometrie potrubí | úplně okótováno podle automatické kontroly | hotovo |
 | TR28-09 | Načtení cizí trubky ze STEP: rozpoznat osu, průřez, ohyby a vypsat LRA | vlastní i cizí STEP; neurčitý tvar se přizná | |
-| TR28-10 | Příkazy cs/en/de, návod pro AI, MCP, průvodce s obrázky, ikony, ukázkový model | nezaujatý agent zvládne tři zadání napoprvé; klikací zkouška PC + telefon | |
+| TR28-10 | Příkazy cs/en/de, návod pro AI, MCP, průvodce s obrázky, ikony, ukázkový model | nezaujatý agent zvládne tři zadání napoprvé; klikací zkouška PC + telefon | část: příkazy, návod, tipy, ikona a ukázka hotové; zbývá průvodce s obrázky, zkouška přes MCP a nezaujatý agent |
 
 Pořadí: 01, 02, 03, 05, 08, 10, potom 04, 09, 06, 07. Ztenčení a odpružení jsou odhady: v protokolu tak označené, rozhoduje zkušební kus.
 

@@ -274,7 +274,7 @@ předat pdf step
 | `válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | `koule D [v x y z]` · `kužel D1 D2 H [v …] [osa …]` · `trubka D d H [v …] [osa …]` – vše i `[odebrat|průnik|nové]` | další primitiva (průměry; u kužele D2 = 0 → špička) |
 | `nhranol N S H [klíč|rohy|strana] [natočení A]` · `hranol 6 hran 18 7,5` · `jehlan N S H [nahoře T]` · `klín X Y Z [nahoře T]` · `prstenec D d` – i `[v …] [osa …] [odebrat|průnik|nové]` | tvary s N hranami (3–100; S = přes plochy, `rohy` = přes rohy, `strana` = délka strany), klín se šikmou plochou k +X, prstenec (vnější Ø, Ø průřezu). `hranol X Y Z` bez slova `hran` je kvádr |
-| `trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové]` | ohýbaná trubka nebo tyč (d 0) podle bodů ve 3D – výfuk, potrubí, zábradlí, rám; body = průsečíky os rovných kusů, R = poloměr ohybu na ose; vypíše rozvinutou délku (EN `bent-tube … points`, DE `biegerohr … punkte`) |
+| `trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [konec sedlo 60 pod 90] [odebrat|průnik|nové]` | ohýbaná trubka nebo tyč (d 0) podle bodů ve 3D, z tabulky ohybů nebo ze skici – výfuk, potrubí, zábradlí, rám; body = průsečíky os rovných kusů, R = poloměr ohybu na ose; průřezy, konce, kontrola a rozvin: kapitola Ohýbaná trubka (EN `bent-tube … points`, DE `biegerohr … punkte`) |
 | `pružina D stoupání P závity N|délka L drát d [v …] [osa …]` | šroubovitá pružina (D = střední průměr) |
 | `… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5` · `… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]` | poloha a osa **odkazem** u všech primitiv i u `závit` – viz „Primitiva – poloha a osa odkazem“ |
 | `skica XY|XZ|YZ [odsazení N]: entita; entita…` | skica na základní rovině; entity i na dalších řádcích |
@@ -336,6 +336,9 @@ předat pdf step
 | `výkres tolerance <kóta> <tolerance> [pohled <p>]` · `výkres kontrola tolerancí` · `výkres poznámka "…"` · `výkres nepředepsané ISO 2768-mK` · `výkres hrany ISO 13715 …` · `výkres drsnost Ra 3,2` | tolerance ke kótě podle **číselné hodnoty modelu** (`74,175 -0,005`, `Ø40 h6`, `M8 6H`) nebo id (`a12`); kontrola funkčních rozměrů bez tolerance; údaje u razítka |
 | `výkres auto [A4|A3|A2] [lomený řez]` · `výkres hodnocení` (EN `drawing auto`, DE `zeichnung auto`) | **celý strojařský list jedním příkazem** (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, razítko, drsnost jako návrh) · skóre listu 0–100 ze skutečného PDF s příkazem opravy u každé ztráty |
 | `výkres dokótovat` · `výkres kontrola úplnosti` · `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|3 5]` · `funkční F7 [H7]` · `funkční "Díra 1" [±0,02]` · `základna A F3` · `funkční [zrušit …]` (EN `drawing check dims`, `drawing complete dims`, `functional`, `functional datum A F3`; DE `zeichnung prüfen maße`, `zeichnung maße ergänzen`, `funktional`, `bezug A F3`) | kontrola kót pro výrobu po položkách (✓ / ◐ / ✗ / – nezkontrolováno, čísla položek): velikosti a polohy prvků výsledného dílu podle geometrie kót, pomocná tělesa se nekótují; doplnění navržených kót; funkční prvky a základny v modelu (velikost, poloha od základny, tolerance) |
+| `tolerance plocha F7, F9 H7` · `tolerance plocha "Díra 1" M8-6H` · `tolerance plocha F2 Ra 0,8 rovinnost 0,02 A dosedací` · `tolerance plocha [seznam]` · `tolerance plocha zrušit F7|vše` (EN `tolerance face …`, DE `toleranz fläche …`) | **bezvýkresová dokumentace**: údaj výroby u plochy modelu (uložení, úchylka, Ra, geometrická tolerance, třída závitu, dosedací plocha, základna) – viz „Bez výkresu“ |
+| `barvy podle tolerancí [vyp]` · `barvy` · `barvy navrhnout` · `barvy potvrdit 1 3|vše` · `barvy odmítnout 2` · `barevná tabulka [nástrojárna|obrábění|prázdná]` · `barevná tabulka řádek H8 #f08a24 ["popis"]` · `… smazat H8` · `… uložit|načíst firma|"soubor.json"` (EN `colors by tolerance`, `color table …`; DE `farben nach toleranzen`, `farbtabelle …`) | barva plochy podle jejího údaje, legenda s počty ploch, návrhy k potvrzení, firemní tabulka; barvy i legenda jdou do STEP |
+| `výkres aktualizovat tolerance [vše]` (EN `drawing update tolerances`, DE `zeichnung aktualisieren toleranzen`) | převezme na list nynější tolerance modelu (list se sám nikdy nepřepíše – ℹ drawing.tolerances-older) |
 | `výkres stav` | textový stav výkresu: list, měřítko, pohledy, všechny kóty po pohledech, duplicity, chybějící rozměry, co se nevešlo (také `window.mcad.drawingStatus()`) |
 | `výkres přepočítat [vše]` · `výkres kóta průměr pohled horní střed 85 45 místo a4` (EN `drawing recompute [all]`, `… replace a4`; DE `zeichnung aktualisieren [alle]`, `… statt a4`) | **přepočet výkresu po změně modelu** (R15): list nese razítko přepočtu (revize modelu, ze které je spočítaný); po změně modelu je zastaralý – `výkres stav` ukáže řádek „Přepočet: …“ (⚠ a drawing.outdated, když změna zasáhla ruční kóty). Přepočet: kóty dostanou nové hodnoty (výpis „a4 Ø8 H7 → Ø12 H7“), tolerance, uložení, přípony, text a poloha popisku zůstanou; kóta, jejíž hrana / kružnice zanikla, se nesmaže – je **osiřelá** (výpis „osiřelé kóty“, ✗ u exportu listu agenta) a `místo aN` ji připojí k nové geometrii se zachovaným id a tolerancí (nebo `výkres smazat aN`); vydaný list (`výkres vydat`) se nepřepisuje – zůstane drawing.stale do nového vydání; znovu proběhne kontrola kót (nový prvek bez kóty = chybí) a překryvů. Přepsání hodnoty kóty na výkrese model nemění (text kóty od agenta = ✗, R13). `přepočítat vše` přepočítá i listy |
 | `měřit F3|E5|V2 [F7|E9|V8|x y z]` · `měřit těleso|díry|válce` · `měřit plocha|hrany <pravidlo>` | měření pro kontrolu modelu (viz „Měření“); také `window.mcad.measure()` |
@@ -358,7 +361,7 @@ předat pdf step
 | `upravit` · `potlačit` / `zapnout` · `smazat <prvek>` · `přejmenovat` · `přesunout` · `duplikovat` · `zpět` / `znovu` · `proměnná` · `konfigurace` · `skica "Skica 1"` · `entita` · `kóta k1` · `odsadit` · `promítnout hrany` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | `zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit` · `řez X|Y|Z [poloha] [obráceně]` · `řez vyp` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | `barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí` · `akce <id|popisek>` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| `ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7]` · `program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|assistants|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`). `nástroj` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, `převodovka` = dvoustupňová se skříní, `svařenec`, `kryt` (plech s rozvinem) a `drážkovaná` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly `příruba | hřídel | úhelník | madlo` fungují dál, jen nejsou v nabídce; `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
+| `ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8]` · `program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|assistants|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`). `nástroj` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, `převodovka` = dvoustupňová se skříní, `svařenec`, `kryt` (plech s rozvinem) a `drážkovaná` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly `příruba | hřídel | úhelník | madlo` fungují dál, jen nejsou v nabídce; `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
 | `analýza úkosů|tloušťky|křivosti|zebra|vyp` · `dělicí rovina` · `vyhazovače …` · `chlazení …` · `smrštění 0,5` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; `odebrat` odečte, `průnik` ponechá
@@ -704,8 +707,33 @@ trubka ohýbaná 55 47 r 80 body 0 0 0; 0 0 300; 200 0 300; 200 250 400 r 60
 - Body jsou **průsečíky os** rovných kusů, ne začátky oblouků; první a poslední bod je konec trubky. Mezi body středník.
 - `r 80` = poloměr ohybu na ose pro celou trubku, `r 60` za bodem jen pro tento ohyb. Rovné kusy jsou přesné válce, ohyby přesné
   části prstence, objem = průřez × rozvinutá délka. Rozvinutou délku a počet ohybů vypíše protokol i formulář.
-- Ohyb, který se mezi body nevejde, je chyba s čísly bodů a potřebnou délkou. Poloměr musí být větší než polovina Ø; jestli ho ohýbačka
-  zvládne, program zatím nehlídá.
+- Ohyb, který se mezi body nevejde, je chyba s čísly bodů a potřebnou délkou. Poloměr musí být větší než polovina Ø.
+- Průřez místo `D d`: `čtverec 30 2` · `obdélník 40 20 2 [roh 3]` · `ovál 40 20 2` · `profil "Skica 1"` (obrys kolem počátku skici).
+- Dráha místo `body …`: tabulka ohybů `lra 140 0 90; 80 90 45 r40; 120` (posuv, natočení, úhel, [vlastní poloměr]; na konci rovný kus)
+  nebo `dráha "Skica 2"` (úsečky, mezi nimi tečné oblouky). Tabulka se převede na body, uloží se jen body.
+- Konce: `začátek …` / `konec …` + `šikmo 45` · `sedlo 60 pod 90 [posun 5] [mezera 1]` (Ø hlavní trubky, úhel os) · `rozšířit 36 25 15`
+  (nový Ø, délka, náběh; menší Ø = zúžení) · `lem 50` · `drážka 10 2` (od konce, výška) · `zploštit 30 30 4` (délka, náběh, tloušťka) ·
+  `víčko 3`; ke každému `natočení 90` (0 = vnější strana prvního ohybu). Díry: `díry 10 120 90 skrz; 8 300 0` (Ø, po ose, úhel).
+- Závit na konci: samostatný příkaz `závit` na kružnici konce.
+
+Pro dílnu (poslední trubka, nebo název v uvozovkách na konci):
+
+```
+trubka stav                      # tabulka ohybů, body, rozvinutá délka, polotovar, polohy děr po ohnutí
+trubka kontrola                  # jde to ohnout? ke každému ✗ / ⚠ rada a zdroj hodnoty
+trubka csv                       # tabulka ohybů pro ohýbačku
+trubka rozvin pdf                # papírová šablona konců 1:1 (sedlo, šikmý řez)
+trubka rozvin dxf celá           # celý plášť pro laser
+upravit "Ohýbaná trubka" allowA=60 clamp=50 stock=6000 sbTest="90 87; 45 43"
+```
+
+- `allowA`/`allowB` = přídavky na upnutí, `clamp` = délka čelisti, `stock` = délka tyče, `floor`/`bed` = výška osy ohýbačky nad podlahou a poloviční
+  šířka stroje za hlavou (bez nich se kolize se strojem nehlídá), `sbTest` = zkouška odpružení (nastavený a naměřený
+  úhel), `minRD` = nejmenší poloměr ku průměru podle ohýbárny.
+- **Ztenčení stěny a odpružení jsou odhady** a výpis je tak označuje; rozhoduje zkušební kus. Bez zkoušky a bez meze kluzu program
+  úhel k nastavení nevymýšlí. Nehlášená chyba neznamená záruku ohýbárny: poloměr a trn potvrďte s ní.
+- `výkres nový` nakreslí tabulku trubky (průřez, délka, konce, díry, ohyby, body osy). Trubku celou určuje tabulka, kóty mají ostatní
+  prvky dílu; bez tabulky `výkres tabulka trubky ne` se trubka kótuje jako jiné těleso.
 
 ### Primitiva – poloha a osa odkazem, pružina
 
@@ -3126,6 +3154,14 @@ pixely v 3D okně:
   ℹ `functional.refound`; plocha, která se posunula nebo není jednoznačná, ⚠ `functional.lost` a zůstává „nezkontrolováno“.
   Poloha šikmé díry se kontroluje v bodě vstupu (úhel osy „nezkontrolováno“), skica na ploše rovnoběžné se základní rovinou
   jako na základní rovině; skica v šikmé rovině „nezkontrolováno“.
+- **Bez výkresu (tolerance u ploch, barvy)**: pravda je údaj u plochy (`tolerance plocha …`), barva z něj plyne podle barevné
+  tabulky (první vyhovující řádek; bez údaje „obecná tolerance“, údaj bez řádku = vypsaný „mimo tabulku“). Týž údaj bere výkres
+  (nový / dokótovaný list), STEP i kontrola kót. Údaj na stěně díry patří prvku Díra (všem jejím dírám) a přežije každou změnu;
+  jiná plocha se po změně dohledá, jinak ⚠ `functional.lost`. Závit nese prvek díry – `M8-6G` mu změní třídu, jiný závit je ✗.
+  Zapnutí: `barvy podle tolerancí`; vlastní barva významu: `barevná tabulka řádek H8 #f08a24 "pouzdra"`.
+  Návrhy (`barvy navrhnout`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
+  Po změně tolerance starší výkres zůstane (ℹ `drawing.tolerances-older`), přepíše ho jen `výkres aktualizovat tolerance`; dřívější
+  STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.
 - **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (`výkres export …`,
   `výkres export … dokument`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`) projde jedním místem:
   1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
@@ -3946,6 +3982,7 @@ třídí. Nejčastější:
 | `drawing.gear-table-missing` ✗ agent / ⚠ člověk | list dílu s ozubeným kolem / řetězkou bez tabulky ozubení (`výkres tabulka ozubení ne` smí jen člověk – R22a); u agenta export odmítnut | `výkres tabulka ozubení ano` |
 | `drawing.fit-nonstandard` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel); hrubá tolerance (pásmo nad IT9) na Ø lícovaném z geometrie (čep / díra s drážkou pro pero) | `výkres tolerance aN H7` |
 | `drawing.thread-class-missing` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | `výkres tolerance aN 6H` (vnější 6g), `závit M20×1,5-6g …` |
+| `drawing.tolerances-older` ℹ | tolerance v modelu se od listu liší (list se sám nepřepíše) | `výkres aktualizovat tolerance` |
 | `drawing.tolerance-missing` ⚠ | `výkres kontrola tolerancí`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | `výkres tolerance aN …` |
 | `drawing.bom-overflow` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); `drawing.overlap` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, `výkres kusovník list`, `výkres pozice pohled …`, `výkres pozice zamknout …` |
 | `drawing.ref-unverified` ⚠ / ✗ | dokument s předlohou (výkres zákazníka, soupis, podklad skici) nemá platný úplný protokol 1 : 1 (R12) – bez soupisu, bez protokolu, protokol zastaralý (model / soupis / kontrolní výkres se změnil) nebo s NESHODA / CHYBÍ; list agenta = ✗ a export odmítnut, list člověka = ⚠ | `předloha soupis` / `předloha položka …`, `předloha kontrolní výkres`, opravit, `předloha protokol` |
@@ -5490,6 +5527,8 @@ export type CadDoc = {
   exportFailures?: ExportFailRecord[];
   /** funkční prvky a základny vyznačené v modelu (`funkční F7 H7`, `základna A F3`) – kontrola kót je ověří (cad/dim-complete.ts, bod 18) */
   functional?: FunctionalMark[];
+  /** BD28: barevná tabulka, zapnuté barvy podle tolerancí a z čeho vznikly (w28bezvykresu/spec.ts) */
+  mbd?: import("./w28bezvykresu/table").MbdDoc;
   /**
    * pojmenované šablony hlavičky (razítka) s logem použité v dokumentu (vlna 22, bod 22j – cad/title-templates.ts): jdou
    * s dokumentem do .mcad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)

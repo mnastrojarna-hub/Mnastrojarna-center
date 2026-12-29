@@ -21,6 +21,7 @@ import { drawingMeta } from "./drawing-meta";
 import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
 import { curveFaces } from "./w27vykres/curve-faces";
 import { textFaces } from "./w28motor/text-faces";
+import { hasTubes, tubeFaces } from "./w28trubky/tube-faces";
 import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, warmViews, type DrawingMeta } from "./drawing";
@@ -664,7 +665,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // KT28-10: písmena nápisu se nekótují – určuje je popis (text, výška, hloubka)
         const lettered = dd.kind !== "assembly" && m.doc.features.some((f) => f.type === "text" && !f.suppressed);
         if (lettered) brep = textFaces(brep, m.doc);
-        const geom = smart && (free || lettered) ? brep : geom0;
+        // TR28-08: trubku celou určuje tabulka trubky na listu
+        const tubes = dd.kind !== "assembly" && m.opts?.tubeTable !== false && hasTubes(m.doc);
+        if (tubes) brep = tubeFaces(brep, m.doc);
+        const geom = smart && (free || lettered || tubes) ? brep : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {
@@ -673,7 +677,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const sub = b.bodies.filter((x) => names.has(x.name)).flatMap((x) => brepOf(x.shape as Parameters<typeof partGeom>[0]) ?? []);
           if (sub.length && brep) brep = withoutFaces(brep, sub);
           const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
-          if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
+          if (arcs.length && (!meta.weldArcs || meta.tubes)) meta = { ...meta, weldArcs: [...(meta.weldArcs ?? []), ...arcs] };
         }
         await warmViews(body, m.opts);
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);

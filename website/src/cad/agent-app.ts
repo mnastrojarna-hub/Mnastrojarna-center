@@ -1,7 +1,7 @@
 /**
  * Vlna 24, kolo 4 (stopa b – mapa rozhraní DA-020 až DA-031): tlačítka karty Data › Soubor / Program bez textové cesty.
  *
- *   ukázka [nástroj | převodovka | svařenec | kryt | drážkovaná | přechod | čep | 1–7]   ukázka jako nový dokument v nové záložce
+ *   ukázka [nástroj | převodovka | svařenec | kryt | drážkovaná | přechod | čep | trubka | 1–8]   ukázka jako nový dokument v nové záložce
  *                                                                        (dřívější příruba, hřídel, úhelník, madlo dál fungují)
  *                                                                        (Data › Ukázky › Ukázkové díly); bez názvu = výpis
  *   program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
@@ -34,6 +34,7 @@ export const EXAMPLE_WORDS: Record<string, { cs: string[]; en: string[]; de: str
   bracket: { cs: ["úhelník", "konzola", "konzolu"], en: ["bracket", "angle"], de: ["winkel", "konsole"] },
   handle: { cs: ["madlo"], en: ["handle", "grip"], de: ["griff", "handgriff"] },
   bolt: { cs: ["čep", "m20"], en: ["bolt", "pin"], de: ["bolzen"] },
+  tube: { cs: ["trubka", "trubkový rám", "rám"], en: ["tube", "tube frame", "frame"], de: ["rohr", "rohrrahmen", "rahmen"] },
   funnel: { cs: ["přechod", "přechodový", "přechodka"], en: ["transition", "funnel", "loft"], de: ["übergang", "trichter", "übergangsstück"] },
 };
 const EXAMPLE_HEADS = set("ukázka", "ukázku", "ukázky", "example", "examples", "sample", "beispiel", "beispiele");

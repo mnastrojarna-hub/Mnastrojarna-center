@@ -32,6 +32,7 @@ import { sheetsSig } from "@/cad/w26rodina/sheet-sig";
 import { attachRef, rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
+import { isTubeF } from "@/cad/w28trubky/spec";
 import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
 import { GearTablesAll } from "./gear-tables-all";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
@@ -2485,6 +2486,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             <Check checked={!!opts.springTable} onChange={(v) => set("springTable", v)}>
               {tr("Tabulka údajů pružiny (EN ISO 2162-2)")}
             </Check>
+            {doc.features.some(isTubeF) && (
+              <Check checked={opts.tubeTable !== false} onChange={(v) => set("tubeTable", v)}>
+                {tr("Tabulka trubky (ohyby, délka, konce)")}
+              </Check>
+            )}
             {hasGears && (
               <Check checked={opts.gearTable !== false} onChange={(v) => set("gearTable", v)}>
                 {tr("Tabulka ozubení (modul, z, průměry, W, M)")}

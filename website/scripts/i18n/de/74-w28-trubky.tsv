@@ -1,0 +1,308 @@
+# Vlna 28 – trubky a jejich ohýbání (TR28)
+(největší − nejmenší průměr) / průměr	(größter − kleinster Durchmesser) / Durchmesser
+{0} trubky: {1} musí být {2} (zadáno {3})	{0} des Rohrs: {1} muss {2} sein (eingegeben {3})
+{0} umí jen kulatá trubka se stěnou.	{0} geht nur bei einem runden Rohr mit Wand.
+{0}: skica není před prvkem v historii – vyberte ji znovu.	{0}: Die Skizze steht im Verlauf nicht vor dem Element – wählen Sie sie erneut.
+{0}: úprava konce zasahuje do ohybu	{0}: Die Endenbearbeitung reicht in den Bogen
+✓ tabulka ohybů: {0}	✓ Biegetabelle: {0}
+0 = delší strana je na vnější straně prvního ohybu	0 = die längere Seite liegt außen am ersten Bogen
+0 = dva průměry	0 = zwei Durchmesser
+0 = nehlídat	0 = nicht prüfen
+0 = plocho podél osy prvního ohybu	0 = flach entlang der Achse des ersten Bogens
+0 = počítá se se dvěma průměry	0 = es wird mit zwei Durchmessern gerechnet
+0 = stěny na sobě	0 = Wände aufeinander
+aspoň {0}	mindestens {0}
+bez ohybů	ohne Bögen
+bez rovného kusu délky aspoň jedné trubky ({0} mm) ohyb nejde dotáhnout do konce	ohne ein gerades Stück von mindestens einem Rohrdurchmesser ({0} mm) lässt sich der Bogen nicht zu Ende biegen
+bez tabulky trubky	ohne Rohrtabelle
+Bod {0}: klepněte a táhněte šipky	Punkt {0}: antippen und die Pfeile ziehen
+Bod = místo, kde se protnou osy dvou rovných kusů. Bod posunete i šipkami v modelu.	Punkt = Schnittpunkt der Achsen zweier gerader Stücke. Sie können ihn auch mit den Pfeilen im Modell verschieben.
+bod osy	Achspunkt
+body dráhy (průsečíky os):	Punkte der Bahn (Achsschnittpunkte):
+body dráhy posunout aspoň o {0} mm od sebe	Punkte der Bahn mindestens {0} mm auseinanderrücken
+Celý plášť	Ganzer Mantel
+čelist ohýbačky potřebuje chytit aspoň {0} mm	die Spannbacke der Biegemaschine muss mindestens {0} mm greifen
+čelist potřebuje chytit aspoň {0} mm	die Spannbacke muss mindestens {0} mm greifen
+Čtverec	Quadrat
+D/s = {0}, nejmenší R/D = {1}	D/s = {0}, kleinstes R/D = {1}
+Délka čelisti	Länge der Spannbacke
+délka náběhu	Übergangslänge
+Délka rovné části	Länge des geraden Teils
+délka tvarování	Umformlänge
+Délka tyče	Stangenlänge
+Délka zploštění	Länge der Abflachung
+díra {0}	Bohrung {0}
+Díra {0} „{1}“ nejde přečíst – {2}	Bohrung {0} „{1}“ ist nicht lesbar – {2}
+Díra {0} (Ø{1}) leží v ohybu {2}	Bohrung {0} (Ø{1}) liegt im Bogen {2}
+díra {0}: Ø{1}{2}, po ose {3}, úhel {4}°, po ohnutí na {5}	Bohrung {0}: Ø{1}{2}, entlang der Achse {3}, Winkel {4}°, nach dem Biegen bei {5}
+Díra Ø{0} je větší než trubka Ø{1}.	Bohrung Ø{0} ist größer als das Rohr Ø{1}.
+Díra Ø{0} ve vzdálenosti {1} mm leží mimo trubku (délka osy {2} mm).	Bohrung Ø{0} im Abstand {1} mm liegt außerhalb des Rohrs (Achslänge {2} mm).
+díra vrtaná před ohnutím se protáhne a trubka se v ní zlomí	eine vor dem Biegen gebohrte Bohrung verzieht sich und das Rohr knickt dort
+díry oddělené středníkem: průměr, vzdálenost po ose od začátku, úhel, případně skrz: 10 120 90; 8 300 0 skrz	Bohrungen mit Semikolon getrennt: Durchmesser, Abstand entlang der Achse vom Anfang, Winkel, ggf. durch: 10 120 90; 8 300 0 durch
+Díry v zadání trubky umí jen kulatá trubka – do jiného průřezu je udělejte prvkem Díra.	Bohrungen in der Rohrangabe gehen nur beim runden Rohr – für einen anderen Querschnitt nehmen Sie das Element Bohrung.
+doplnit výšku osy nad podlahou a poloviční šířku stroje	Achshöhe über dem Boden und halbe Maschinenbreite ergänzen
+Dovolená ovalita	Zulässige Ovalität
+Dráha ze skici	Bahn aus Skizze
+Dráha ze skici „{0}“: čáry na sebe nenavazují – spojte jejich konce.	Bahn aus Skizze „{0}“: Die Linien hängen nicht zusammen – verbinden Sie ihre Enden.
+Dráha ze skici „{0}“: dva oblouky za sebou – mezi ohyby dejte rovnou čáru.	Bahn aus Skizze „{0}“: zwei Bögen hintereinander – setzen Sie eine gerade Linie dazwischen.
+Dráha ze skici „{0}“: oblouk musí na rovné čáry navazovat tečně (a otočit méně než 180°).	Bahn aus Skizze „{0}“: Der Bogen muss tangential an die Geraden anschließen (und weniger als 180° drehen).
+Dráha ze skici „{0}“: použijte jen úsečky a oblouky mezi nimi.	Bahn aus Skizze „{0}“: Verwenden Sie nur Strecken und Bögen dazwischen.
+Dráha ze skici „{0}“: skica je prázdná.	Bahn aus Skizze „{0}“: Die Skizze ist leer.
+Dráha ze skici „{0}“: začít i skončit musí rovnou čarou – ohýbačka potřebuje konec chytit.	Bahn aus Skizze „{0}“: Sie muss mit einer Geraden beginnen und enden – die Biegemaschine muss das Ende greifen.
+Drážka (prolis)	Sicke (Wulst)
+Drážka vysoká {0} mm potřebuje střed aspoň {1} mm od konce.	Eine {0} mm hohe Sicke braucht die Mitte mindestens {1} mm vom Ende.
+drážka výšky {0}, {1} od konce	Sicke Höhe {0}, {1} vom Ende
+chybí {0}	{0} fehlt
+chybí {0} v uvozovkách	{0} in Anführungszeichen fehlt
+ℹ v dílu je víc trubek, beru poslední „{0}“	ℹ im Teil sind mehrere Rohre, genommen wird das letzte „{0}“
+Klikat body ve 3D	Punkte in 3D anklicken
+Klikněte, kde trubka začíná.	Klicken Sie, wo das Rohr beginnt.
+Klikněte, kudy trubka povede dál. Tažením se model otáčí.	Klicken Sie, wohin das Rohr weitergeht. Durch Ziehen drehen Sie das Modell.
+Kolize s ohýbačkou se nehlídá	Kollision mit der Biegemaschine wird nicht geprüft
+Konce trubky	Rohrenden
+konec	Ende
+Konec (poslední bod)	Ende (letzter Punkt)
+konec klesne {0} mm pod osu ohýbačky, volno je {1} mm	das Ende sinkt {0} mm unter die Achse der Biegemaschine, frei sind {1} mm
+konec trubky	Rohrende
+Konec trubky má za posledním ohybem jen {0} mm	Das Rohrende hat nach dem letzten Bogen nur {0} mm
+konec zasáhne do pruhu ± {0} mm kolem osy stroje za ohýbací hlavou	das Ende gerät in den Streifen ± {0} mm um die Maschinenachse hinter dem Biegekopf
+konec: rovně {0}	Ende: {0} gerade
+Kontrola trubky „{0}“: {1}	Rohrprüfung „{0}“: {1}
+Kontrola trubky „{0}“: v zadaných mezích jde ohnout	Rohrprüfung „{0}“: innerhalb der eingegebenen Grenzen biegbar
+Kudy trubka vede	Verlauf des Rohrs
+lem musí být větší než trubka (Ø{0}).	der Bördel muss größer als das Rohr sein (Ø{0}).
+lem Ø{0}	Bördel Ø{0}
+mezera pro svar	Schweißspalt
+Mezera pro svar	Schweißspalt
+Mezi ohyby {0} a {1} je rovný kus jen {2} mm	Zwischen Bogen {0} und {1} ist das gerade Stück nur {2} mm lang
+mimo osu {0}	{0} außermittig
+na ose trubky	auf der Rohrachse
+Na rovinu {0} se díváte z boku – otočte model, nebo zvolte jinou rovinu.	Sie sehen die Ebene {0} von der Kante – drehen Sie das Modell oder wählen Sie eine andere Ebene.
+na upnutí, po ohnutí se odřízne	zum Spannen, wird nach dem Biegen abgeschnitten
+Naměřená ovalita	Gemessene Ovalität
+Naměřená ovalita {0} % je nad mezí {1} %	Die gemessene Ovalität {0} % liegt über der Grenze {1} %
+například: {0}	zum Beispiel: {0}
+nastaveno v údajích trubky	in den Rohrdaten eingestellt
+nastavený a naměřený úhel: 90 87; 45 43	eingestellter und gemessener Winkel: 90 87; 45 43
+nastavit	einstellen
+nastavit {0}°	{0}° einstellen
+Nastavit = odhad odpružení, rozhoduje zkušební kus.	Einstellen = Schätzung der Rückfederung, entscheidend ist ein Probestück.
+Nastavit = podle zkoušky odpružení.	Einstellen = nach dem Rückfederungsversuch.
+nastavit A [°]	A einstellen [°]
+Natočení {0}	Drehung {0}
+natočení kolem osy	Drehung um die Achse
+natočení průřezu	Drehung des Querschnitts
+Natočení průřezu	Drehung des Querschnitts
+natočení R [°]	Drehung R [°]
+natočení roviny ohybu změnit na násobek 90°	Drehung der Biegeebene auf ein Vielfaches von 90° ändern
+název skici dráhy	Name der Skizze für die Bahn
+název skici průřezu	Name der Skizze für den Querschnitt
+Nejmenší poloměr / průměr	Kleinster Radius / Durchmesser
+Nejmenší stěna po ohnutí	Kleinste Wand nach dem Biegen
+nejsou zadané rozměry stroje	Maschinenmaße sind nicht eingegeben
+neznámé slovo „{0}“	unbekanntes Wort „{0}“
+neznámý konec „{0}“	unbekanntes Ende „{0}“
+Neznámý konec trubky „{0}“ – {1}	Unbekanntes Rohrende „{0}“ – {1}
+Neznámý průřez trubky „{0}“ – {1}	Unbekannter Rohrquerschnitt „{0}“ – {1}
+nový průměr musí být jiný než {0} a větší než dvě stěny.	der neue Durchmesser muss von {0} abweichen und größer als zwei Wände sein.
+Nový vnější průměr	Neuer Außendurchmesser
+Ø{0} v délce {1}, náběh {2}	Ø{0} auf Länge {1}, Übergang {2}
+oblouk [mm]	Bogen [mm]
+oblouk {0}	Bogen {0}
+obvod {0} mm, délka polotovaru {1} mm bez přídavků na upnutí	Umfang {0} mm, Zuschnittlänge {1} mm ohne Spannzugaben
+Od začátku	Vom Anfang
+Od začátku po ose {0}	Vom Anfang entlang der Achse {0}
+oddálit ohyby o {0} mm, nebo zapsat skutečnou délku čelisti	Bögen um {0} mm auseinanderrücken oder die wirkliche Länge der Spannbacke eingeben
+odhad MCADu, závisí na stroji	Schätzung von MCAD, hängt von der Maschine ab
+odpružení je odhad z meze kluzu {0} MPa, skutečné bývá větší – rozhoduje zkušební kus	die Rückfederung ist aus der Streckgrenze {0} MPa geschätzt, in Wirklichkeit ist sie meist größer – entscheidend ist ein Probestück
+odpružení neznámé – ohněte zkušební kus a zapište nastavený a naměřený úhel	Rückfederung unbekannt – biegen Sie ein Probestück und geben Sie den eingestellten und den gemessenen Winkel ein
+odpružení podle vlastní zkoušky	Rückfederung nach eigenem Versuch
+Odpružení určit zkušebním kusem.	Rückfederung mit einem Probestück bestimmen.
+ohyb	Bogen
+Ohyb {0}: hranatý průřez se ohýbá přes roh	Bogen {0}: Der eckige Querschnitt würde über die Ecke gebogen
+Ohyb {0}: chybí poloměr ohybu.	Bogen {0}: Der Biegeradius fehlt.
+Ohyb {0}: poloměr {1} je menší než polovina trubky ({2})	Bogen {0}: Radius {1} ist kleiner als das halbe Rohr ({2})
+Ohyb {0}: posuv {1} nesmí být záporný.	Bogen {0}: Der Vorschub {1} darf nicht negativ sein.
+Ohyb {0}: R{1} je jen {2}× rozměr trubky	Bogen {0}: R{1} ist nur das {2}-fache des Rohrmaßes
+Ohyb {0}: stěna {1} mm je pod doporučením {2} mm	Bogen {0}: Wand {1} mm liegt unter der Empfehlung {2} mm
+Ohyb {0}: úhel {1}° musí být větší než 0 a nejvýš 340.	Bogen {0}: Der Winkel {1}° muss größer als 0 und höchstens 340 sein.
+Ohyb {0}: vnější stěna se ztenčí asi na {1} mm, potřeba je {2}	Bogen {0}: Die Außenwand wird auf etwa {1} mm dünner, nötig sind {2}
+Ohýbačka a vlastní zkoušky	Biegemaschine und eigene Versuche
+ohýbaná trubka pro dílnu: tabulka ohybů (posuv, natočení, úhel, nastavit), body, délka polotovaru, polohy děr po ohnutí; kontrola = jde to ohnout, s radou a zdrojem; csv pro ohýbačku; rozvin = šablona sedlového nebo šikmého konce na papír 1:1 (pdf) a celý plášť pro laser (dxf)	gebogenes Rohr für die Werkstatt: Biegetabelle (Vorschub, Drehung, Winkel, einstellen), Punkte, Zuschnittlänge, Lage der Bohrungen nach dem Biegen; Prüfung = lässt es sich biegen, mit Rat und Quelle; CSV für die Biegemaschine; Abwicklung = Papierschablone 1:1 für Sattel- oder Schrägschnitt (pdf) und der ganze Mantel für den Laser (dxf)
+ohyby	Bögen
+okraj rozvinu (spoj) leží {0}° od rysky 1	der Rand der Abwicklung (Stoß) liegt {0}° von Linie 1
+Osa ohýbačky nad podlahou	Achse der Biegemaschine über dem Boden
+osy jsou od sebe jen {0} mm, potřeba je víc než {1}	die Achsen sind nur {0} mm auseinander, nötig ist mehr als {1}
+Ovál	Oval
+ovál {0}	Oval {0}
+ovalita = (největší − nejmenší průměr) / průměr	Ovalität = (größter − kleinster Durchmesser) / Durchmesser
+Ovalita se neodhaduje	Ovalität wird nicht geschätzt
+Plášť trubky	Rohrmantel
+po ohnutí: {0}	nach dem Biegen: {0}
+po ose {0}	entlang der Achse {0}
+pod {0}× se trubka bez zvláštních nástrojů zplošťuje a zvlní	unter dem {0}-fachen flacht das Rohr ohne Sonderwerkzeug ab und wirft Falten
+podél osy prvního ohybu	entlang der Achse des ersten Bogens
+podle těchto dvou čísel volí dodavatel nástrojů trn; obecnou mez MCAD ověřenou nemá	nach diesen beiden Zahlen wählt der Werkzeuglieferant den Dorn; eine geprüfte allgemeine Grenze hat MCAD nicht
+poloměr [mm]	Radius [mm]
+Poloměr {0}	Radius {0}
+Poloměr ohybu {0}	Biegeradius {0}
+poloměr ohybu r	Biegeradius r
+poloměr rohu	Eckenradius
+Poloměr rohu	Eckenradius
+Poloměr rohu {0} musí být 0 až {1}.	Der Eckenradius {0} muss 0 bis {1} sein.
+polotovar [mm]	Zuschnitt [mm]
+Polotovar {0} mm je delší než tyč {1} mm	Der Zuschnitt {0} mm ist länger als die Stange {1} mm
+Poloviční šířka stroje za hlavou	Halbe Maschinenbreite hinter dem Kopf
+poslat obě čísla ohýbačce	beide Zahlen der Biegerei schicken
+Poslední bod trubky není vidět – oddalte nebo posuňte pohled.	Der letzte Rohrpunkt ist nicht sichtbar – zoomen Sie heraus oder verschieben Sie die Ansicht.
+posun mimo osu	Versatz zur Achse
+Posun mimo osu	Versatz zur Achse
+posuv	Vorschub
+Posuv {0}	Vorschub {0}
+Posuv = rovný kus před ohybem, natočení = o kolik otočit trubku proti předchozímu ohybu, úhel = o kolik ohnout.	Vorschub = gerades Stück vor dem Bogen, Drehung = um wie viel das Rohr gegenüber dem vorigen Bogen gedreht wird, Winkel = um wie viel gebogen wird.
+posuv L [mm]	Vorschub L [mm]
+potřebuje {0} mm rovně, je tam {1} mm	nötig sind {0} mm gerade, vorhanden sind {1} mm
+použít trn, větší poloměr nebo silnější stěnu	Dorn, größeren Radius oder dickere Wand verwenden
+Pro dílnu	Für die Werkstatt
+pro R = {0}·D se doporučuje polotovar {1}× silnější než potřebná stěna	für R = {0}·D wird eine {1}-fach dickere Ausgangswand als die nötige empfohlen
+Prodloužení oblouků	Streckung der Bögen
+prodloužení při ohýbání {0} mm ({1} % délky oblouků) je odečtené	die Streckung beim Biegen {0} mm ({1} % der Bogenlänge) ist abgezogen
+prodloužit rovný konec o {0} mm	gerades Ende um {0} mm verlängern
+protažení vnější strany asi {0} % (odhad)	Dehnung der Außenseite etwa {0} % (Schätzung)
+průměr (hlavní trubka, rozšíření, lem)	Durchmesser (Hauptrohr, Aufweitung, Bördel)
+Průměr díry {0}	Bohrungsdurchmesser {0}
+průřez	Querschnitt
+Průřez ze skici	Querschnitt aus Skizze
+Průřez ze skici „{0}“: obrys musí ležet kolem počátku skici, tudy vede osa trubky.	Querschnitt aus Skizze „{0}“: Die Kontur muss um den Skizzenursprung liegen, dort verläuft die Rohrachse.
+Průřez ze skici „{0}“: skica nemá uzavřený obrys.	Querschnitt aus Skizze „{0}“: Die Skizze hat keine geschlossene Kontur.
+Při ohybu {0} narazí ohnutý konec do podlahy	Bei Bogen {0} stößt das gebogene Ende an den Boden
+Při ohybu {0} narazí ohnutý konec do stroje	Bei Bogen {0} stößt das gebogene Ende an die Maschine
+Přidat bod za bod {0}	Punkt nach Punkt {0} hinzufügen
+Přidat díru	Bohrung hinzufügen
+Přidat ohyb na konec	Bogen am Ende hinzufügen
+přidat přídavek na konci {0} mm a po ohnutí ho odříznout	am Ende {0} mm Zugabe geben und nach dem Biegen abschneiden
+přidat přídavek na začátku {0} mm a po ohnutí ho odříznout	am Anfang {0} mm Zugabe geben und nach dem Biegen abschneiden
+Přídavek na konci	Zugabe am Ende
+Přídavek na začátku	Zugabe am Anfang
+přídavky {0} + {1}	Zugaben {0} + {1}
+R{0} – změnit jen tady	R{0} – nur hier ändern
+Rada	Rat
+rovná hrana šablony leží {0} mm od nejdelší špičky	die gerade Kante der Schablone liegt {0} mm von der längsten Spitze
+Rovný konec	Gerades Ende
+rovný řez	gerader Schnitt
+Rovný řez	Gerader Schnitt
+rozdělit trubku a svařit v rovném kusu, nebo zadat delší tyč	Rohr teilen und in einem geraden Stück schweißen oder eine längere Stange eingeben
+rozměr konce	Maß des Endes
+rozměry děr	Maße der Bohrungen
+rozměry nebo body	Maße oder Punkte
+Rozšíření / zúžení	Aufweitung / Einzug
+rozvinutá délka	gestreckte Länge
+rozvinutá délka {0} mm, polotovar {1} mm	gestreckte Länge {0} mm, Zuschnitt {1} mm
+ryska 1 = vnější strana prvního ohybu, 2–4 po čtvrtinách obvodu	Linie 1 = Außenseite des ersten Bogens, 2–4 in Vierteln des Umfangs
+řádky posuv natočení úhel oddělené středníkem, na konci samotný rovný kus: 140 0 90; 80 90 45 r40; 120	Zeilen Vorschub Drehung Winkel mit Semikolon getrennt, am Ende nur das gerade Stück: 140 0 90; 80 90 45 r40; 120
+Řez konce zasahuje {0} mm do trubky, ale rovný kus má jen {1} mm – prodlužte rovný konec.	Der Endschnitt reicht {0} mm ins Rohr, das gerade Stück ist aber nur {1} mm lang – verlängern Sie das gerade Ende.
+Sedlový výřez	Sattelschnitt
+sedlový výřez na Ø{0} pod {1}°	Sattelschnitt auf Ø{0} unter {1}°
+Sedlový výřez: trubka přečnívá přes hlavní trubku Ø{0} o {1} mm – zmenšete posun mimo osu, nebo zadejte větší hlavní trubku.	Sattelschnitt: Das Rohr steht über das Hauptrohr Ø{0} um {1} mm über – verkleinern Sie den Versatz oder geben Sie ein größeres Hauptrohr ein.
+segment i čelist drží jen rovné strany, průřez by se zkroutil	Biegesegment und Spannbacke halten nur gerade Seiten, der Querschnitt würde sich verdrehen
+Skrz obě stěny	Durch beide Wände
+Smazat bod {0}	Punkt {0} löschen
+Smazat díru {0}	Bohrung {0} löschen
+Smazat ohyb {0}	Bogen {0} löschen
+Smazat poslední	Letzten löschen
+směr hlavní trubky; 0 = v rovině prvního ohybu	Richtung des Hauptrohrs; 0 = in der Ebene des ersten Bogens
+spojit oba ohyby v jeden, oddálit je, nebo použít vícepatrové nástroje	beide Bögen zu einem verbinden, auseinanderrücken oder Mehrebenen-Werkzeug verwenden
+Stěna	Wand
+Stěna {0} se do průřezu {1} × {2} nevejde (0 = plná tyč).	Die Wand {0} passt nicht in den Querschnitt {1} × {2} (0 = Vollstab).
+stěna v nejtužším ohybu asi {0} mm venku a {1} mm uvnitř (odhad)	Wand im engsten Bogen etwa {0} mm außen und {1} mm innen (Schätzung)
+Střed drážky od konce	Sickenmitte vom Ende
+Šablona – konec	Schablone – Ende
+Šablona – začátek	Schablone – Anfang
+Šablony konců	Schablonen der Enden
+Šikmý řez	Schrägschnitt
+šikmý řez {0}°	Schrägschnitt {0}°
+Šířka i výška průřezu musí být větší než 0.	Breite und Höhe des Querschnitts müssen größer als 0 sein.
+šířka průřezu	Querschnittsbreite
+Šířka průřezu	Querschnittsbreite
+Tabulka ohybů (CSV)	Biegetabelle (CSV)
+tabulka ohybů (posuv L, natočení R, úhel A, nastavit A, poloměr, oblouk):	Biegetabelle (Vorschub L, Drehung R, Winkel A, A einstellen, Radius, Bogen):
+Tabulka ohybů, rozvin a výstupy	Biegetabelle, Abwicklung und Ausgaben
+Tabulka ohybů: „{0}“ není číslo	Biegetabelle: „{0}“ ist keine Zahl
+Tabulka ohybů: chybí aspoň jeden ohyb – {0}	Biegetabelle: Es fehlt mindestens ein Bogen – {0}
+Tabulka ohybů: řádek „{0}“ nejde přečíst – {1}	Biegetabelle: Zeile „{0}“ ist nicht lesbar – {1}
+tabulka trubky	Rohrtabelle
+Tabulka trubky (ohyby, délka, konce)	Rohrtabelle (Bögen, Länge, Enden)
+tabulka trubky ano|ne	rohrtabelle ja|nein
+Tabulka trubky se na list nevejde vedle pohledů – zvolte větší list nebo menší měřítko.	Die Rohrtabelle passt neben den Ansichten nicht aufs Blatt – wählen Sie ein größeres Blatt oder einen kleineren Maßstab.
+tloušťka / výška	Dicke / Höhe
+Tloušťka zploštělého konce	Dicke des abgeflachten Endes
+tloušťka zploštění musí být mezi {0} a {1}.	die Dicke der Abflachung muss zwischen {0} und {1} liegen.
+Trubka „{0}“	Rohr „{0}“
+Trubka „{0}“ – {1}, ohybů {2}	Rohr „{0}“ – {1}, Bögen {2}
+trubka {0}, rozvin vnějšího povrchu – popisem ven	Rohr {0}, Abwicklung der Außenfläche – Beschriftung nach außen
+trubka by na vnitřní straně prošla sama sebou	das Rohr würde innen durch sich selbst gehen
+Trubka narazí sama do sebe: {0} mm a {1} mm od začátku	Das Rohr stößt an sich selbst: {0} mm und {1} mm vom Anfang
+trubka ohýbaná [čtverec|obdélník|ovál] D d r R body x y z; x y z; x y z [r vlastní] [konec šikmo 45|sedlo 60 pod 90|…] [odebrat|průnik|nové] [název "…"]	gebogenes Rohr [quadrat|rechteck|oval] D d r R punkte x y z; x y z; x y z [r eigener] [ende schräg 45|sattel 60 unter 90|…] [entfernen|schnittmenge|neu] [name "…"]
+trubka ohýbaná: {0} – {1}	gebogenes Rohr: {0} – {1}
+trubka s ohyby podle bodů ve 3D (průsečíky os), z tabulky ohybů (posuv, natočení, úhel) nebo ze skici, R = poloměr ohybu na ose, d 0 = plná tyč; hranatý průřez = šířka výška stěna; konec: sedlo Ø hlavní trubky pod úhlem os; díry průměr vzdálenost úhel	Rohr mit Bögen nach Punkten in 3D (Achsschnittpunkte), aus einer Biegetabelle (Vorschub, Drehung, Winkel) oder aus einer Skizze, R = Biegeradius auf der Achse, d 0 = Vollstab; eckiger Querschnitt = Breite Höhe Wand; Ende: Sattel Ø des Hauptrohrs unter dem Achswinkel; Bohrungen Durchmesser Abstand Winkel
+trubka stav|kontrola|csv ["název"] · trubka rozvin dxf|svg|pdf|výkres [začátek|konec|celá] [A4] ["název"]	rohr status|prüfung|csv ["Name"] · rohr abwicklung dxf|svg|pdf|zeichnung [anfang|ende|ganz] [A4] ["Name"]
+trubka: „{0}“ v dílu není – jsou tu: {1}	Rohr: „{0}“ ist nicht im Teil – vorhanden: {1}
+Trubka: {0}	Rohr: {0}
+trubka: nerozumím „{0}“ – {1}	Rohr: „{0}“ nicht verstanden – {1}
+trubka: v dílu není žádná ohýbaná trubka – vytvořte ji třeba příkazem trubka ohýbaná 30 26 r 90 body 0 0 0; 0 0 300; 200 0 300	Rohr: Im Teil ist kein gebogenes Rohr – legen Sie eines an, zum Beispiel mit dem Befehl gebogenes rohr 30 26 r 90 punkte 0 0 0; 0 0 300; 200 0 300
+Tube Form Solutions – odhad	Tube Form Solutions – Schätzung
+tyč {0}	Stab {0}
+Úhel {0}	Winkel {0}
+Úhel 0° je na vnější straně prvního ohybu.	Winkel 0° liegt auf der Außenseite des ersten Bogens.
+úhel A [°]	Winkel A [°]
+Úhel kolem trubky {0}	Winkel um das Rohr {0}
+úhel mezi osami	Winkel zwischen den Achsen
+Úhel mezi osami	Winkel zwischen den Achsen
+úhel řezu od kolmice	Schnittwinkel von der Senkrechten
+Úhel řezu od kolmice	Schnittwinkel von der Senkrechten
+Ukončit klikání bodů	Punkte anklicken beenden
+Úprava konce potřebuje rovný konec trubky – prodlužte krajní bod dráhy.	Die Endenbearbeitung braucht ein gerades Rohrende – verlängern Sie den äußersten Punkt der Bahn.
+Úprava konce zabere {0} mm, ale rovný kus má jen {1} mm – prodlužte ho.	Die Endenbearbeitung braucht {0} mm, das gerade Stück ist aber nur {1} mm lang – verlängern Sie es.
+Uříznout	Abschneiden
+v ohybu {0}	im Bogen {0}
+v rovině prvního ohybu	in der Ebene des ersten Bogens
+V zadaných mezích jde ohnout.	Innerhalb der eingegebenen Grenzen biegbar.
+víčko {0} mm	Deckel {0} mm
+vlastní průřez {0}	eigener Querschnitt {0}
+Vložit body jako text	Punkte als Text eingeben
+Vložit tabulku jako text	Tabelle als Text eingeben
+Vnější průměr lemu	Außendurchmesser des Bördels
+vnitřní průměr	Innendurchmesser
+vodorovné čáry = začátek a konec ohybu, číslo ohybu	waagerechte Linien = Anfang und Ende des Bogens, Nummer des Bogens
+Vrátit společný poloměr	Gemeinsamen Radius wiederherstellen
+vrtat až po ohnutí podle polohy ve výpisu, nebo ji posunout do rovného kusu	erst nach dem Biegen nach der Lage in der Liste bohren oder in ein gerades Stück verschieben
+vrtat po ohnutí	nach dem Biegen bohren
+výpočet z tvaru	aus der Form berechnet
+Výška drážky	Sickenhöhe
+výška průřezu	Querschnittshöhe
+Výška průřezu	Querschnittshöhe
+vzít silnější stěnu, nebo větší poloměr	dickere Wand oder größeren Radius nehmen
+vzít stěnu aspoň {0} mm, nebo zvětšit poloměr na R{1}	Wand von mindestens {0} mm nehmen oder den Radius auf R{1} vergrößern
+z jedné tyče trubku neohnete	aus einer Stange lässt sich das Rohr nicht biegen
+z toho přídavky na upnutí {0} + {1}	davon Spannzugaben {0} + {1}
+zacatek	anfang
+začátek	Anfang
+Začátek (bod 1)	Anfang (Punkt 1)
+začátek trubky	Rohranfang
+Začátek trubky má rovně jen {0} mm	Der Rohranfang hat nur {0} mm gerade
+začátek: {0} · konec: {1}	Anfang: {0} · Ende: {1}
+začít ohýbat z druhého konce, zkrátit rovný kus, nebo trubku rozdělit	vom anderen Ende zu biegen beginnen, das gerade Stück kürzen oder das Rohr teilen
+závisí na nástroji a trnu	hängt von Werkzeug und Dorn ab
+Ze skici	Aus Skizze
+ze zkoušky; 0 = délka osy se nemění	aus einem Versuch; 0 = die Achslänge ändert sich nicht
+Zkouška odpružení	Rückfederungsversuch
+Zkouška odpružení „{0}“ nejde přečíst – pište nastavený a naměřený úhel: 90 87; 45 43	Rückfederungsversuch „{0}“ ist nicht lesbar – schreiben Sie den eingestellten und den gemessenen Winkel: 90 87; 45 43
+Zkouška: nejdřív úhel nastavený na stroji, potom naměřený na trubce.	Versuch: zuerst der an der Maschine eingestellte Winkel, dann der am Rohr gemessene.
+změřit zkušební kus a zapsat naměřenou hodnotu, mez je {0} %	Probestück messen und den Messwert eintragen, die Grenze ist {0} %
+Zploštění	Abflachung
+zploštění na {0} v délce {1}, náběh {2}	abgeflacht auf {0} auf Länge {1}, Übergang {2}
+zvětšit poloměr aspoň na {0}	Radius auf mindestens {0} vergrößern
+zvětšit poloměr aspoň na R{0}, nebo potvrdit u ohýbačky trn a změnit mez v údajích trubky	Radius auf mindestens R{0} vergrößern oder den Dorn mit der Biegerei klären und die Grenze in den Rohrdaten ändern
+Trubkový rám	Rohrrahmen
+Ohyby ve 3D, sedlové konce, tabulka ohybů a rozvin	Bögen in 3D, Sattelschnitte, Biegetabelle und Abwicklung
+závit {0}, délka {1}	Gewinde {0}, Länge {1}

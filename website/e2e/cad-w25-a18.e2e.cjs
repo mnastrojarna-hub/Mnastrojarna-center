@@ -160,7 +160,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'jehlan': async () => { await ribbon('prim.pyramid'); await typeNum('Počet hran', '4'); await typeNum('Rozměr dole', '30'); await typeNum('Rozměr nahoře (0 = špička)', '10'); await typeNum('Výška', '20'); await confirm(); },
     'klin': async () => { await ribbon('prim.wedge'); await typeNum('Délka dole', '40'); await typeNum('Délka nahoře (0 = ostrá hrana)', '10'); await typeNum('Šířka', '20'); await typeNum('Výška', '15'); await confirm(); },
     'prstenec': async () => { await ribbon('prim.torus'); await typeNum('Vnější průměr', '40'); await typeNum('Průměr průřezu', '5'); await confirm(); },
-    'trubka-ohybana': async () => { await ribbon('tube.bent'); await typeNum('Vnější průměr', '30'); await typeNum('Vnitřní průměr', '26'); await typeNum('Poloměr ohybu', '50'); await typeNum('Body dráhy', '0 0 0; 0 0 200; 150 0 200; 150 120 200'); await confirm(); },
+    'trubka-ohybana': async () => { await ribbon('tube.bent'); await typeNum('Vnější průměr', '30'); await typeNum('Vnitřní průměr', '26'); await typeNum('Poloměr ohybu', '50'); await p.locator('[data-tube-form] summary').filter({ hasText: 'Vložit body jako text' }).click(); await typeNum('Body dráhy', '0 0 0; 0 0 200; 150 0 200; 150 120 200'); await confirm(); },
     'skica-vysunout': async () => {
       await ribbon('sketch');
       await p.getByRole('button', { name: /Rovina XY/ }).first().click({ timeout: 4000 }).catch(() => {});

@@ -303,6 +303,7 @@ const WORDS = {
   axes: ["osy", "axes", "achsen"],
   holeTable: ["tabulka děr", "holetable", "bohrungstabelle"],
   springTable: ["tabulka pružiny", "springtable", "federtabelle"],
+  tubeTable: ["tabulka trubky", "tubetable", "rohrtabelle"],
   gearTable: ["tabulka ozubení", "geartable", "verzahnungstabelle"],
   bom: ["kusovník", "bom", "stückliste"],
   bomAbove: ["nad", "above", "oben"],
@@ -1666,6 +1667,10 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     keys.push("springTable");
   }
   // tabulka ozubení (vlna 19, R22): výchozí je zapnutá – zapisuje se výslovná volba (vypnutá i zapnutá)
+  if (typeof o.tubeTable === "boolean") {
+    parts.push(`${c.w("tubeTable")} ${c.yn(o.tubeTable)}`);
+    keys.push("tubeTable");
+  }
   if (typeof o.gearTable === "boolean") {
     parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");

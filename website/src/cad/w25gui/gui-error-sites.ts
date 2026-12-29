@@ -143,6 +143,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "ask-dialog.tsx", snippet: "Zadejte číslo nebo výraz", reason: "kontrola zadaného čísla" },
   { file: "dir-vec-field.tsx", snippet: "setErr(e instanceof Error ? e.message : String(e))", reason: "kontrola zadaného směru" },
   { file: "entity-multi-pick.tsx", snippet: "setRuleErr((e as Error).message)", reason: "kontrola zadaného pravidla výběru" },
+  { file: "w28trubky/tube-form.tsx", snippet: "setErr((e as Error).message)", reason: "nečitelný řádek tabulky ohybů při psaní – totéž zadání textem (trubka ohýbaná … lra) hlásí běh příkazu" },
   { file: "w27rozvin/shape-form.tsx", snippet: "setMsg({ ok: !bad.length", reason: "výstupy rozvinu jsou textový běh (rozvin export …) – hlásí běh sám" },
   // už hlášené jinou cestou (kola 2 a 3)
   { file: "cad-app.tsx", snippet: "} else flash((e as Error).message);", reason: "pád stavby hlásí guiBuildFailed v témže catch" },
