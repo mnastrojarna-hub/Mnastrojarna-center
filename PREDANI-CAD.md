@@ -3,6 +3,9 @@
 > **28. 12. 2026 večer – kde navázat:** program se jmenuje **MCAD** (dřív MNCAD), soubory `.mcad` a `.mcad-ws`, příkaz `mcad`.
 > Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
 > jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.
+> **Náčrt na modelu (NA28)** – větev `claude/w28-nacrt`: `website/src/cad/w28nacrt/` (hrany modelu, převzetí do skici, švy, podklad),
+> zkouška `website/e2e/cad-w28-nacrt.e2e.cjs`. Rozpracované jádro pro velký motor je na větvi `claude/w28-dalsi`.
+> Práce je na větvi `claude/w28-mcad` (přejmenování, stavební výkresy, opravy z motorky, ukázková motorka na úvodní stránce CADu).
 > Přejmenování, stavební výkresy, opravy z motorky a ukázková motorka na úvodní stránce CADu jsou **na webu** (`025da47d`, ověřeno na PC i mobilu).
 > Práce pokračuje na větvi `claude/w28-dalsi` (výkresy dílů proudového motoru, MO28-11 až 16; na webu ještě není).
 > Nové: hladká křivka = jedna plocha (`website/src/cad/w28motor/smooth-*.ts`, `smooth: true` u splajnu; bez něj se staví po

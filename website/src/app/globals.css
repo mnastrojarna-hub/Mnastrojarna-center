@@ -709,9 +709,22 @@ html[data-mcad-theme="dark"] {
 }
 
 /* UI26-02: velikost ikon v pásu a nabídkách (Nastavení → Zobrazení → Velikost ikon) */
-:root { --ri-big: 48px; --ri-small: 32px; --ri-font: 13px; }
+:root { --ri-big: 48px; --ri-small: 32px; --ri-font: 13px; --ri-tap: 48px; --ri-more: 48px; }
 :root[data-cad-icons="large"] { --ri-big: 60px; --ri-small: 40px; --ri-font: 15px; }
 :root[data-cad-icons="huge"] { --ri-big: 76px; --ri-small: 52px; --ri-font: 18px; }
+/* NA28-03: pás skici a 2D (DXF/DWG) – ikony asi o čtvrtinu menší a blíž u sebe; volba velikosti ikon platí dál */
+[data-ribbon][data-tight] { --ri-big: 34px; --ri-small: 24px; --ri-font: 12px; --ri-tap: 34px; --ri-more: 26px; }
+:root[data-cad-icons="large"] [data-ribbon][data-tight] { --ri-big: 44px; --ri-small: 30px; --ri-font: 13.5px; --ri-tap: 40px; --ri-more: 30px; }
+:root[data-cad-icons="huge"] [data-ribbon][data-tight] { --ri-big: 58px; --ri-small: 40px; --ri-font: 16px; --ri-tap: 48px; --ri-more: 36px; }
+[data-ribbon][data-tight] [data-ribbon-group] button { min-width: 0; min-height: var(--ri-tap); }
+/* na počítači drží pás skici výšku pásu modelu: jinak by po prvním kliknutí poskočil strom a dvojklik trefil jiný prvek */
+@media (min-width: 640px) and (min-height: 521px) {
+  [data-ribbon][data-tight="keep"] [data-ribbon-strip] { min-height: calc(var(--ri-keep) * 1px); --ri-keep: 126.6875; }
+  :root[data-cad-icons="large"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 143.5; }
+  :root[data-cad-icons="huge"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 166.6875; }
+  [data-ribbon][data-tight="keep"] [data-ribbon-group] > div { align-items: center; }
+}
+[data-ribbon][data-tight] [data-ribbon-group] > p { padding-block: 1px; font-size: 12px; }
 
 /* UI26-03: náhled v nápovědě – kresba se po částech složí, chvíli stojí a začne znovu */
 @keyframes cad-icon-in {

@@ -100,6 +100,11 @@ html[data-mcad-theme] [role="tablist"] {
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+  /* NA28-03: lišta uchopení ve skice – menší políčka blíž u sebe (nekryje kresbu) */
+  html[data-mcad-theme] [data-sk-tight] button {
+    min-width: 32px;
+    min-height: 34px;
+  }
   /* úchyt lišt: plocha pro prst jen dolů a uprostřed – nahoře jsou tlačítka pásu, vpravo kostka */
   html[data-mcad-theme] [data-pas-skryt][data-tap="wide"]::after {
     top: 0;

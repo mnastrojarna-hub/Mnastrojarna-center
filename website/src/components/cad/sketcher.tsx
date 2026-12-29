@@ -78,7 +78,10 @@ import { boxMode, clickMode, mergeSelection, sketchBoxIds, type BoxMods } from "
 import { BoxSelectSvg, boxLabel } from "./box-select-2d-ui";
 import { calibrateUnderlay, moveUnderlay, replaceBitmap, underlayCorners, underlayWidth } from "@/cad/sketch-underlay";
 import { dimFitPoints, sketchFitView } from "@/cad/sketch-fit";
-import { uid, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type SketchRef, type SketchUnderlay, type Vec2 } from "@/cad/types";
+import { backdropOf } from "@/cad/w28nacrt/backdrop";
+import { adoptModel, fixedWhole, isLinked, isModelId, modelEntity, modelId, type ModelEdge } from "@/cad/w28nacrt/model-refs";
+import { ModelMark, ModelUnder } from "./w28nacrt/model-under";
+import { uid, type Feature, type MeshData, type SketchConstraint, type SketchDim, type SketchEntity, type SketchRef, type SketchUnderlay, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { ContextMenu, type RGroup, type RItem, type RMenuEntry } from "./ribbon";
@@ -151,6 +154,10 @@ type Props = {
   onFinish?: () => void;
   /** hrany modelu (dvojice bodů x,y,z ve světových souřadnicích) – pro promítnutí do roviny skici */
   modelLines?: Float32Array | null;
+  /** NA28-01: síť modelu ve stavu před skicou – zešedlý podklad */
+  model?: MeshData | null;
+  /** přesné hrany modelu v rovině skici – uchopování, vazby a kóty */
+  modelEdges?: ModelEdge[] | null;
   /** štítky bodů (O = počátek, P1… = konce, středy a rohy entit) – výběr a kreslení bez trefování (AI agenti, dotyk) */
   hints?: boolean;
   /** ovládání skicáře zvenku (automatizace – `window.mcad.hints()` / `clickHint()`) */
@@ -682,7 +689,7 @@ type DragS =
   | { kind: "handle"; id: string; key: string }
   | { kind: "move"; ids: string[]; from: Vec2; orig: SketchEntity[] }
   /** výběr oknem: modifikátory při stisku, `acc` = fáze výběru nástroje (bez modifikátoru přidává) */
-  | { kind: "box"; from: Vec2; to: Vec2; mods: BoxMods; acc?: boolean }
+  | { kind: "box"; from: Vec2; to: Vec2; mods: BoxMods; acc?: boolean; model?: string | null }
   | { kind: "dimLabel"; id: string; from: Vec2; orig: Vec2 }
   | { kind: "trimPath"; path: Vec2[] }
   | { kind: "underlay"; from: Vec2; orig: SketchUnderlay };
@@ -697,14 +704,26 @@ type Snap = { p: Vec2; kind: SnapKind | "free"; ref?: SketchRef; hv?: "h" | "v" 
  * Profesionální 2D skicář: uchopování (OSNAP), vazby s numerickým řešičem, řídicí kóty,
  * editační nástroje, kontextové menu. Souřadnice v mm, osa Y nahoru.
  */
-export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, showGrid, onFinish, modelLines, hints, ref, underlay = null }: Props) {
+export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, showGrid, onFinish, modelLines, model = null, modelEdges = null, hints, ref, underlay = null }: Props) {
   const entities = sketch.entities;
   // QA3-B45: kóty, dotazy a číselné zadání v jednotce z Nastavení (mm / in); skica sama je vždy v mm
   const du = useDisplayUnits();
   const K = lenScale(du);
   const constraints = useMemo(() => sketch.constraints ?? [], [sketch.constraints]);
   const dims = useMemo(() => sketch.dims ?? [], [sketch.dims]);
-  const emap = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
+  const [opts, setOpts] = useState<DrawOpts>(defaultOpts);
+  // ---- NA28-01: model pod skicou – hrany jsou pomocné entity s id „model:…“, do skici se vloží až s vazbou nebo kótou ----
+  const underOn = opts.model !== false;
+  const under = useMemo(() => (model && underOn ? backdropOf(model, sketch.plane) : null), [model, underOn, sketch.plane]);
+  const modelMap = useMemo(() => new Map((underOn ? (modelEdges ?? []) : []).map((m) => [modelId(m.link), modelEntity(m)])), [modelEdges, underOn]);
+  const flatIds = useMemo(() => new Set((modelEdges ?? []).filter((m) => m.flat).map((m) => modelId(m.link))), [modelEdges]);
+  /** hrany modelu, které ve skici ještě nejsou */
+  const modelEnts = useMemo(() => {
+    const have = new Set(entities.filter((e) => isLinked(e, constraints)).map((e) => modelId(e.from!)));
+    return [...modelMap.values()].filter((e) => !have.has(e.id));
+  }, [modelMap, entities, constraints]);
+  const modelPaths = useMemo(() => new Map([...modelMap.values()].map((e) => { const { pts: p, closed } = entityPath(e); return [e.id, closed ? [...p, p[0]] : p] as const; })), [modelMap]);
+  const emap = useMemo(() => new Map([...modelMap.values(), ...entities].map((e) => [e.id, e])), [entities, modelMap]);
   const svgRef = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState({ cx: 0, cy: 0, scale: 4 });
@@ -736,7 +755,6 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const [flash, setFlash] = useState<string | null>(null);
   const [measureRes, setMeasureRes] = useState<{ title: string; rows: [string, string][]; line?: [Vec2, Vec2] } | null>(null);
   const [status, setStatus] = useState<SketchAnalysis>(emptyStatus);
-  const [opts, setOpts] = useState<DrawOpts>(defaultOpts);
   const [dyn, setDyn] = useState<DynState>(emptyDyn);
   const touchUi = useCoarsePointer();
   const [trimPreview, setTrimPreview] = useState<Vec2[] | null>(null);
@@ -854,10 +872,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     }
     return m;
   }, [entities]);
-  const allPrims = useMemo(() => entities.flatMap((e) => prims(e)), [entities]);
+  const snapEnts = useMemo(() => [...entities, ...modelEnts], [entities, modelEnts]);
+  const allPrims = useMemo(() => [...entities, ...modelEnts.filter((e) => flatIds.has(e.id))].flatMap((e) => prims(e)), [entities, modelEnts, flatIds]);
   const keyPts = useMemo(() => {
     const out: { p: Vec2; kind: SnapKind; ref: SketchRef }[] = [];
-    for (const e of entities) {
+    for (const e of snapEnts) {
       const k = keyPoints(e);
       for (const [key, p] of Object.entries(k)) {
         const kind: SnapKind = key === "center" ? "center" : key === "mid" || /^m\d/.test(key) ? "mid" : /^q\d/.test(key) ? "quad" : "end";
@@ -867,23 +886,39 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       if (e.type === "polyline") e.points.slice(1).forEach((p, i) => out.push({ p: [(p[0] + e.points[i][0]) / 2, (p[1] + e.points[i][1]) / 2], kind: "mid", ref: { e: e.id, k: `g${i}` } }));
     }
     return out;
-  }, [entities]);
-  const inters = useMemo(() => (entities.length < 400 ? allIntersections(entities) : []), [entities]);
+  }, [snapEnts]);
+  const inters = useMemo(() => {
+    const flat = modelEnts.filter((e) => flatIds.has(e.id));
+    if (!entities.length || entities.length >= 400) return [];
+    return allIntersections(entities.length + flat.length < 400 ? [...entities, ...flat] : entities);
+  }, [entities, modelEnts, flatIds]);
 
   // úvodní zaměření
+  /** záběr, který nastavil program (ne uživatel posunem nebo lupou) */
+  const autoView = useRef<typeof view | null>(null);
   const fit = useCallback(() => {
     const all = [...paths.values()].flatMap((p) => p.pts);
     if (underlay && !underlay.hidden) all.push(...underlayCorners(underlay));
     // KEY-039: i popisky a čáry kót (hodnota odsazená nad obrys zůstávala mimo plátno); nulový rozměr geometrie = 50 mm
     // i s kótou (kolo 7 – RES-INT3-B29 / U32: kóta nad vodorovnou úsečkou pohled nepřiblíží – sketch-fit.ts sketchFitView)
+    // skica na modelu: v záběru je i plocha modelu (jinak malá kresba model odsune z obrazu)
+    if (under) all.push(...under.bounds);
     const v = sketchFitView(all, dimFitPoints(entities, dims), size);
-    setView(v ?? { cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 });
-  }, [paths, size, underlay, entities, dims]);
+    autoView.current = v ?? { cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 };
+    setView(autoView.current);
+  }, [paths, size, underlay, entities, dims, under]);
   useEffect(() => {
     if (fitted.current || !size.w || size.w === 800) return;
     fitted.current = true;
     fit();
   }, [size, fit]);
+  // model se může dostavět až po otevření skici → jednou zaměřit i na něj (dokud uživatel nekreslí ani neposunul pohled)
+  const fittedModel = useRef(false);
+  useEffect(() => {
+    if (!under || fittedModel.current || !fitted.current) return;
+    fittedModel.current = true;
+    if (!pts.length && view === autoView.current) fit();
+  }, [under, fit, view, pts.length, size]);
   /**
    * Pohled „zobrazit vše“ při zadávání z klávesnice: geometrie skici + rozpracované / právě zadané body `extra`.
    * Rozpracované zadání se nemění (body, hodnoty u kurzoru). Kurzor zůstává na místě na obrazovce, proto se jeho
@@ -1001,6 +1036,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         pts.push({ p: e.b, title: lab(e.b, tr("oblouk {0} – bod na oblouku", n)) });
       } else if (e.type === "point") pts.push({ p: e.p, title: lab(e.p, `bod ${n}`) });
     });
+    for (const k of keyPts) if (isModelId(k.ref.e) && flatIds.has(k.ref.e) && (k.kind === "end" || k.kind === "center")) pts.push({ p: k.p, title: lab(k.p, k.kind === "end" ? tr("roh modelu") : tr("střed hrany modelu")) });
     const out: SketchHint[] = [];
     const seen = new Set<string>();
     pts.forEach((q, i) => {
@@ -1013,7 +1049,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       out.push(i === 0 ? { id: "O", kind: "origin", index: 0, x, y, title: q.title } : { id: `P${out.length}`, kind: "point", index: out.length, x, y, title: q.title });
     });
     return out;
-  }, [entities, toPx, size]);
+  }, [entities, toPx, size, keyPts, flatIds]);
   const sketchHints = useMemo(() => (hints ? buildHints() : []), [hints, buildHints]);
   // rozhraní pro automatizaci (window.mcad.hints() / clickHint() při otevřené skice)
   useImperativeHandle(
@@ -1068,15 +1104,23 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   );
 
   const addEntities = (es: SketchEntity[], extraCons: SketchConstraint[] = [], extraDims: SketchDim[] = []) => {
+    // uchopené hrany modelu se vloží jako pevné pomocné čáry
+    const own = new Set(constraints.map((c) => c.id));
+    const ad = adoptModel({ entities, constraints: [...constraints, ...extraCons], dims: extraDims }, modelMap);
+    const wanted = new Set(extraCons.map((c) => c.id));
+    const baseEnts = ad.entities;
+    const baseCons = ad.constraints.filter((c) => own.has(c.id) || !wanted.has(c.id));
+    extraCons = ad.constraints.filter((c) => wanted.has(c.id));
+    extraDims = ad.dims;
     // body zadané souřadnicemi se kotví vazbou „Pevně“: co by tím bylo nadbytečné (vodorovně mezi dvěma pevnými body,
     // druhé ukotvení bodu napojeného totožností na pevný bod, kóta délky mezi pevnými body), se nepřidá – jinak by skica
     // hlásila „Přeurčeno“. Ukotvení celé entity (promítnuté hrany, dlouhý seznam ze schránky) se nekontroluje.
     if (extraCons.some((c) => c.type === "fixed" && c.refs[0]?.k !== "self")) {
-      const kept = pruneRedundant([...entities, ...es], constraints, dims, extraCons, extraDims);
+      const kept = pruneRedundant([...baseEnts, ...es], baseCons, dims, extraCons, extraDims);
       extraCons = kept.constraints;
       extraDims = kept.dims;
     }
-    commitEdit([...entities, ...es], [...constraints, ...extraCons], [...dims, ...extraDims]);
+    commitEdit([...baseEnts, ...es], [...baseCons, ...extraCons], [...dims, ...extraDims]);
     setDyn(emptyDyn);
     // řetězové nástroje nevybírají (panel by se otevíral při každém segmentu)
     if (es.length && !["line", "centerline", "polyline", "spline"].includes(tool)) setSelection([es[es.length - 1].id]);
@@ -1173,6 +1217,19 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   };
 
   // ---------- zásahy ----------
+  /** hrana modelu pod kurzorem (jen když tam není nic ze skici) */
+  const hitModel = (p: Vec2): string | null => {
+    let best: string | null = null;
+    let bd = ptrPx(7) / view.scale;
+    for (const e of modelEnts) {
+      const d = distToEntity(e, p).d + (flatIds.has(e.id) ? 0 : 1e-6);
+      if (d < bd) {
+        bd = d;
+        best = e.id;
+      }
+    }
+    return best;
+  };
   const hitEntity = (p: Vec2, exclude?: Set<string>): string | null => {
     let best: string | null = null;
     const tol = ptrPx(9) / view.scale;
@@ -1217,9 +1274,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const pickAt = (raw: Vec2): Pick | null => {
     const s = computeSnap(raw);
     if (s.ref && POINT_PICK.has(s.kind)) return { kind: "point", ref: s.ref, p: s.p };
-    const id = hitEntity(raw);
+    const id = hitEntity(raw) ?? hitModel(raw);
     if (!id) return null;
-    return pickOfEntity(entities.find((e) => e.id === id)!, raw);
+    return pickOfEntity(emap.get(id)!, raw);
   };
 
   // ---------- operace ----------
@@ -1247,7 +1304,15 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const conNoted = useRef(false);
   const applyConstraint = (type: ConType, refs: SketchRef[]): boolean => {
     conNoted.current = false;
-    const c: SketchConstraint = { id: uid(), type, refs };
+    let c: SketchConstraint = { id: uid(), type, refs };
+    const ad = adoptModel({ entities, constraints: [...constraints, c], dims }, modelMap);
+    if (type === "fixed" && isModelId(refs[0].e)) {
+      // „Pevně“ na hraně modelu = vložit ji do skici
+      onChange({ entities: ad.entities, constraints: ad.constraints.filter((x) => x.id !== c.id), dims }, true);
+      return true;
+    }
+    c = ad.constraints[ad.constraints.length - 1];
+    const baseCons = ad.constraints.slice(0, -1);
     if (type === "fixed") {
       const m = new Map(entities.map((e) => [e.id, e]));
       const r0 = refs[0];
@@ -1259,13 +1324,13 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         c.value = [...p];
       }
     }
-    const res = solveSketch(entities, [...constraints, c], dims);
+    const res = solveSketch(ad.entities, [...baseCons, c], dims);
     if (!res.ok) {
       note(tr("Vazbu „{0}“ nelze přidat – je v konfliktu s jinými vazbami/kótami.", CON_INFO[type].label));
       return false;
     }
     // QA3-U28: vazba stáhla úsečku do bodu (např. Vodorovně + Svisle na téže úsečce) – odmítnout s vysvětlením
-    const before = new Map(entities.map((e) => [e.id, e]));
+    const before = new Map(ad.entities.map((e) => [e.id, e]));
     const collapsed = res.entities.find((e) => {
       const b = before.get(e.id);
       return e.type === "line" && b?.type === "line" && dist(e.a, e.b) < 1e-6 && dist(b.a, b.b) > 1e-6;
@@ -1275,7 +1340,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       conNoted.current = true;
       return false;
     }
-    onChange({ entities: res.entities, constraints: [...constraints, c], dims }, true);
+    onChange({ entities: res.entities, constraints: [...baseCons, c], dims }, true);
     // QA3-U03 / U30: bod se posunul na prodloužení úsečky / mimo oblouk – říct to i s polohou bodu
     const out = pointOnCurveOutside(res.entities, c);
     conNoted.current = !!out;
@@ -1288,7 +1353,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     return true;
   };
   const applyConstraintToSelection = (type: ConType) => {
-    const es = [...sel].map((id) => entities.find((e) => e.id === id)).filter(Boolean) as SketchEntity[];
+    const es = [...sel].map((id) => emap.get(id)).filter(Boolean) as SketchEntity[];
     const pk = es.map((e) => pickOfEntity(e, keyPoints(e).mid ?? keyPoints(e).center ?? entityPath(e).pts[0] ?? [0, 0]));
     const m = matchConstraint(type, pk);
     if (Array.isArray(m)) {
@@ -1302,30 +1367,30 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
   /** Vloží kótu: změří aktuální hodnotu, zeptá se na novou. */
   const placeDim = (type: SketchDim["type"], refs: SketchRef[], at: Vec2, anchor: Vec2) => {
-    const m = new Map(entities.map((e) => [e.id, e]));
     const d: SketchDim = { id: uid(), type, refs, value: 0, driving: true, offset: sub(at, anchor) };
-    const v = measureDim(m, d);
+    const v = measureDim(emap, d);
     if (v == null) return note(tr("Tuto kombinaci nelze okótovat."));
     d.value = r4(v);
-    const nextDims = [...dims, d];
-    onChange({ dims: nextDims }, true);
+    const ad = adoptModel({ entities, constraints, dims: [...dims, d] }, modelMap);
+    const nextDims = ad.dims;
+    onChange(ad.entities === entities ? { dims: nextDims } : { entities: ad.entities, constraints: ad.constraints, dims: nextDims }, true);
     setAsk({
       label: type === "angle" ? tr("Úhel") : type === "radius" ? tr("Poloměr") : type === "diameter" ? tr("Průměr") : type === "arcLength" ? tr("Délka oblouku") : tr("Vzdálenost"),
       value: d.value,
       suffix: type === "angle" ? "°" : "mm",
       at,
-      onOk: (val) => setDimValue(d.id, val, nextDims),
+      onOk: (val) => setDimValue(d.id, val, nextDims, ad),
     });
   };
-  const setDimValue = (id: string, val: number, list = dims) => {
+  const setDimValue = (id: string, val: number, list = dims, base: { entities: SketchEntity[]; constraints: SketchConstraint[] } = { entities, constraints }) => {
     const next = list.map((d) => (d.id === id ? { ...d, value: val, driving: true } : d));
-    const res = solveSketch(entities, constraints, next);
+    const res = solveSketch(base.entities, base.constraints, next);
     if (!res.ok) {
       note(tr("Kóta by skicu přeurčila – ponechána jako referenční."));
       onChange({ dims: list.map((d) => (d.id === id ? { ...d, driving: false } : d)) }, true);
       return;
     }
-    onChange({ entities: res.entities, constraints, dims: next }, true);
+    onChange({ entities: res.entities, constraints: base.constraints, dims: next }, true);
   };
 
   // ---------- číselné zadání u kurzoru + odvozené vazby ----------
@@ -1435,7 +1500,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           const t = tangentAt(pe, pr.k);
           if (t) refs.push({ id: pe.id, dir: t, kind: "tangent" });
         }
-        const hid = hitEntity(s0.p);
+        const hid = hitEntity(s0.p) ?? hitModel(s0.p);
         const he = hid ? emap.get(hid) : undefined;
         if (he?.type === "line" && he.id !== pe?.id) refs.push({ id: he.id, dir: sub(he.b, he.a), kind: "line" });
         const res = inferLine(from, p, refs);
@@ -1470,9 +1535,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     if (!snaps.auto || !p.ref) return [];
     const me: SketchRef = { e: entityId, k: key };
     if (p.kind === "end" || p.kind === "center" || p.kind === "quad") return [{ id: uid(), type: "coincident", refs: [p.ref, me] }];
-    if (p.kind === "mid" && entities.find((e) => e.id === p.ref!.e)?.type === "line") return [{ id: uid(), type: "midpoint", refs: [me, { e: p.ref.e, k: "self" }] }];
+    if (p.kind === "mid" && emap.get(p.ref.e)?.type === "line") return [{ id: uid(), type: "midpoint", refs: [me, { e: p.ref.e, k: "self" }] }];
     if (p.kind === "near") {
-      const t = entities.find((e) => e.id === p.ref!.e)?.type;
+      const t = emap.get(p.ref.e)?.type;
       if (t === "line" || t === "circle" || t === "arc") return [{ id: uid(), type: "pointOnCurve", refs: [me, p.ref] }];
     }
     return [];
@@ -2200,7 +2265,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
   /** Kóta z vybraných entit/bodů a polohy popisku (pro umístění i náhled). */
   const dimFromPicks = (ps: Pick[], at: Vec2): { type: SketchDim["type"]; refs: SketchRef[]; anchor: Vec2 } | null => {
-    const m = new Map(entities.map((x) => [x.id, x]));
+    const m = emap;
     const [a, b] = ps;
     if (ps.length === 1) {
       if (a.kind === "circle") {
@@ -2261,7 +2326,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     setMeasureRes(measureOf(all));
   };
   /** Měření – společné jádro s textovým příkazem `měřit skica …` (measurePicks). */
-  const measureOf = (ps: Pick[]): typeof measureRes => measurePicks(entities, ps, fmt);
+  const measureOf = (ps: Pick[]): typeof measureRes => measurePicks(snapEnts, ps, fmt);
 
   // ---------- myš, pero a dotyk ----------
   /**
@@ -2375,7 +2440,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       return;
     }
     setSelAnn(null);
-    drag.current = { kind: "box", from: raw, to: raw, mods: boxModsOf(ev) };
+    // hrana modelu se vybírá až puštěním tlačítka – tažení od ní dál dělá výběr oknem
+    drag.current = { kind: "box", from: raw, to: raw, mods: boxModsOf(ev), model: hitModel(raw) };
   };
 
   const onPointerMove = (ev: React.PointerEvent) => {
@@ -2464,7 +2530,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     }
     const ann = tool === "select" ? hitAnn(ev.clientX, ev.clientY) : null;
     setHoverAnn(ann?.id ?? null);
-    setHover(ann ? null : hitEntity(raw));
+    const pickTool = tool === "select" || tool === "dimension" || tool === "measure" || tool.startsWith("con-");
+    setHover(ann ? null : (hitEntity(raw) ?? (pickTool ? hitModel(raw) : null)));
   };
 
   const onPointerUp = (ev: React.PointerEvent) => {
@@ -2505,7 +2572,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         if (dn && dn[2] === 0) editClick(toMm(ev.clientX, ev.clientY), ev);
         return;
       }
-      if (boxMode(mods) === "replace") setSelection([]);
+      if (d.model) setSelection(mergeSelection([...sel], [d.model], clickMode(boxModsOf(ev))));
+      else if (boxMode(mods) === "replace") setSelection([]);
       return;
     }
     if (d?.kind === "handle" || d?.kind === "move") {
@@ -2776,13 +2844,13 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const conflictSet = useMemo(() => new Set([...status.conflicts, ...status.redundant]), [status.conflicts, status.redundant]);
   // promítnutí hran modelu (náhled i vložení)
   const projected = useMemo(
-    () => (tool === "project" && modelLines && modelLines.length ? projectModelLines(modelLines, sketch.plane, { inPlaneOnly: !opts.projAll, construction: opts.projConstruction || undefined }) : []),
-    [tool, modelLines, sketch.plane, opts.projAll, opts.projConstruction],
+    () => (tool === "project" && modelEdges ? modelEdges.filter((m) => (opts.projAll || m.flat) && !(m.entity.type === "point")).map((m): SketchEntity => ({ ...modelEntity(m), id: uid(), construction: opts.projConstruction || undefined })) : tool === "project" && modelLines && modelLines.length ? projectModelLines(modelLines, sketch.plane, { inPlaneOnly: !opts.projAll, construction: opts.projConstruction || undefined }) : []),
+    [tool, modelLines, modelEdges, sketch.plane, opts.projAll, opts.projConstruction],
   );
   const doProject = () => {
     if (!projected.length) return;
     // promítnuté hrany jsou vázané na model → pevné (plně určené), jako „převést entity“ v SolidWorks
-    const fixed: SketchConstraint[] = projected.map((e) => ({ id: uid(), type: "fixed", refs: [{ e: e.id, k: "self" }], value: paramsOf(e) }));
+    const fixed: SketchConstraint[] = projected.map(fixedWhole);
     addEntities(projected, fixed);
     note(tr("Promítnuto {0} hran.", projected.length));
     setTool("select");
@@ -3175,6 +3243,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           </>
         )}
         {!gridOff && <g data-sketch-grid="">{gridLines}</g>}
+        {under && <ModelUnder b={under} transform={T} />}
         <line x1={o[0]} x2={o[0] + 60} y1={o[1]} y2={o[1]} stroke="#E03930" strokeWidth={1.5} />
         <line x1={o[0]} x2={o[0]} y1={o[1]} y2={o[1] - 60} stroke="#16a34a" strokeWidth={1.5} />
         <circle cx={o[0]} cy={o[1]} r={3} fill="#1f2933" />
@@ -3182,6 +3251,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           <path d={fillPath} fill="rgba(37,99,235,.07)" fillRule="evenodd" />
           <EntityLayer paths={paths} entities={entities} sel={sel} hover={hover} states={status.states} k={view.scale} />
         </g>
+        {[...new Set([...sel, ...(hover ? [hover] : [])])].map((id) => {
+          const mp = isModelId(id) ? modelPaths.get(id) : undefined;
+          return mp ? <ModelMark key={id} pts={mp.map(toPx)} sel={sel.has(id)} /> : null;
+        })}
         {chainIds.map((id) => {
           const pp = paths.get(id);
           return pp ? <polyline key={"ch" + id} points={pp.pts.map(P).join(" ")} fill="none" stroke="#9333ea" strokeWidth={3} opacity={0.35} /> : null;
@@ -3211,8 +3284,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             const [x, y] = toPx(p.p);
             return <circle key={"pk" + i} cx={x} cy={y} r={5} fill="none" stroke="#9333ea" strokeWidth={2} />;
           }
-          const pp = paths.get(p.ref.e);
-          return pp ? <polyline key={"pk" + i} points={pp.pts.map(P).join(" ")} fill="none" stroke="#9333ea" strokeWidth={3} opacity={0.6} /> : null;
+          const pp = paths.get(p.ref.e)?.pts ?? modelPaths.get(p.ref.e);
+          return pp ? <polyline key={"pk" + i} points={pp.map(P).join(" ")} fill="none" stroke="#9333ea" strokeWidth={3} opacity={0.6} /> : null;
         })}
         {preview}
         {/* úprava podkladu: obrys při posunu, body a vzdálenost při kalibraci */}
@@ -3261,7 +3334,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* panel uchopení */}
       {/* kolo 16 (drwm, GUI16-03): pod 1024 px je vlevo nahoře tlačítko Správce historie a vpravo lišta Dokončit – lišta uchopení o řádek níž */}
-      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px] max-sm:top-[64px] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0" onPointerDown={(e) => e.stopPropagation()}>
+      <div data-snap-bar data-sk-tight="" className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px] max-sm:top-[64px] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0" onPointerDown={(e) => e.stopPropagation()}>
         {SNAP_ORDER.map((k) => (
           <button
             key={k}
@@ -3285,6 +3358,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         <Tgl on={opts.autoDim} title={tr("Kótovat při kreslení – hodnoty zadané číslem u kurzoru vloží řídicí kótu")} onClick={() => setOpt("autoDim", !opts.autoDim)} className="bg-[#dbeafe] text-[#1d4ed8]">
           {tr("Kóty")}
         </Tgl>
+        {model && (
+          <Tgl on={underOn} title={tr("Ukázat pod skicou šedě model a uchopovat jeho rohy, středy a hrany")} onClick={() => setOpt("model", !underOn)} className="bg-[#dbeafe] text-[#1d4ed8]">
+            {tr("Model")}
+          </Tgl>
+        )}
         {(tool === "circle" || tool === "circle2") && (
           <Tgl on title={opts.diameter ? tr("Zadávat průměr (přepnout na poloměr)") : tr("Zadávat poloměr (přepnout na průměr)")} onClick={() => setOpt("diameter", !opts.diameter)} className="bg-[#ede9fe] text-[#6d28d9]">
             {opts.diameter ? "Ø" : "R"}

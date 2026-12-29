@@ -259,6 +259,7 @@ import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
 import { componentFor, fitWhenShown, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
+import { useSketchEdges } from "./w28nacrt/model-under"; // NA28-01
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
@@ -1924,7 +1925,8 @@ export function CadApp() {
   useEffect(() => {
     const planes = result?.resolved?.planes;
     const dts = result?.resolved?.datums;
-    if (!planes && !dts) return;
+    const sks = result?.resolved?.sketches; // NA28-01: skici navázané na hrany modelu
+    if (!planes && !dts && !sks) return;
     // jen výsledek stavby TOHOTO dokumentu (vlna 22, bod 12 – stráž pozdní odpovědi; id prvků jiného dokumentu se mohou shodovat)
     if (resultFor.current && resultFor.current.key !== docId.current) return;
     const same = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
@@ -1938,6 +1940,10 @@ export function CadApp() {
           changed = true;
           return { ...f, plane: np };
         }
+      }
+      if (f.type === "sketch" && sks?.[f.id] && f.id !== sketchId) {
+        changed = true;
+        return { ...f, ...sks[f.id] };
       }
       if (f.type === "datum" && dts?.[f.id]) {
         const d = dts[f.id];
@@ -4312,6 +4318,10 @@ export function CadApp() {
   });
 
   const sketch = doc.features.find((f) => f.id === sketchId) as Extract<Feature, { type: "sketch" }> | undefined;
+  // NA28-01: model pod skicou – jen když je postavený přesně stav před ní
+  const beforeKey = useMemo(() => (sketchId ? geoKey(buildDocView) : null), [sketchId, buildDocView]);
+  const underKey = sketch && !isAsm && result?.mesh && builtKey.current === beforeKey ? beforeKey : null;
+  const sketchEdges = useSketchEdges(cad.sketchEdges, buildDocView, sketch?.plane, underKey);
   const sketchesForView = useMemo(
     () =>
       doc.features.filter(
@@ -5350,6 +5360,7 @@ export function CadApp() {
         <BarTools bar={bar} covered={drawingOpen || isDraftDoc(doc)}>
         <Ribbon
           ctx={curTab}
+          tight={sketch ? "keep" : false}
           groups={groups[curTab]}
           right={
             sketch ? (
@@ -5477,7 +5488,7 @@ export function CadApp() {
             )}
             {sketch && (
               <>
-                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} showGrid={showGrid} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
+                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} showGrid={showGrid} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} model={underKey ? (result?.mesh ?? null) : null} modelEdges={sketchEdges} />
                 <SketchBadgeBar label={`${tr("Skica ·")} ${planeLabel(sketch.plane)}`} finishLabel={offeredExtrude(doc, sketch.id, prefs.autoExtrude) ? tr("Dokončit skicu a vysunout") : tr("Dokončit skicu")} onClose={cancelSketch} onFinish={finishSketch} hidden={panels} onFit={() => sk.current?.fit?.()} />
               </>
             )}

@@ -467,6 +467,8 @@ plochy s normálami a středy). \`odsazení N\` posune rovinu po normále, \`obr
 má otisk, takže ji najde i po změně číslování). Počátek skici na ploše je ve **středu plochy**, normála míří ven z tělesa;
 protokol vypíše počátek, normálu a osu X skici (\`✓ Skica 2 na ploše F6 (horni) – rovina: počátek [40; 25; 20], normála +Z,
 osa X skici …\`), \`vysunout\` jde po normále (ven), \`vysunout 5 odebrat obráceně\` řeže do tělesa.
+V prohlížeči je pod otevřenou skicou šedě vidět model; jeho rohy, středy a hrany jdou uchopit, vázat i kótovat. Použitá hrana
+se do skici vloží jako pevná pomocná čára a po změně modelu ji skica sleduje (přepínač „Model“ v liště uchopení).
 
 \`\`\`
 # 1) obdélník ze čtyř úseček, plně určený, 80 × 50 od počátku → objem 40 cm³

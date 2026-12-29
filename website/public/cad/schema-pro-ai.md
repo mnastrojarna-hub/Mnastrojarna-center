@@ -515,6 +515,8 @@ plochy s normálami a středy). `odsazení N` posune rovinu po normále, `obrác
 má otisk, takže ji najde i po změně číslování). Počátek skici na ploše je ve **středu plochy**, normála míří ven z tělesa;
 protokol vypíše počátek, normálu a osu X skici (`✓ Skica 2 na ploše F6 (horni) – rovina: počátek [40; 25; 20], normála +Z,
 osa X skici …`), `vysunout` jde po normále (ven), `vysunout 5 odebrat obráceně` řeže do tělesa.
+V prohlížeči je pod otevřenou skicou šedě vidět model; jeho rohy, středy a hrany jdou uchopit, vázat i kótovat. Použitá hrana
+se do skici vloží jako pevná pomocná čára a po změně modelu ji skica sleduje (přepínač „Model“ v liště uchopení).
 
 ```
 # 1) obdélník ze čtyř úseček, plně určený, 80 × 50 od počátku → objem 40 cm³
@@ -5189,11 +5191,14 @@ export type HoleEnd =
 /** Řada průchozích děr ISO 273 (jemná / střední / hrubá). */
 export type HoleFit = "fine" | "medium" | "coarse";
 
+/** Hrana modelu, ze které je entita skici promítnutá (NA28-01); s vazbou „Pevně“ na celou entitu po změně modelu sleduje hranu – w28nacrt/model-refs.ts. */
+export type EdgeLink = { index: number; sig?: Sig; body?: string };
+
 /**
  * Entita skici. `construction` = pomocná geometrie (nevytváří profil). `autoClose` = uzavření rozhodl text, ne autor: lomená čára
  * s volnými konci uzavřená automaticky / uzavírací úsečka zaoblené čáry – otevře se, naváže-li na konce další entita (poly-close.ts).
  */
-export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
+export type SketchEntity = { construction?: boolean; autoClose?: boolean; from?: EdgeLink } & (
   | { id: string; type: "rect"; cx: number; cy: number; w: number; h: number; r: number; angle: number }
   | { id: string; type: "circle"; cx: number; cy: number; r: number }
   | { id: string; type: "polygon"; cx: number; cy: number; r: number; sides: number; angle: number }

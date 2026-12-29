@@ -609,8 +609,8 @@ export function arcLengthOf(e: SketchEntity): number | null {
 // ======================= volby kreslení a pole číselného zadání =======================
 
 /** Volby kreslení skicáře (kótovat při kreslení, průměr/poloměr, mnohoúhelník, řetězec odsazení, projekce). */
-export type DrawOpts = { autoDim: boolean; diameter: boolean; sides: number; circumscribed: boolean; chain: boolean; projAll: boolean; projConstruction: boolean };
-export const defaultOpts: DrawOpts = { autoDim: true, diameter: true, sides: 6, circumscribed: false, chain: true, projAll: false, projConstruction: false };
+export type DrawOpts = { autoDim: boolean; diameter: boolean; sides: number; circumscribed: boolean; chain: boolean; projAll: boolean; projConstruction: boolean; /** zešedlý model pod skicou a uchopování podle něj (NA28-01) */ model: boolean };
+export const defaultOpts: DrawOpts = { autoDim: true, diameter: true, sides: 6, circumscribed: false, chain: true, projAll: false, projConstruction: false, model: true };
 
 /** Pole číselného zadání u kurzoru podle nástroje a kroku (Tab přepíná, Enter potvrdí, Esc smaže). */
 export type DynField = { key: string; label: string; suffix?: string };

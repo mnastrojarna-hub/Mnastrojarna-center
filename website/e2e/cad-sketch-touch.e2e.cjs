@@ -150,7 +150,7 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   rect = await entity('rect');
   ok(rect.cx === 30 && rect.cy === 20, 'klepnutí s entitou nepohnulo');
   const bx = await canvas();
-  const empty = { x: bx.x + 90, y: bx.y + bx.height - 110 }; // prázdné místo vlevo dole
+  const empty = { x: bx.x + bx.width - 130, y: bx.y + 130 }; // prázdné místo vpravo; vlevo je okno „Entita skici“ (Smazat), dole lišta s čísly
   await tap(empty);
   ok((await handles()) === 0, 'klepnutí do prázdna výběr zrušilo');
   // kreslení: kružnice dvěma klepnutími
@@ -185,11 +185,11 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await tap(empty); // zrušit výběr
   // rozpracovaný klik v kreslicím nástroji: druhý prst ho zahodí, rozkreslená úsečka ale zůstane
   await p.keyboard.press('l'); await p.waitForTimeout(100);
-  const A = { x: empty.x + 160, y: empty.y + 30 };
-  const C = { x: empty.x + 260, y: empty.y + 30 };
+  const A = { x: empty.x, y: empty.y + 100 };
+  const C = { x: empty.x + 100, y: empty.y + 100 };
   await tap(A); // první bod úsečky
   await touch('touchStart', [{ x: A.x + 60, y: A.y - 60, id: 0 }]); await p.waitForTimeout(40);
-  await touch('touchStart', [{ x: A.x + 60, y: A.y - 60, id: 0 }, { x: A.x + 200, y: A.y - 60, id: 1 }]); await p.waitForTimeout(80);
+  await touch('touchStart', [{ x: A.x + 60, y: A.y - 60, id: 0 }, { x: A.x + 100, y: A.y - 60, id: 1 }]); await p.waitForTimeout(80);
   await touch('touchEnd', []); await p.waitForTimeout(300);
   ok((await count()) === n0, 'dva prsty během kreslení nepoložily bod (žádná nová entita)');
   await tap(C);

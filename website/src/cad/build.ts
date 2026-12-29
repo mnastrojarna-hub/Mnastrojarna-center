@@ -31,6 +31,9 @@ import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
+import { linkedEdge } from "./w28nacrt/edge2d";
+import { relinkSketch } from "./w28nacrt/model-refs";
+import { withoutSeams } from "./w28nacrt/seams";
 import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
 import { isExact } from "./spline-tangent";
@@ -1173,6 +1176,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       for (let i = 0; i < cp.n; i++) features[i] = cp.features[i];
       Object.assign(resolved.planes, cp.resolved.planes);
       Object.assign(resolved.datums, cp.resolved.datums);
+      if (cp.resolved.sketches) resolved.sketches = { ...cp.resolved.sketches };
     }
     // řetěz, na který se navázalo, se nahradí; jinak se uvolní nejdéle nepoužitý
     if (best) {
@@ -1206,7 +1210,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       tools: [...tools].map(([k, v]) => [k, { tool: v.tool.clone() as Shape, mode: v.mode }]),
       status: status.map((x) => ({ ...x })),
       features: features.slice(0, n),
-      resolved: { planes: { ...resolved.planes }, datums: { ...resolved.datums } },
+      resolved: { planes: { ...resolved.planes }, datums: { ...resolved.datums }, ...(resolved.sketches ? { sketches: { ...resolved.sketches } } : {}) },
     });
     if (mine.points.length > CHECKPOINT_MAX) {
       // vyřadit nejlevnější stav (jeho prvek se příště přepočítá nejrychleji); poslední stav zůstává
@@ -1281,15 +1285,24 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       switch (f.type) {
         case "sketch": {
           const pd = f.planeDef ?? legacyDatumDef(f, doc.features, i);
+          /** entity navázané na hrany modelu před skicou (NA28-01) */
+          const follow = (s: SketchF): SketchF => {
+            const got = relinkSketch(s, (l, pl) => linkedEdge(rctx(ctxOf()), l, pl));
+            for (const w of got.warnings) pickWarn.push(w);
+            if (!got.changed) return s;
+            (resolved.sketches ??= {})[s.id] = { entities: got.sketch.entities, constraints: got.sketch.constraints };
+            features[i] = got.sketch;
+            return got.sketch;
+          };
           if (!pd) {
-            sketches.set(f.id, f);
+            sketches.set(f.id, follow(f));
             break;
           }
           try {
             const plane = planeDefToSketchPlane(rctx(ctxOf()), pd, f.planeDef ? planeDefLabel(pd) : f.plane.kind === "custom" ? f.plane.label : undefined);
             const sk: SketchF = { ...f, plane };
-            sketches.set(f.id, sk);
             features[i] = sk;
+            sketches.set(f.id, follow(sk));
             resolved.planes[f.id] = plane;
           } catch (e) {
             sketches.set(f.id, f); // rovinu nelze vyřešit – použije se poslední známá
@@ -1817,7 +1830,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     paramErrors,
     body,
     ms: Date.now() - t0,
-    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups, ...(solids === 0 || free ? { open: true } : {}) },
+    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
     metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
