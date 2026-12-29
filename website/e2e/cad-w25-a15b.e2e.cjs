@@ -146,7 +146,7 @@ const forward = async (route) => {
     const dist = p.locator('label:has(> span:text-is("Vzdálenost")) input').first();
     await dist.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('35', { delay: 30 }); await p.keyboard.press('Tab'); await p.waitForTimeout(700);
     const cut = p.locator('div:has(> p:text-is("Operace")) button', { hasText: /^Odebrat$/ }).first();
-    await clickAt(await cut.boundingBox()); await p.waitForTimeout(600);
+    await cut.scrollIntoViewIfNeeded(); await clickAt(await cut.boundingBox()); await p.waitForTimeout(600);
     await p.screenshot({ path: S + 'a15b-hirth-vysunout.png' }).catch(() => {});
     await confirm();
     const e = (await getDoc()).features.filter((f) => f.type === 'extrude').pop();

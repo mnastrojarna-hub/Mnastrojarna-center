@@ -39,6 +39,8 @@ async function main() {
     assert.equal(ids.length, 23);
 
     await openLoft();
+    assert.deepEqual(await rowValues(), [], 'profily vybírá uživatel (OP28)');
+    for (const id of ids.slice(-2)) await panel.locator(`[data-profile-item="${id}"]`).click();
     assert.deepEqual(await rowValues(), ids.slice(-2));
     await panel.getByRole('combobox', { name: '+ Přidat profil', exact: true }).selectOption(ids[20]);
     assert.deepEqual(await rowValues(), [ids[21], ids[22], ids[20]]);
@@ -100,6 +102,7 @@ async function main() {
 
     await run('nový díl "Kruhová žebra"\nválec 40 20\nskica XY odsazení 1: kružnice 5 v 19 0\nskica XY odsazení 19: kružnice 5 v 19 0');
     await openLoft();
+    await require('./lib/klik.cjs').pickSketches(page);
     await name.fill('Dvouprofilové žebro');
     await page.keyboard.press('Tab');
     assert.equal(await profileRows.getByRole('combobox').first().evaluate((field) => field === document.activeElement), true);

@@ -73,6 +73,7 @@ kopírovat => g:copy
 měřítko => g:scale
 měřit skica => g:sketch/measure
 uchopení => g:snap-end
+dopojit => u:w28profil/profile-panel.tsx#Dopojit vše automaticky
 vysunout, vysuň => g:extrude
 rotovat, rotuj => g:revolve
 díra => g:hole
