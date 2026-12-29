@@ -30,7 +30,7 @@ export function strengthMesh(m: NonNullable<StrengthOut["map"]>, k = 0): { mesh:
     const l = Math.hypot(...n) || 1;
     for (let q = 0; q < 3; q++) for (let j = 0; j < 3; j++) normals[3 * (i + q) + j] = n[j] / l;
   }
-  return { mesh: { vertices, normals, triangles: Uint32Array.from({ length: nv }, (_, i) => i), faceGroups: new Int32Array(0), lines: new Float32Array(0), edgeGroups: new Int32Array(0) }, colors, max };
+  return { mesh: { vertices, normals, triangles: Uint32Array.from({ length: nv }, (_, i) => i), faceGroups: m.g, lines: new Float32Array(0), edgeGroups: new Int32Array(0) }, colors, max };
 }
 /** zvětšení posunutí, při kterém je průhyb vidět (5 % velikosti dílu) */
 export function showScale(m: NonNullable<StrengthOut["map"]>): number {

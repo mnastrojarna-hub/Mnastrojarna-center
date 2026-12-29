@@ -34,7 +34,7 @@ export type StrengthOut = {
   };
   modes?: { f: number[]; free: boolean };
   /** povrch pro barevnou mapu: souřadnice, trojúhelníky, napětí a posunutí v uzlech */
-  map?: { x: Float32Array; t: Uint32Array; vm: Float32Array; u: Float32Array };
+  map?: { x: Float32Array; t: Uint32Array; vm: Float32Array; u: Float32Array; /** [začátek, počet, plocha] po trojicích – trojúhelníky jsou seřazené podle ploch dílu (výběr plochy v obarveném modelu) */ g: Int32Array };
   ms: number;
 };
 
@@ -108,11 +108,20 @@ function mapOf(m: TetMesh, vm: ArrayLike<number>, u: ArrayLike<number>): NonNull
   const list: number[] = [];
   const at = (p: number) => (id[p] < 0 ? (id[p] = list.push(p) - 1) : id[p]);
   const t: number[] = [];
-  for (let i = 0; i < m.bt.length; i += 6) {
+  // trojúhelník přes hranu nemá jednu plochu – patří k ploše souseda
+  const own = new Map<number, number>();
+  for (let i = 0; i < m.bf.length; i++) if (m.bf[i] >= 0) for (let k = 0; k < 6; k++) own.set(m.bt[6 * i + k], m.bf[i]);
+  const faceAt = (i: number) => (m.bf[i] >= 0 ? m.bf[i] : ([0, 1, 2].map((k) => own.get(m.bt[6 * i + k])).find((q) => q !== undefined) ?? 0));
+  const order = Array.from(m.bf, (_, i) => [faceAt(i), i]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const g: number[] = [];
+  for (const [face, n] of order) {
+    if (g[g.length - 1] === face && g.length) g[g.length - 2] += 12;
+    else g.push(t.length, 12, face);
+    const i = 6 * n;
     const [a, b, c, d, e, f] = [0, 1, 2, 3, 4, 5].map((k) => at(m.bt[i + k]));
     t.push(a, d, f, d, b, e, f, e, c, d, e, f);
   }
-  return { x: Float32Array.from(list.flatMap((p) => [m.x[3 * p], m.x[3 * p + 1], m.x[3 * p + 2]])), t: Uint32Array.from(t), vm: Float32Array.from(list, (p) => vm[p]), u: Float32Array.from(list.flatMap((p) => [u[3 * p], u[3 * p + 1], u[3 * p + 2]])) };
+  return { x: Float32Array.from(list.flatMap((p) => [m.x[3 * p], m.x[3 * p + 1], m.x[3 * p + 2]])), t: Uint32Array.from(t), g: Int32Array.from(g), vm: Float32Array.from(list, (p) => vm[p]), u: Float32Array.from(list.flatMap((p) => [u[3 * p], u[3 * p + 1], u[3 * p + 2]])) };
 }
 
 /** výpočet nad povrchem dílu (bez jádra – testy) */

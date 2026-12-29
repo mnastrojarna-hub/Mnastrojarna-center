@@ -68,9 +68,15 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
     const m = res && !stale && show ? res.r.map : undefined;
     if (!m) return view.current(null);
     const { mesh, colors } = strengthMesh(m, showScale(m));
-    view.current({ mesh, colors, ghosts: [] });
+    // stupnice je v sRGB jako legenda, barvy vrcholů bere three.js lineárně – bez převodu by mapa vybledla
+    view.current({ mesh, colors: colors.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)), ghosts: [] });
   }, [res, stale, show]);
   useEffect(() => () => view.current(null), []);
+  // výsledek je pod zadáním – po výpočtu se k němu okno posune (na mobilu by zůstal schovaný)
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (res && !busy) result.current?.scrollIntoView({ block: "start" });
+  }, [res, busy]);
 
   const add = (kind: Kind) => {
     setShow(false);
@@ -88,6 +94,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
       if (r.why) setErr(whyText(r.why).replace(/^[^:]+: /, "")); // přehled zadání zůstává, uživatel ho doplní
       else {
         setRes({ sig, r, cmd });
+        onSelect([]); // červeně podbarvený výběr by v mapě vypadal jako největší napětí
         setShow(true);
       }
     } catch (e) {
@@ -162,7 +169,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
         {err && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}
         {stale && <p data-vystraha="pozor" className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px]">{tr("Díl se od výpočtu změnil – spočítejte znovu.")}</p>}
         {res && mech && !stale && !busy && (
-          <div data-strength-result className="mt-2 border-t border-[#edf1f5] pt-1.5">
+          <div ref={result} data-strength-result className="mt-2 border-t border-[#edf1f5] pt-1.5">
             {v?.safety !== undefined && (
               <p data-strength-verdict className={`text-[13px] font-semibold ${danger ? "text-brand-600" : "text-[#26303b]"}`}>
                 {danger ? tr("Nevydrží: bezpečnost {0}", v.safety.toLocaleString(cadLocale(), { maximumFractionDigits: 2 })) : tr("Bezpečnost {0}", v.safety.toLocaleString(cadLocale(), { maximumFractionDigits: 2 }))}
