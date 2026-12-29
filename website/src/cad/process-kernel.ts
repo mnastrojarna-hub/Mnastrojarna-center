@@ -19,6 +19,7 @@
  * podvzorkují (každý n-tý a poslední) a odpověď to uvede (`approx`).
  */
 import * as r from "replicad";
+import { splineMass, volumeOf as exactVolume } from "./w28motor/spline-mass";
 import { pairIntersection, partEntry } from "./asm-kernel";
 import { meshArrays } from "./build";
 import { PROC_MAX_OPS, PROC_MAX_SUB, procKey, type ProcReq, type ProcRes, type ProcState, type ProcStep } from "./process-types";
@@ -94,7 +95,7 @@ function shapeRange(s: Shape, d: Vec3): [number, number] {
 function volumeOf(s: Shape | null): number {
   if (!s) return 0;
   try {
-    return r.measureVolume(s);
+    return exactVolume(s);
   } catch (bug0) {
     noteBug(bug0, "process-kernel.volumeOf");
     return 0;
@@ -186,6 +187,11 @@ function solidPieces(s: Shape): { volume: number; center: Vec3 }[] {
     for (; ex.More(); ex.Next()) {
       const gp = new oc.GProp_GProps();
       try {
+        const fine = splineMass({ wrapped: ex.Current() });
+        if (fine) {
+          if (Math.abs(fine.volume) >= 1e-9) out.push({ volume: Math.abs(fine.volume), center: fine.com });
+          continue;
+        }
         oc.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
         const v = Math.abs(gp.Mass());
         if (v < 1e-9) continue;

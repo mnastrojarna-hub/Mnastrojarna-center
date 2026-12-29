@@ -5,6 +5,7 @@
 import { subShapes } from "./fastbox";
 import { cadLocale, tr } from "./i18n";
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { eulerXYZ, type Mat3 } from "./assembly";
 import { placed } from "./asm-kernel";
 import type { Placement, Vec3 } from "./types";
@@ -140,12 +141,12 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
     return { title: tr("Bod {0}", ref.index + 1), rows: [[tr("X"), f(p[0])], [tr("Y"), f(p[1])], [tr("Z"), f(p[2])]], point: p };
   }
   if (ref.kind === "body") {
-    const vol = r.measureVolume(shape);
-    const area = r.measureArea(shape);
+    const vol = volumeOf(shape);
+    const area = areaOf(shape);
     const bb = shape.boundingBox.bounds as [Vec3, Vec3];
     let com: Vec3 | undefined;
     try {
-      com = r.measureShapeVolumeProperties(shape).centerOfMass as Vec3;
+      com = centreOf(shape);
     } catch {
       com = undefined;
     }
@@ -163,7 +164,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
     const face = ((lists?.faces as Shape["faces"] | undefined) ?? shape.faces)[ref.index];
     if (!face) return { title: tr("Plocha"), rows: [[tr("Chyba"), "plocha nenalezena"]] };
     const type = face.geomType as string;
-    const area = r.measureArea(face);
+    const area = areaOf(face);
     const c = vt(face.center);
     const info: EntityInfo = { title: tr("Plocha {0}", ref.index + 1), rows: [[tr("Typ"), tr(SURF[type] ?? type)], [tr("Plocha"), `${f(area, 2)} mm²`], [tr("Střed"), fv(c, 2)]], center: c, area, surface: type };
     if (type === "PLANE") {

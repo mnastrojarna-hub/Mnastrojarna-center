@@ -18,7 +18,7 @@ import { tr } from "../i18n";
 import * as r from "replicad";
 import { axisPlane, planeOf } from "../build";
 import { resolveDirection, V, type ResolveCtx } from "../ref-resolve";
-import { arcPoints, shapeSegs, splinePoints } from "../sketch";
+import { arcPoints, shapeSegs, curvePoints } from "../sketch";
 import { pathEntities } from "../poly-close";
 import type { Feature, Vec2, Vec3 } from "../types";
 import { tangentFaces } from "./pattern";
@@ -50,7 +50,7 @@ export function partingPolyline(sk: SketchF): { pts: Vec2[]; curved: boolean } {
     // uzavřená lomená čára – uzavírací úsek se pro dělicí čáru vynechá
     else if (e.type === "polyline") pieces.push({ pts: e.points, curved: false });
     else if (e.type === "arc") pieces.push({ pts: arcPoints(e.a, e.b, e.c, PARTING_ARC_SEGMENTS), curved: true });
-    else if (e.type === "spline") pieces.push({ pts: splinePoints(e.points, e.closed, 4), curved: true });
+    else if (e.type === "spline") pieces.push({ pts: curvePoints(e, 4), curved: true });
     else if (e.type === "point") continue;
     else {
       const segs = shapeSegs(e);

@@ -114,6 +114,8 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
     // šipka míří na kružnici ze strany popisu (jinak by vedla přes díru)
     const arc = (v.ents ?? []).flatMap((e) => (e.t === "arc" && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.02 ? [e] : [])).sort((p, q) => q.r - p.r)[0];
     const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    // poloha, která při nynějším rozmístění neprošla, ve druhém kole neprojde znovu (MO28-26)
+    const failed = new Set<string>();
     // nejdřív jen odkazy, které nevedou přes jinou díru (B6)
     for (const clean of [true, false]) {
     for (const d of [10, 16, 24, 34, 46]) {
@@ -123,10 +125,15 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
         const at: Vec2 = [r3(tip[0] + (d * Math.cos(t)) / v.s), r3(tip[1] + (d * Math.sin(t)) / v.s)];
         const next = anns.map((x) => (x.id === id ? ({ ...a, tip, at } as DrawingAnnotation) : x));
         if (clean && throughHole(v, { ...a, tip, at })) continue;
+        if (failed.has(`${d}/${ang}`)) continue;
         const r = withAnnotations(res, next);
         const m = overlapsAll(r);
-        if (m >= n || tightAtFrame(r).includes(`callout:${id}`)) continue;
+        if (m >= n || tightAtFrame(r).includes(`callout:${id}`)) {
+          failed.add(`${d}/${ang}`);
+          continue;
+        }
         [anns, n] = [next, m];
+        failed.clear();
         break;
       }
       if (!crossedCallouts(withAnnotations(res, anns)).includes(id)) break;

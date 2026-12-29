@@ -12,6 +12,8 @@
  *
  * Stavitel vrací nové těleso; nástroj ukládá do `ctx.tools`, aby pole a zrcadlení dál fungovaly.
  */
+import { exactCheck } from "../check";
+import { quiet } from "../w28hlaseni/quiet";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
@@ -22,6 +24,7 @@ import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { smoothClosedLoft } from "./loft-smooth";
 import { noteFeatureWarning } from "../feature-notes";
 import { joinLoftAdd } from "./loft-join";
+import { matchedCurves } from "../w28motor/loft-match";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -180,7 +183,8 @@ export function wireToFrame(w: r.Wire, from: Frame, to: Frame, twistDeg = 0, sca
 export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boolean; compat?: boolean; start?: Vec3; end?: Vec3; maxDegree?: number }): Shape {
   const oc = r.getOC();
   const b = new oc.BRepOffsetAPI_ThruSections(o.solid ?? true, o.ruled, 1e-6);
-  b.CheckCompatibility(o.compat ?? true);
+  const compat = o.compat ?? !matchedCurves(wires); // hladké křivky od téhož místa jádro páruje špatně (MO28-21)
+  b.CheckCompatibility(compat);
   // vlna 25 (A02): nižší nejvyšší stupeň plochy = plocha prochází všemi profily přesně (interpolace) – loft-join.ts
   if (o.maxDegree) b.SetMaxDegree(o.maxDegree);
   if (o.start) b.AddVertex(r.makeVertex(o.start).wrapped);
@@ -191,6 +195,9 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
     b.Build();
     s = r.cast(b.Shape());
   } catch {
+    // srovnání začátků profilů v jádře občas spadne i na bezvadných profilech (MO28-19: profil zmenšený o 0,15 %)
+    const direct = compat && aligned(wires) ? attempt(() => thruSections(wires, { ...o, compat: false })) : null;
+    if (direct && (o.solid === false || isExactlyValid(direct))) return direct;
     throw new Error(tr("Šablonování se nepodařilo – profily se nejspíš kříží nebo mají neslučitelný tvar."));
   } finally {
     b.delete();
@@ -198,6 +205,25 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
   if (!r.isShape3D(s)) throw new Error(tr("Šablonování nevytvořilo těleso – zkontrolujte profily."));
   return s;
 }
+
+/** profily se stejným počtem hran, které začínají na odpovídajícím místě obvodu – jdou spojit bez srovnání v jádře */
+function aligned(wires: r.Wire[]): boolean {
+  const n = wires[0]?.edges.length;
+  const rays = wires.map((w) => {
+    const pts = Array.from({ length: 24 }, (_, i) => vt(w.pointAt(i / 24)));
+    const c = V.mul(pts.reduce((a, p) => V.add(a, p)), 1 / pts.length);
+    return V.norm(V.sub(pts[0], c));
+  });
+  return wires.every((w) => w.edges.length === n) && rays.every((d, i) => !i || V.dot(d, rays[i - 1]) > Math.SQRT1_2);
+}
+const isExactlyValid = (s: Shape) => exactCheck(s).valid && r.measureVolume(s) > 1e-9;
+const attempt = <T>(fn: () => T): T | null => {
+  try {
+    return fn();
+  } catch (e) {
+    return quiet(e, "sweep-loft.direct", null);
+  }
+};
 
 /** Uzavřený plášť → těleso (ShapeFix_Solid). */
 function shellToSolid(shell: Shape, what: string): Shape {

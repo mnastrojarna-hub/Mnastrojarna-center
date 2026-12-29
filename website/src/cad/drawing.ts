@@ -45,6 +45,7 @@ import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
 import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
+import { meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
@@ -1257,11 +1258,23 @@ const viewCache = new WeakMap<object, Map<string, RawView>>();
 export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, které poslední řez skutečně řezal */ sectionParts: 0 };
 
 type Projected = r.Drawing | string[];
-function projected(shape: r.Shape3D, cam: r.ProjectionCamera): { visible: Projected; hidden: Projected } {
+/** díl s mnoha průniky oblých ploch: zakrytí podle sítě místo minutového výpočtu jádra (w28motor/mesh-hide.ts) */
+function quickHide(shape: r.Shape3D, cam: Cam): ReturnType<typeof meshHide> | null {
   try {
-    return r.drawProjection(shape, cam);
+    return wantsMeshHide(shape) ? meshHide(shape, cam) : null;
+  } catch (bug0) {
+    noteBug(bug0, "drawing.quickHide");
+    return null; // přesný výpočet jádra je pomalejší, ale výsledek dá
+  }
+}
+function projected(shape: r.Shape3D, cam: Cam): { visible: Projected; hidden: Projected } {
+  const camera = new r.ProjectionCamera([0, 0, 0], cam.d, cam.x);
+  const fast = quickHide(shape, cam);
+  if (fast) return { visible: [...fast.visible, ...fast.tangent], hidden: fast.hidden };
+  try {
+    return r.drawProjection(shape, camera);
   } catch {
-    return edgePaths(shape, cam); // těleso bez skrytých hran (koule)
+    return edgePaths(shape, camera); // těleso bez skrytých hran (koule)
   }
 }
 function drawingPaths(d: Projected): string[] {
@@ -1393,7 +1406,7 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
   }
   if (!v && split) {
     projectionStats.hlr++;
-    const p = splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
+    const p = quickHide(shape, cam) ?? splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
     const clip = viewClip(shape, cam);
     const g = dropSeams(clipGeometry(pathsToGeometry(p.visible, false), clip), cam);
     const tan = offOutline(dropSeams(clipGeometry(pathsToGeometry(p.tangent, false), clip), cam), g.lines);
@@ -1402,7 +1415,7 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
   }
   if (!v) {
     projectionStats.hlr++;
-    const p = projected(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
+    const p = projected(shape, cam);
     const clip = viewClip(shape, cam);
     const g = dropSeams(clipGeometry(pathsToGeometry(drawingPaths(p.visible), false), clip), cam);
     v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map(), clip };
@@ -6137,7 +6150,9 @@ export function bindDetailDims<T extends DrawingAnnotation>(d: Partial<Pick<Draw
     if (!r) return a;
     const A = detailToSheet(d, r.label, r.p1);
     const B = detailToSheet(d, r.label, r.p2);
-    return A && B ? ({ ...a, a: A, b: B } as T) : a;
+    if (!A || !B) return a;
+    const [A2, B2] = r.q1 && r.q2 ? [detailToSheet(d, r.label, r.q1), detailToSheet(d, r.label, r.q2)] : [null, null];
+    return { ...a, a: A, b: B, ...(A2 && B2 ? { a2: A2, b2: B2 } : {}) } as T;
   });
 }
 

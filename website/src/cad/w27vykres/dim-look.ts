@@ -97,7 +97,15 @@ export function dimNumber(value: number, places: number | undefined, digits: num
   const fixed = places ?? (!angle && cur.zeros ? cur.dec : undefined);
   const max = fixed ?? (angle ? digits : (cur.dec ?? digits));
   const v = Math.round(value * 10 ** max) / 10 ** max || 0;
-  return withSep(v.toLocaleString(cadLocale(), { minimumFractionDigits: fixed ?? 0, maximumFractionDigits: max, useGrouping: false }));
+  return withSep(numFormat(cadLocale(), fixed ?? 0, max).format(v));
+}
+/** formátovač čísel se zakládá jednou (MO28-26: rozmístění kót píše hodnoty statisíckrát, založení je stokrát dražší než zápis) */
+const formats = new Map<string, Intl.NumberFormat>();
+function numFormat(locale: string, min: number, max: number): Intl.NumberFormat {
+  const k = `${locale}|${min}|${max}`;
+  let f = formats.get(k);
+  if (!f) formats.set(k, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: false })));
+  return f;
 }
 /** desetinný oddělovač stylu v textu kóty (hodnota, tolerance, stoupání závitu) */
 export const withSep = (s: string): string => (cur.sep ? s.replace(/(\d)[.,](?=\d)/g, `$1${cur.sep}`) : s);

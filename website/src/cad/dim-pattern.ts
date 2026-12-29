@@ -101,21 +101,35 @@ export type RingProfile = { depth?: number; flank: number; vee?: number };
 /** pole na listu (položka R8): plochy výskytů, které pole určuje, a všechny plochy orbit (šipka popisu) */
 export type RingReq = { ring: Ring; covered: number[]; faces: GPlane[]; profile?: RingProfile };
 
+type Orbits = { covered: Set<number>; reqs: RingReq[] };
+/** MO28-35: kontrola kót se při rozmisťování ptá stokrát na totéž těleso – orbity se počítají jednou */
+const seen = new WeakMap<PartGeom, Map<string, Orbits>>();
+export function ringOrbits(g: PartGeom, rings: readonly Ring[]): Orbits {
+  if (!rings.length) return { covered: new Set(), reqs: [] };
+  const by = seen.get(g) ?? new Map<string, Orbits>();
+  seen.set(g, by);
+  const k = JSON.stringify(rings);
+  let r = by.get(k);
+  if (!r) by.set(k, (r = orbitsOf(g, rings)));
+  return r;
+}
+
 /**
  * Orbity rovin pod kruhovými poli. Vrací plochy, které pole určuje (`covered` – nekótují se jako samostatné šikmé plochy,
  * sražení ani polohy) a položky pole s plochami pro kontrolu šipky popisu.
  */
-export function ringOrbits(g: PartGeom, rings: readonly Ring[]): { covered: Set<number>; reqs: RingReq[] } {
+function orbitsOf(g: PartGeom, rings: readonly Ring[]): Orbits {
   const covered = new Set<number>();
   const reqs: RingReq[] = [];
-  if (!rings.length) return { covered, reqs };
   // roviny tělesa (týž normálový vektor a vzdálenost = jedna rovina; plocha rozdělená překrytím drážek je pořád táž rovina)
   type P = { n: V3; d: number; faces: GPlane[] };
   const planes: P[] = [];
   for (const p of g.planes) {
     if (p.area < 1e-4) continue;
     const d = dot(p.n, p.c);
-    const e = planes.find((x) => dot(x.n, p.n) > 1 - 1e-7 && Math.abs(x.d - d) < 5e-3);
+    // MO28-39: boky dvou různých drážek mohou být skoro rovnoběžné a stejně daleko (0,02°) – táž rovina je to, až když v ní leží i
+    // střed druhé plochy
+    const e = planes.find((x) => dot(x.n, p.n) > 1 - 1e-7 && Math.abs(x.d - d) < 5e-3 && Math.abs(dot(x.n, p.c) - x.d) < 5e-3 && Math.abs(dot(p.n, x.faces[0].c) - d) < 5e-3);
     if (e) e.faces.push(p);
     else planes.push({ n: p.n, d, faces: [p] });
   }
@@ -131,14 +145,20 @@ export function ringOrbits(g: PartGeom, rings: readonly Ring[]): { covered: Set<
     const parent = cand.map((_, i) => i);
     const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
     const step = (ring.step * Math.PI) / 180;
+    // otočení kolem osy pole nemění sklon normály k ose ani vzdálenost roviny od středu pole – stačí hledat mezi takovými rovinami
+    const tilt0 = cand.map((P) => dot(P.n, ring.dir));
+    const dist0 = cand.map((P) => P.d - dot(P.n, ring.c));
+    const slack = 0.02 + 3e-3 * Math.max(0, ...cand.map((P) => Math.hypot(...sub(P.faces[0].c, ring.c)))) + 3e-3 * Math.hypot(...ring.c);
     for (let i = 0; i < cand.length; i++) {
       const P = cand[i];
       const p0 = P.faces[0].c;
+      const pool = cand.flatMap((_, j) => (Math.abs(tilt0[j] - tilt0[i]) < 3e-3 && Math.abs(dist0[j] - dist0[i]) < slack ? [j] : []));
       for (let k = 1; k < ring.n; k++) {
         const n2 = rot(P.n, ring.dir, k * step);
         const q2 = add(ring.c, rot(sub(p0, ring.c), ring.dir, k * step));
         const d2 = dot(n2, q2);
-        const j = cand.findIndex((Q) => dot(Q.n, n2) > 1 - 1e-6 && Math.abs(Q.d - d2) < 0.01);
+        let j = -1;
+        for (const q of pool) if (dot(cand[q].n, n2) > 1 - 1e-6 && Math.abs(cand[q].d - d2) < 0.01 && Math.abs(dot(cand[q].n, q2) - cand[q].d) < 0.01 && (j < 0 || dot(cand[q].n, n2) > dot(cand[j].n, n2))) j = q;
         if (j >= 0 && j !== i) parent[find(j)] = find(i);
       }
     }
@@ -149,7 +169,8 @@ export function ringOrbits(g: PartGeom, rings: readonly Ring[]): { covered: Set<
     let profile: RingProfile | undefined;
     for (const orb of groups.values()) {
       if (orb.length < Math.max(2, Math.ceil(ring.n / 2))) continue;
-      let aligned = orb.filter((P) => axisAligned(P.n));
+      // MO28-39: přesně rovnoběžná s osou modelu; bok, který po pootočení vyšel o setiny stupně vedle, je pořád šikmá plocha drážky
+      let aligned = orb.filter((P) => P.n.some((x) => Math.abs(x) > 1 - 1e-10));
       orb.forEach((P) => faces.push(...P.faces));
       if (ring.n > 4 && aligned.length > 1) {
         const k = [0, 1, 2].find((i) => aligned.some((P) => Math.abs(P.n[i]) > 1 - 1e-6))!;

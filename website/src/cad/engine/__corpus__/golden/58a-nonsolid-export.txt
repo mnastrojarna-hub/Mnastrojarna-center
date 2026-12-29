@@ -71,17 +71,17 @@ Prvky:
 ✓ 1 entita do skici „Skica 6“ (e1)
 → Tažení 1 (sweep) přidán – výsledek po výpočtu níže
 Dokument: „Deska C“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (3 ✓, 0 ✗)
-Rozměry: 120 × 100 × 40 mm (X -60…60, Y -50…50, Z 0…40) · objem 476,36 cm³ · ploch 9 · hran 21
+Rozměry: 120 × 100 × 40 mm (X -60…60, Y -50…50, Z 0…40) · objem 476,25 cm³ · ploch 9 · hran 21
 Geometrie: platná · 1 těleso · rychlá kontrola
 Prvky:
  1. Kvádr 2 [box, id #] ✓ přidáno 480000 mm³ · těleso platné – 120 × 100 × 40 mm, new, roh [-60; -50; 0]
  2. Skica 6 [sketch, id #] ✓ – rovina XY +35, 1 entit: spline
     entity: e1 spline 4 b. [-60; 45]→[-20; 30]→[20; 45]→[60; 30]
     profil: žádný uzavřený obrys – otevřená křivka e1 (konce [-60; 45] a [60; 30]); k vysunutí ji uzavřete, jako dráha nebo dělicí čára je v pořádku
- 3. Tažení 1 [sweep, id #] ✓ úběr 3643,6 mm³ (>99 % nástroje) · těleso platné – 
-ℹ export STEP: c4-forma.step · 133 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
+ 3. Tažení 1 [sweep, id #] ✓ úběr 3745,9 mm³ (99 % nástroje) · těleso platné – 
+ℹ export STEP: c4-forma.step · 88 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 9
-  ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476 356 mm³ (rozdíl 0,0000 %), obálka 120,00 × 100,00 × 40,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
+  ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476 254 mm³ (rozdíl 0,0000 %), obálka 120,00 × 100,00 × 40,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
 ✓ Skica 1 (sketch)
 ✓ Plošné vysunutí (ext) · žádné objemové těleso
 ✓ Skica 2 (sketch)
@@ -96,10 +96,10 @@ Prvky:
 ✓ Plošné vysunutí (ext) · těleso platné + 1 volná plocha
 ✓ Kvádr 2 (box) · přidáno 480000 mm³ · těleso platné
 ✓ Skica 6 (sketch)
-✓ Tažení 1 (sweep) · úběr 3643,6 mm³ (>99 % nástroje) · těleso platné
+✓ Tažení 1 (sweep) · úběr 3745,9 mm³ (99 % nástroje) · těleso platné
 
 Dokument: „Deska C“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (3 ✓, 0 ✗)
-Rozměry: 120 × 100 × 40 mm (X -60…60, Y -50…50, Z 0…40) · objem 476,36 cm³ · ploch 9 · hran 21
+Rozměry: 120 × 100 × 40 mm (X -60…60, Y -50…50, Z 0…40) · objem 476,25 cm³ · ploch 9 · hran 21
 Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 Exporty: 1 – všechny z nynější revize modelu (výpis: exporty)
@@ -108,4 +108,4 @@ Prvky:
  2. Skica 6 [sketch, id #] ✓ – rovina XY +35, 1 entit: spline
     entity: e1 spline 4 b. [-60; 45]→[-20; 30]→[20; 45]→[60; 30]
     profil: žádný uzavřený obrys – otevřená křivka e1 (konce [-60; 45] a [60; 30]); k vysunutí ji uzavřete, jako dráha nebo dělicí čára je v pořádku
- 3. Tažení 1 [sweep, id #] ✓ úběr 3643,6 mm³ (>99 % nástroje) · těleso platné –
+ 3. Tažení 1 [sweep, id #] ✓ úběr 3745,9 mm³ (99 % nástroje) · těleso platné –

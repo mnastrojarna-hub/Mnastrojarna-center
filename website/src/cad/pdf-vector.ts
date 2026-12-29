@@ -384,7 +384,7 @@ export function pdfPathsToEntities(paths: PdfPath[], toSketch: (p: Vec2) => Vec2
       } else {
         const len = polyLen(p.pts, false);
         const sp = p.pts.length > 64 ? simplifyRun(p.pts, tol, false) : p.pts;
-        if (len >= minLen) add({ id: uid(), type: "spline", points: sp.map(R4), closed: false }, len, `S${sp.map(key).join("|")}`);
+        if (len >= minLen) add({ id: uid(), type: "spline", points: sp.map(R4), closed: false, smooth: true }, len, `S${sp.map(key).join("|")}`);
       }
     }
     flush();

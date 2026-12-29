@@ -3,7 +3,8 @@
  * a karta, která zmizela bez zavření. Modul je bez DOM a bez závislosti na zbytku CADu, aby fungoval i tehdy, když se CAD nenačte.
  *
  * Obsah hlášení: druh, typ výjimky, místa v našem kódu (soubor:řádek:sloupec) a text jen u chyb samotného JavaScriptu, s
- * vynechaným obsahem uvozovek. Text ostatních výjimek může nést název dílu nebo souboru, proto se nepíše.
+ * vynechaným obsahem uvozovek. Text ostatních výjimek může nést název dílu nebo souboru, proto se nepíše – když chybí i
+ * místo v kódu, pošle se aspoň jeho otisk.
  */
 import type { CadIssueReport } from "../issue-report";
 
@@ -26,6 +27,20 @@ export function ownFrames(stack: string, max = 6): string[] {
   }
   return out;
 }
+/** chyba bez souboru v zásobníku: aspoň odkud přišla (vložený skript stránky, vyhodnocený text, nativní volání, nic) */
+function blindPlace(stack: string): string {
+  const inline = /https?:\/\/[^\s():]+(?::\d+)?\/[^\s():]*:(\d+):(\d+)/i.exec(stack);
+  if (inline) return `inline:${inline[1]}:${inline[2]}`;
+  if (/<anonymous>|\beval\b/.test(stack)) return "anonymous";
+  if (/\[native code\]|\(native\)/.test(stack)) return "native";
+  return "no-stack";
+}
+/** otisk textu, který se nesmí poslat (může nést název dílu): stejná hláška = stejný otisk, dohledá se podle textů programu */
+export function textPrint(msg: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < msg.length; i++) h = Math.imul(h ^ msg.charCodeAt(i), 0x01000193);
+  return `msg#${(h >>> 0).toString(16).padStart(8, "0")}/${msg.length}`;
+}
 const foreign = (s: string) => /(?:chrome|moz|safari-web|safari|edge)-extension:\/\//i.test(s);
 
 /** z výjimky udělá zápis; null = zrušení uživatelem, cizí rozšíření nebo neškodná hláška prohlížeče */
@@ -38,6 +53,8 @@ export function pageError(kind: PageErrorKind, e: unknown, version: string, wher
   const at = ownFrames(stack);
   if (!at.length && foreign(stack)) return null;
   const text = NATIVE.test(name) ? msg.replace(/(["'„“”‚‘’`]).*?["'“”‘’`]/g, "…").replace(/https?:\S+|blob:\S+/g, "url").slice(0, 200) : "";
+  // bez místa v kódu by z hlášení nešlo nic poznat: pošle se otisk textu a původ zásobníku, text sám ne
+  if (!at.length) return { kind, version, name, text: text || (msg ? textPrint(msg) : "no-message"), at: blindPlace(stack) };
   return { kind, version, name, text, at: at.join(" < ") };
 }
 

@@ -926,7 +926,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     }
     // Q26-02 (w26koty/auto-clear.ts): co po rozmístění dál hlásí kontrola listu (text doplněné kóty přes čáru jiné kóty, přes
     // jiný text, přes vlastní vynášecí čáru) – ještě jednou podle skutečné kontroly listu; přijme se jen úbytek překryvů
-    const ac = clearAutoOverlaps(opt.base, anns, o, added.map((x) => x.ann.id), guard);
+    const ac = clearAutoOverlaps(opt.base, anns, o, [...added.map((x) => x.ann.id), ...changedAux.map((x) => x.id)], guard); // i kóta, kterou závorka rozšířila (MO28-32)
     if (ac.moved.length) {
       const byId = new Map(ac.anns.map((a) => [a.id, a]));
       for (const x of added) x.ann = byId.get(x.ann.id) ?? x.ann;

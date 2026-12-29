@@ -10,6 +10,7 @@
  * druhý díl, vzájemná poloha) se pamatuje – opakovaná `kolize` a kroky pohybu se stejnou vzájemnou polohou nic nepočítají.
  * Všechny objekty OCCT se hned mažou (booleovské operace s `Clear()`, jako `pairVolume`).
  */
+import { splineMass } from "./w28motor/spline-mass";
 import { solidArgs } from "./w28jadro/solid-args";
 import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import * as r from "replicad";
@@ -50,6 +51,8 @@ function volumeOf(s: Shape): number {
   const oc = r.getOC() as Oc;
   const props = new oc.GProp_GProps();
   try {
+    const fine = splineMass(s);
+    if (fine) return fine.volume;
     oc.BRepGProp.VolumeProperties(s.wrapped, props, false, false, false);
     return props.Mass() as number;
   } finally {

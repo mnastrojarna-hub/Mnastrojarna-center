@@ -156,8 +156,8 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
     // průniky drážek s čelem ani natočené čelní plochy lopatek nejsou sražení
     expect(st).not.toMatch(/×45°/);
     expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
-    // R16: oblouky obrysu lopatky (průmět plochy volného tvaru) nejsou oblouky dílu – nezkontrolováno, ne ✗
-    expect(st).toMatch(/nezkontrolováno: oblouky obrysu ploch volného tvaru/);
+    // R16: obrys lopatky (průmět plochy volného tvaru) není oblouk dílu – rychlý průmět (MO28-11) z něj oblouk nedělá, ✗ nesmí být
+    expect(st).not.toMatch(/Středy oblouků \(R16\): .*(chybí|bez určeného středu)/);
     expect(at(/^výkres tolerance a8 H7/).some((e) => e.level === "error")).toBe(false);
     expect(r.entries.some((e) => e.code === "drawing.dims-incomplete" || e.code === "drawing.arc-center")).toBe(false);
     expect(r.entries.filter((e) => e.line !== null && e.line >= lineOf(/^výkres A0/) && e.line <= lineOf(/^výkres export pdf/) && (e.level === "error" || e.level === "warn"))).toEqual([]);

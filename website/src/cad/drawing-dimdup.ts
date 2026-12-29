@@ -109,11 +109,13 @@ function calloutCircle(v: PlacedView, a: Extract<DrawingAnnotation, { type: "cal
   const tol = Math.max(0.01, 2e-3 * r);
   // popis díry nese svou kružnici (Chytré kóty / dokótovat) – jen když má hodnotu popisu (zahloubení: první řádek = díra)
   if (a.circle && Math.abs(a.circle.r - r) <= tol) return { c: a.circle.c, r: a.circle.r, rad };
+  // nejbližší poloměr: u velkých průměrů (Ø726 a Ø726,8) vyhoví toleranci i sousední kružnice (MO28-22)
+  let best: Circ | null = null;
   for (const k of circlesOf(v)) {
-    if (Math.abs(k.r - r) > tol) continue;
-    if (Math.abs(Math.hypot(a.tip[0] - k.c[0], a.tip[1] - k.c[1]) - k.r) <= Math.max(0.05, 0.02 * k.r)) return { c: k.c, r: k.r, rad };
+    if (Math.abs(k.r - r) > tol || (best && Math.abs(best.r - r) <= Math.abs(k.r - r))) continue;
+    if (Math.abs(Math.hypot(a.tip[0] - k.c[0], a.tip[1] - k.c[1]) - k.r) <= Math.max(0.05, 0.02 * k.r)) best = { c: k.c, r: k.r };
   }
-  return null;
+  return best && { ...best, rad };
 }
 
 /**
@@ -206,6 +208,8 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
   const v = views.find((x) => x.key === a.view);
   const keys: string[] = [];
   if (a.type === "dim") {
+    // počátek „0“ každé řady souřadnic není opakovaný rozměr (MO28-29)
+    if ((a as { ord?: boolean }).ord && (a.kind === "horizontal" ? a.a[0] === a.b[0] : a.kind === "vertical" && a.a[1] === a.b[1])) return keys;
     if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) keys.push(linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", (a as unknown as { a: Vec2 }).a, (a as unknown as { b: Vec2 }).b, a.prefix ?? a.text ?? ""));
     else if (a.kind === "aligned") keys.push(`A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`);
     // pomocná kóta v závorce (výslovně informativní), souřadnicová kóta a kóta mimo pohled se do nových klíčů nepočítají

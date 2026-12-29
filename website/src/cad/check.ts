@@ -8,6 +8,7 @@
  */
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { splineMass } from "./w28motor/spline-mass";
 import { exactSpan, validByFaces } from "./w26pohyb/exact-progress";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -125,8 +126,9 @@ export function solidsVolume(shape: r.AnyShape): number {
     for (; ex.More(); ex.Next()) {
       const gp = new o.GProp_GProps();
       try {
-        o.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
-        v += Math.abs(gp.Mass());
+        const fine = splineMass({ wrapped: ex.Current() });
+        if (!fine) o.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
+        v += Math.abs(fine ? fine.volume : gp.Mass());
       } finally {
         gp.delete();
       }
@@ -337,7 +339,7 @@ export function signatureOf(shape: Shape | null): ShapeSignature | null {
   if (!shape) return null;
   let volume = 0;
   try {
-    volume = r.measureVolume(shape);
+    volume = r.measureVolume(shape); // jen srovnání před / po operaci – musí být rychlé
   } catch {
     volume = NaN;
   }

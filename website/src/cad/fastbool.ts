@@ -9,6 +9,8 @@
  *    (síť zůstává na nezměněných plochách i ve výsledku, takže se počítá jen pro nové plochy a využije ji i zobrazení).
  */
 import * as r from "replicad";
+import { exactCheck } from "./check";
+import { volumeOf } from "./w28motor/spline-mass";
 import { setSizeHint, sizeOf } from "./fastbox";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -307,7 +309,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   let simple: Shape | null = null;
   try {
     // malý výsledek: objem předem a sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
-    const v0 = small ? r.measureVolume(out) : NaN;
+    const v0 = small ? r.measureVolume(out as unknown as r.Shape3D) : NaN;
     let work = out.wrapped;
     if (small) {
       trsf = new oc.gp_Trsf();
@@ -354,7 +356,10 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       simple = unify(false, [], false);
       if (seamBroken(simple, out)) return out;
     }
-    if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
+    // rychlé měření jádrem stejně před i po; u hladkých křivek jádro kolísá podle dělení ploch → při neshodě rozhodne přesný objem (MO28-15)
+    const moved = (a: number, b: number) => Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(b));
+    // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
+    if (small && moved(r.measureVolume(simple as unknown as r.Shape3D), v0) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     const result = simple;

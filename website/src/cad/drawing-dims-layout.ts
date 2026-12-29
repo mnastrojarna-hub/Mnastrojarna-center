@@ -23,6 +23,8 @@ export type LinReq = { key: string; view: string; dir: "h" | "v"; a: Vec2; b: Ve
 export type CallReq = {
   /** týž popis podruhé – stejné díry z protějšího čela v pohledu z jejich strany (vlna 27) */
   opp?: boolean;
+  /** týž text smí mít i jiný popis (stejné díry na druhé roztečné kružnici) */
+  own?: boolean;
   key: string;
   view: string;
   tip: Vec2;

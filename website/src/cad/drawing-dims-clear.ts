@@ -104,6 +104,34 @@ function calloutCandidates(base: Pick<DrawingResult, "views">, a: CallA, v: Plac
   return out;
 }
 
+const dirOf = (ang: number): Vec2 => [Math.cos((ang * Math.PI) / 180), Math.sin((ang * Math.PI) / 180)];
+/** směry [° listu] od středu k bodům neúplného oblouku, který kóta Ø / R kótuje; null = celá kružnice, nebo oblouk nenalezen */
+function arcAngles(base: Pick<DrawingResult, "views">, v: PlacedView, a: Extract<DimA, { kind: "diameter" | "radius" }>): number[] | null {
+  type Arc = Extract<NonNullable<PlacedView["ents"]>[number], { t: "arc" }>;
+  const arcs = (v.ents ?? []).filter((e): e is Arc => e.t === "arc" && Math.abs(e.r - a.r) < 1e-3 && Math.hypot(e.c[0] - a.c[0], e.c[1] - a.c[1]) < 1e-3);
+  if (!arcs.length || arcs.reduce((n, e) => n + Math.abs(e.da), 0) > Math.PI / 2) return null;
+  const C = annToSheet(base.views, a.view, a.c);
+  return arcs.flatMap((e) =>
+    [0.5, 0.3, 0.7, 0.15, 0.85].map((k) => {
+      const t = e.a0 + e.da * k;
+      const P = annToSheet(base.views, a.view, [e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)]);
+      return Math.round((Math.atan2(P[1] - C[1], P[0] - C[0]) * 180e4) / Math.PI) / 1e4;
+    }),
+  );
+}
+/** délka odkazové čáry kóty Ø / R na listu – od oblouku, ne od pomyslného pokračování kružnice */
+function leaderLen(base: Pick<DrawingResult, "views">, a: Extract<DimA, { kind: "diameter" | "radius" }>): number {
+  const v = base.views.find((x) => x.key === a.view);
+  const on = v && arcAngles(base, v, a);
+  if (!v || !on) return Math.abs(a.offset);
+  const r = a.r * v.s;
+  const u = dirOf(a.ang);
+  const K = [u[0] * (r + a.offset), u[1] * (r + a.offset)];
+  return Math.min(...on.map((x) => Math.hypot(K[0] - dirOf(x)[0] * r, K[1] - dirOf(x)[1] * r)));
+}
+/** odkaz kóty Ø / R delší než tolik mm se zkusí zkrátit, i když nic nepřekrývá */
+const LONG_LEADER = 45;
+
 /** kandidáti polohy kóty (týž rozměr, jiné odsazení / směr odkazu); první = dnešní poloha */
 function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movable): Movable[] {
   const v = base.views.find((x) => x.key === a.view);
@@ -157,6 +185,13 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
   if (a.kind === "diameter" || a.kind === "radius") {
     const C = annToSheet(base.views, a.view, a.c);
     const r = a.r * v.s;
+    const onArc = arcAngles(base, v, a);
+    if (onArc) {
+      // krátký oblouk velkého poloměru (MO28-23): odkaz jen z oblouku – směr mimo něj vede čáru desítky centimetrů daleko
+      const far = Math.max(...onArc.map((ang) => exitDist(R, C, dirOf(ang))).filter((x) => Number.isFinite(x)), r) - r;
+      for (const ang of onArc) for (const o of [4, 8, 14, 22, 32, ...(far > 0 && far < 60 ? [far + 4, far + 9, far + 15] : [])]) push({ ...a, ang, offset: Math.round(o * 10) / 10 });
+      return out;
+    }
     for (const ang of ANGS) {
       const t = (ang * Math.PI) / 180;
       const u: Vec2 = [Math.cos(t), Math.sin(t)];
@@ -169,9 +204,12 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
     return out;
   }
   if (a.kind === "angle") {
-    for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, offset: o });
+    // MO28-32: u velkého dílu leží vrchol úhlu daleko od ramen – i větší oblouky a drobný posun kolem dnešního
+    // MO28-33: oblouk po 2 mm – úzký úhel (7°) má mezi hranou a cizí kótou volné místo jen pár milimetrů
+    const arcs = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 31, 35, 40, ...[-14, -9, -5, 5, 9, 14].map((d) => Math.round((a.offset + d) * 10) / 10).filter((o) => o > 40), ...(Math.max(R[2] - R[0], R[3] - R[1]) > 150 ? [46, 60, 78, 100] : [])];
+    for (const o of arcs) push({ ...a, offset: o });
     // Q26-02: tentýž úhel ve vrcholovém (protilehlém) sektoru – hodnota se nemění, oblouk a text jsou na druhé straně vrcholu
-    for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
+    for (const o of arcs) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
     return out;
   }
   // šikmá kóta: odsazení po normále na obě strany
@@ -201,9 +239,15 @@ function spread(base: Pick<DrawingResult, "views">, a: Movable): number {
   if (a.kind === "diameter" || a.kind === "radius") {
     // šikmý odkaz pod 45° je zvyk (ISO 129-1) – mírná přednost
     const d45 = Math.abs(((((Math.abs(a.ang) % 90) + 90) % 90) - 45));
-    return Math.abs(a.offset) + d45 / 30;
+    return leaderLen(base, a) + d45 / 30;
   }
   return Math.abs(a.offset);
+}
+
+/** nejvýš `n` různých poloh kóty od nejbližší k prvku (bez ohledu na překryvy – MO28-34, w28motor/yield-dims.ts) */
+export function dimPositions(base: Pick<DrawingResult, "views" | "scaleValue">, a: DrawingAnnotation, n: number): DrawingAnnotation[] {
+  if (a.type !== "dim") return [];
+  return candidates(base, a).map((c) => ({ c, s: spread(base, c) })).sort((x, y) => x.s - y.s).slice(0, n).map((x) => x.c);
 }
 
 /** poloha pro hlášení: odsazení řady, u Ø / R / popisu směr [° listu, nahoru kladně] a délka odkazu [mm listu] */
@@ -228,6 +272,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
   let anns = [...anns0];
   const moved: ClearMove[] = [];
   const want = new Set(ids);
+  const F = base.frameRect;
   for (const id of anns0.map((a) => a.id).filter((x) => want.has(x))) {
     const i = anns.findIndex((a) => a.id === id);
     const a = anns[i];
@@ -270,14 +315,17 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
       const row = rowOf(base, c);
       const tight = row ? rows.filter((o) => o.k === row.k && Math.abs(o.at - row.at) > 0.8 && Math.abs(o.at - row.at) < TIGHT && Math.min(o.hi, row.hi) - Math.max(o.lo, row.lo) > 1).length : 0;
-      return [probe.textHits(t) + over + own + self + tight, cross, spread(base, c)];
+      // MO28-28: kóta mimo list je horší než překryv na něm – papír ani soubor ji nenese (plný list ji dřív nechal 20 cm za rámem)
+      const off = F && [...g.polys.flatMap((p) => p.pts), ...t.filter((x) => x.s.trim()).flatMap((x) => { const b = textBox(x); return [[b[0], b[1]], [b[2], b[3]]] as Vec2[]; })].some(([x, y]) => x < F.x || y < F.y || x > F.x + F.w || y > F.y + F.h) ? 3 : 0;
+      return [probe.textHits(t) + over + own + self + tight + off, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);
-    if (!now[0]) continue; // text kóty se nepřekrývá – kóta zůstane, kde ji dal návrh / uživatel
+    const long = a.type === "dim" && (a.kind === "diameter" || a.kind === "radius") && leaderLen(base, a) > LONG_LEADER;
+    if (!now[0] && !long) continue; // text kóty se nepřekrývá – kóta zůstane, kde ji dal návrh / uživatel
     const ranked = candidates(base, a)
       .map((c) => ({ c, s: score(c) }))
-      .filter((x) => x.s[0] < now[0])
+      .filter((x) => x.s[0] < now[0] || (long && x.s[0] === now[0] && x.s[2] < now[2] - 10))
       .sort((x, y) => (better(x.s, y.s) ? -1 : better(y.s, x.s) ? 1 : 0));
     // vlna 26 (B6): odkaz popisu přes jinou díru jen tehdy, když bez něj překryv odstranit nejde
     const view = a.type === "callout" ? base.views.find((x) => x.key === a.view) : undefined;

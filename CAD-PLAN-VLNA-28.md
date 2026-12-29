@@ -310,6 +310,36 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
 | MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
 | MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
+| MO28-11 | Výkres skříně s řadou příčných děr se nedopočítal ani za 5 minut | zakrytí čar podle jemné sítě, čáry zůstávají přesné; shoda s přesným výpočtem v testu; skříň 41 s | **hotovo** |
+| MO28-12 | Popisy děr na rotačních dílech: slepé díry z druhé strany měly výšku každé díry zvlášť, 22 příčných děr „10× Ø34“, dvě příruby „80× Ø11“ | pohled ze strany ústí, jeden popis na řadu a na každou roztečnou kružnici, kontrola kót ho uzná | **hotovo** |
+| MO28-13 | Stěna z jedné křivky skici vzniká jako desítky válcových plošek (profilové žebro 102 ploch, střední skříň 2 526): pomalé průniky, výkres skříně se nedokončí, STEP není hladký | jedna hladká plocha na křivku u nových dílů; staré projekty beze změny; výkres střední skříně do 2 minut | **hotovo** – nová křivka je jedna plocha plynulá i v zakřivení (C2); starší projekty zůstávají z oblouků (textem `oblouky`) |
+| MO28-14 | Výkres dlouhého hřídele: A0 skoro prázdné, dva stejné Ø144 po stranách příruby, odkaz přes šrafy | přerušený pohled ve větším měřítku, jedna kóta stejného Ø, odkaz mimo šrafy | v plánu |
+| MO28-15 | Jádro počítá objem, plochu a těžiště těles z hladkých křivek nepřesně (lopatka 0,01–29 %, i díly ze STEP) → špatná hmotnost | vlastní přesný výpočet po hladkých úsecích: shoda s přesnou hodnotou na 8 míst, rychlost jako jádro | **hotovo** |
+| MO28-16 | Oblouk obrysu v kruhovém poli (lopatka kola) měl popis bez počtu („R80“ místo „6× R80“) | počet z pole v popisu | **hotovo** |
+| MO28-17 | Přenos těles přes obnovu jádra a skrývání podle sítě u velkých sestav | tělesa se přenesou přesným zápisem, skryté díly se poznají ze sítě | **hotovo na větvi** |
+| MO28-18 | STEP: hrana hladké plochy s rovinou měla mezeru (rovina bez vlastního zápisu křivky) | průsečnice se zpřesní i proti rovině | **hotovo na větvi** |
+| MO28-19 | Šablonování občas spadlo na bezvadných profilech (srovnání začátků v jádře) | profily se stejným dělením se spojí přímo, výsledek musí projít přesnou kontrolou | **hotovo na větvi** |
+| MO28-20 | Sjednocení ploch mohlo vrátit neplatný tvar (drážka rotací kružnice v kotouči) | když rychlé měření nesouhlasí, rozhodne přesný objem i přesná kontrola platnosti | **hotovo na větvi** |
+| MO28-21 | Šablonování zkroucené lopatky dalo „platné“ těleso se zlomkem objemu; křivka křížící sama sebe se nehlásila | začátky a směr profilů srovná program, u smyčky varování s místem X, Y | **hotovo na větvi** |
+| MO28-22 | Výkres: Ø726,8 odmítnut jako duplicita Ø726 | popis patří nejbližšímu průměru | **hotovo na větvi** |
+| MO28-23 | Výkres: kóta R velkého poloměru na krátkém oblouku vedla mimo list (přesah až 782 mm) | krátký odkaz přímo z oblouku | **hotovo na větvi** |
+| MO28-24 | Falešné „Výsledek operace neodpovídá nástroji“ u hladkých těles (dvě různá měření objemu) | obě strany přesným výpočtem | **hotovo na větvi** |
+| MO28-25 | Návrh kóty polohy vedl k bodu mimo díl (výseč velkého válce) | opora jen uvnitř obrysu dílu | **hotovo na větvi** |
+| MO28-26 | Výkres složitého dílu trvá minuty až půl hodiny (kótuje se každý formát, i když se díl nevejde; přeplněný list se zkouší posouvat) | kótuje se jen vhodný formát, stejný list jednou, rychlejší kontrola překryvů: buben kompresoru z více než 30 min na 1,5 min | **hotovo na větvi** |
+| MO28-27 | STEP lopatky s válcovou plošinou se nezapsal (hrana průniku 0,003 mm vedle, půlení úseků se zaseklo) | bod na zlomu křivky přesně, zpřesnění všech hran a třikrát rychleji | **hotovo na větvi** |
+| MO28-28 | Kóta z řady Ø skončila mimo list, když bylo na listu plno | kóta mimo list je vždy horší než poloha na listu | **hotovo na větvi** |
+| MO28-29 | Dlouhý rotační díl s desítkami drážek (buben, hřídel): 180 kót na jednom listu = desítky překryvů | Délky od čela souřadnicově v jedné řadě, průměry nad pohledem a ve vnořených řadách, žádný rozměr nezmizí | hotovo (`src/cad/w28motor/ordinate-rows.ts`) |
+| MO28-33 | Skříň s děrami v zadní stěně: automatický výkres nepřidal pohled zezadu, export odmítnut | Poslední možnost výběru pohledů je pohled zezadu | hotovo |
+| MO28-34 | Kóta bez volného místa (úzký úhel v patce lopatky), dokud neuhne sousední | Kóta a soused se přesunou spolu, oblouk úhlu po 2 mm | hotovo (`src/cad/w28motor/yield-dims.ts`) |
+| MO28-35 | Výkres disku se 72 drážkami trval 6–19 minut | Natočené výskyty pole a oblouky pohledu se počítají jednou | hotovo (373 → 92 s bez zrychlení oblouků) |
+| MO28-36 | Profil opakované drážky (stromečková patka) se kótuje v obrysu disku přes sebe | Jeden výskyt pole v detailu ve větším měřítku, kóty od osy drážky, list bez překryvů | hotovo (detail 2:1 až 5:1, šířky přes osu, úhly jen na jedné straně; zkontrolováno na obrázku) |
+| MO28-37 | Díl, který má venku jen kužely (gondola, tryska), se bral jako hranatý a řez vedl mimo osu | Vnější kužel je rotační plocha jako válec | hotovo |
+| MO28-38 | Kulička měla dvě kóty „34“ a třetí směr chyběl; klec ložiska dostala zbytečné R vedle Ø a chyběla poloha oken | Koule jednou kótou SØ v jednom pohledu; válec s okny je pořád celý válec | hotovo |
+| MO28-39 | Disky 45 a 64: chybějící úhel a zbytečný třetí pohled | Boky různých drážek ležící náhodou skoro v jedné rovině se nespojují; osou disku je i vývrt; hodnota úhlu přes hranu si najde jiné místo | hotovo |
+| MO28-40 | Zámek lopatky (stromeček) měl na 20 mm žebřík 27 souřadnic | Drobný souměrný profil dostane detail se šířkami přes osu souměrnosti a úhly boků | hotovo |
+| MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
+| MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
+| MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
@@ -396,7 +426,7 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | ST28-17 | Úhlová kóta mohla skončit mimo list | mimo list se počítá jako překryv, kóta se posune blíž | **hotovo** |
 | ST28-18 | Poloha šikmé trubky nešla okótovat, funkční rozměr na souřadnicové kótě se nepočítal | zkouší se i další rohy v pohledu kolmém na plochu; souřadnicová kóta platí | **hotovo** |
 | ST28-19 | Svarový kov u T spoje zasahoval do plechu (objem dvakrát) | kov svaru se ořízne o spojované díly | **hotovo** |
-| ST28-20 | Řez odštípne z dílu drobné úlomky a program řekne jen „5 těles, platná“ | varovat, když řez oddělí kousek menší než 1 % dílu, a nabídnout smazání | v plánu |
+| ST28-20 | Řez odštípne z dílu drobné úlomky a program řekne jen „5 těles, platná“ | varovat, když řez oddělí kousek menší než 1 % dílu, a nabídnout smazání | **hotovo** |
 | ST28-21 | Řez skoro tečný k ploše udělá těleso, které neprojde přesnou kontrolou | říct který prvek a navrhnout změnu průměru; zkusit opravu v jádře | v plánu |
 
 ## Nové jméno MCAD (JM28, 28. 12. 2026)

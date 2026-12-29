@@ -10,13 +10,15 @@ import { engine } from "./fresh-session";
 const HUB = ['nový díl "Náboj"', "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "díra 8 skrz polárně Ø216 11,25", "pole kruhové 16"];
 
 describe("R16: průsečnice díra × kužel není oblouk dílu", () => {
-  it("výkres A0 + dokótovat: žádné ✗ drawing.arc-center, průsečnice uvedena jako nezkontrolovaná", async () => {
+  it("výkres A0 + dokótovat: žádné ✗ drawing.arc-center, průsečnice není oblouk dílu", async () => {
     const E = await engine(false);
     const ws = E.newWorkspace();
     const out = E.formatRun(await E.runReport(ws, [...HUB, "výkres A0 pohledy přední,horní,iso", "výkres řez XZ", "kótovat", "výkres dokótovat", "výkres stav"].join("\n"), E.host()), { protocol: "full" });
     expect(out).not.toMatch(/drawing\.arc-center/);
     expect(out).not.toMatch(/R10,664/);
-    expect(out).toMatch(/Středy oblouků \(R16\): .*nezkontrolováno: průsečnice ploch \(díra × kužel …\) – 1,/);
+    // rychlý průmět (MO28-11) falešný oblouk z průsečnice už nevytvoří – R16 nemá co hlásit; přesný průmět ho uvede jako nezkontrolovaný
+    expect(out).not.toMatch(/Středy oblouků \(R16\): .*(chybí|bez určeného středu)/);
+    expect(out).toMatch(/Kontrola kót: velikosti (\d+)\/\1/);
   }, 600_000);
   it("oblouky dílu (drážka pro pero, zaoblení osazení – válce a anuloidy) R16 dál kontroluje", async () => {
     const E = await engine(false);

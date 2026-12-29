@@ -9,6 +9,11 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
+import { profileCrowd } from "../w28motor/profile-detail";
+import { yieldDims } from "../w28motor/yield-dims";
+import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
+import { roomForRows } from "../w27vykres/neat";
 import { featureNames } from "../dim-brep";
 import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, userEdited, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
@@ -30,7 +35,7 @@ import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
 import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
-export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[] };
+export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
 export type AutoSheetResult = { sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
 
 /** spočítaný kandidát listu */
@@ -51,8 +56,26 @@ export type Eval = {
 const NO_VIEWS: DrawingOptions["views"] = { front: false, back: false, top: false, bottom: false, left: false, right: false, iso: false };
 const viewsOf = (keys: ViewKey[], iso: boolean) => ({ ...NO_VIEWS, ...Object.fromEntries(keys.map((k) => [k, true])), iso }) as DrawingOptions["views"];
 
-/** Spočítá list s volbami `opts` a poznámkami `anns` (Chytré kóty sloučené, chybějící kóty doplněné). */
+/** víc překryvů = list je přeplněný: posouvat popisy po jednom nepomůže, patří na větší formát (MO28-26: jeden takový list trval minutu) */
+const CROWDED = 60;
+/** posun celé skupiny pohledů o pár mm zachrání jen list s několika překryvy */
+const SHIFT_MAX = 20;
+const isLost = (res: Eval["res"]): boolean => (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
+
+/**
+ * MO28-26: list se stejnými volbami a vlastními kótami uživatele se v jednom běhu počítá jednou (volba pohledů na A2 a formát A2
+ * bývají totožné, formát se zkouší v několika řádcích pořadí znovu).
+ */
 export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>, own0: DrawingAnnotation[], fill = true): Promise<Eval> {
+  if (!c.memo || own0 !== c.own) return evalNow(c, s0, opts, own0, fill);
+  const k = JSON.stringify([fill, Object.entries(opts).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))]);
+  let e = c.memo.get(k);
+  if (!e) c.memo.set(k, (e = evalNow(c, s0, opts, own0, fill)));
+  return e;
+}
+
+/** Spočítá list s volbami `opts` a poznámkami `anns` (Chytré kóty sloučené, chybějící kóty doplněné). */
+async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>, own0: DrawingAnnotation[], fill: boolean): Promise<Eval> {
   // vlastní kóty jdou s otočeným dílem (KT28-10)
   // jen seznam vlastních kót v poloze starého listu – kóty z předchozího kola už v novém natočení jsou
   const anns0 = own0 === c.own ? turnOwn(own0, sheetOptions(s0).rotation ?? 0, opts.rotation ?? 0, opts.views ?? NO_VIEWS) : own0;
@@ -80,6 +103,22 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
       const off = f.off ?? [];
       const so = sheet.options as { smartOff?: string[] };
       sheet = { ...sheet, annotations: anns, options: { ...sheet.options, ...(off.length ? { smartOff: [...new Set([...(so.smartOff ?? []), ...off])] } : {}) } };
+      // MO28-29: desítky délkových kót od čela → souřadnicové kóty v jedné řadě; jen když tím žádný rozměr nezmizí
+      const lack = (x: DimCompleteResult | null) => x?.items.filter(isMissing).length ?? 0;
+      let row: { x: OrdinateRows; dc: DimCompleteResult; n: number } | null = null;
+      for (const dia of ["top", "side", "keep"] as const) {
+        const x = ordinateRows(res, anns, dia);
+        if (!x) break;
+        const dc2 = sheetDimCheck(doc, withAnnotations(res, x.anns), x.anns, sheetOptions(sheet));
+        const n = overlapsAll(withAnnotations(res, x.anns));
+        if (dc2 && lack(dc2) <= lack(dc) && (!row || n < row.n)) row = { x, dc: dc2, n };
+      }
+      if (row) {
+        anns = row.x.anns;
+        dc = row.dc;
+        const was = (sheet.options as { smartOff?: string[] }).smartOff ?? [];
+        sheet = { ...sheet, annotations: anns, options: { ...sheet.options, smartOff: [...new Set([...was, ...row.x.off])] } };
+      }
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
   } else if (fill) {
     anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
@@ -95,14 +134,22 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
       sheet = { ...sheet, annotations: anns };
     }
   }
-  if (fill) {
+  if (fill && overlapsAll(withAnnotations(res, anns)) <= CROWDED) {
     const f = awayFromFrame(res, clearCutLetters(res, moveCallouts(res, anns)));
     if (f !== anns) {
       anns = f;
       sheet = { ...sheet, annotations: anns };
     }
   }
-  const lost = (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
+  // MO28-34: kóta bez volného místa a její soused se přesunou spolu
+  if (fill) {
+    const y = yieldDims(res, anns);
+    if (y !== anns) {
+      anns = y;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
+  const lost = isLost(res);
   return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: overlapsAll(withAnnotations(res, anns)), skipped: res.smart?.report.noRoom ?? 0, lost };
 }
 
@@ -175,10 +222,10 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     void _p;
     return q as DrawingAnnotation;
   });
-  c = { ...c, own };
+  c = { ...c, own, memo: c.memo ?? new Map() };
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
-    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
+    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
@@ -338,6 +385,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   };
   /** kóta u rámu, i když je na listu volno: posune se celá skupina pohledů (kóta sama nemusí mít kam) */
   const shifted = async (e: Eval): Promise<Eval> => {
+    if (e.overlaps > SHIFT_MAX) return e;
     const full = withAnnotations(e.res, e.anns);
     const n = tightAtFrame(full).length;
     const d = n ? shiftFromFrame(full) : null;
@@ -353,6 +401,54 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     }
     const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: d, smartGen: undefined } as Partial<DrawingOptions>, own);
     return !e2.lost && bad(e2) <= bad(e) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length < n ? e2 : e;
+  };
+  /** MO28-30: řada kót přes sousední pohled, i když je na listu volno – pohledy se rozestoupí (formát i měřítko zůstanou) */
+  const spreadRows = async (e: Eval): Promise<Eval> => {
+    if (!e.overlaps || e.overlaps > SHIFT_MAX || !sheetOverlaps(withAnnotations(e.res, e.anns)).hits.some((h) => h.kind === "dim-view")) return e;
+    const o = { ...e.o, scale: e.res.scaleValue, smartGen: undefined } as Partial<DrawingOptions>;
+    const calc = async (x: Partial<DrawingOptions>) => {
+      const sheet: DrawingDoc = { ...e.sheet, options: x as Record<string, unknown> };
+      const doc: CadDoc = { ...c.doc, drawings: c.doc.drawings!.map((d, i) => (i === c.idx ? sheet : d)) };
+      return c.compute(doc, sheetMeta(doc, sheet, c.idx, c.extras), sheetOptions(sheet));
+    };
+    const r = await roomForRows(calc, e.res, o, e.anns, e.anns.map((a) => a.id));
+    if (!r.next) return e;
+    const e2 = await evalSheet(c, s0, r.next.opts, e.anns, false);
+    return !e2.lost && bad(e2) < bad(e) ? e2 : e;
+  };
+  /** MO28-36: profil opakovaného prvku (drážky disku) do zvětšeného detailu na jednom výskytu; pohledy se pak už neposouvají */
+  const profiled = new WeakSet<Eval>();
+  const withPattern = async (e: Eval): Promise<Eval> => {
+    if (asm || e.lost) return e;
+    for (const ends of [false, true]) {
+      const p = patternCrowd(e.res, e.anns, c.doc, ends) ?? (ends ? null : profileCrowd(e.res, e.anns));
+      if (!p) return e;
+      const gone = new Set(p.drop.map((a) => a.id));
+      const rest = e.anns.filter((a) => !gone.has(a.id));
+      const off = p.drop.flatMap((a) => (a.auto ? [a.auto] : []));
+      let lack = false;
+      for (const det of patternPlaces(e.res, e.o, e.anns, p)) {
+        const opts = { ...e.sheet.options, scale: e.res.scaleValue, details: [...(e.o.details ?? []), det], smartOff: [...new Set([...(e.o.smartOff ?? []), ...off])] } as Partial<DrawingOptions>;
+        const e1 = await evalSheet(c, s0, opts, rest, false);
+        const e2 = await evalSheet(c, s0, e1.sheet.options as Partial<DrawingOptions>, patternDims(e1.res, p, det, e1.anns), false);
+        if (e2.lost || bad(e2) > bad(e)) {
+          lack ||= e2.missing > e.missing;
+          continue;
+        }
+        profiled.add(e2);
+        return e2;
+      }
+      if (!lack) return e;
+    }
+    return e;
+  };
+  /** MO28-39: hodnota úhlu přes hranu, i když je vedle místo – jiný poloměr oblouku nebo protější sektor */
+  const turnedAngles = async (e: Eval): Promise<Eval> => {
+    if (e.lost || !e.overlaps || e.overlaps > 8) return e;
+    const anns = freeAngles(e.res, e.anns);
+    if (anns.every((a, i) => a === e.anns[i])) return e;
+    const e2 = await evalSheet(c, s0, { ...e.sheet.options, scale: e.res.scaleValue } as Partial<DrawingOptions>, anns, false);
+    return !e2.lost && bad(e2) < bad(e) ? e2 : e;
   };
   /** popis díry s dlouhým odkazem přes pohled, i když je vedle pohledů volno: skupina se posune a popis se vejde k díře */
   const longest = (e: Eval) => Math.max(0, ...e.anns.flatMap((a) => {
@@ -382,7 +478,21 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   let best: Eval | null = null;
   let detailed: { e: Eval; left: number; notes: string[] } | null = null;
   const why: string[] = [];
-  const seen = new Map<string, Eval>();
+  const seen = new Map<string, { o: Partial<DrawingOptions>; scale: number; lost: boolean }>();
+  /** měřítko, ve kterém se pohledy na formát vejdou – bez kótování (MO28-26: kótovat se má jen formát, který má smysl) */
+  const fitOf = async (n: SheetName, orientation: "landscape" | "portrait") => {
+    const k = `${n}|${orientation}`;
+    let x = seen.get(k);
+    if (!x) {
+      const o = optsOf(plan, { sheet: n, orientation });
+      const sheet: DrawingDoc = { ...s0, options: o as Record<string, unknown>, annotations: turnOwn(own, sheetOptions(s0).rotation ?? 0, o.rotation ?? 0, o.views ?? NO_VIEWS) };
+      const doc: CadDoc = { ...c.doc, drawings: c.doc.drawings!.map((d, i) => (i === c.idx ? sheet : d)) };
+      const res = await c.compute(doc, sheetMeta(doc, sheet, c.idx, c.extras), sheetOptions(sheet));
+      x = { o, scale: res.scaleValue, lost: isLost(res) };
+      seen.set(k, x);
+    }
+    return x;
+  };
   for (const t of tiers) {
     if (detailed) {
       // A4 vyšel, jen se na něj nevešly detaily: A3 ve stejném měřítku dá místo jim, ne většímu pohledu s nahuštěnými kótami
@@ -394,30 +504,29 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     }
     const cands: Eval[] = [];
     for (const orientation of t.n === "A4" ? (["landscape", "portrait"] as const) : (["landscape"] as const)) {
-      const k = `${t.n}|${orientation}`;
-      let e = seen.get(k) ?? (await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation }), own));
-      if (e.res.scaleValue > cap) e = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation, scale: cap }), own);
-      seen.set(k, e);
-      if (e.lost || e.res.scaleValue < t.min - 1e-9) continue;
+      const fit = await fitOf(t.n, orientation);
+      const scale = Math.min(fit.scale, cap);
+      if ((fit.lost && fit.scale <= cap) || scale < t.min - 1e-9) continue;
+      // se zapsaným měřítkem (list ukládá číslo, ne „auto“) se rozmístění musí vejít taky – jinak „pohledy se nevejdou“
+      const e = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation, scale }), own);
+      if (fit.scale > cap && e.lost) continue;
       cands.push(e);
       if (!best || bad(e) < bad(best)) best = e;
     }
-    // totéž rozmístění se zapsaným měřítkem (list ukládá číslo, ne „auto“) se musí vejít taky – jinak „pohledy se nevejdou“
-    for (const [i, e] of cands.entries()) {
-      if (e.o.scale !== "auto") continue;
-      cands[i] = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation: e.o.orientation, scale: e.res.scaleValue }), own);
-      if (best === e) best = null;
-      if (!best || bad(cands[i]) < bad(best)) best = cands[i];
-    }
     // překryv, který dělá jen kóta u rámu (delší popis s úchylkami, N22-10), odstraní posun pohledů – ne menší měřítko
     for (const [i, e] of cands.entries()) {
-      if (e.lost || !e.overlaps) continue;
-      cands[i] = await shifted(e);
+      if (e.lost) continue;
+      cands[i] = await withPattern(e);
+      if (cands[i] === e) {
+        if (!e.overlaps) continue;
+        cands[i] = await spreadRows(await shifted(e));
+        cands[i] = await turnedAngles(cands[i]);
+      }
       if (best === e || !best || bad(cands[i]) < bad(best)) best = cands[i];
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
-      const d = await withDetails(await nearCallouts(await shifted(ok[0])));
+      const d = await withDetails(profiled.has(ok[0]) ? ok[0] : await nearCallouts(await shifted(ok[0])));
       detailed = d;
       if (d.left && t.n === "A4" && !want.sheet) {
         why.push(tr("{0}: detaily drobných prvků se nevejdou ({1})", t.n, d.left));
@@ -428,7 +537,11 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     }
     if (cands.length) why.push(tr("{0}: {1} překryvů, chybí {2} kót", t.n, Math.min(...cands.map((e) => e.overlaps)), Math.min(...cands.map((e) => e.missing))));
   }
-  best ??= [...seen.values()].sort((a, b) => bad(a) - bad(b))[0];
+  if (!best) for (const x of seen.values()) {
+    const e = await evalSheet(c, s0, x.o, own);
+    if (!best || bad(e) < bad(best)) best = e;
+  }
+  if (!best) throw new Error("autoSheet: žádný formát");
   // 3. detaily (na A4, kam se nevešly všechny, má přednost A3 – jinak zůstanou nahuštěné kóty)
   if (!detailed) detailed = await withDetails(best);
   best = detailed.e;

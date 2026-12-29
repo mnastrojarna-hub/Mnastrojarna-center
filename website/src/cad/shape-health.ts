@@ -34,6 +34,7 @@
  *     najde první prvek, po kterém je těleso neplatné, a varování zapíše i do uložených stavů stavby.
  */
 import * as r from "replicad";
+import { volumeOf as exactVolume } from "./w28motor/spline-mass";
 import { checkShape, isValidShape, tryFixShape, type ShapeCheck } from "./check";
 import { MESH_ANGULAR, baseFuzzy, booleanOnce, meshComplete, meshShape, meshTolerance, remeshShape, setBooleanGuard, type BoolKind } from "./fastbool";
 import { sizeOf, subShapes } from "./fastbox";
@@ -219,7 +220,7 @@ export function fuzzyLadder(size: number): number[] {
 
 const volumeOf = (s: Shape): number => {
   try {
-    return r.measureVolume(s);
+    return exactVolume(s);
   } catch {
     return NaN;
   }
@@ -869,8 +870,10 @@ function verifyEffect(op: BoolOp | null, shape: Shape, check: ShapeCheck, volume
   if (!(vt > 0) || (d0 >= 0 && d0 <= vt && d0 > NO_EFFECT * vt)) return kept;
   // podezřelá změna objemu za celý prvek; prvek z více operací se posoudí podle tělesa, do kterého šla poslední z nich
   const va = volumeOf(op.a);
-  if (!Number.isFinite(va)) return kept;
-  const found = checkEffect(op, shape, (volumes[1] - va) * sign, vt, va);
+  // `volumes` jsou z rychlého měření jádra, `va` z přesného – u hladkých ploch se liší i o desítky %; obě strany stejně (MO28-24)
+  const v1 = volumeOf(shape);
+  if (!Number.isFinite(va) || !Number.isFinite(v1)) return kept;
+  const found = checkEffect(op, shape, (v1 - va) * sign, vt, va);
   const expected = expectedOf(op);
   if (!found) return expected === undefined ? kept : { ...kept, expected };
   if ("shape" in found) {

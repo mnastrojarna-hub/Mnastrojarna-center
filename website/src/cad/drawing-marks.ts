@@ -13,7 +13,7 @@ import { gdtHeight, gdtLeaderFrom, gdtWidth, ringText } from "./w27znacky/kresba
 import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
+import { detailToSheet, devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines, textWidth } from "./drawing-symbols";
 import { dimTextSize } from "./w27vykres/dim-look";
@@ -684,7 +684,19 @@ function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDi
   const d = o.details?.find((x) => x.label === label);
   const placed = res.details?.find((x) => x.label === label);
   if (!d || !placed) throw new Error(tr("detail {0} na listu není – detaily: {1}", label, (o.details ?? []).map((x) => x.label).join(", ") || "—"));
-  if (!("p1" in dim)) throw new Error(tr("v detailu jde jen délková kóta (vodorovně / svisle / šikmo) – průměr, poloměr a úhel kótujte v pohledu {0}", NAME(d.view, o)));
+  if ("l1" in dim) {
+    // MO28-36: úhel dvou hran v detailu – hrany se najdou v pohledu, ze kterého je detail, a kóta má vazbu na ně
+    const { ann } = makeManualDim(res, o, { ...dim, view: d.view }, offset, text);
+    const g = ann as Extract<DimAnn, { kind: "angle" }>;
+    const ends = [g.a, g.b, g.a2, g.b2];
+    const outside = (q: Vec2) => (d.win ? Math.abs(q[0] - d.cx) > d.win[0] * 1.05 || Math.abs(q[1] - d.cy) > d.win[1] * 1.05 : Math.hypot(q[0] - d.cx, q[1] - d.cy) > d.r * 1.05);
+    // dlouhá hrana z kruhu vyjde ven – v detailu stačí z každého ramene jeden konec
+    const far = [[g.a, g.b], [g.a2, g.b2]].find((l) => l.every(outside))?.[0];
+    if (far) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(viewToAgent(far)), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
+    const [a, b, a2, b2] = ends.map((q) => detailToSheet(res, label, q)!);
+    return { ann: { ...g, view: "sheet", a, b, a2, b2, det: { label, view: d.view, p1: g.a, p2: g.b, q1: g.a2, q2: g.b2 } } as DimAnn, where: `${tr("detail {0}", label)} (${scaleLabel(placed.scale ?? d.scale)}), ${tr(KIND_NAME.angle)}` };
+  }
+  if (!("p1" in dim)) throw new Error(tr("v detailu jde délková kóta (vodorovně / svisle / šikmo) a úhel – průměr a poloměr kótujte v pohledu {0}", NAME(d.view, o)));
   const name = tr("detail {0}", label);
   const pv = res.views.find((x) => x.key === d.view);
   const k = placed.scale ?? d.scale;

@@ -24,11 +24,21 @@ function pathsOf(edges: r.Edge[]): string[] {
     const [a, b, c] = p;
     const k = kind === "CIRCLE" ? (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) : 0;
     if (Math.abs(k) < 1e-12) {
-      out.push(`M ${f(p[0])} ${p.slice(1).map((q) => `L ${f(q)}`).join(" ")}`);
+      out.push(polyPath(p));
       continue;
     }
     const rad = (Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - a[0], c[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1])) / (2 * Math.abs(k));
-    let g = { p: k > 0 ? p : [...p].reverse(), rad };
+    arcs.push({ p: k > 0 ? p : [...p].reverse(), rad });
+  }
+  return [...out, ...arcsToPaths(arcs)];
+}
+/** lomená čára jako cesta */
+export const polyPath = (p: readonly P[]): string => `M ${f(p[0])} ${p.slice(1).map((q) => `L ${f(q)}`).join(" ")}`;
+/** oblouky (body po částech, kladný smysl) → cesty; navazující oblouky téže kružnice se spojí v jeden */
+export function arcsToPaths(list: readonly { p: P[]; rad: number }[]): string[] {
+  const arcs: { p: P[]; rad: number }[] = [];
+  for (const a of list) {
+    let g = a;
     for (let i = 0; i < arcs.length; i++) {
       const o = arcs[i];
       if (Math.abs(o.rad - g.rad) > 1e-6 * g.rad) continue;
@@ -40,8 +50,7 @@ function pathsOf(edges: r.Edge[]): string[] {
     }
     arcs.push(g);
   }
-  for (const g of arcs) out.push(`M ${f(g.p[0])} ${g.p.slice(1).map((q) => `A ${g.rad.toFixed(6)} ${g.rad.toFixed(6)} 0 0 1 ${f(q)}`).join(" ")}`);
-  return out;
+  return arcs.map((g) => `M ${f(g.p[0])} ${g.p.slice(1).map((q) => `A ${g.rad.toFixed(6)} ${g.rad.toFixed(6)} 0 0 1 ${f(q)}`).join(" ")}`);
 }
 
 type Compounds = Record<`${"" | "Rg1Line" | "OutLine"}${"V" | "H"}Compound`, () => { IsNull(): boolean }>;

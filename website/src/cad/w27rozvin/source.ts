@@ -1,6 +1,6 @@
 /** Vlna 27 (RZ27-05) – data prvku „Stáčený tvar“ z dokumentu: profil vázy ze skici (osa = svislá osa skici) → tabulka výška × průměr. */
 import { tr } from "../i18n";
-import { arcPoints, splinePoints } from "../sketch";
+import { arcPoints, curvePoints } from "../sketch";
 import type { CadDoc, Feature, SketchEntity, Vec2 } from "../types";
 import { d2 } from "./geom";
 import { fmt, shapeLabel, type ShapeId } from "./spec";
@@ -18,7 +18,7 @@ export function profileOfSketch(ents: readonly SketchEntity[]): { points: [numbe
     if (e.type === "line") runs.push([e.a, e.b]);
     else if (e.type === "polyline" && !e.closed) runs.push(e.points);
     else if (e.type === "arc") (runs.push(arcPoints(e.a, e.b, e.c, 96)), (straight = false));
-    else if (e.type === "spline" && !e.closed) (runs.push(splinePoints(e.points, false, 48)), (straight = false));
+    else if (e.type === "spline" && !e.closed) (runs.push(curvePoints(e, 48)), (straight = false));
     else throw new Error(tr("Profil ze skici: nakreslete jen otevřenou čáru od spodku k vršku (úsečky, oblouky, křivku) – uzavřený tvar nejde stočit kolem osy."));
   }
   if (!runs.length) throw new Error(tr("Profil ze skici: skica je prázdná – nakreslete čáru od spodku k vršku, svislá osa skici je osa tvaru."));

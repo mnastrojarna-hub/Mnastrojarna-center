@@ -1773,7 +1773,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const finishPoly = (closed: boolean, list = pts, flags = ptFix) => {
     if (list.length >= 2) {
       const id = uid();
-      const e: Extract<SketchEntity, { type: "polyline" | "spline" }> = tool === "spline" ? { id, type: "spline", points: list, closed } : { id, type: "polyline", points: list, closed: closed && list.length >= 3 };
+      const e: Extract<SketchEntity, { type: "polyline" | "spline" }> = tool === "spline" ? { id, type: "spline", points: list, closed, smooth: true } : { id, type: "polyline", points: list, closed: closed && list.length >= 3 };
       addEntities([e], anchorPoints(e, list.map((_, i) => !!flags[i])).constraints);
     }
     clearPts();

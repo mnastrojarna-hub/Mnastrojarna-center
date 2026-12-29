@@ -26,6 +26,7 @@ import { noteFeatureWarning } from "../feature-notes";
 import type { Feature } from "../types";
 import type { FeatCtx } from "./registry";
 import { noteBug } from "../w28hlaseni/quiet";
+import { splineMass } from "../w28motor/spline-mass";
 
 type Shape = r.Shape3D;
 type LoftF = Extract<Feature, { type: "loft" }>;
@@ -48,8 +49,14 @@ export function preciseVolume(shape: r.AnyShape): number {
   const o = r.getOC() as OC;
   const ex = new o.TopExp_Explorer(shape.wrapped, o.TopAbs_ShapeEnum.TopAbs_SOLID, o.TopAbs_ShapeEnum.TopAbs_SHAPE);
   let v = 0;
+  const own = (s: unknown) => splineMass({ wrapped: s })?.volume; // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
   try {
     for (; ex.More(); ex.Next()) {
+      const fine = own(ex.Current());
+      if (fine !== undefined) {
+        v += Math.abs(fine);
+        continue;
+      }
       const gp = new o.GProp_GProps();
       try {
         try {

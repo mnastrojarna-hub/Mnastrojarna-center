@@ -8,6 +8,10 @@
 > **Náčrt na modelu (NA28)** – větev `claude/w28-nacrt`: `website/src/cad/w28nacrt/` (hrany modelu, převzetí do skici, švy, podklad),
 > zkouška `website/e2e/cad-w28-nacrt.e2e.cjs`. Rozpracované jádro pro velký motor je na větvi `claude/w28-dalsi`.
 > Práce je na větvi `claude/w28-mcad` (přejmenování, stavební výkresy, opravy z motorky, ukázková motorka na úvodní stránce CADu).
+> Přejmenování, stavební výkresy, opravy z motorky a ukázková motorka na úvodní stránce CADu jsou **na webu** (`025da47d`, ověřeno na PC i mobilu).
+> Práce pokračuje na větvi `claude/w28-dalsi` (výkresy dílů proudového motoru, MO28-11 až 16; na webu ještě není).
+> Nové: hladká křivka = jedna plocha (`website/src/cad/w28motor/smooth-*.ts`, `smooth: true` u splajnu; bez něj se staví po
+> obloucích jako dřív), přesný objem a těžiště (`w28motor/spline-mass.ts` – používat `volumeOf`, ne `measureVolume` z jádra).
 > Co je opravdu na webu, řekne `https://www.mnastrojarna.cz/nasazeni/?stav`. Stav všech bodů je v `CAD-PLAN-VLNA-28.md`.
 > Další pořadí: zbytek KT28, velký proudový motor (textem i klikáním), plugin pro ChatGPT a Claude, provoz 10–15 lidí, 3D tisk.
 > Hlášení chyb je vždy zapnuté a nejde vypnout. Na npm se nic nevydává bez majitele. Noční oprava hlášení běží obden ve 23:17.

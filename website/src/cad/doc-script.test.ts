@@ -69,7 +69,7 @@ const ALL_TYPES = part("Vzorek", [
     { id: "e1", type: "polyline", points: [[5, 5], [15, 5], [15, 12]], closed: true },
     { id: "e2", type: "line", a: [0, 0], b: [3, 0], construction: true },
     { id: "e3", type: "arc", a: [0, 0], b: [1, 1], c: [2, 0], construction: true },
-    { id: "e4", type: "spline", points: [[0, 0], [2, 3], [5, 1]], closed: false, construction: true },
+    { id: "e4", type: "spline", smooth: true, points: [[0, 0], [2, 3], [5, 1]], closed: false, construction: true },
   ] },
   { id: "x2", name: "Kapsa", type: "extrude", sketchId: "s2", distance: 1, symmetric: false, reverse: false, mode: "cut", extent: { kind: "throughAll" }, draftAngle: -2, draftLand: 1.5, draftCorners: "sharp" },
   { id: "s3", name: "Skica 3", type: "sketch", plane: { kind: "base", name: "XZ", offset: 0 }, entities: [{ id: "e1", type: "polyline", points: [[0, 30], [4, 30], [4, 34], [0, 34]], closed: true }] },
@@ -147,7 +147,7 @@ describe("záložní zápisy a ověření", () => {
       { id: "b", name: "Kvádr 1", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" },
       { id: "t", name: "Přesun 1", type: "transform", translate: [5, 0, 0], rotateAxis: "Z", rotateAngle: 0, scale: 1 },
       // spline s tečnami textový příkaz skici nemá → celá skica jako JSON
-      { id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 10 }, entities: [{ id: "q7", type: "spline", points: [[0, 0], [5, 5], [10, 0]], closed: false, tangents: [45, null, null] }] },
+      { id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 10 }, entities: [{ id: "q7", type: "spline", smooth: true, points: [[0, 0], [5, 5], [10, 0]], closed: false, tangents: [45, null, null] }] },
     ]);
     const r = docToScript(d);
     expect(r.stats).toMatchObject({ dedicated: 1, generic: 1, json: 1 });
