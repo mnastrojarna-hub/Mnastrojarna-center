@@ -6,6 +6,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
+import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
@@ -72,14 +73,26 @@ export function fileComponentAsPart(c: AsmComponent): CadDoc | null {
 const inflight = new Set<string>();
 const sizeOf = (s: ComponentSource): number => (s.kind === "file" ? (isBlobRef(s.data) ? (blobSize(s.data) ?? 0) : s.data.length * 0.75) : 50_000);
 
-/** Rozdělí díly na dávky: první malá (rychlý první obraz), další do ~3 MB dat nebo 16 dílů. */
+/**
+ * odhad práce s dílem v bajtech souboru (VE28-13): vlastní díl se staví z prvků – rotační skříň s poli otvorů trvá desítky vteřin,
+ * čep zlomek; dřív se počítalo 50 kB za každý, takže osm těžkých dílů šlo v jedné dávce na jednom jádře
+ */
+const effortOf = (s: ComponentSource): number => {
+  if (s.kind === "file" || !("features" in s.doc)) return sizeOf(s);
+  return s.doc.features.reduce((n, f) => n + (f.type === "pattern" ? 1_000_000 : 120_000), 50_000);
+};
+
+/** Rozdělí díly na dávky: první malá z nejlehčích dílů (rychlý první obraz), další do ~3 MB práce nebo 16 dílů, nejtěžší napřed. */
 export function chunkParts<T extends { source: ComponentSource }>(parts: T[], first = 4, maxBytes = 3 * 1048576, maxParts = 16): T[][] {
   const out: T[][] = [];
   let cur: T[] = [];
   let bytes = 0;
-  for (const p of parts) {
+  const cost = new Map(parts.map((p) => [p, effortOf(p.source)]));
+  const light = new Set([...parts].sort((a, b) => cost.get(a)! - cost.get(b)!).slice(0, first));
+  const order = [...light, ...parts.filter((p) => !light.has(p)).sort((a, b) => cost.get(b)! - cost.get(a)!)];
+  for (const p of order) {
     const lim = out.length === 0 ? first : maxParts;
-    const sz = sizeOf(p.source);
+    const sz = cost.get(p)!;
     if (cur.length && (cur.length >= lim || bytes + sz > maxBytes)) {
       out.push(cur);
       cur = [];
@@ -192,12 +205,35 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       perfMark("ui.cloud.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
     }
   }
+  // vlna 28 (VE28-08): hotové tvary ze souboru `.mcad` – obraz hned; tvar z jiné verze programu se na pozadí postaví znovu
+  if (rest.length > 0 && !cancelled) {
+    const ready = new Set<string>();
+    let shown = 0;
+    for (const p of rest) {
+      if (cancelled || room <= 0) break;
+      const s = await shapeOf(p.key);
+      if (!s) continue;
+      shown++;
+      onChunk([{ key: p.key, result: s.result }]);
+      if (!s.current) continue;
+      ready.add(p.key);
+      inflight.delete(p.key);
+      room -= meshBytes(s.result);
+      run.step(++done);
+      if (lite) built.set(p.key, s.result);
+    }
+    if (shown) perfMark("ui.file.shapes", Date.now() - t0, { shown, parts: parts.length });
+    if (ready.size) {
+      elsewhere.push(...rest.filter((p) => ready.has(p.key)));
+      rest = rest.filter((p) => !ready.has(p.key));
+    }
+  }
   // vlna 26 (B2): u velké sestavy si ani hlavní jádro díly nenechává (přesné těleso postaví, až bude potřeba) a pomocné jádro
   // se po ~120 MB dat dílů vymění za nové – halda WASM jen roste, sama se nikdy nezmenší
   const heavy = rest.reduce((s, p) => s + sizeOf(p.source), 0) > HEAVY_BYTES;
   const queue = chunkParts(rest);
   const offName = cad.onProgress((p) => p?.op === "asmParts" && p.phase === "feature" && run.step(done, p.name));
-  const helpers = typeof Worker === "undefined" ? 0 : Math.min(helperCount(rest.length), cpuDrawing() ? 1 : 3);
+  let helpers = typeof Worker === "undefined" ? 0 : Math.min(helperCount(rest.length), cpuDrawing() ? 1 : 3);
   if (helpers && !cancelled) for (let i = 0; i < helpers; i++) pool.push(makeMeshHelper());
   const finish = (ch: typeof parts, res: { key: string; result: BuildResult }[]) => {
     done += ch.length;
@@ -249,7 +285,24 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
         finish(ch, res);
       }
     };
-    await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
+    // VE28-13: pár těžkých dílů (podsestava skříní a disků) – když fronta po chvíli pořád čeká, přidají se další jádra i tady
+    const more: Promise<void>[] = [];
+    const late = helpers || typeof Worker === "undefined" ? undefined : setTimeout(() => {
+      if (cancelled || room <= 0) return;
+      helpers = Math.min(lateHelpers(queue.length), cpuDrawing() ? 1 : 3);
+      for (let i = 0; i < helpers; i++) {
+        const k = makeMeshHelper();
+        pool.push(k);
+        more.push(worker(k));
+      }
+      for (const m of more) m.catch((bug0) => quiet(bug0, "import-watch.late", undefined)); // zrušení ohlásí čekání níž
+    }, LATE_MS);
+    try {
+      await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
+    } finally {
+      clearTimeout(late);
+    }
+    await Promise.all(more);
     // fronta mohla po pádu pomocného jádra dostat dávku zpět, když hlavní jádro už skončilo
     await worker(null, true);
     await tail;
@@ -275,6 +328,11 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   }
 }
 const partName = (s: ComponentSource) => (s.kind === "file" ? s.fileName.replace(/\.[^.]+$/, "") : s.doc.name);
+
+/** po jaké době se k načítání menší sestavy přidají pomocná jádra, když práce zbývá */
+const LATE_MS = 1000;
+/** kolik jader přidat k `waiting` čekajícím dávkám (stejné meze zařízení jako `helperCount`) */
+export const lateHelpers = (waiting: number, cores?: number, memGB?: number): number => Math.min(waiting, helperCount(36, cores, memGB));
 
 /**
  * Počet pomocných jader pro načtení sestavy: od 24 různých dílů, podle počtu jader procesoru (nejvýš 3 – každé jádro má

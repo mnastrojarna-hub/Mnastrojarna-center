@@ -2,16 +2,16 @@
  * Pracovní vlákno importu DWG / DXF: čtení velkých souborů neblokuje okno (průběh, Zrušit = ukončení vlákna).
  * Zpráva { name, bytes, lang } → { t: "p", stage, f } (průběh) … { t: "done", model, note, format, version } | { t: "err", msg }.
  */
-import { setLang, type CadLang } from "../../i18n";
+import { loadLang, setLang, type CadLang } from "../../i18n";
 import { draftFromFile } from "./files";
 import { sendBugsToPage } from "../../w28hlaseni/quiet";
 
 type Req = { name: string; bytes: Uint8Array; lang?: CadLang };
 
 sendBugsToPage();
-self.onmessage = (ev: MessageEvent<Req>) => {
+self.onmessage = async (ev: MessageEvent<Req>) => {
   const { name, bytes, lang } = ev.data;
-  if (lang) setLang(lang); // hlášky (varování, chyby) v jazyce rozhraní
+  if (lang) await loadLang(lang).then(() => setLang(lang)); // hlášky (varování, chyby) v jazyce rozhraní
   try {
     let last = 0;
     const r = draftFromFile(name, bytes, (stage, f) => {

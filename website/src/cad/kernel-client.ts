@@ -17,6 +17,7 @@ import type { ClrReq } from "./clearance-types";
 import type { ProcReq } from "./process-types";
 import type { EntRef, ShapeSrc } from "./inspect";
 import type { MeasureQuery } from "./measure";
+import type { StrengthReq } from "./w28pevnost/job";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
 import type { CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
@@ -65,7 +66,7 @@ export type KernelTransport = {
  */
 export type CadProgress = Omit<BuildProgress, "phase"> & { phase: BuildProgress["phase"] | "start"; op: string; startedAt: number; featureAt: number };
 /** operace, které mohou trvat dlouho – ukazuje se u nich průběh a jdou zrušit */
-export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
+export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "strength", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
 
 /** Výpočet zrušený uživatelem (tlačítko Zrušit) – volající ho nemá hlásit jako chybu jádra. */
 export class CadCancelled extends Error {
@@ -190,19 +191,28 @@ export function makeKernelClient(t: KernelTransport) {
     inst = null;
   }
 
+  /** instance běží, ale ještě nic nedostala (`prepare`) – pozdrav se pošle až s prvním požadavkem */
+  let greeted = true;
+  function spawn(): KernelInstance {
+    inst = t.spawn({ message: onMessage, error: onError });
+    sent = new Set();
+    generation++;
+    greeted = false;
+    return inst;
+  }
+
   function w(): KernelInstance {
-    if (!inst) {
-      inst = t.spawn({ message: onMessage, error: onError });
-      sent = new Set();
-      generation++;
+    const inst0 = inst ?? spawn();
+    if (!greeted) {
+      greeted = true;
       // nové jádro (první start nebo po zrušení výpočtu) dostane jazyk rozhraní dřív než první požadavek
-      if (getLang() !== "cs") inst.post({ id: ++seq, op: "lang", lang: getLang() });
+      if (getLang() !== "cs") inst0.post({ id: ++seq, op: "lang", lang: getLang() });
       if (knownSrc.size) {
-        inst.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
+        inst0.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
         setLight(new Set(knownSrc.keys())); // tělesa staré instance zanikla
       }
     }
-    return inst;
+    return inst0;
   }
 
   /** začátek načítání dílů sestavy po dávkách – průběh ukazuje celkový čas, ne čas dávky */
@@ -289,6 +299,8 @@ export function makeKernelClient(t: KernelTransport) {
 
   return {
     init: () => call({ op: "init" }),
+    /** jen spustí vlákno jádra (stáhne si svůj program), OpenCascade až s prvním požadavkem (VE28-11) */
+    prepare: (): void => void (inst ?? spawn()),
     /** zruší běžící výpočet (viz `cancel`); vrací false, když nic neběží */
     cancel,
     /** běží v jádře právě nějaký požadavek? */
@@ -332,6 +344,7 @@ export function makeKernelClient(t: KernelTransport) {
     validity: (doc: CadDoc, maxFaces?: number) => call({ op: "validity", doc, ...(maxFaces !== undefined ? { maxFaces } : {}) }),
     /** vlna 26 (AU26-11): fakta o tělese dílu pro kontrolu vyrobitelnosti (w26vyroba) */
     dfm: (doc: CadDoc) => call({ op: "dfm", doc }),
+    strength: (doc: CadDoc, req: StrengthReq) => call({ op: "strength", doc, req }),
     /** rozvin plechu z ohybů i s otvory zadanými mimo kartu Plech (ext/sheetmetal-flat-kernel.ts) */
     sheetFlat: (doc: CadDoc) => call({ op: "sheetFlat", doc }),
     unroll: (doc: CadDoc, faces: number[], opts?: { t?: number; k?: number; sheet?: [number, number] }) => call({ op: "unroll", doc, faces, ...(opts ? { opts } : {}) }),
@@ -382,8 +395,9 @@ export function makeKernelClient(t: KernelTransport) {
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
     /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
-    asmKnow: (parts: { key: string; source: ComponentSource }[]) => {
-      setLight(new Set([...light, ...parts.map((p) => p.key)]));
+    asmKnow: (parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[]) => {
+      const rough = parts.filter((p) => !p.box); // s přesnou obálkou díl není odlehčený – sestava se měří přesně
+      if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });
     },
     /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */

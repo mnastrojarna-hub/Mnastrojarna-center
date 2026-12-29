@@ -10,12 +10,11 @@ import "../draft/annot"; // druhy kót a textů pro tisk a zapisovače
 import { plotModel, type PlotPage } from "../draft/layout/plot";
 import { parseSheet } from "../draft/layout/sheets";
 import { box2, curvePoints, type Curve } from "./geom";
+import type { Pattern, PatternPart } from "./pattern";
 import type { BendLine, Development } from "./develop";
 import { fmt, shapeLabel } from "./spec";
 
-export type PatternPart = { name: string; count: number; cut: Curve; holes: Curve[]; seams: Curve[]; lines: BendLine[]; info: string[] };
-/** rozvin připravený k tisku a exportu (tvar z parametrů i rozvinutá plocha modelu) */
-export type Pattern = { title: string; sub: string[]; parts: PatternPart[]; t: number };
+export * from "./pattern";
 
 export const LAYERS: [string, number, string, number][] = [
   ["OBRYS", 7, "Continuous", 0.35],
@@ -25,19 +24,6 @@ export const LAYERS: [string, number, string, number][] = [
   ["TEXT", 8, "Continuous", 0.18],
   ["KOTY", 8, "Continuous", 0.18],
 ];
-
-export const accuracyText = (exact: boolean, dev: number, spin = false): string =>
-  exact ? tr("Rozvin je přesný (plocha se stočí bez natažení)") : spin ? tr("Rozvin je přibližný: velikost přístřihu podle stejné plochy") : tr("Rozvin je přibližný: složený tvar se od zadaného liší nejvýš o {0} mm", fmt(dev, dev < 0.1 ? 3 : 2));
-
-export function patternOf(dv: Development, name?: string): Pattern {
-  const spin = dv.parts.some((p) => p.piece.kind === "disc");
-  return {
-    title: name || shapeLabel(dv.c.shape),
-    t: dv.c.p.t,
-    sub: [tr("plech {0} mm, K = {1}", fmt(dv.c.p.t), fmt(dv.c.p.k)), accuracyText(dv.exact, dv.dev, spin)],
-    parts: dv.parts.map((p) => ({ name: p.name, count: p.count, cut: p.cut, holes: p.holes, seams: p.seams, lines: p.lines, info: [tr("přístřih {0} × {1} mm", fmt(p.w, 1), fmt(p.h, 1)), ...p.piece.info] })),
-  };
-}
 
 const move = (c: Curve, d: Vec2): Curve => ({ pts: c.pts.map((p): Vec2 => [p[0] + d[0], p[1] + d[1]]), bulges: c.bulges });
 const partBox = (p: PatternPart) => box2(curvePoints(p.cut, 0.05));

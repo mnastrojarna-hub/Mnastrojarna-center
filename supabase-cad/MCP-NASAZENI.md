@@ -9,7 +9,9 @@ Vyberte **jednu** cestu. Doporučená je A: uděláte ji jednou a každá dalš�
 ## Cesta A – jednou vložit klíč do GitHubu (asi 5 minut)
 
 1. Otevřete <https://supabase.com/dashboard/account/tokens> a přihlaste se účtem, ve kterém vidíte projekt MCADu.
-2. Klikněte na **Generate new token**, do jména napište `MCAD MCP` a potvrďte.
+2. Klikněte na **Generate new token**, do jména napište `MCAD MCP`. Přístup omezte na projekt `qoquknfrhhahlmwznvff` a
+   zapněte jediné oprávnění: ve skupině **Application services** řádek **Edge Functions** = **Read and write**. Volbu
+   „Full access“ nepoužívejte. Potvrďte.
 3. Zobrazený text (začíná `sbp_`) zkopírujte. Supabase ho podruhé neukáže. Nikomu ho neposílejte, ani do chatu.
 4. Otevřete <https://github.com/mnastrojarna-hub/mnastrojarna-center/settings/secrets/actions/new>.
 5. Do pole **Name** napište přesně `SUPABASE_CAD_ACCESS_TOKEN`, do pole **Secret** vložte zkopírovaný text a klikněte na
@@ -18,7 +20,7 @@ Vyberte **jednu** cestu. Doporučená je A: uděláte ji jednou a každá dalš�
    na **Run workflow** a v okénku ještě jednou na zelené **Run workflow**.
 7. Do pěti minut má být u běhu zelená fajfka. Pak udělejte [kontrolu](#kontrola).
 
-Klíč má stejná práva jako váš účet v Supabase. Je uložený jen v GitHubu a úloha ho použije jen k nasazení této jedné funkce.
+Takto omezený klíč umí jen nahrát, změnit nebo smazat funkce v tomto projektu (starý typ „Legacy“ má práva celého účtu). Je uložený jen v GitHubu a úloha ho použije jen k nasazení této jedné funkce.
 Zrušit ho můžete kdykoli na stránce z kroku 1.
 
 ## Cesta B – vložit program ručně (bez klíče, při každé nové verzi znovu)

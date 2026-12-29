@@ -16,6 +16,7 @@ import type { Io } from "../cli/main";
 import { recordOutput, scanForeign, sha256 } from "./out-ledger";
 import { BYPASS_SUSPECTED, outForeignIssue, queueIssue } from "./report-queue";
 import { noteBug } from "../w28hlaseni/quiet";
+import { projectText } from "../w28rychlost/shared-sources";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
@@ -61,7 +62,7 @@ export function endJobInDocs(o: { out: string; file?: string; job: string; at: s
     else changed = endIn(raw, o.job, o.at);
     if (!changed) continue;
     const space = /\.mn?cad-ws$/.test(f) ? undefined : 1;
-    rewrite(f, JSON.stringify(raw, null, space), inOut ? o.out : null);
+    rewrite(f, projectText(raw, space), inOut ? o.out : null);
     done.push(f);
   }
   return done;

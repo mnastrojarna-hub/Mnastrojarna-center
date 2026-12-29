@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { tr } from "@/cad/i18n";
 import { develop, type Development } from "@/cad/w27rozvin/develop";
-import { accuracyText, patternOf } from "@/cad/w27rozvin/draft";
+import { accuracyText, patternOf } from "@/cad/w27rozvin/pattern";
 import { isSpin, reportText } from "@/cad/w27rozvin/report";
 import { resolveShape, SHAPE_EXT, sketchOf } from "@/cad/w27rozvin/source";
 import { commonChoices, commonParams, defaults, fmt, isRound, paramUsed, parsePoints, pointsText, roundParams, SHAPES, shapeChoices, shapeLabel, shapeParams, type EDef, type PDef, type ShapeId } from "@/cad/w27rozvin/spec";

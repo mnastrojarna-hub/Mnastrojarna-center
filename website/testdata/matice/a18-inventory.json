@@ -2092,6 +2092,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "pevnost podpora": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pevnost kmity": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2748,6 +2758,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "vyrobitelnost obrábění"
+  },
+  "strength": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "pevnost podpora F1 síla horní 0 0 -1000"
   },
   "techCond": {
    "cat": "kontrola",

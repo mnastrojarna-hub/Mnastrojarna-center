@@ -209,10 +209,10 @@ describe("AG17-04 řez + dokótovat: žádná duplicita k tolerované kótě", (
     const a = mcad(P, ["run", "a.txt", "--open", "o/Kolo.mcad", "--out", "o"]);
     expect(a.out).toMatch(/cmd=ok/);
     const b = mcad(P, ["run", "b.txt", "--resume", "o/session.mcad-ws", "--out", "o", "--full"]);
-    expect(b.out).toMatch(/2× Ø6 H7/);
+    expect(b.out).toMatch(/2× Ø6 ?H7/);
     const c = mcad(P, ["run", "c.txt", "--resume", "o/session.mcad-ws", "--out", "o", "--full"]);
     const horni = /^ {2}horní: .*$/m.exec(c.out)?.[0] ?? "";
-    expect(horni, c.out.slice(0, 3000)).toMatch(/2× Ø6 H7/);
+    expect(horni, c.out.slice(0, 3000)).toMatch(/2× Ø6 ?H7/);
     expect(horni).not.toMatch(/2× Ø6 ↧10/);
     expect(c.out).toMatch(/^ {2}Duplicity: žádné$/m);
     expect(c.out).not.toMatch(/drawing\.dim-duplicate/);

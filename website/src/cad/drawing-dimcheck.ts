@@ -360,9 +360,20 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
     return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n, undefined, !dim.r).ann;
   }
-  let ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  // MO28-49: `raw` = body přesně podle návrhu. Řada a strana se vezmou z kóty přes celý pohled, protože krátkou vzdálenost
+  // (kraj lopatky 6 mm od paty) by přichycení k jedné hraně zrušilo.
+  let wide = dim;
+  const box = "raw" in dim && dim.raw ? res.views.find((v) => v.key === dim.view) : undefined;
+  if (box && (dim.kind === "horizontal" || dim.kind === "vertical")) {
+    const k = dim.kind === "horizontal" ? 0 : 1;
+    const mid = k ? -(box.y0 + box.h / 2) : box.x0 + box.w / 2;
+    const p2: Vec2 = [dim.p2[0], dim.p2[1]];
+    p2[k] = 2 * mid - dim.p1[k];
+    wide = { ...dim, p2 };
+  }
+  let ann = withGroupCount(item, makeManualDim(res, o, wide, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
   // vlna 26 (V26-07): bod polohy díry se nesmí přichytit k cizímu vrcholu vedle (ústí šikmé díry na válci dalo 11,82 místo 12)
-  if (item.hole && item.kind === "pos" && (dim.kind === "horizontal" || dim.kind === "vertical") && ann.type === "dim" && ann.kind === dim.kind) {
+  if ((item.hole || ("raw" in dim && dim.raw)) && item.kind === "pos" && (dim.kind === "horizontal" || dim.kind === "vertical") && ann.type === "dim" && ann.kind === dim.kind) {
     const k = dim.kind === "horizontal" ? 0 : 1;
     const [p1, p2]: Vec2[] = [[dim.p1[0], -dim.p1[1]], [dim.p2[0], -dim.p2[1]]];
     if (Math.abs(Math.abs(ann.b[k] - ann.a[k]) - Math.abs(p2[k] - p1[k])) > 0.005) ann = { ...ann, a: p1, b: p2, snap: ["", ""] } as DrawingAnnotation;
@@ -666,7 +677,9 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       // (TG2-VYK-48) – první, který jde nakreslit a kontrola ho přijme
       // šikmá plocha: roh stopy na jejím druhém konci nebo v druhé ose ji určí stejně – zkusí se, když první roh kóta nechytí
       if (item.oblPos) for (const c of item.oblPos) tries.push(...obliqueCorner(item, c, res.views, overallBox(r!)));
-      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout"))]) {
+      // MO28-49: krajní bod na obrysu volné plochy (lopatka) se přichytí k celé hraně vedle – nakonec body přesně podle návrhu
+      const raw = item.kind === "pos" && !item.hole && (dim0.kind === "horizontal" || dim0.kind === "vertical") ? [{ ...dim0, raw: true as const }] : [];
+      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout")), ...raw]) {
         let ann: DrawingAnnotation;
         try {
           ann = suggestionAnn(res, o, item, t, n);

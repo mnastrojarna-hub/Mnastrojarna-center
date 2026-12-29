@@ -8,7 +8,7 @@ import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
-import { setLang, tr } from "./i18n";
+import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
@@ -56,12 +56,14 @@ import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { strengthOfDoc } from "./w28pevnost/job";
 import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
 import { modelEdges } from "./w28nacrt/edge2d";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
+import { wasmFetch } from "./w28rychlost/packed-wasm";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
 export type KernelInit = {
@@ -81,14 +83,29 @@ export function configureKernel(o: KernelInit): void {
   initOpts = { ...o };
 }
 
+/** Stahování jádra ve workeru prohlížeče (zabalená kopie, originál jako záloha); vrací přepnutí na celý originál. CLI čte z disku. */
+let askWhole: (() => void) | null | undefined;
+function webWasm(): (() => void) | null {
+  if (askWhole !== undefined) return askWhole;
+  const g = globalThis as { importScripts?: unknown; fetch: typeof fetch };
+  if (typeof g.importScripts !== "function") return (askWhole = null);
+  const f = wasmFetch(g.fetch.bind(globalThis), !!process.env.NEXT_PUBLIC_WASM_BR);
+  g.fetch = f.fetch;
+  return (askWhole = f.whole);
+}
+
 function init() {
   if (!ready) {
     const { locateFile } = initOpts;
-    ready = (opencascade as unknown as (o: object) => Promise<unknown>)({
-      print: () => undefined,
-      printErr: () => undefined,
-      ...(locateFile ? { locateFile } : {}),
-    }).then((oc) => {
+    const load = () =>
+      (opencascade as unknown as (o: object) => Promise<unknown>)({
+        print: () => undefined,
+        printErr: () => undefined,
+        ...(locateFile ? { locateFile } : {}),
+      });
+    const whole = webWasm();
+    const loaded = whole ? load().catch(() => (whole(), load())) : load();
+    ready = loaded.then((oc) => {
       preciseVolume(oc);
       r.setOC(oc as never);
     });
@@ -205,6 +222,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "lang":
+        await loadLang(m.lang); // hlášky jádra: slovník stáhne worker jen pro svůj jazyk (VE28-11)
         setLang(m.lang);
         reply(post, m, undefined);
         break;
@@ -350,7 +368,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "asmKnow":
-        for (const p of m.parts) knowSource(p.key, p.source);
+        for (const p of m.parts) knowSource(p.key, p.source, p.box);
         reply(post, m, true);
         break;
       case "asmPartJob": {
@@ -592,6 +610,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "dfm":
         reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        break;
+      case "strength":
+        reply(post, m, await strengthOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
         // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)

@@ -35,6 +35,7 @@ import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { angleRoom } from "./w28motor/angle-room";
 import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
+import { clearAfterNote } from "./w28motor/after-note";
 import { overlapsAll } from "./w26vykres/frame-gap";
 import { crowdDetails } from "./w27vykres/detail-crowd";
 import { shaftCut } from "./w27vykres/shaft-cut";
@@ -1285,7 +1286,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           }
         } else overNote = tr("! pomocná kóta {0} nese toleranci – řetěz je přeurčený (všechny jeho rozměry jsou funkční a tolerované); zrušte funkčnost jednoho rozměru (kótovat … funkční …)", annLabel(res.views, tolRef));
       }
-      put({ ...sheet(), options: { ...o, smartGen: m.gen, smartOff: [] } as unknown as Record<string, unknown>, annotations: m.annotations });
+      // popis přes čáru jiné kóty se odsune hned, ne až po `výkres dokótovat`
+      put({ ...sheet(), options: { ...o, smartGen: m.gen, smartOff: [] } as unknown as Record<string, unknown>, annotations: clearHits(res, m.annotations) });
       const rep = res.smart!.report;
       const per = Object.entries(rep.perView).map(([k, n]) => `${VIEW_NAME(k, o)} ${n}`).join(", ");
       log.push(tr("✓ Chytré kóty ({0}): {1} kót a popisů – {2} · očekávaných rozměrů {3}", o.dimStyle === "baseline" ? tr("od základny") : tr("řetězově"), res.smart!.annotations.filter((a) => a.type !== "centerline").length, per || "—", rep.expected) + smartExtras(o, rep) + tableNote);
@@ -1525,7 +1527,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
             if (f.moved) f.moved = f.moved.filter((x) => !twice.has(x.id));
           }
         }
-        // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo
+      }
+      // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo (i po `výkres doplnit kóty`)
+      if (cmd.full || added.length) {
         const clear = clearHits(res, sheet().annotations);
         if (clear.some((a, i) => a !== sheet().annotations[i])) {
           put({ ...sheet(), annotations: clear });
@@ -1599,6 +1603,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (room.after < room.before) {
           put({ ...sheet(), annotations: room.anns });
           f.anns = sheet().annotations;
+          res = await computeSheet();
+        }
+      }
+      if (cmd.full && (added.length || tidied || shapeNoted)) {
+        const c = await clearAfterNote(res, sheetOptions(sheet()), sheet().annotations, (x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), sheetOptions({ ...sheet(), options: x as Record<string, unknown> })));
+        if (c) {
+          put({ ...sheet(), annotations: c.anns, ...(c.shift ? { options: { ...sheet().options, viewShift: c.shift } as Record<string, unknown> } : {}) });
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((q) => q.id === x.ann.id) ?? x.ann;
+          tidied = true;
           res = await computeSheet();
         }
       }

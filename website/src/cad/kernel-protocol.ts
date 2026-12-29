@@ -30,6 +30,7 @@ import type { ValidityResult } from "./validity";
 import type { FaceUnroll } from "./w27rozvin/face-flat";
 import type { FlatLayout } from "./ext/sheetmetal-flat";
 import type { DfmFacts } from "./w26vyroba/dfm-types";
+import type { StrengthOut, StrengthReq } from "./w28pevnost/job";
 import type { PerfEntry } from "./perf-log";
 
 /** Požadavek na jádro (dřív `Req` v `cad.worker.ts`). `id` přidělí klient; odpověď nese totéž `id`. */
@@ -47,6 +48,8 @@ export type KernelReq =
   | { id: number; op: "validity"; doc: CadDoc; maxFaces?: number }
   /** vlna 26 (AU26-11): fakta o tělese pro kontrolu vyrobitelnosti (w26vyroba/dfm-kernel.ts) – na mezích nezávisí */
   | { id: number; op: "dfm"; doc: CadDoc }
+  /** vlna 28 (MO28-08): výpočet pevnosti a vlastních kmitů dílu (w28pevnost/job.ts) */
+  | { id: number; op: "strength"; doc: CadDoc; req: StrengthReq }
   /** vlna 27 (RZ27-04): rozvin vybraných ploch modelu (w27rozvin/face-kernel.ts) */
   | { id: number; op: "sheetFlat"; doc: CadDoc }
   | { id: number; op: "unroll"; doc: CadDoc; faces: number[]; opts?: { t?: number; k?: number; sheet?: [number, number] } }
@@ -54,7 +57,7 @@ export type KernelReq =
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
   /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
-  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
+  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[] }
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }
@@ -118,6 +121,7 @@ export interface KernelResults {
   exportStats: { model: KernelShapeStats; file: KernelShapeStats };
   validity: ValidityResult;
   dfm: DfmFacts;
+  strength: StrengthOut;
   unroll: FaceUnroll;
   sheetFlat: FlatLayout;
   asmParts: { key: string; result: BuildResult }[];

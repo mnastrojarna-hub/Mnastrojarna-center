@@ -2,7 +2,7 @@
 import { tr } from "../i18n";
 import { kv } from "../engine/kv";
 import { shapeLabel, commonChoices, fmt } from "./spec";
-import { accuracyText } from "./draft";
+import { accuracyText } from "./pattern";
 import { verify, type BendLine, type Development, type FlatPart } from "./develop";
 
 export const isSpin = (dv: Development) => dv.parts.some((p) => p.piece.kind === "disc");

@@ -103,6 +103,13 @@ export default {
     cmd: "vorschrift F3 \"Ohne Riefen\" prüfung \"Sichtprüfung\"",
     note: "Prüftabelle auf eigenem Blatt: in der Zeichnung die Schaltfläche Auf eigenes Blatt.",
   },
+  strength: {
+    what: "Berechnet Spannung, Durchbiegung und Sicherheit des Teils, Ermüdung bei wiederholter Last und Eigenfrequenzen. Färbt das Modell nach der Spannung.",
+    when: "Wenn Sie wissen müssen, ob das Teil die Last aushält und wo es verstärkt oder erleichtert werden soll.",
+    steps: ["Fläche wählen, an der das Teil gehalten wird, und Einspannung klicken.", "Fläche wählen, auf die die Kraft wirkt, Kraft klicken und in N eingeben.", "Festigkeit berechnen klicken – rote Stellen sind am höchsten belastet."],
+    cmd: "festigkeit lager F1 kraft oben 0 0 -1000",
+    note: "Nur für Teile. Elastisches Verhalten bei 20 °C; ersetzt keinen Nachweis nach Norm und keine Prüfung.",
+  },
   dfm: {
     what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",
     when: "Vor Angebot oder Freigabe – Zerspanung, Drahterodieren, Laser, Biegeteile und 3D-Druck.",

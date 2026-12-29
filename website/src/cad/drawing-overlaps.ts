@@ -257,6 +257,16 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     const id = h.by.slice(h.by.indexOf(":") + 1);
     push("text-dim", h.at, `„${h.text.s}“ × ${h.arrow ? tr("šipka kóty {0}", id) : tr("čára kóty {0}", id)}`);
   }
+  // ---- poznámka nad razítkem („Rozměry v mm“, „List 1/1“) × čára / šipka kóty nebo popisu (MO28-52)
+  const title = res.tables?.find((t) => t.kind === "title");
+  if (title)
+    for (const { t, box } of texts) {
+      if (t.u || t.size > 3 || t.rotate || t.y <= title.y - 12 || t.y >= title.y || box[2] < title.x || box[0] > title.x + title.w) continue;
+      // odhad šířky je širší než písmo – 15 % na volném konci se nepočítá
+      const g: Box = [box[0], box[1] + 0.2, box[2] - 0.15 * (box[2] - box[0]), box[3] - 0.4];
+      const p = res.polys.find((q) => q.u && /^(dim|callout):/.test(q.u) && !q.img && q.pts.some((v, k) => k > 0 && segInBox(q.pts[k - 1], v, g)));
+      if (p) push("text-dim", box, `„${t.s}“ × ${tr("čára kóty {0}", unitId(p.u!))}`);
+    }
   // ---- text popisu s odkazem × čára / šipka jiné kóty nebo popisu, odkaz na skrytou hranu, kterou jiný pohled ukazuje
   for (const h of calloutTextHits(res)) if (!inTable(h.at)) push("text-dim", h.at, `„${h.text.s}“ × ${h.arrow ? tr("šipka kóty {0}", unitId(h.by)) : tr("čára kóty {0}", unitId(h.by))}`);
   for (const h of calloutsOnHatch(res)) if (!inTable(h.at) && !hits.some((x) => x.kind === "text-geometry" && x.what === `„${h.text.s}“`)) push("text-geometry", h.at, `„${h.text.s}“`);

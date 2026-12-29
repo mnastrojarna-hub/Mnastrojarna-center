@@ -11,7 +11,8 @@ import { AGENT_RULES_URL, AGENT_STRICT_POLICY, rulesStamp } from "../agent-stric
 import { helpIndex, slug } from "../help/search-corpus";
 import { searchAnswer } from "../help/answer";
 import { setLang } from "../i18n";
-import { JOB_KINDS, jobStartText, newJob, type JobKind } from "../job";
+import { JOB_KINDS, type JobKind } from "../job";
+import { jobStartText, newJob } from "../job-start";
 import type { LiveStore } from "../live/php";
 import { encodeQr } from "../qr";
 import { qrPng } from "../w26gui/image-file";

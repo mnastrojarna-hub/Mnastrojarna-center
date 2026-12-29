@@ -4913,6 +4913,44 @@ potíže, ne kárat běžný díl. Upravte je podle svých strojů:
 Tolerance se berou z funkčních prvků (\`funkční … H7\`) a z kót výkresů dílu; stupeň IT se počítá z velikosti rozměru. Nad 3000 ploch
 se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
+## Pevnost dílu (\`pevnost …\`)
+
+**\`pevnost podpora <plochy> [posuvná <plochy>] <zatížení> [volby]\`** (EN \`strength\`, DE \`festigkeit\`; v aplikaci Nástroje › Analýza
+› Pevnost) spočítá na dílu metodou konečných prvků napětí, posunutí, bezpečnost, síly v podporách, únavu a vlastní kmity. Vše je
+na jednom řádku. Plochy se zadávají pravidlem (\`horní\`, \`-X\`, \`válcové\`) nebo číslem (\`F3;F5\`; čísla ukáže \`měřit plocha vše\`).
+
+| zápis | význam |
+|---|---|
+| \`podpora F1\` | plocha držená ve všech směrech |
+| \`posuvná F3;F5\` | plocha se nesmí pohnout kolmo k sobě, klouzat může; hodí se i na rovinu souměrnosti |
+| \`síla horní 0 0 -1000\` | celková síla na plochu v N |
+| \`tlak válcové 5\` | MPa, kladný tlačí na plochu |
+| \`moment F2 0 0 20\` | N·m |
+| \`otáčky 3000 osa X [bod x y z]\` | odstředivé zatížení, ot/min |
+| \`tíha -Z\`, \`zrychlení x y z\` | vlastní tíha, m/s² |
+| \`ohřátí 80\` | teplotní napětí při ohřátí o 80 °C |
+| \`cykly 1e6 [střídavě] [povrch broušený]\` | únava: zatížení 0 → největší, \`střídavě\` tah a tlak |
+| \`kmity 6\` | první vlastní frekvence v Hz; bez podpory volný díl |
+| \`Re=355 Rm=510 E=210\` | hodnoty materiálu, když je program nezná |
+| \`síť 5\`, \`obrázek\` | velikost prvku v mm, barevný obrázek PNG k výstupům |
+
+\`\`\`
+nový díl "Konzola"
+materiál S355
+kvádr 100 20 10
+pevnost podpora -X síla +X 0 0 -400 obrázek
+pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
+pevnost kmity 3 podpora -X
+\`\`\`
+
+- Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (\`strength.mesh\`) – ostrý vnitřní roh zaoblete podle
+  skutečného dílu, v ostrém rohu napětí roste bez konce.
+- Přímo u vetknuté plochy je špička přehnaná; výpis proto uvede i největší napětí dál od ní.
+- Bezpečnost pod 1 hlásí \`strength.overload\`, příliš krátký život \`strength.fatigue\`. Známá značka materiálu (S355, C45, 42CrMo4,
+  EN AW-6082…) má mez kluzu a pevnost sama; u neznámé se mez **nevymýšlí** (\`strength.no-limit\`) – doplňte \`Re=\` a \`Rm=\`.
+- Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
+  „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
+
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
 
 **\`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]\`** (EN \`check\`, DE \`prüfen\`) vypíše kontrolní tabulku – vždy

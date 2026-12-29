@@ -271,9 +271,15 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-04 | Víc firem najednou: spravedlivá fronta (velká úloha jedné firmy nezdrží ostatní), strop paměti a času na úlohu, úplně oddělená data | první spuštění: 3–5 firem, celkem 15 konstruktérů současně s velkými sestavami po 8 hodin; později 25 a víc: malé úlohy nečekají, pád jedné úlohy ostatní nepozná, žádná firma neuvidí cizí data | |
 | VE28-05 | Víc konstruktérů v jedné sestavě: každý upravuje jiný díl, ostatním se přenese jen změna, střet se ukáže | 5 lidí v sestavě s 3 000 díly, žádná ztracená úprava | |
 | VE28-07 | Měření zatížení: současně pracující lidé, čekání ve frontě, procesor, paměť, disk, délka a pády úloh; přehled v CRM v záložce MNCAD a včasné upozornění (např. trvale nad 70 % nebo čekání nad 30 s) | umělá zátěž upozornění spustí dřív, než to konstruktér pozná; přehled ukáže vývoj po dnech, bez obsahu modelů | |
-| VE28-08 | Otevření bez nového počítání: uložená hotová geometrie dílu vedle postupu (na počítači, v prohlížeči i na serveru), platná jen pro stejný postup a stejnou verzi jádra (nález z motoru: skříň turbíny se při každém otevření počítá znovu přes 2 minuty) | podsestava s 1 400 kusy se podruhé otevře do 15 s; změněný díl se vždy přepočítá, starý tvar se nikdy neukáže jako platný | |
-| VE28-09 | Rychlejší kolize opakovaných dílů: stejná dvojice ve stejné vzájemné poloze (lopatka × disk) se počítá jednou (nález z motoru: 25 součástí = 85 s) | ventilátor motoru s 22 lopatkami do 15 s, výsledek stejný jako po jednom | |
+| VE28-08 | Otevření bez nového počítání: uložená hotová geometrie dílu vedle postupu (na počítači, v prohlížeči i na serveru), platná jen pro stejný postup a stejnou verzi jádra (nález z motoru: skříň turbíny se při každém otevření počítá znovu přes 2 minuty) | podsestava s 1 400 kusy se podruhé otevře do 15 s; změněný díl se vždy přepočítá, starý tvar se nikdy neukáže jako platný | **hotovo pro prohlížeč** 29. 12. 2026: soubor `.mcad` nese hotové tvary; podsestava s 1 411 kusy 32 → 1,1 s, těžká skříň 74 → 0,4 s; tvar z jiné verze se přepočítá, poškozený otevření nezastaví (`e2e/cad-w28-rychle-otevreni`). **Text, CLI a MCP (na větvi):** tatáž podsestava – otevření, stav a kusovník 110 → 1,7 s, výsledky stejné (`engine/file-ready.ts`; jádro dostane přesnou obálku a těleso staví, až je potřeba). Zbývá: samostatně otevřený těžký díl |
+| VE28-09 | Rychlejší kolize opakovaných dílů: stejná dvojice ve stejné vzájemné poloze (lopatka × disk) se počítá jednou (nález z motoru: 25 součástí = 85 s) | ventilátor motoru s 22 lopatkami do 15 s, výsledek stejný jako po jednom | rozpracováno 29. 12. 2026: souměrný díl se počítá jednou (`w28rychlost/part-symmetry.ts`), obálka sestavy bez měření vnitřních dílů, ověření průniku ze sítí promítnutím do mřížky. Podsestava s 1 411 kusy: kolize 767 → 107 s, celá úloha s otevřením 219 → 154 s, výsledek stejný (0 kolizí). Většinu zbytku tvoří stavba přesných těles |
+| VE28-10 | **Úspornost paměti (majitel 29. 12. 2026: priorita 1 – „zmenšování, kompaktnost, rychlost“).** Pomocné objekty jádra se během dlouhého výpočtu neuvolňovaly | otevření, kolize, výkres i STEP podsestavy s 250 díly pod 2 GB, celý motor pod 4 GB; paměť po úloze klesne zpět | rozpracováno: výkres podsestavy s 247 díly z 8,5 na 3,8 GB a poprvé doběhl celý (122 s) |
+| VE28-11 | Rychlé načtení stránky a jádra: změřit velikosti a časy, zmenšit první stažení, nepoužité části načítat až při potřebě, vše opakovaně z mezipaměti prohlížeče | studený start CADu na běžném mobilním připojení do 5 s, druhé otevření do 2 s; první kvádr hned po otevření | rozpracováno 29. 12. 2026: hosting posílal jádro nezabalené – 23 → 4,8 MB (`scripts/zabal-wasm.mjs`). Po nasazení se ukázalo, že pravidlo v .htaccess hosting u .wasm vynechá – program si teď o zabalenou kopii říká sám a originál je záloha (`w28rychlost/packed-wasm.ts`; místně na serveru, který se chová stejně, 8,4 MB a jádro za 7,4 s). Slovníky EN a DE se stahují jen podle potřeby (−1,6 MB, `cad/i18n/dicts.web.ts`, zkouška `cad-w28-slovniky`). Měřeno místně při 10 Mb/s a zpoždění 60 ms: ovládání 3,8 s, první kvádr 24,7 → 10,0 s, podruhé 0,6 a 1,3 s; staženo 28,6 → 10,5 MB. Zbývá: zmenšit programovou část stránky (asi 5 MB) Start bez textového stroje, příručky pro AI, okna pohybu a velkých oken; výpočetní vlákno se stahuje zároveň se stránkou (`w28rychlost/warm-start.ts`, `cad.prepare()`): při 10 Mb/s ovládání za 3,5 s, první kvádr za 9,1 s, podruhé 1,45 s, staženo 28,4 → 8,4 MB. Výpadek sítě při startu se sám zopakuje (`e2e/cad-w28-vypadek-site`). Zbývá: rozbor textu, výkresy a slovníky ze startu. |
+| VE28-12 | Menší soubory: projekt `.mcad`, sítě a sdílené odkazy (stejný díl jen jednou, sbalené sítě) | celý motor pod 30 MB a otevře se bez zaseknutí | rozpracováno: opakovaný díl je v souboru jednou, podsestava s 1 411 kusy 11,7 → 6,7 MB i s hotovými tvary. Zbývá celý motor a sdílené odkazy |
+| VE28-13 | Rychlost modelování: změna kóty nebo prvku přepočítá jen to, co na ní závisí; okno mezitím reaguje | běžný díl (30 prvků) do 1 s, v sestavě 1 000 dílů do 3 s, okno nikdy nestojí déle než 0,2 s | rozpracováno: těžký díl motoru 90 → 30 s, největší skříň nedoběhla → 2 min, pozice na výkresu velké sestavy 5,4 → 2,1 s. Práce v sestavě s 1 411 součástmi: skrytí dílu 1,6 → 0,24 s, posun 1,5 → 0,45 s, vložení dílu 2,8 → 0,76 s, nejdelší zaseknutí okna 1,6 → 0,17 s (opakovaný díl je v paměti jednou – `w28rychlost/clone-doc.ts`, obrys sestavy bez zbytečného procházení bodů); trvalá zkouška `cad-w28-odezva`. Uložené tvary platí i po nasazení nové verze, když se výpočet tvarů nezměnil (`scripts/otisk-tvaru.mjs`). Deska s 90 různými dírami textem 44 → 11,5 s (dřív rostla s druhou mocninou): síť před řezem jen u zakřivených ploch (`fastbool.ts`), výška povrchu pro řadu děr z tělesa před nimi (`w28rychlost/hole-base.ts`) |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
+
+**Od 29. 12. 2026 má VE28-10, 08, 13, 02, 11, 12, 09 přednost před bezvýkresovou dokumentací** (majitel: zaseknutá velká sestava zákazníka naštve).
 
 Pořadí: změřit dnešní stav proti VE28-01, 02 a 05 (server není potřeba) → SV28-A → VE28-04 a 07 → spuštění pro prvních 15 lidí → SV28-B → VE28-03. Výběr stroje až podle změřených hodnot.
 
@@ -307,13 +313,13 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
 | MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
-| MO28-08 | Chybí výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů (MNCAD dnes počítá jen pohyb a síly) | ručně spočtené příklady sedí; do té doby se nikde netvrdí, že je díl pevnostně ověřený | nález, k návrhu |
+| MO28-08 | Chyběl výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů | příkaz `pevnost` (statika, tlak, moment, otáčky, tíha, ohřátí, únava, vlastní kmity) a okno Nástroje › Analýza › Pevnost s barevnou mapou; ruční příklady sedí (konzola 120 MPa, 0,381 mm) – `w28pevnost/*`; nic neříká „ověřeno“, jen podklad pro návrh | hotovo textem, okno se zkouší |
 | MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
 | MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
 | MO28-11 | Výkres skříně s řadou příčných děr se nedopočítal ani za 5 minut | zakrytí čar podle jemné sítě, čáry zůstávají přesné; shoda s přesným výpočtem v testu; skříň 41 s | **hotovo** |
 | MO28-12 | Popisy děr na rotačních dílech: slepé díry z druhé strany měly výšku každé díry zvlášť, 22 příčných děr „10× Ø34“, dvě příruby „80× Ø11“ | pohled ze strany ústí, jeden popis na řadu a na každou roztečnou kružnici, kontrola kót ho uzná | **hotovo** |
 | MO28-13 | Stěna z jedné křivky skici vzniká jako desítky válcových plošek (profilové žebro 102 ploch, střední skříň 2 526): pomalé průniky, výkres skříně se nedokončí, STEP není hladký | jedna hladká plocha na křivku u nových dílů; staré projekty beze změny; výkres střední skříně do 2 minut | **hotovo** – nová křivka je jedna plocha plynulá i v zakřivení (C2); starší projekty zůstávají z oblouků (textem `oblouky`) |
-| MO28-14 | Výkres dlouhého hřídele: A0 skoro prázdné, dva stejné Ø144 po stranách příruby, odkaz přes šrafy | přerušený pohled ve větším měřítku, jedna kóta stejného Ø, odkaz mimo šrafy | v plánu |
+| MO28-14 | Výkres dlouhého hřídele: A0 skoro prázdné, dva stejné Ø144 po stranách příruby, odkaz přes šrafy | `výkres auto` dlouhý díl se stejným průřezem přeruší, když vyjde menší list nebo větší měřítko bez chybějící kóty (hřídel A0 → A2, tyč A4 1:1); stejný Ø jednou kótou „2× Ø“; odkaz míří jen do nakreslené části; čáry přerušení jen přes průřez | hotovo |
 | MO28-15 | Jádro počítá objem, plochu a těžiště těles z hladkých křivek nepřesně (lopatka 0,01–29 %, i díly ze STEP) → špatná hmotnost | vlastní přesný výpočet po hladkých úsecích: shoda s přesnou hodnotou na 8 míst, rychlost jako jádro | **hotovo** |
 | MO28-16 | Oblouk obrysu v kruhovém poli (lopatka kola) měl popis bez počtu („R80“ místo „6× R80“) | počet z pole v popisu | **hotovo** |
 | MO28-17 | Přenos těles přes obnovu jádra a skrývání podle sítě u velkých sestav | tělesa se přenesou přesným zápisem, skryté díly se poznají ze sítě | **hotovo na větvi** |
@@ -337,10 +343,25 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-38 | Kulička měla dvě kóty „34“ a třetí směr chyběl; klec ložiska dostala zbytečné R vedle Ø a chyběla poloha oken | Koule jednou kótou SØ v jednom pohledu; válec s okny je pořád celý válec | hotovo |
 | MO28-39 | Disky 45 a 64: chybějící úhel a zbytečný třetí pohled | Boky různých drážek ležící náhodou skoro v jedné rovině se nespojují; osou disku je i vývrt; hodnota úhlu přes hranu si najde jiné místo | hotovo |
 | MO28-40 | Zámek lopatky (stromeček) měl na 20 mm žebřík 27 souřadnic | Drobný souměrný profil dostane detail se šířkami přes osu souměrnosti a úhly boků | hotovo |
+| MO28-41 | Plášť z pěti kuželů s malými zlomy: horní obrys se bral jako náhrada křivky, čtyři vnější Ø nešly okótovat; R u výřezu přes čáru | Řetěz úseků, jehož všechny zlomy jsou rohy tělesa, jsou skutečné hrany; poslední překryvy si `výkres auto` odsune samo místo rady | hotovo |
+| MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | v plánu |
+| MO28-43 | STEP podsestavy s natočenými lopatkami po načtení neprošel přesnou kontrolou, i když STEP samotné lopatky byl v pořádku | Zpřesnění průsečnic se počítá v souřadnicích dílu, platí tedy i pro díl vložený a opakovaný v sestavě; test `w28motor/step-placed` | hotovo |
+| MO28-44 | `řez XZ místo předního` (běžná čeština, 2. pád) program odmítl | pohledy se čtou i ve 2. pádě (předního, horního, levého…) | hotovo |
+| MO28-45 | Skříň s kuželem a řadou otvorů: objem modelu a uloženého STEP se lišil o 0,025 % (jádro integruje podle polohy švu) | válec nebo kužel s otvory se v takovém tělese měří po hladkých úsecích; test `w28motor/objem` | hotovo |
+| MO28-46 | Výkres sestavy z rotačních dílů: celkový rozměr 1600 bez Ø | kruhová obálka sestavy se kótuje jednou jako Ø; test `w28motor/asm-round` | hotovo |
+| MO28-47 | Odkaz pozice vedený přesně po ose souměrnosti splývá s osou | odkaz ležící na ose se nepoužije, vybere se místo vedle | hotovo |
+| MO28-48 | Podélně říznutá žebra a ramena jsou v řezu šrafovaná | ISO 128-3: žebro říznuté podél se nešrafuje | v plánu |
+| MO28-49 | Výkres sestavy se 46 šablonovanými lopatkami spotřeboval přes 6 GB paměti a jádro v pohledech lopatek vynechávalo kus obrysu (i na výkresu samotné lopatky) | obrys volných ploch počítá MCAD sám, sestava s volnými plochami se kreslí po dílech, kóty paty vedou od rovinných ploch a osy místo od oblého kraje | hotovo (w28motor/free-outline, mesh-hide, dim-freeform freeAxes) |
+| MO28-50 | Vnější průměr kruhového pole, jehož konce nejsou kruhové (špičky lopatek), se kótuje jako dvě délky 3240,42 / 3273,58 | jedna kóta Ø podle největšího poloměru | v plánu |
+| MO28-51 | Kontrola STEP celého motoru hlásila „neodpovídá: Skříň“, ale neřekla proč | hláška říká, co nesedí (počet těles, objem model × soubor, neplatné těleso); příčinou byl objem podle polohy švu, opravený v MO28-45 (všech 111 dílů ze souboru sedí) | hotovo |
+| MO28-52 | Kóta přejela přes poznámku nad razítkem a kontrola hlásila 0 překryvů | kontrola listu poznámku hlídá a `výkres dokótovat` po jejím doplnění kótu nebo pohledy odsune; test `w28motor/rim-note` | hotovo |
+| MO28-53 | Zabroušená špička lopatky (hrana hladké plochy na válci) byla v pohledu lomená čára, poloměr R1619,5 nešel okótovat | hrana na válci viděném v ose je jeden přesný oblouk; test `w28motor/rim-note` | hotovo |
+| MO28-54 | Úhlová kóta se při překryvu nikdy neodsunula, výkres střední skříně zůstal pracovní | hodnota se posune podél oblouku nebo na jiný poloměr; test `w28motor/angle-move`; střední skříň 0 překryvů | hotovo |
+| MO28-55 | Popis děr zůstal přes čáru jiné kóty po `výkres kótovat` a `výkres doplnit kóty`, uklidil ho jen `výkres dokótovat` | úklid běží po každém kótování; test `w28motor/kotovat-uklid` | hotovo |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
-| PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
+| PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
 
@@ -450,3 +471,44 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | NA28-03 | Ikony pásu ve skice a ve 2D DXF/DWG byly velké → menší a blíž u sebe, na počítači i na mobilu; mimo skicu beze změny | **hotovo** |
 | NA28-04 | 3D DXF a DWG: sítě (3DFACE, polyface) převést na těleso; tělesa ACIS (3DSOLID) nejdou číst přímo – říct to a poradit STEP | v plánu |
 | NA28-05 | Příkazy v horní liště byly ve smíšeném pořadí → na všech kartách (modelář, sestava, skica, výkres, 2D DXF/DWG) i v nabídkách stojí vlevo a nahoře nejpoužívanější; jediné místo pořadí je `website/src/cad/w28nacrt/usage-order.ts`, hlídá test a e2e `cad-w28-poradi` | **hotovo** |
+
+## Bezvýkresová dokumentace (BD28, zadání majitele 29. 12. 2026)
+
+Zadání: posílá se jen model. Plochy mají barvy a barva znamená toleranci, drsnost nebo druh díry. Musí to jít zanést do modelu,
+uložit do STEP a má to být lepší než u ostatních programů.
+
+**Jak je to dnes jinde (rešerše 29. 12. 2026).** Barevná tabulka nemá jednu normu, každá firma ji má jinou, a proto má být
+přiložená u modelu ([MoldMaking Technology](https://moldmakingtechnology.com/articles/the-role-of-model-based-definition-in-precise-mold-design)).
+Barvy se přenášejí ve STEP AP203/AP214. STEP AP242 umí navíc připojit toleranci přímo k ploše tak, že ji přečte stroj; platné
+doporučení pro zápis je CAx-IF PMI 4.1 z 20. 6. 2024
+([dokument](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v41.pdf)).
+
+**Co už MCAD má:** barva jednotlivé plochy a její zápis do STEP (`w27barvy/step-paint.ts`), popisy a úpravy ploch v modelu
+(`pmi-marks.ts`, `doc.functional`), tolerance, lícování, drsnost a geometrické tolerance na výkrese, kontrolu úplnosti kót.
+
+**Zásada:** hlavní je údaj u plochy (H7, Ra 0,8, rovinnost 0,02, M8). Barva z něj vyplývá podle tabulky, nikdy naopak bez potvrzení.
+Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 pro stroj.
+
+| Číslo | Co | Jak | Stav |
+|---|---|---|---|
+| BD28-01 | Údaje výroby přímo na ploše modelu | jeden zápis u plochy: lícování, úchylka, geometrická tolerance se základnami, drsnost, závit, úprava, poznámka; přežije změnu modelu; výkres i STEP berou totéž | |
+| BD28-02 | Barevná tabulka firmy | šablony (nástrojárna, obecné obrábění, prázdná), vlastní řádky „barva = význam“, uložení k firmě a k dokumentu, nahrání a uložení do souboru; výchozí šablona se označí jako naše, ne jako norma | |
+| BD28-03 | Obarvit jedním klikem | program obarví plochy podle údajů; díra H7, závit, lícovaný čep a dosedací plocha se navrhnou samy; neurčené plochy = obecná tolerance | |
+| BD28-04 | Klikání i text | okno „Bez výkresu“: klepnu na plochu, vyberu význam, vedle legenda s počtem ploch; na mobilu totéž; příkazy `tolerance plocha …`, `barvy podle tolerancí`, `barevná tabulka …` | |
+| BD28-05 | Popisky ve 3D | kóty, tolerance a základny stojí v prostoru u plochy, dají se zapnout po skupinách a po pohledech (celek, díry, dosedací plochy) | |
+| BD28-06 | STEP AP242 s tolerancemi | rozměry, tolerance, základny a drsnost navázané na plochy tak, aby je četl stroj, i jejich nakreslená podoba a uložené pohledy; barvy zůstanou; kontrola zpětným načtením, že nic nechybí | |
+| BD28-07 | Čtení cizích modelů | STEP s barvami: „jaká tabulka platí?“, přiřazení barva → význam si program zapamatuje pro zákazníka; STEP AP242 načte tolerance rovnou | |
+| BD28-08 | Kontrola úplnosti bez výkresu | co na modelu nemá určeno, co si odporuje (barva × údaj), chybějící základna, barva mimo tabulku; předání zastaví, dokud není hotovo | |
+| BD28-09 | Balíček pro dílnu | STEP + legenda (PDF jeden list) + tabulka děr a závitů + stránka k otevření odkazem v mobilu, kde klepnutím na plochu vyskočí tolerance | |
+| BD28-10 | Měření | seznam znaků s čísly pro měřicí protokol, zápis naměřených hodnot, plocha zezelená nebo zčervená; výstup QIF až po ověření zájmu | |
+| BD28-11 | Technologie a cena | z údajů vyplyne postup (vrtat, vystružit, brousit) a dražší tolerance jsou vidět na modelu | |
+| BD28-12 | Změny mezi revizemi | která plocha změnila toleranci, vidět přímo na modelu | |
+| BD28-13 | Sestavy | barvy dílů a barvy tolerancí jsou dvě přepínatelná zobrazení, nepletou se | |
+| BD28-14 | GPT a jiní agenti | text „nakresli bez výkresu“ dá model s tolerancemi, barvami a legendou na první pokus; návod, nápověda, překlady | |
+| BD28-15 | Provázání model ↔ bezvýkresovka ↔ výkres ↔ DXF/DWG (zadání majitele 29. 12. 2026) | jeden zdroj pravdy je údaj v modelu; každý výstup si pamatuje, z jaké revize modelu a tolerancí vznikl. **Změna tolerance v bezvýkresovce** → nabídka „Aktualizovat výkres“. **Změna tolerance na výkrese** → nabídka „Aktualizovat bezvýkresovku“. **Změna modelu** → nabídka aktualizovat bezvýkresovku, výkres i navázané DXF/DWG, zaškrtnutím co. Před potvrzením je vidět, co se změní (stará → nová hodnota, plocha, list). Ruční úpravy zůstanou; rozpor se ukáže a rozhodne člověk | |
+| BD28-16 | Zastaralý výstup je vidět | u kroku Model → STEP → Výkres → PDF → DXF svítí „neaktuální“, předání a sdílení na to upozorní; vydaná revize se nepřepisuje, vznikne nová | |
+| BD28-17 | Navázané DXF/DWG | soubor vytvořený z modelu nebo výkresu zná svůj zdroj a znovu se vygeneruje jedním klikem; cizí DXF/DWG navázané na díl jen ukáže rozdíl, nikdy se samo nepřepíše | |
+| BD28-18 | Totéž textem | hlášení agentovi po změně („výkres List 1 je starší než model“) a příkaz `aktualizovat výstupy [vše]` | |
+
+Pořadí: 01 → 15 → 02 → 03 → 04 → 06 → 08 → 05 → 09 → 07 → 14, potom 10–13. První použitelné vydání = 01–04, 15, 16 + zápis barev a legendy. Navázat na dnešní razítko přepočtu listu (`drawing-recompute.ts`), které zastaralý výkres už pozná.
+Zařazení: hned po dokončení motoru textem; motor pak dostane i bezvýkresovou podobu jako ukázku.

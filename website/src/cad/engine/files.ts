@@ -120,11 +120,19 @@ export type Produced = {
 
 /* ───────────────────────── projekt .mcad ───────────────────────── */
 
+/** hotové tvary dílů sestavy a těžkého dílu, které už běh má postavené – soubor se pak otevře hned (VE28-08); nic se kvůli tomu nestaví */
+export async function docShapes(d: CadDoc, ws: Pick<Workspace, "asm">): Promise<import("../w28rychlost/file-shapes").FileShapes | undefined> {
+  if (d.kind === "draft" || !ws.asm.cache.size) return undefined;
+  const [{ packShapes, packOnePart }, { flattenLeaves }, { sourceKey }] = await Promise.all([import("../w28rychlost/file-shapes"), import("../asm-flatten"), import("../assembly")]);
+  if (d.kind !== "assembly") return packOnePart(d, ws.asm.cache.get(sourceKey({ kind: "part", doc: d })));
+  return packShapes(flattenLeaves(d).map((l) => l.key), (k) => ws.asm.cache.get(k));
+}
+
 /** projekt .mcad: data, kontrola zpětného čtení (počet prvků / komponent) a importy bez dat */
-export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRequest[] | import("../w28hlaseni/sealed").SealedBox = []): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
+export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRequest[] | import("../w28hlaseni/sealed").SealedBox = [], shapes?: import("../w28rychlost/file-shapes").FileShapes): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
   const lost = missingBlobFiles(d);
   // revize modelu v souboru (vlna 22, bod 12 – engine/project-json.ts)
-  const { json, modelRev } = projectJson(d, 1, unsent);
+  const { json, modelRev } = projectJson(d, 1, unsent, shapes);
   const data = new TextEncoder().encode(json);
   const back = JSON.parse(json) as CadDoc;
   const asm = back.kind === "assembly";
@@ -619,7 +627,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mcad") {
     await ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
-    const p = projectFile(d, "");
+    const p = projectFile(d, "", [], await docShapes(d, ws));
     const f = await write(`${base}.mcad`, OUT_MIME.mcad, p.data, "mcad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
     return [f];

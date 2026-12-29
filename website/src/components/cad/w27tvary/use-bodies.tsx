@@ -5,6 +5,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { internBlobs } from "@/cad/blobs";
 import { partOfSource } from "@/cad/assembly";
 import { stripModelRev } from "@/cad/engine/project-json";
+import { noteShapes } from "@/cad/w28rychlost/file-shapes";
 import { offerUnsent } from "../w28hlaseni/unsent-card";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
 import { tr } from "@/cad/i18n";
@@ -90,6 +91,7 @@ export function useBodies(h: Host) {
         try {
           const raw = JSON.parse(await file.text()) as CadDoc;
           offerUnsent(raw);
+          noteShapes(raw);
           d = internBlobs(stripModelRev(raw));
           if (d.app !== "mnastrojarna-cad") throw new Error();
         } catch {

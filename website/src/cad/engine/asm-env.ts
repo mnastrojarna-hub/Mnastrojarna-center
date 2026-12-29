@@ -10,6 +10,7 @@
  *   se v jádře znovu postaví a dotaz zopakuje jednou; když se díl postavit nepodaří, zapíše se ✗ `asm.face-missing`.
  * * Záložky (`záložky`, `záložka`, `zavřít záložku`) přes `ws.tabs` / `ws.activate` / `ws.close`.
  */
+import { fileShapes } from "./file-ready";
 import type { AsmEnv } from "../asm-agent";
 import { sourceKey } from "../assembly";
 import { asmDocOf } from "../derived-part";
@@ -88,7 +89,9 @@ export function makeAsmEnv(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = 
       for (const p of list) sources.set(p.key, p.source);
       const need = list.filter((p) => !asm.cache.has(p.key));
       if (need.length) {
-        for (const r of await kernel.asmParts(need)) asm.cache.set(r.key, r.result);
+        const ready = await fileShapes(need, kernel, asm.cache);
+        const rest = need.filter((p) => !ready.has(p.key));
+        if (rest.length) for (const r of await kernel.asmParts(rest)) asm.cache.set(r.key, r.result);
         o.onParts?.();
       }
       return list.map((p) => ({ key: p.key, result: asm.cache.get(p.key) ?? null }));

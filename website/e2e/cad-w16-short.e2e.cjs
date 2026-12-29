@@ -101,7 +101,7 @@ function generateHtaccess() {
   fs.mkdirSync(path.join(dir, 'out'));
   fs.mkdirSync(path.join(dir, 'public', 'cad', 'share'), { recursive: true });
   fs.copyFileSync(path.join(WEB, 'next.config.mjs'), path.join(dir, 'next.config.mjs'));
-  fs.copyFileSync(path.join(WEB, 'scripts', 'gen-htaccess.mjs'), path.join(dir, 'scripts', 'gen-htaccess.mjs'));
+  for (const f of ['gen-htaccess.mjs', 'zabal-wasm.mjs', 'otisk-tvaru.mjs', 'opakuj-casti.mjs']) fs.copyFileSync(path.join(WEB, 'scripts', f), path.join(dir, 'scripts', f));
   for (const f of ['index.php', 'store.php', '.htaccess', '.user.ini']) if (fs.existsSync(path.join(WEB, 'public', 'cad', 'share', f))) fs.copyFileSync(path.join(WEB, 'public', 'cad', 'share', f), path.join(dir, 'public', 'cad', 'share', f));
   execFileSync(process.execPath, ['scripts/gen-htaccess.mjs'], { cwd: dir, stdio: 'ignore' });
   return { text: fs.readFileSync(path.join(dir, 'out', '.htaccess'), 'utf8'), dir };

@@ -156,8 +156,9 @@ export function trimEdgePcurves(shape: r.AnyShape, dbg?: (m: string) => void): P
   }
   if (!raw || raw.IsNull()) return null;
   const out = r.cast(raw) as r.AnyShape;
-  const before = exactCheck(shape).valid;
+  // vstup se kontroluje, jen když výsledek neprošel (u velké skříně jedna kontrola 7 s navíc)
   const after = exactCheck(out).valid;
+  const before = after || exactCheck(shape).valid;
   const v0 = solidsVolume(shape);
   const v1 = solidsVolume(out);
   if ((before && !after) || !(Math.abs(v1 - v0) <= 1e-9 * Math.max(1, Math.abs(v0)))) {

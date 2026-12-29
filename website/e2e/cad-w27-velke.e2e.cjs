@@ -203,10 +203,10 @@ const brakes = () => {
       ok(n > 50, `${who}: uloženo do počítače (${n} různých dílů)`);
       await shot(p, '4-ulozeno');
       await p.waitForTimeout(2000);
-      // síť vypadne dřív, než se stáhne jádro: pravdivá hláška (ne „poškozený model“), po obnovení se načte samo
+      // síť vypadne dřív, než se stáhne jádro (i náhradní cesta ?cele): pravdivá hláška (ne „poškozený model“), po obnovení se načte samo
       const v = await ctx.newPage();
       let block = true;
-      await v.route('**/*.wasm', (r) => (block ? r.abort('internetdisconnected') : r.continue()));
+      await v.route('**/*.wasm*', (r) => (block ? r.abort('internetdisconnected') : r.continue()));
       await v.goto(BASE + '/cad', { waitUntil: 'domcontentloaded' });
       const off = v.locator('[data-core-offline]');
       ok(await off.waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false) && !/poškozený|spuštěno znovu/.test(await v.evaluate(() => document.body.innerText)), `${who}: jádro se nestáhlo → okno řekne, že chybí připojení`);

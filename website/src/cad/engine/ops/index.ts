@@ -10,6 +10,7 @@ import { checkOp } from "../check";
 import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
 import { dfmOp } from "./dfm";
+import { strengthOp } from "./strength";
 import { developOp } from "./develop";
 import { docOp } from "./doc";
 import { draftOp } from "./draft";
@@ -84,6 +85,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   job: jobOp,
   handover: handoverOp,
   dfm: dfmOp,
+  strength: strengthOp,
   develop: developOp,
 };
 

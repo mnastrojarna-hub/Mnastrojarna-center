@@ -12,7 +12,8 @@ import { GRAMMAR } from "./protocol";
 import type { RunReport } from "./protocol-types";
 import { formatRun, runReport } from "./run-protocol";
 import { projectJson } from "./project-json";
-import { jobOf, newJobId, parseJobLine, appendJournal, newJob, JOURNAL_MAX, jobChapters, JOB_KINDS, docsFingerprint } from "../job";
+import { jobOf, newJobId, parseJobLine, appendJournal, JOURNAL_MAX, JOB_KINDS } from "../job";
+import { newJob, jobChapters, docsFingerprint } from "../job-start";
 import { rulesStamp } from "../agent-strict-policy";
 import { headerLines } from "./agent-header";
 

@@ -3,6 +3,7 @@
 // Přesměrování a bezpečnostní hlavičky bere z next.config.mjs, aby byly na Vercelu i na FTP stejné.
 import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { packWasm } from "./zabal-wasm.mjs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
 if (!existsSync("out")) {
@@ -65,6 +66,14 @@ ErrorDocument 404 /404/index.html
   RewriteCond %{HTTP_HOST} ^mnastrojarna\\.cz$ [NC]
   RewriteRule ^(.*)$ http://www.mnastrojarna.cz/$1 [R=301,L]
 
+  # Jádro CADu zabalené (.wasm.br, scripts/zabal-wasm.mjs): 4,8 MB místo 23 MB. „?cele“ = originál, když by se zabalené nenačetlo.
+  <IfModule mod_headers.c>
+    RewriteCond %{HTTP:Accept-Encoding} (^|[\\s,])br([\\s,;]|$)
+    RewriteCond %{QUERY_STRING} !cele
+    RewriteCond %{REQUEST_FILENAME}.br -f
+    RewriteRule ^(.+\\.wasm)$ /$1.br [L]
+  </IfModule>
+
   # Automatická aktualizace webu (PHP, out/nasazeni/index.php)
   RewriteRule ^nasazeni/ - [L]
 
@@ -101,17 +110,27 @@ ${headers}
   <FilesMatch "\\.(js|css|woff2|wasm|png|jpe?g|webp|avif|svg|ico)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+  <FilesMatch "\\.wasm\\.br$">
+    ForceType application/wasm
+    Header set Content-Encoding br
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
   <FilesMatch "\\.(html|txt|xml|webmanifest)$">
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
 </IfModule>
 
+# jádro CADu je zabalené předem – druhé zabalení by ho prohlížeči rozbilo
+<IfModule mod_setenvif.c>
+  SetEnvIf Request_URI "\\.wasm(\\.br)?$" no-gzip=1 no-brotli=1
+</IfModule>
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json application/manifest+json image/svg+xml application/wasm
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json application/manifest+json image/svg+xml
 </IfModule>
 `;
 
 writeFileSync("out/.htaccess", htaccess);
+for (const l of await packWasm()) console.log(`[htaccess] zabaleno: ${l}`);
 console.log(`[htaccess] out/.htaccess zapsán (${legacy.length + legacyDirs.length} přesměrování)`);
 
 // Úložiště krátkých sdílených odkazů CADu: PHP skript + jeho .htaccess / .user.ini (statický export kopíruje public/,

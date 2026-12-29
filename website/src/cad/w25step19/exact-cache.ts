@@ -33,12 +33,32 @@ function fnv(s: string, seed: number): string {
   return h.toString(16).padStart(8, "0");
 }
 
+/**
+ * text BREP bez sítě zobrazení (mnohoúhelníky, trojúhelníky a odkazy na ně). Síť těleso dostane až při zobrazení, takže táž
+ * geometrie měla před ním a po něm jiný otisk a přesná kontrola proběhla dvakrát (VE28-13).
+ */
+export function withoutMesh(text: string): string {
+  const at = (name: string, from: number) => {
+    const i = text.indexOf(`\n${name} `, from);
+    return i < 0 ? -1 : i + 1;
+  };
+  const p = at("Polygon3D", 0);
+  const s = p < 0 ? -1 : at("Surfaces", p);
+  const t = s < 0 ? -1 : at("Triangulations", s);
+  const ts = t < 0 ? -1 : at("TShapes", t);
+  if (ts < 0) return text;
+  // hrana: záznamy 5–7 (mnohoúhelník), plocha: „2 číslo sítě“, prázdné řádky a příznak „zkontrolováno“ (třetí číslice)
+  const topo = text.slice(ts).replace(/^(?:5 +\d+ +\d+|6 +\d+ +\d+ +\d+|7 +\d+ +\d+ +\d+ +\d+|2 +\d+)? *\n/gm, "").replace(/^([01]{2})[01]([01]{4})$/gm, "$10$2");
+  return text.slice(0, p) + text.slice(s, t) + topo;
+}
+
 /** otisk geometrie tělesa (text BREP); null = nejde zapsat (pak se nekešuje) */
 export function geometryPrint(shape: r.AnyShape): string | null {
   try {
     const o = r.getOC() as unknown as { BRepToolsWrapper: { Write(s: unknown): string } };
-    const text = o.BRepToolsWrapper.Write(shape.wrapped);
-    if (!text) return null;
+    const raw = o.BRepToolsWrapper.Write(shape.wrapped);
+    if (!raw) return null;
+    const text = withoutMesh(raw);
     return `${fnv(text, 0x811c9dc5)}${fnv(text, 0x050c5d1f)}:${text.length}`;
   } catch (bug0) {
     noteBug(bug0, "exact-cache.geometryPrint");

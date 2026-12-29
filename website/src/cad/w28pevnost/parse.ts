@@ -1,0 +1,217 @@
+/**
+ * Vlna 28, MO28-08 – příkaz `pevnost …` (EN `strength`, DE `festigkeit`): podpory, zatížení a volby na jednom řádku.
+ *
+ *   pevnost podpora F1 síla horní 0 0 -1000
+ *   pevnost podpora -X posuvná F3;F5 tlak válcové 5 otáčky 3000 osa X cykly 1e6
+ *   pevnost kmity 6 podpora F1
+ */
+import { tr } from "../i18n";
+import type { SurfaceKind } from "./fatigue";
+import type { V3 } from "./mesh";
+import type { MechGiven } from "./material";
+
+export type Rule = string[];
+export type StrengthCmd = {
+  fixed: Rule[];
+  slide: Rule[];
+  /** N */
+  force: { rule: Rule; f: V3 }[];
+  /** MPa (kladný tlačí do tělesa) */
+  pressure: { rule: Rule; p: number }[];
+  /** N·m */
+  moment: { rule: Rule; m: V3 }[];
+  /** ot/min kolem osy procházející bodem */
+  spin?: { rpm: number; d: V3; p: V3 };
+  /** m/s² */
+  accel?: V3;
+  /** °C proti výchozí teplotě */
+  dT?: number;
+  /** velikost prvku mm */
+  size?: number;
+  /** počet vlastních kmitů */
+  modes?: number;
+  cycles?: number;
+  load: "pulsating" | "reversed";
+  surface: SurfaceKind;
+  given: MechGiven;
+  picture: boolean;
+};
+
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
+const HEAD = new Set(["pevnost", "strength", "festigkeit", "fea", "mkp", "fem"]);
+type Key = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "gravity" | "accel" | "heat" | "size" | "modes" | "cycles" | "reversed" | "pulsating" | "surface" | "picture";
+const KEYS: Record<string, Key> = {};
+const add = (k: Key, ...w: string[]) => w.forEach((x) => (KEYS[fold(x)] = k));
+add("fixed", "podpora", "podpory", "vetknutí", "vetknout", "support", "fixed", "lager", "eingespannt", "fest");
+add("slide", "posuvná", "posuvně", "kluzná", "slide", "sliding", "verschieblich", "gleitend");
+add("force", "síla", "force", "kraft");
+add("pressure", "tlak", "pressure", "druck");
+add("moment", "moment", "torque", "drehmoment");
+add("spin", "otáčky", "rpm", "speed", "drehzahl");
+add("gravity", "tíha", "gravitace", "gravity", "schwerkraft", "eigengewicht");
+add("accel", "zrychlení", "acceleration", "beschleunigung");
+add("heat", "ohřátí", "ohřev", "heating", "erwärmung");
+add("size", "síť", "mesh", "netz");
+add("modes", "kmity", "frekvence", "modes", "frequencies", "eigenfrequenzen", "schwingungen");
+add("cycles", "cykly", "cycles", "lastwechsel", "zyklen");
+add("reversed", "střídavé", "střídavě", "reversed", "wechselnd");
+add("pulsating", "míjivé", "míjivě", "pulsating", "schwellend");
+add("surface", "povrch", "surface", "oberfläche");
+add("picture", "obrázek", "picture", "bild");
+const SURFACES: Record<string, SurfaceKind> = {};
+const surf = (k: SurfaceKind, ...w: string[]) => w.forEach((x) => (SURFACES[fold(x)] = k));
+surf("polished", "leštěný", "polished", "poliert");
+surf("ground", "broušený", "ground", "geschliffen");
+surf("machined", "obráběný", "obrobený", "machined", "bearbeitet");
+surf("rolled", "válcovaný", "rolled", "gewalzt");
+surf("forged", "kovaný", "litý", "forged", "cast", "geschmiedet", "gegossen");
+const GIVEN: Record<string, keyof MechGiven> = { e: "E", nu: "nu", re: "re", rp02: "re", rm: "rm", alfa: "alpha", alpha: "alpha" };
+const AXIS = new Set(["osa", "axis", "achse"]);
+const POINT = new Set(["bod", "v", "point", "at", "punkt"]);
+const NUM = /^[+-]?(\d+([.,]\d+)?|[.,]\d+)([eE][+-]?\d+)?$/;
+const num = (s: string) => Number(s.replace(",", "."));
+const DIR = /^([+-]?)([xyz])$/i;
+const dir = (s: string): V3 | null => {
+  const m = DIR.exec(s);
+  if (!m) return null;
+  const v: V3 = [0, 0, 0];
+  v["xyz".indexOf(m[2].toLowerCase())] = m[1] === "-" ? -1 : 1;
+  return v;
+};
+
+export const strengthUsage = () => tr("pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]");
+const bad = (t: string): never => {
+  throw new Error(`${t} – ${strengthUsage()}`);
+};
+
+/** null = jiný příkaz; chyba zápisu = výjimka */
+export function parseStrengthLine(line: string): StrengthCmd | null {
+  const w = line.trim().split(/\s+/);
+  if (!HEAD.has(fold(w[0]).replace(/:$/, ""))) return null;
+  const c: StrengthCmd = { fixed: [], slide: [], force: [], pressure: [], moment: [], load: "pulsating", surface: "machined", given: {}, picture: false };
+  let i = 1;
+  const isNum = () => i < w.length && NUM.test(w[i]);
+  const rule = (what: string): Rule => {
+    const r: string[] = [];
+    while (i < w.length && !KEYS[fold(w[i])] && !NUM.test(w[i]) && !w[i].includes("=")) r.push(w[i++]);
+    if (!r.length) bad(tr("pevnost: za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové)", what));
+    return r;
+  };
+  const three = (what: string, unit: string): V3 => {
+    const v = [0, 1, 2].map(() => (isNum() ? num(w[i++]) : bad(tr("pevnost: „{0}“ potřebuje tři složky X Y Z ({1})", what, unit)))) as V3;
+    if (!v.some(Boolean)) bad(tr("pevnost: „{0}“ je nulová", what));
+    return v;
+  };
+  const one = (what: string, ok: (n: number) => boolean, range: string): number => {
+    const v = isNum() ? num(w[i++]) : NaN;
+    if (!Number.isFinite(v) || !ok(v)) bad(tr("pevnost: „{0}“ musí být číslo {1}", what, range));
+    return v;
+  };
+  while (i < w.length) {
+    const t = w[i++];
+    const kv = /^([a-z0-9.]+)=(.+)$/i.exec(fold(t));
+    if (kv) {
+      const k = GIVEN[kv[1].replace(".", "")];
+      const v = num(kv[2]);
+      if (!k) bad(tr("pevnost: nerozumím „{0}“ – materiál se zadává E=, nu=, Re=, Rm=", t));
+      if (!(v > 0) || (k === "nu" && v >= 0.5)) bad(tr("pevnost: neplatná hodnota „{0}“", t));
+      // modul v GPa, jak se běžně píše (E=210)
+      c.given[k] = k === "E" && v < 1000 && v >= 40 ? v * 1000 : v;
+      continue;
+    }
+    switch (KEYS[fold(t)]) {
+      case "fixed": {
+        // „podpora posuvná F3“ = kluzná podpora
+        const slide = i < w.length && KEYS[fold(w[i])] === "slide";
+        if (slide) i++;
+        (slide ? c.slide : c.fixed).push(rule(t));
+        break;
+      }
+      case "slide":
+        c.slide.push(rule(t));
+        break;
+      case "force":
+        c.force.push({ rule: rule(t), f: three(t, "N") });
+        break;
+      case "moment":
+        c.moment.push({ rule: rule(t), m: three(t, tr("N·m")) });
+        break;
+      case "pressure":
+        c.pressure.push({ rule: rule(t), p: one(t, (n) => n !== 0, tr("v MPa (kladný tlačí na plochu)")) });
+        break;
+      case "spin": {
+        const rpm = one(t, (n) => n > 0 && n <= 1e6, tr("v ot/min"));
+        if (i < w.length && AXIS.has(fold(w[i]))) i++;
+        const d = (i < w.length && dir(w[i])) || bad(tr("pevnost: otáčky potřebují osu X, Y nebo Z (např. otáčky 3000 osa X)"));
+        i++;
+        let p: V3 = [0, 0, 0];
+        if (i < w.length && POINT.has(fold(w[i]))) {
+          i++;
+          p = [0, 1, 2].map(() => (isNum() ? num(w[i++]) : bad(tr("pevnost: bod osy potřebuje X Y Z")))) as V3;
+        }
+        c.spin = { rpm, d, p };
+        break;
+      }
+      case "gravity": {
+        const d = i < w.length ? dir(w[i]) : null;
+        if (d) i++;
+        c.accel = (d ?? [0, 0, -1]).map((v) => v * 9.81) as V3;
+        break;
+      }
+      case "accel":
+        c.accel = three(t, "m/s²");
+        break;
+      case "heat":
+        c.dT = one(t, (n) => n !== 0 && Math.abs(n) <= 2000, tr("ve °C"));
+        break;
+      case "size":
+        c.size = one(t, (n) => n > 0, tr("v mm"));
+        break;
+      case "modes":
+        c.modes = isNum() ? one(t, (n) => Number.isInteger(n) && n >= 1 && n <= 20, "1–20") : 6;
+        break;
+      case "cycles":
+        c.cycles = one(t, (n) => n >= 1, tr("(počet cyklů)"));
+        break;
+      case "reversed":
+        c.load = "reversed";
+        break;
+      case "pulsating":
+        c.load = "pulsating";
+        break;
+      case "surface": {
+        const k = SURFACES[fold(w[i] ?? "")];
+        if (!k) bad(tr("pevnost: povrch je leštěný, broušený, obráběný, válcovaný nebo kovaný"));
+        c.surface = k;
+        i++;
+        break;
+      }
+      case "picture":
+        c.picture = true;
+        break;
+      default:
+        bad(tr("pevnost: nerozumím „{0}“", t));
+    }
+  }
+  const loads = c.force.length + c.pressure.length + c.moment.length + (c.spin ? 1 : 0) + (c.accel ? 1 : 0) + (c.dT ? 1 : 0);
+  if (!loads && !c.modes) bad(tr("pevnost: chybí zatížení"));
+  if (loads && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
+  return c;
+}
+/** je zadané zatížení (jinak se počítají jen kmity) */
+export const hasLoads = (c: StrengthCmd): boolean => !!(c.force.length || c.pressure.length || c.moment.length || c.spin || c.accel || c.dT);
+
+export const STRENGTH_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
+  {
+    cmd: "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
+    en: "strength support F1 [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
+    de: "festigkeit lager F1 [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
+    desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené"),
+  },
+  {
+    cmd: "pevnost kmity 6 [podpora F1]",
+    en: "strength modes 6 [support F1]",
+    de: "festigkeit schwingungen 6 [lager F1]",
+    desc: tr("vlastní kmity dílu v Hz (bez podpory volný díl); bez vlivu otáček na tuhost"),
+  },
+];

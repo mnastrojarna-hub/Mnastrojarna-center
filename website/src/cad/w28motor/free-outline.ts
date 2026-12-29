@@ -1,0 +1,182 @@
+/**
+ * Vlna 28 (MO28-49): obrys volných ploch (lopatky, výlisky). Jádro (`Contap_Contour`) u ploch proložených mnoha křivkami obrys
+ * těsně u ostrého zaoblení nenajde a nic neohlásí – list lopatky pak neměl náběžnou hranu. Tady se obrys najde na síti plochy
+ * jako místo, kde normála přechází přes kolmici ke směru pohledu, a každý bod se dohledá přesně na ploše.
+ */
+import * as r from "replicad";
+import { fastBounds } from "../fastbox";
+import type { Cam } from "../drawing";
+import type { Vec2, Vec3 } from "../types";
+import { edgeSteps } from "./edge-points";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type OC = any;
+
+export const isFree = (f: r.Face): boolean => /BSPLINE|BEZIER|OFFSET|EXTRUSION|REVOLUTION|OTHER/.test(String(f.geomType));
+
+/** síť jedné volné plochy: parametry a jednotkové normály uzlů, trojúhelníky */
+export type FreeFace = { ad: OC; uv: Float64Array; n: Float64Array; t: Uint32Array };
+
+export const surfaceNormal = (ad: OC, h: OC[], u: number, v: number): Vec3 => {
+  ad.D1(u, v, h[0], h[1], h[2]);
+  const [a, b] = [h[1], h[2]].map((w) => [w.X(), w.Y(), w.Z()]);
+  const n: Vec3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const l = Math.hypot(...n);
+  return l > 1e-14 ? [n[0] / l, n[1] / l, n[2] / l] : [0, 0, 0];
+};
+const tools = (oc: OC): OC[] => [new oc.gp_Pnt(), new oc.gp_Vec(), new oc.gp_Vec()];
+
+/** volné plochy z tělesa, které už má síť */
+export function freeFaces(meshed: r.Shape3D): FreeFace[] {
+  const oc = r.getOC() as OC;
+  const h = tools(oc);
+  const out: FreeFace[] = [];
+  for (const f of meshed.faces) {
+    if (!isFree(f)) continue;
+    const loc = new oc.TopLoc_Location();
+    const m = oc.BRep_Tool.Triangulation(f.wrapped, loc, 0);
+    loc.delete();
+    if (!m || m.IsNull?.() || !m.HasUVNodes()) continue;
+    const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+    const N = m.NbNodes() as number;
+    const uv = new Float64Array(2 * N);
+    const n = new Float64Array(3 * N);
+    for (let i = 0; i < N; i++) {
+      const q = m.UVNode(i + 1);
+      uv.set([q.X(), q.Y()], 2 * i);
+      q.delete();
+      n.set(surfaceNormal(ad, h, uv[2 * i], uv[2 * i + 1]), 3 * i);
+    }
+    const M = m.NbTriangles() as number;
+    const t = new Uint32Array(3 * M);
+    for (let i = 0; i < M; i++) {
+      const q = m.Triangle(i + 1);
+      for (let k = 0; k < 3; k++) t[3 * i + k] = q.Value(k + 1) - 1;
+      q.delete();
+    }
+    out.push({ ad, uv, n, t });
+  }
+  h.forEach((x) => x.delete());
+  return out;
+}
+
+/** plocha rovnoběžná se směrem pohledu (stěna vytaženého profilu) obrys uvnitř nemá – šum výpočtu se nesmí tvářit jako přechod */
+const FLAT = 1e-6;
+
+export type OutlinePt = { p: Vec3; /** normála plochy – v obrysu kolmá na směr pohledu */ n: Vec3 };
+/** obrysové čáry volných ploch pro směr pohledu `d` (body v prostoru) */
+export function freeOutlines(faces: readonly FreeFace[], d: Vec3): OutlinePt[][] {
+  const oc = r.getOC() as OC;
+  const h = tools(oc);
+  const out: OutlinePt[][] = [];
+  for (const f of faces) {
+    const g = new Float64Array(f.n.length / 3);
+    for (let i = 0; i < g.length; i++) g[i] = f.n[3 * i] * d[0] + f.n[3 * i + 1] * d[1] + f.n[3 * i + 2] * d[2] - FLAT;
+    const at = (u: number, v: number) => ((n) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2] - FLAT)(surfaceNormal(f.ad, h, u, v));
+    const ids = new Map<number, number>();
+    const pts: OutlinePt[] = [];
+    const links: number[][] = [];
+    /** bod obrysu na hraně sítě: přechod znaménka zpřesněný půlením se sečnou */
+    const node = (i: number, j: number): number => {
+      const [a, b] = i < j ? [i, j] : [j, i];
+      const key = a * g.length + b;
+      const old = ids.get(key);
+      if (old !== undefined) return old;
+      let [s0, s1, g0, g1] = [0, 1, g[a], g[b]];
+      const on = (s: number) => [f.uv[2 * a] + (f.uv[2 * b] - f.uv[2 * a]) * s, f.uv[2 * a + 1] + (f.uv[2 * b + 1] - f.uv[2 * a + 1]) * s] as const;
+      let s = 0.5;
+      for (let k = 0; k < 24 && s1 - s0 > 1e-6; k++) {
+        s = k % 3 === 2 ? (s0 + s1) / 2 : Math.min(s1 - 1e-7, Math.max(s0 + 1e-7, s0 + ((s1 - s0) * g0) / (g0 - g1)));
+        const x = at(...on(s));
+        if (Math.abs(x) < 1e-9) break;
+        if (x > 0 === g0 > 0) [s0, g0] = [s, x];
+        else [s1, g1] = [s, x];
+      }
+      const n = surfaceNormal(f.ad, h, ...on(s));
+      const id = pts.push({ p: [h[0].X(), h[0].Y(), h[0].Z()], n }) - 1;
+      links.push([]);
+      ids.set(key, id);
+      return id;
+    };
+    for (let k = 0; k < f.t.length; k += 3) {
+      const [a, b, c] = [f.t[k], f.t[k + 1], f.t[k + 2]];
+      const s = [g[a] > 0, g[b] > 0, g[c] > 0];
+      if (s[0] === s[1] && s[1] === s[2]) continue;
+      const [o, p, q] = s[1] === s[2] ? [a, b, c] : s[0] === s[2] ? [b, a, c] : [c, a, b];
+      const [x, y] = [node(o, p), node(o, q)];
+      links[x].push(y);
+      links[y].push(x);
+    }
+    // řetězení: nejdřív otevřené čáry od konců, pak uzavřené
+    const used = new Uint8Array(pts.length);
+    const walk = (from: number) => {
+      const l = [pts[from]];
+      used[from] = 1;
+      let cur = from;
+      for (;;) {
+        const next = links[cur].find((x) => !used[x]);
+        if (next === undefined) break;
+        used[next] = 1;
+        l.push(pts[next]);
+        cur = next;
+      }
+      if (l.length > 2 && links[cur].includes(from)) l.push(pts[from]);
+      if (l.length > 1) out.push(l);
+    };
+    for (let i = 0; i < pts.length; i++) if (!used[i] && links[i].length === 1) walk(i);
+    for (let i = 0; i < pts.length; i++) if (!used[i]) walk(i);
+  }
+  h.forEach((x) => x.delete());
+  return out;
+}
+
+const coarse = new WeakMap<object, FreeFace[]>();
+/** hrubší síť jen pro otázku „chybí jádru kus obrysu?“ */
+function coarseFaces(shape: r.Shape3D, size: number): FreeFace[] {
+  const old = coarse.get(shape);
+  if (old) return old;
+  let out: FreeFace[] = [];
+  if (shape.faces.some(isFree)) {
+    const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
+    copy.mesh({ tolerance: Math.max(0.02, size / 4000), angularTolerance: 0.25 });
+    out = freeFaces(copy);
+    copy.delete();
+  }
+  coarse.set(shape, out);
+  return out;
+}
+
+/** jádro nenašlo podstatnou část obrysu volné plochy; `kernel` = obrysové čáry z jádra */
+export function outlineMissing(shape: r.Shape3D, cam: Cam, kernel: () => r.Edge[]): boolean {
+  if (!shape.faces.some(isFree)) return false;
+  const [lo, hi] = fastBounds(shape);
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const own = freeOutlines(coarseFaces(shape, size), cam.d);
+  if (!own.length) return false;
+  const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
+  const flat = (p: Vec3): Vec2 => [p[0] * cam.x[0] + p[1] * cam.x[1] + p[2] * cam.x[2], p[0] * up[0] + p[1] * up[1] + p[2] * up[2]];
+  const S = Math.max(0.05, size / 1000);
+  const cells = new Set<string>();
+  const mark = (e: r.Edge) => {
+    const n = Math.max(2, Math.min(4000, Math.ceil(e.length / (0.8 * S))));
+    for (const q of edgeSteps(e, n)) {
+      const p = flat(q);
+      cells.add(`${Math.round(p[0] / S)},${Math.round(p[1] / S)}`);
+    }
+  };
+  for (const e of [...kernel(), ...shape.edges]) {
+    mark(e);
+    e.delete();
+  }
+  let gone = 0;
+  for (const l of own)
+    for (let i = 1; i < l.length; i++) {
+      const [a, b] = [flat(l[i - 1].p), flat(l[i].p)];
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / S));
+      for (let k = 0; k < n; k++) {
+        const [x, y] = [0, 1].map((j) => Math.round((a[j] + ((b[j] - a[j]) * (k + 0.5)) / n) / S));
+        if (![-1, 0, 1].some((p) => [-1, 0, 1].some((q) => cells.has(`${x + p},${y + q}`)))) gone += Math.hypot(b[0] - a[0], b[1] - a[1]) / n;
+      }
+    }
+  return gone > size / 100;
+}

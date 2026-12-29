@@ -1,1 +1,104 @@
 Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.	Die Profilkurve schneidet sich selbst bei X {0}, Y {1} (Skizzenkoordinaten) – dort Punkte ergänzen oder das Profil verbreitern.
+  dlouhý díl se stejným průřezem uprostřed: pohled je přerušený, kóty délek jsou skutečné	  langes Teil mit gleichbleibendem Querschnitt in der Mitte: Ansicht unterbrochen, Längenmaße sind die wahren Maße
+těles {0} × {1}	Körper {0} × {1}
+těleso v souboru je neplatné	der Körper in der Datei ist ungültig
+objem {0} × {1} mm³	Volumen {0} × {1} mm³
+  je u vetknuté plochy, kde výpočet špičku přehání; dál od ní {0} MPa – {1}	  liegt an der eingespannten Fläche, wo die Rechnung die Spitze überschätzt; weiter weg {0} MPa – {1}
+; po zjemnění se napětí změnilo o {0} %	; nach Verfeinerung des Netzes änderte sich die Spannung um {0} %
+(počet cyklů)	(Anzahl der Lastwechsel)
+asi {0} cyklů	etwa {0} Lastwechsel
+Barevná mapa v modelu	Farbkarte im Modell
+Bezpečnost {0}	Sicherheit {0}
+Bezpečnost k mezi kluzu: {0}	Sicherheit gegen Streckgrenze: {0}
+Bezpečnost k mezi pevnosti: {0}	Sicherheit gegen Zugfestigkeit: {0}
+Díl se od výpočtu změnil – spočítejte znovu.	Das Teil hat sich seit der Berechnung geändert – bitte neu berechnen.
+E {0} GPa	E {0} GPa
+Lineární výpočet při 20 °C: malé deformace, stejnorodý materiál, bez vůlí a předpětí. Pro návrh; nenahrazuje posudek podle normy ani zkoušku.	Lineare Berechnung bei 20 °C: kleine Verformungen, homogener Werkstoff, ohne Spiel und Vorspannung. Für den Entwurf; ersetzt weder einen Nachweis nach Norm noch eine Prüfung.
+Materiál: {0}	Werkstoff: {0}
+mez kluzu {0} MPa	Streckgrenze {0} MPa
+Mez kluzu Re	Streckgrenze Re
+míjivé napětí 0 → největší	schwellende Spannung 0 → Maximum
+Modul pružnosti E	Elastizitätsmodul E
+Moment	Moment
+nad {0} cyklů	über {0} Lastwechsel
+napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí	Spannung, Durchbiegung, Sicherheit, Ermüdung und Eigenfrequenzen des Teils; das Modell wird nach der Spannung gefärbt
+nejdřív vyberte plochu	zuerst eine Fläche wählen
+Největší posunutí: {0} mm – {1}	Größte Verschiebung: {0} mm – {1}
+Největší redukované napětí (Mises): {0} MPa – {1}	Größte Vergleichsspannung (von Mises): {0} MPa – {1}
+Největší tahové napětí (rozhoduje u křehkého materiálu): {0} MPa – {1}	Größte Zugspannung (maßgebend bei sprödem Werkstoff): {0} MPa – {1}
+Nevydrží: bezpečnost {0}	Hält nicht: Sicherheit {0}
+O kolik se ohřeje	Temperaturanstieg
+Obrázek napětí	Spannungsbild
+Ohřátí	Erwärmung
+Otáčky (osa prochází počátkem)	Drehzahl (Achse durch den Ursprung)
+pevnost	Festigkeit
+Pevnost	Festigkeit
+pevnost {0} MPa	Zugfestigkeit {0} MPa
+Pevnost dílu „{0}“ – {1}: {2}; hmotnost {3} kg	Festigkeit des Teils „{0}“ – {1}: {2}; Masse {3} kg
+pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]	festigkeit lager <Flächen> [verschieblich <Flächen>] kraft <Flächen> X Y Z [N] | druck <Flächen> p [MPa] | drehmoment <Flächen> X Y Z [N·m] | drehzahl n achse X | schwerkraft -Z | erwärmung dT [zyklen N] [schwingungen N] [netz h]
+Pevnost Rm	Zugfestigkeit Rm
+pevnost: „{0}“ je nulová	Festigkeit: „{0}“ ist null
+pevnost: „{0}“ musí být číslo {1}	Festigkeit: „{0}“ muss eine Zahl sein {1}
+pevnost: „{0}“ potřebuje tři složky X Y Z ({1})	Festigkeit: „{0}“ braucht drei Komponenten X Y Z ({1})
+pevnost: bod osy potřebuje X Y Z	Festigkeit: der Achspunkt braucht X Y Z
+pevnost: díl je na výpočet příliš velký a tenký zároveň – počítejte výsek se souměrností (posuvná podpora na řezech) nebo zadejte větší prvky (síť h)	Festigkeit: das Teil ist zugleich zu groß und zu dünn – einen symmetrischen Ausschnitt rechnen (verschieblich an den Schnitten) oder größere Elemente angeben (netz h)
+pevnost: díl nemá žádné těleso	Festigkeit: das Teil hat keinen Körper
+pevnost: díl se může volně posunout nebo otočit – přidejte podporu (např. podpora F1), nebo další posuvnou podporu	Festigkeit: das Teil kann sich frei verschieben oder drehen – Lager ergänzen (z. B. lager F1) oder ein weiteres verschiebliches Lager
+pevnost: chybí podpora – čím je díl držený	Festigkeit: Lager fehlt – womit das Teil gehalten wird
+pevnost: chybí zatížení	Festigkeit: Last fehlt
+pevnost: neplatná hodnota „{0}“	Festigkeit: ungültiger Wert „{0}“
+pevnost: nerozumím „{0}“	Festigkeit: „{0}“ nicht verstanden
+pevnost: nerozumím „{0}“ – materiál se zadává E=, nu=, Re=, Rm=	Festigkeit: „{0}“ nicht verstanden – Werkstoff wird als E=, nu=, Re=, Rm= angegeben
+pevnost: otáčky potřebují osu X, Y nebo Z (např. otáčky 3000 osa X)	Festigkeit: drehzahl braucht die Achse X, Y oder Z (z. B. drehzahl 3000 achse X)
+pevnost: otevřený dokument je 2D výkres, počítá se model dílu	Festigkeit: das offene Dokument ist eine 2D-Zeichnung; gerechnet wird ein Teilemodell
+pevnost: počítá se jeden díl – otevřete ho (otevřít "{0}")	Festigkeit: gerechnet wird ein einzelnes Teil – öffnen Sie es (öffnen "{0}")
+pevnost: povrch je leštěný, broušený, obráběný, válcovaný nebo kovaný	Festigkeit: oberfläche ist poliert, geschliffen, bearbeitet, gewalzt oder geschmiedet
+pevnost: pro materiál „{0}“ program nemá modul pružnosti – zadejte E= (GPa), nu=, Re=, Rm= a hustotu dílu (výpočet neplatí pro dřevo, vlákna a pryž)	Festigkeit: für den Werkstoff „{0}“ ist kein Elastizitätsmodul bekannt – E= (GPa), nu=, Re=, Rm= und die Dichte des Teils angeben (gilt nicht für Holz, Fasern und Gummi)
+pevnost: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)	Festigkeit: das Netz ist für die Teileform zu grob – kleinere Elemente wählen (netz h)
+pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)	Festigkeit: das Netz bildet die Teileform nicht ab (dünne Wände oder Bohrungen fehlen) – kleinere Elemente wählen (netz h)
+pevnost: vlastní kmity se nepodařilo spočítat – zjednodušte díl nebo změňte síť (síť h)	Festigkeit: Eigenfrequenzen konnten nicht berechnet werden – Teil vereinfachen oder Netz ändern (netz h)
+pevnost: vybraná plocha je na zvolenou síť příliš malá – zmenšete prvky (síť h)	Festigkeit: die gewählte Fläche ist für das Netz zu klein – kleinere Elemente wählen (netz h)
+pevnost: výpočet nevyšel ({0})	Festigkeit: die Berechnung ist fehlgeschlagen ({0})
+pevnost: za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové)	Festigkeit: nach „{0}“ fehlen Flächen (z. B. oben, -X, F3;F5, zylindrisch)
+pevnost: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	Festigkeit: keine Fläche entspricht „{0}“ (insgesamt {1} Flächen) – Flächennummern zeigt: messen fläche alle
+plocha F{0}, bod {1}	Fläche F{0}, Punkt {1}
+Počet cyklů (0 = nepočítat)	Lastwechsel (0 = nicht berechnen)
+Posuvná podpora	Verschiebliches Lager
+Přidejte podporu – čím je díl držený.	Lager hinzufügen – womit das Teil gehalten wird.
+Přidejte zatížení.	Last hinzufügen.
+Síla v podporách: {0} N	Lagerkraft: {0} N
+Síť: {0} uzlů, prvky {1} mm, odhad chyby {2} %	Netz: {0} Knoten, Elemente {1} mm, geschätzter Fehler {2} %
+směr −{0}	Richtung −{0}
+Spočítat pevnost	Festigkeit berechnen
+Spočítat vlastní kmity	Eigenfrequenzen berechnen
+střídavé napětí	Wechselspannung
+Střídavé zatížení (tah a tlak)	Wechsellast (Zug und Druck)
+Špička napětí není ustálená: ostrý vnitřní roh zaoblete podle skutečného dílu.	Die Spannungsspitze ist nicht konvergiert: scharfe Innenecke wie am realen Teil verrunden.
+Tlak	Druck
+Tlak na plochu	Druck auf Fläche
+trvalá únosnost (nad {0} cyklů)	dauerfest (über {0} Lastwechsel)
+Únava ({0}, odhad se spolehlivostí 99 %): {1}; mez únavy dílu {2} MPa, bezpečnost {3}	Ermüdung ({0}, Schätzung mit 99 % Zuverlässigkeit): {1}; Dauerfestigkeit des Teils {2} MPa, Sicherheit {3}
+Únava a kmity	Ermüdung und Schwingungen
+Únava: neznámá pevnost materiálu – doplňte Rm=	Ermüdung: Festigkeit des Werkstoffs unbekannt – Rm= ergänzen
+uvnitř, bod {0}	innen, Punkt {0}
+v MPa (kladný tlačí na plochu)	in MPa (positiv drückt auf die Fläche)
+v ot/min	in U/min
+Vetknutí	Einspannung
+Vlastní kmity	Eigenfrequenzen
+vlastní kmity dílu v Hz (bez podpory volný díl); bez vlivu otáček na tuhost	Eigenfrequenzen des Teils in Hz (ohne Lager freies Teil); ohne Einfluss der Drehzahl auf die Steifigkeit
+Vlastní kmity volného dílu	Eigenfrequenzen des freien Teils
+Vlastní tíha	Eigengewicht
+Vyberte v modelu plochu a zvolte, co na ni působí.	Fläche im Modell wählen und angeben, was darauf wirkt.
+výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené	Festigkeitsberechnung eines Teils (finite Elemente): größte Spannung und Verschiebung, Sicherheit gegen Streckgrenze, Lagerkräfte, Ermüdung für die angegebenen Lastwechsel; Kraft in N, Druck in MPa, Moment in N·m; Flächen per Regel oder Nummer (messen fläche alle); gerechnet wird mit zwei Netzen, damit sichtbar ist, ob die Spannung konvergiert
+Výpočet se nepovedl. Zkuste ho spustit znovu.	Die Berechnung ist fehlgeschlagen. Bitte erneut starten.
+Okno se nepodařilo načíst – zkontrolujte připojení k internetu.	Das Fenster konnte nicht geladen werden – prüfen Sie die Internetverbindung.
+#!dynamic
+díl zatížení nevydrží: bezpečnost {0} je pod 1	das Teil hält der Last nicht stand: Sicherheit {0} liegt unter 1
+díl praskne únavou asi po {0} cyklech, požadováno {1}	das Teil bricht durch Ermüdung nach etwa {0} Lastwechseln, gefordert {1}
+pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila	für den Werkstoff „{0}“ ist keine Streckgrenze bekannt – Sicherheit nicht bewertet
+největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť	die größte Spannung ist noch nicht konvergiert (Unterschied {0} %) – scharfe Innenecke oder grobes Netz
+zesil průřez v místě největšího napětí, zvětši rádius nebo zvol pevnější materiál a výpočet zopakuj	Querschnitt an der höchsten Spannung verstärken, Radius vergrößern oder festeren Werkstoff wählen und neu rechnen
+sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši povrch nebo zvol pevnější materiál	Spannungsspitze senken (größerer Radius, dickere Wand), Oberfläche verbessern oder festeren Werkstoff wählen
+zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510	genaue Werkstoffbezeichnung angeben (material S355) oder die Grenzen direkt im Befehl: Re=355 Rm=510
+ostrý vnitřní roh udělej se zaoblením podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí	scharfe Innenecke wie am realen Teil verrunden oder Netz verfeinern (netz h) und prüfen, ob der Wert konvergiert
+Pevnost dílu (pevnost …)	Festigkeit des Teils (festigkeit …)

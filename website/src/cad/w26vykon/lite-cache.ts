@@ -11,7 +11,7 @@
  */
 import { BLOB_PREFIX, blobIdOf, blobOf, ensureBlobs, isBackedBlob, releaseBlob } from "../blobs";
 import type { BuildResult, ComponentSource } from "../types";
-import { MCAD_VERSION } from "../w25gui18/app-version";
+import { SHAPE_STAMP } from "../w25gui18/app-version";
 import { packPart, unpackPart } from "./lite";
 import { deflate, inflate } from "./lite-codec";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -55,7 +55,7 @@ async function shaOfSource(s: ComponentSource, load = false): Promise<string | n
     const json = JSON.stringify(s.doc);
     // vlastní díl staví celý program (ne jen čtení STEP) – platí jen pro tuto verzi; bez ní by se po aktualizaci ukázal starý tvar
     // díl s importem uvnitř: odkaz `mnblob:` nese jen krátký otisk – pro šifrování i klíč je potřeba celý obsah
-    return json.includes(BLOB_PREFIX) ? null : sha(`${MCAD_VERSION}|${json}`);
+    return json.includes(BLOB_PREFIX) ? null : sha(`${SHAPE_STAMP}|${json}`);
   }
   return null;
 }
